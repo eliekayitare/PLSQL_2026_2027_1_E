@@ -92,3 +92,55 @@ SELECT MAX(gpa) AS highest_gpa,
        MIN(gpa) AS lowest_gpa,
        ROUND(AVG(gpa), 2) AS average_gpa
 FROM students;
+
+
+-- ============================================================
+-- SECTION C 
+-- ============================================================
+
+-- C1: 
+SELECT s.first_name || ' ' || s.last_name AS student_name,
+       c.course_name,
+       e.grade
+FROM students s
+JOIN enrollments e ON e.student_id = s.student_id
+JOIN courses c ON c.course_id = e.course_id
+ORDER BY student_name, c.course_name;
+
+
+-- C2: 
+SELECT c.course_name,
+       c.department,
+       d.budget AS department_budget
+FROM courses c
+LEFT JOIN departments d ON d.department_name = c.department
+ORDER BY c.department, c.course_name;
+
+
+-- C3: 
+SELECT e.first_name || ' ' || e.last_name AS employee_name,
+       NVL(m.first_name || ' ' || m.last_name, 'No Manager') AS manager_name
+FROM employees e
+LEFT JOIN employees m ON m.employee_id = e.manager_id
+ORDER BY employee_name;
+
+
+-- C4: 
+SELECT s.student_id,
+       s.first_name || ' ' || s.last_name AS student_name
+FROM students s
+LEFT JOIN enrollments e ON e.student_id = s.student_id
+WHERE e.enrollment_id IS NULL
+ORDER BY s.student_id;
+
+
+-- C5: 
+SELECT d.department_name,
+       NVL(m.first_name || ' ' || m.last_name, 'No Manager') AS manager_name,
+       COUNT(emp.employee_id) AS employee_count
+FROM departments d
+LEFT JOIN employees m ON m.employee_id = d.manager_id
+LEFT JOIN employees emp ON emp.department = d.department_name
+GROUP BY d.department_id, d.department_name, m.first_name, m.last_name
+ORDER BY employee_count DESC;
+
