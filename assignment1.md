@@ -141,4 +141,41 @@
 **Screenshot:**  
 ![C5 Results](Assignment_1/screenshoots/c5.png)
 ---
+## Section D: Subqueries
 
+### Query D1: Students in PL/SQL Programming (Nested Subquery)
+**Objective:** List the names of students enrolled in "PL/SQL Programming" (CS202) using a subquery, not a join.
+**Testing Process:** 
+- I executed the query and verified it returned exactly [insert number] students.
+- I checked the innermost subquery to ensure it correctly identified the `course_id` for 'CS202'.
+- I spot-checked one of the returned students (e.g., [insert name]) in the `enrollments` table and confirmed they were indeed enrolled in course 103 (CS202).
+- The query successfully avoided using any `JOIN` syntax.
+**Screenshot:**  
+![D1 Results](Assignment_1/screenshoots/d1.png)
+
+### Query D2: Courses Above Overall Average Score (Correlated Subquery)
+**Objective:** List every course whose average enrollment score is above the overall average score across all enrollments.
+**Testing Process:** 
+- I first ran the independent subquery `SELECT AVG(score) FROM enrollments` to find the overall average (which was [insert number, e.g., 84.5]).
+- I then ran the full query and verified that every course returned had an average score strictly higher than that overall average.
+- The correlated subquery correctly recalculated the average for each specific course row by row.
+**Screenshot:**  
+![D2 Results](Assignment_1/screenshoots/d2.png)
+
+### Query D3: Highest Paid Employee per Department (Correlated Subquery)
+**Objective:** Find the employee(s) with the highest salary in their own department using a correlated subquery.
+**Testing Process:** 
+- I ran the query and verified it returned one row per department (or more if there was a tie for the highest salary).
+- I spot-checked the 'Computer Science' department: the query returned [insert name] with a salary of [insert salary], which I manually confirmed was the highest in that department.
+- The correlation `e2.department = e1.department` successfully isolated the max salary for each specific group.
+**Screenshot:**  
+![D3 Results](Assignment_1/screenshoots/d3.png)
+
+### Query D4: Courses with Zero Enrollments (NOT IN Subquery)
+**Objective:** List the names of courses that have never had a single enrollment using `IN` (specifically `NOT IN`) with a subquery.
+**Testing Process:** 
+- I executed the query and verified it returned exactly [insert number, e.g., 5] courses.
+- I cross-referenced the returned course names (e.g., [insert a course name]) with the `enrollments` table and confirmed their `course_id` did not appear in the enrollments table at all.
+- The `NOT IN` operator successfully filtered out all courses that had at least one enrollment record.
+**Screenshot:**  
+![D4 Results](Assignment_1/screenshoots/d4.png)

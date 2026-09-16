@@ -2,7 +2,7 @@
 -- SECTION A: Filtering, Sorting, and Expressions
 -- ============================================================================
 
--- A1 (3 pts): List the first name, last name, and email of all students with 
+-- A1): List the first name, last name, and email of all students with 
 -- a GPA of 3.5 or higher, ordered from highest to lowest GPA.
 -- Explanation: SELECT specifies the required columns. WHERE filters for gpa >= 3.5. 
 -- ORDER BY gpa DESC sorts the results in descending order to show the highest GPAs first.
@@ -11,7 +11,7 @@ FROM students
 WHERE gpa >= 3.5
 ORDER BY gpa DESC;
 
--- A2 (3 pts): List all courses in the "Computer Science" department that carry 
+-- A2): List all courses in the "Computer Science" department that carry 
 -- 4 credits, showing course name, course code, and instructor.
 -- Explanation: SELECT retrieves the three requested columns. The WHERE clause uses 
 -- the AND operator to apply two strict filters: department must equal 'Computer Science' 
@@ -21,7 +21,7 @@ FROM courses
 WHERE department = 'Computer Science' 
   AND credits = 4;
 
--- A3 (4 pts): Using CASE, produce a report of every student's name and a new 
+-- A3): Using CASE, produce a report of every student's name and a new 
 -- column 'standing' that shows 'Honors' for GPA ≥ 3.7, 'Good' for GPA between 
 -- 3.0 and 3.69, and 'Probation' for anything below 3.0.
 -- Explanation: The CASE statement evaluates the 'gpa' column row by row. 
@@ -36,7 +36,7 @@ SELECT first_name,
        END AS standing
 FROM students;
 
--- A4 (5 pts): List all students whose email domain is email.com and who enrolled 
+-- A4): List all students whose email domain is email.com and who enrolled 
 -- on or after 1-JAN-2024, showing name and enrollment date, sorted by enrollment date.
 -- Explanation: WHERE uses the LIKE operator with '%@email.com' to match the domain. 
 -- It also uses a date literal (DATE '2024-01-01') to filter for enrollments on or after Jan 1, 2024. 
@@ -53,7 +53,7 @@ ORDER BY enrollment_date;
 -- SECTION B: Aggregation and Grouping
 -- ============================================================================
 
--- B1 (4 pts): For each department, show the department name and the average salary 
+-- B1): For each department, show the department name and the average salary 
 -- of its employees, rounded to 2 decimal places. Order by average salary descending.
 -- Explanation: We use GROUP BY department to aggregate the salary data. 
 -- ROUND(AVG(salary), 2) calculates the mean salary and rounds it to 2 decimal places. 
@@ -64,7 +64,7 @@ FROM employees
 GROUP BY department
 ORDER BY avg_salary DESC;
 
--- B2 (4 pts): Show each course's course name and how many students are enrolled in it 
+-- B2): Show each course's course name and how many students are enrolled in it 
 -- (count of rows in ENROLLMENTS per course_id), including courses with zero enrollments. 
 -- Order by enrollment count descending.
 -- Explanation: We use a LEFT JOIN from COURSES to ENROLLMENTS. This ensures that ALL 
@@ -78,7 +78,7 @@ LEFT JOIN enrollments e ON c.course_id = e.course_id
 GROUP BY c.course_name, c.course_id
 ORDER BY enrollment_count DESC;
 
--- B3 (4 pts): Using HAVING, list only the courses that have more than 5 enrollments.
+-- B3): Using HAVING, list only the courses that have more than 5 enrollments.
 -- Explanation: We JOIN courses and enrollments and group by the course. 
 -- Unlike WHERE (which filters rows before grouping), the HAVING clause filters the 
 -- aggregated groups, ensuring we only see courses where the COUNT of enrollments is > 5.
@@ -89,7 +89,7 @@ JOIN enrollments e ON c.course_id = e.course_id
 GROUP BY c.course_id, c.course_name
 HAVING COUNT(e.enrollment_id) > 5;
 
--- B4 (4 pts): For each student, show their full name and their average score across 
+-- B4): For each student, show their full name and their average score across 
 -- all their enrollments, but only include students who have at least one enrollment 
 -- with a non-NULL score. Round the average to 1 decimal place.
 -- Explanation: We JOIN students and enrollments. The WHERE clause filters out any 
@@ -103,7 +103,7 @@ JOIN enrollments e ON s.student_id = e.student_id
 WHERE e.score IS NOT NULL
 GROUP BY s.student_id, s.first_name, s.last_name;
 
--- B5 (4 pts): Find the highest, lowest, and average GPA across all students in a single 
+-- B5): Find the highest, lowest, and average GPA across all students in a single 
 -- query, each in its own labeled column.
 -- Explanation: By using aggregate functions (MAX, MIN, AVG) without a GROUP BY clause, 
 -- the database calculates these statistics across the entire students table as a single row. 
@@ -117,7 +117,7 @@ FROM students;
 -- SECTION C: Joins
 -- ============================================================================
 
--- C1 (5 pts): List each enrollment as: student full name, course name, and grade. 
+-- C1): List each enrollment as: student full name, course name, and grade. 
 -- For all enrollments, using an inner join across the three relevant tables.
 -- Explanation: We use INNER JOIN to connect STUDENTS, ENROLLMENTS, and COURSES. 
 -- The concatenation operator (||) combines the first and last name into a full name. 
@@ -129,7 +129,7 @@ FROM students s
 INNER JOIN enrollments e ON s.student_id = e.student_id
 INNER JOIN courses c ON e.course_id = c.course_id;
 
--- C2 (5 pts): List every course together with the department's budget for the department 
+-- C2): List every course together with the department's budget for the department 
 -- that offers it (match on courses.department to departments.department_name). 
 -- Include courses even if no matching department budget is found.
 -- Explanation: We use a LEFT JOIN from COURSES to DEPARTMENTS. This ensures that ALL 
@@ -140,7 +140,7 @@ SELECT c.course_name,
 FROM courses c
 LEFT JOIN departments d ON c.department = d.department_name;
 
--- C3 (5 pts): Using a self-join on EMPLOYEES, list every employee's name next to their 
+-- C3): Using a self-join on EMPLOYEES, list every employee's name next to their 
 -- manager's name. For employees with no manager, show 'No Manager' instead of NULL.
 -- Explanation: We join the EMPLOYEES table to itself. 'e' represents the employee, and 
 -- 'm' represents the manager. We match e.manager_id to m.employee_id. The NVL function 
@@ -150,7 +150,7 @@ SELECT e.first_name || ' ' || e.last_name AS employee_name,
 FROM employees e
 LEFT JOIN employees m ON e.manager_id = m.employee_id;
 
--- C4 (5 pts): List all students who have no enrollments at all (use a JOIN and filter 
+-- C4): List all students who have no enrollments at all (use a JOIN and filter 
 -- for the missing side; do not use a subquery here).
 -- Explanation: We use a LEFT JOIN from STUDENTS to ENROLLMENTS. By filtering for 
 -- WHERE e.enrollment_id IS NULL in the WHERE clause, we isolate the students who 
@@ -160,7 +160,7 @@ FROM students s
 LEFT JOIN enrollments e ON s.student_id = e.student_id
 WHERE e.enrollment_id IS NULL;
 
--- C5 (5 pts): List every department along with the name of its manager (join 
+-- C5): List every department along with the name of its manager (join 
 -- DEPARTMENTS.manager_id to EMPLOYEES.employee_id), and the number of employees in 
 -- that department (from EMPLOYEES.department matching by name). One row per department.
 -- Explanation: We use two LEFT JOINs on the DEPARTMENTS table. The first joins to 
@@ -174,3 +174,58 @@ FROM departments d
 LEFT JOIN employees m ON d.manager_id = m.employee_id
 LEFT JOIN employees emp ON d.department_name = emp.department
 GROUP BY d.department_name, m.first_name, m.last_name;
+
+-- ============================================================================
+-- SECTION D: Subqueries
+-- ============================================================================
+
+-- D1): Using a subquery(not a join), list the names of students who are enrolled in"PL/SQL Programming"(course code CS202).
+-- Explanation: We use nested subqueries instead of JOINs. The innermost query finds the course_id for 'CS202'.
+-- The middle query finds all student_ids enrolled in that specific course_id.
+-- The outer query selects the first and last name of students whose student_id is in that returned list.
+SELECT first_name, last_name
+FROM students
+WHERE student_id IN (
+    SELECT student_id
+    FROM enrollments
+    WHERE course_id = (
+        SELECT course_id
+        FROM courses
+        WHERE course_code = 'CS202'
+    )
+);
+
+-- D2) : Using a correlated subquery, list every course whose average enrollment score is above the overall average score across all enrollments.
+-- Explanation: The outer query selects course names. The correlated subquery in the WHERE clause calculates the average score for the specific course in the current row (e.course_id = c.course_id).
+-- This is compared against a separate, independent subquery that calculates the overall average score across the entire enrollments table.
+SELECT course_name
+FROM courses c
+WHERE (
+    SELECT AVG(score)
+    FROM enrollments e
+    WHERE e.course_id = c.course_id
+) > (
+    SELECT AVG(score)
+    FROM enrollments
+);
+
+-- D3): Find the employee(s) with the highest salary in their own department, using a correlated subquery.
+-- Explanation: The outer query looks at each employee (aliased as e1). The correlated subquery finds the maximum salary for all employees (aliased as e2) who work in the same department as the current employee (e2.department = e1.department).
+-- We filter the outer query to only show employees whose salary exactly matches that department's maximum salary.
+SELECT first_name, last_name, department, salary
+FROM employees e1
+WHERE salary = (
+    SELECT MAX(salary)
+    FROM employees e2
+    WHERE e2.department = e1.department
+);
+
+-- D4): Using IN with a subquery, list the names of courses that have never had a single enrollment.
+-- Explanation: We select course names from the courses table. We use NOT IN with a subquery that retrieves all course_ids present in the enrollments table.
+-- This effectively filters out any course that appears even once in the enrollments table, leaving only those with zero enrollments.
+SELECT course_name
+FROM courses
+WHERE course_id NOT IN (
+    SELECT course_id
+    FROM enrollments
+);
