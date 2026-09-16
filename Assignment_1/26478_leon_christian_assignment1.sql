@@ -112,3 +112,65 @@ SELECT MAX(gpa) AS highest_gpa,
        MIN(gpa) AS lowest_gpa, 
        ROUND(AVG(gpa), 2) AS average_gpa
 FROM students;
+
+-- ============================================================================
+-- SECTION C: Joins
+-- ============================================================================
+
+-- C1 (5 pts): List each enrollment as: student full name, course name, and grade. 
+-- For all enrollments, using an inner join across the three relevant tables.
+-- Explanation: We use INNER JOIN to connect STUDENTS, ENROLLMENTS, and COURSES. 
+-- The concatenation operator (||) combines the first and last name into a full name. 
+-- INNER JOIN ensures we only see enrollments that have matching records in all three tables.
+SELECT s.first_name || ' ' || s.last_name AS student_full_name, 
+       c.course_name, 
+       e.grade
+FROM students s
+INNER JOIN enrollments e ON s.student_id = e.student_id
+INNER JOIN courses c ON e.course_id = c.course_id;
+
+-- C2 (5 pts): List every course together with the department's budget for the department 
+-- that offers it (match on courses.department to departments.department_name). 
+-- Include courses even if no matching department budget is found.
+-- Explanation: We use a LEFT JOIN from COURSES to DEPARTMENTS. This ensures that ALL 
+-- courses are returned, even if the department name doesn't perfectly match a record 
+-- in the departments table (which would result in a NULL budget).
+SELECT c.course_name, 
+       d.budget
+FROM courses c
+LEFT JOIN departments d ON c.department = d.department_name;
+
+-- C3 (5 pts): Using a self-join on EMPLOYEES, list every employee's name next to their 
+-- manager's name. For employees with no manager, show 'No Manager' instead of NULL.
+-- Explanation: We join the EMPLOYEES table to itself. 'e' represents the employee, and 
+-- 'm' represents the manager. We match e.manager_id to m.employee_id. The NVL function 
+-- replaces the NULL manager name with the string 'No Manager' for top-level executives.
+SELECT e.first_name || ' ' || e.last_name AS employee_name, 
+       NVL(m.first_name || ' ' || m.last_name, 'No Manager') AS manager_name
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.employee_id;
+
+-- C4 (5 pts): List all students who have no enrollments at all (use a JOIN and filter 
+-- for the missing side; do not use a subquery here).
+-- Explanation: We use a LEFT JOIN from STUDENTS to ENROLLMENTS. By filtering for 
+-- WHERE e.enrollment_id IS NULL in the WHERE clause, we isolate the students who 
+-- did not have a matching record in the enrollments table (the "missing side").
+SELECT s.first_name || ' ' || s.last_name AS student_name
+FROM students s
+LEFT JOIN enrollments e ON s.student_id = e.student_id
+WHERE e.enrollment_id IS NULL;
+
+-- C5 (5 pts): List every department along with the name of its manager (join 
+-- DEPARTMENTS.manager_id to EMPLOYEES.employee_id), and the number of employees in 
+-- that department (from EMPLOYEES.department matching by name). One row per department.
+-- Explanation: We use two LEFT JOINs on the DEPARTMENTS table. The first joins to 
+-- EMPLOYEES (aliased as 'm') to get the manager's name. The second joins to EMPLOYEES 
+-- (aliased as 'emp') to count all employees in that department. We GROUP BY the 
+-- department and manager names to aggregate the employee count correctly.
+SELECT d.department_name, 
+       m.first_name || ' ' || m.last_name AS manager_name, 
+       COUNT(emp.employee_id) AS employee_count
+FROM departments d
+LEFT JOIN employees m ON d.manager_id = m.employee_id
+LEFT JOIN employees emp ON d.department_name = emp.department
+GROUP BY d.department_name, m.first_name, m.last_name;

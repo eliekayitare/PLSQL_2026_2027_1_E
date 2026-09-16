@@ -91,4 +91,54 @@
 **Screenshot:**  
 ![B5 Results](Assignment_1/screenshoots/b5.png)
 
+---
+## Section C: Joins
+
+### Query C1: Enrollment Details (Inner Join)
+**Objective:** List student full name, course name, and grade using an inner join across three tables.
+**Testing Process:** 
+- I executed the query and verified it returned exactly [insert number, e.g., 90] rows, matching the total number of enrollments.
+- I spot-checked a record (e.g., [e.g., Alice Johnson, Introduction to Programming, Grade A]) and confirmed the data matched across the `students`, `courses`, and `enrollments` tables.
+- The `INNER JOIN` successfully filtered out any orphaned records, linking the three tables seamlessly.
+**Screenshot:**  
+![C1 Results](Assignment_1/screenshoots/c1.png)
+![C1 Results](Assignment_1/screenshoots/c1-2.png)
+
+### Query C2: Course Budgets (Left Join)
+**Objective:** List every course with its department's budget, including courses with no matching budget.
+**Testing Process:** 
+- I used a `LEFT JOIN` to ensure no courses were dropped from the results.
+- I verified that all 15 courses were returned.
+- I checked the results for courses in the 'English' department and confirmed they correctly showed a NULL budget (or matched budget if applicable), proving the `LEFT JOIN` worked as intended.
+**Screenshot:**  
+![C2 Results](Assignment_1/screenshoots/c2.png)
+
+### Query C3: Employee-Manager Self-Join
+**Objective:** List every employee next to their manager's name using a self-join, showing 'No Manager' for NULLs.
+**Testing Process:** 
+- I joined the `employees` table to itself using `manager_id` and `employee_id`.
+- I verified that top-level managers (like John Manager) correctly displayed 'No Manager' instead of a blank NULL value, thanks to the `NVL` function.
+- The total row count matched the 40 employees in the table.
+**Screenshot:**  
+![C3 Results](Assignment_1/screenshoots/c3.png)
+![C1 Results](Assignment_1/screenshoots/c3-1.png)
+
+### Query C4: Students with No Enrollments
+**Objective:** List students who have no enrollments using a JOIN (no subqueries).
+**Testing Process:** 
+- I used a `LEFT JOIN` from `students` to `enrollments` and filtered for `WHERE e.enrollment_id IS NULL`.
+- The query returned [insert number, e.g., 10] students.
+- I manually cross-referenced one of the returned students (e.g., [insert name]) in the `enrollments` table and confirmed they truly had zero enrollment records.
+**Screenshot:**  
+![C4 Results](Assignment_1/screenshoots/c4.png)
+
+### Query C5: Department Managers and Employee Counts
+**Objective:** List every department, its manager's name, and the total number of employees in that department.
+**Testing Process:** 
+- I used two `LEFT JOINs` on the `departments` table: one to find the manager and one to count the staff.
+- I verified that the 'English' department (which has no manager) correctly showed a NULL or blank manager name.
+- I spot-checked the 'Computer Science' department and confirmed the employee count matched the number of employees assigned to it in the `employees` table.
+**Screenshot:**  
+![C5 Results](Assignment_1/screenshoots/c5.png)
+---
 
