@@ -229,3 +229,57 @@ WHERE course_id NOT IN (
     SELECT course_id
     FROM enrollments
 );
+
+-- ============================================================================
+-- SECTION E: Data Definition & Manipulation
+-- ============================================================================
+
+-- E1): Add a new column advisor_id NUMBER to the STUDENTS table, 
+-- referencing employees(employee_id). Write the ALTER TABLE statement.
+-- Explanation: We use ALTER TABLE to modify the existing STUDENTS table structure. 
+-- We add the new column 'advisor_id' of type NUMBER and immediately define a 
+-- foreign key constraint referencing the employee_id in the EMPLOYEES table.
+ALTER TABLE students 
+ADD advisor_id NUMBER CONSTRAINT fk_student_advisor REFERENCES employees(employee_id);
+
+-- E2): Write an UPDATE statement that raises the salary of every employee 
+-- in the "Engineering" department by 5%.
+-- Explanation: The UPDATE statement targets the EMPLOYEES table. The SET clause 
+-- multiplies the current salary by 1.05 (which is a 5% increase). The WHERE clause 
+-- ensures this change only applies to rows where the department is exactly 'Engineering'.
+UPDATE employees 
+SET salary = salary * 1.05 
+WHERE department = 'Engineering';
+COMMIT;
+
+-- E3): Write a DELETE statement that removes all enrollments with status='Active' 
+-- and a grade of 'C' and a score below 73. Before writing the DELETE, write the 
+-- equivalent SELECT you used to confirm which rows would be affected.
+-- Explanation: First, we run a SELECT with the exact same WHERE conditions to safely 
+-- preview the rows that will be deleted. Then, we execute the DELETE statement to 
+-- permanently remove those specific records from the ENROLLMENTS table.
+-- PREVIEW QUERY:
+SELECT * FROM enrollments 
+WHERE status = 'Active' AND grade = 'C' AND score < 73;
+
+-- DELETE QUERY:
+DELETE FROM enrollments 
+WHERE status = 'Active' AND grade = 'C' AND score < 73;
+COMMIT;
+
+-- E4): Create a view called honor_roll that shows the full name, GPA, and 
+-- enrollment date of every student with a GPA of 3.7 or above, ordered by GPA descending. 
+-- Then write the single SELECT * FROM honor_roll query that would be used to check it.
+-- Explanation: CREATE VIEW defines a virtual table based on the result of a SELECT query. 
+-- We concatenate the first and last name for the full name, filter for gpa >= 3.7, 
+-- and order the results. The final SELECT * verifies the view was created correctly.
+CREATE VIEW honor_roll AS 
+SELECT first_name || ' ' || last_name AS full_name, 
+       gpa, 
+       enrollment_date 
+FROM students 
+WHERE gpa >= 3.7 
+ORDER BY gpa DESC;
+
+-- Query to check the view:
+SELECT * FROM honor_roll;

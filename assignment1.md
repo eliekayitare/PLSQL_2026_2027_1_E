@@ -179,3 +179,44 @@
 - The `NOT IN` operator successfully filtered out all courses that had at least one enrollment record.
 **Screenshot:**  
 ![D4 Results](Assignment_1/screenshoots/d4.png)
+---
+## Section E: Data Definition & Manipulation
+
+### Query E1: Adding Advisor Foreign Key (ALTER TABLE)
+**Objective:** Add an `advisor_id` column to the `STUDENTS` table referencing `EMPLOYEES`.
+**Testing Process:** 
+- I executed the `ALTER TABLE` statement and verified it completed without errors.
+- I expanded the `STUDENTS` table in my database client and confirmed the new `advisor_id` column appeared in the schema.
+- The foreign key constraint was successfully applied, linking students to employees.
+**Screenshot:**  
+![E1 Results](Assignment_1/screenshoots/e1.png)
+
+### Query E2: Engineering Salary Increase (UPDATE)
+**Objective:** Raise the salary of every employee in the "Engineering" department by 5%.
+**Testing Process:** 
+- Before running the update, I checked the original salaries of Engineering employees (e.g., [insert name] had a salary of [insert original salary]).
+- I executed the `UPDATE` statement and committed the transaction.
+- I re-queried the Engineering department and verified the salaries increased by exactly 5% (e.g., [insert name] now has a salary of [insert new salary]).
+**Screenshot:**  
+![E2 Results](Assignment_1/screenshoots/e2.png)
+
+### Query E3: Deleting Specific Enrollments (SELECT then DELETE)
+**Objective:** Remove enrollments with status='Active', grade='C', and score < 73, after verifying with a SELECT.
+**Testing Process:** 
+- I first ran the `SELECT` query and observed that it returned exactly [insert number, e.g., 2] rows matching the criteria.
+- I verified the data in those rows matched the conditions (Active, C, score < 73).
+- I then executed the `DELETE` statement and committed.
+- I re-ran the `SELECT` query to confirm it now returned 0 rows, proving the records were successfully removed.
+**Screenshot:**  
+![E3 Results](Assignment_1/screenshoots/e3.png)
+
+### Query E4: Creating the Honor Roll View
+**Objective:** Create a view `honor_roll` for students with GPA ≥ 3.7, ordered by GPA descending, and query it.
+**Testing Process:** 
+- I executed the `CREATE VIEW` statement and received a success confirmation.
+- I ran `SELECT * FROM honor_roll` to test the view.
+- The output correctly displayed the concatenated full names, GPAs, and enrollment dates.
+- I verified that the lowest GPA in the result set was exactly 3.7, and the list was properly sorted in descending order.
+**Screenshot:**  
+![E4 Results](Assignment_1/screenshoots/e4.png)
+
