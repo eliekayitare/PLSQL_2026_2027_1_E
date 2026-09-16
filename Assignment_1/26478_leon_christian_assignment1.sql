@@ -283,3 +283,21 @@ ORDER BY gpa DESC;
 
 -- Query to check the view:
 SELECT * FROM honor_roll;
+
+-- ============================================================================
+-- SECTION F: Bonus (Window Functions)
+-- ============================================================================
+
+-- F1 (Bonus 5 pts): Using a window function (RANK()), rank students by GPA within 
+-- their own enrollment cohort (group by enrollment_date, treating each distinct date 
+-- as a cohort). Show student name, enrollment date, GPA, and rank.
+-- Explanation: We use the RANK() window function to assign a rank to each student. 
+-- The OVER clause defines how the ranking is calculated. 
+-- PARTITION BY enrollment_date groups the students into "cohorts" based on the day they enrolled. 
+-- ORDER BY gpa DESC ensures the student with the highest GPA in each cohort gets Rank 1. 
+-- We concatenate the first and last name for a clean 'student_name' column.
+SELECT first_name || ' ' || last_name AS student_name, 
+       enrollment_date, 
+       gpa, 
+       RANK() OVER (PARTITION BY enrollment_date ORDER BY gpa DESC) AS cohort_rank
+FROM students;
