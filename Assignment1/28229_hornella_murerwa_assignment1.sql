@@ -143,19 +143,67 @@ LEFT JOIN enrollments en ON en.student_id = s.student_id
 WHERE en.student_id IS NULL;
 
 
--- C5 (5 pts): Each department with its manager name and employee count.
--- Two joins to EMPLOYEES under different aliases:
---   e   = the manager (via departments.manager_id)
---   emp = the staff (via employees.department matching department_name)
--- LEFT JOIN keeps departments even with no manager or no staff.
-SELECT d.department_name,
-       e.first_name || ' ' || e.last_name AS manager_name,
-       COUNT(emp.employee_id) AS employee_count
-FROM departments d
-LEFT JOIN employees e   ON d.manager_id = e.employee_id
-LEFT JOIN employees emp ON emp.department = d.department_name
-GROUP BY d.department_name, e.first_name, e.last_name
-ORDER BY d.department_name;
+-- C3 (5 pts): Self join EMPLOYEES to list each employee next to their
+-- manager. LEFT JOIN keeps employees with no manager (e.g., the CEO).
+-- CASE checks manager_id for NULL first — cleaner than NVL on a
+-- concatenation (Oracle returns a space for NULL || ' ' || NULL, not NULL).
+SELECT e.first_name || ' ' || e.last_name AS employee_name,
+       CASE
+         WHEN e.manager_id IS NULL THEN 'No Manager'
+         ELSE m.first_name || ' ' || m.last_name
+       END AS manager_name
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.employee_id;
 
 
+-- ============ Section D: Subqueries ============
 
+-- D1 (5 pts): Students enrolled in CS202, using a subquery (not a join).
+-- The inner-most subquery gets the course_id for CS202; the middle
+-- subquery gets the student_ids enrolled in that course; the outer
+-- query filters STUDENTS by those ids.
+SELECT first_name, last_name
+FROM students
+WHERE student_id IN (
+  SELECT en.student_id
+  FROM enrollments en
+  WHERE en.course_id = (
+    SELECT c.course_id FROM courses c WHERE c.course_code = 'CS202'
+  )
+);
+
+
+-- D2 (5 pts): Courses whose average enrollment score is above the
+-- overall average score across all enrollments. The inner subquery is
+-- correlated because it references c.course_id from the outer query.
+SELECT c.course_name
+FROM courses c
+WHERE (
+  SELECT AVG(en.score)
+  FROM enrollments en
+  WHERE en.course_id = c.course_id
+) > (
+  SELECT AVG(score) FROM enrollments
+);
+
+
+-- D3 (5 pts): Employee(s) with the highest salary in their own department,
+-- using a correlated subquery. Inner query re-runs per outer row and
+-- uses e.department from the outer query.
+SELECT e.first_name, e.last_name, e.salary, e.department
+FROM employees e
+WHERE e.salary = (
+  SELECT MAX(e2.salary)
+  FROM employees e2
+  WHERE e2.department = e.department
+);
+
+
+-- D4 (5 pts): Courses that have never had a single enrollment, using
+-- IN with a subquery. Filter out NULLs in the subquery to avoid the
+-- classic NOT IN + NULL trap that would return zero rows.
+SELECT course_name
+FROM courses
+WHERE course_id NOT IN (
+  SELECT course_id FROM enrollments WHERE course_id IS NOT NULL
+);
