@@ -207,3 +207,53 @@ FROM courses
 WHERE course_id NOT IN (
   SELECT course_id FROM enrollments WHERE course_id IS NOT NULL
 );
+
+
+
+-- ============ Section E: DDL & DML ============
+
+-- E1 (4 pts): Add advisor_id column to STUDENTS, foreign key to
+-- EMPLOYEES(employee_id). Two ALTER TABLE statements: one adds the
+-- column, one adds the FK constraint.
+ALTER TABLE students
+ADD advisor_id NUMBER;
+
+ALTER TABLE students
+ADD CONSTRAINT fk_students_advisor
+FOREIGN KEY (advisor_id) REFERENCES employees(employee_id);
+
+
+-- E2 (4 pts): Raise salary of every employee in Engineering by 5%.
+-- Both EMPLOYEES and DEPARTMENTS store department as a name, so no
+-- join is needed — just filter on 'Engineering'.
+UPDATE employees
+SET salary = salary * 1.05
+WHERE department = 'Engineering';
+
+
+-- E3 (3 pts): Confirm which rows will be deleted, then delete them.
+-- Step 1: SELECT to preview the rows.
+SELECT * FROM enrollments
+WHERE status = 'Active'
+  AND grade = 'C'
+  AND score < 73;
+
+-- Step 2: DELETE those rows.
+DELETE FROM enrollments
+WHERE status = 'Active'
+  AND grade = 'C'
+  AND score < 73;
+
+
+-- E4 (4 pts): Create view honor_roll with high-GPA students.
+-- Oracle doesn't allow ORDER BY inside a view definition, so we omit
+-- it here and order in the calling query instead.
+CREATE VIEW honor_roll AS
+SELECT first_name || ' ' || last_name AS full_name,
+       gpa,
+       enrollment_date
+FROM students
+WHERE gpa >= 3.7;
+
+-- Verify the view.
+SELECT * FROM honor_roll ORDER BY gpa DESC;
