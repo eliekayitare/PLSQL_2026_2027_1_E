@@ -1,0 +1,63 @@
+=== F1 (bonus): Rank students by GPA within enrollment cohort ===
+Row count: 50
+
+STUDENT_NAME            ENROLLMENT_DATE   GPA   GPA_RANK
+----------------------- ----------------- ----- ---------
+Sara Robinson           01-SEP-23         3.9   1
+Kate Thomas             01-SEP-23         3.9   1
+Wendy Walker            01-SEP-23         3.8   2
+Unity Collins           01-SEP-23         3.8   2
+Iris Gonzalez           01-SEP-23         3.8   2
+Alice Johnson           01-SEP-23         3.8   2
+Ella Scott              01-SEP-23         3.7   3
+Queenie Campbell        01-SEP-23         3.7   3
+Olivia Perez            01-SEP-23         3.7   3
+Grace Wilson            01-SEP-23         3.7   3
+Amy King                01-SEP-23         3.5   4
+Maya Perez              01-SEP-23         3.5   4
+Frank Miller            01-SEP-23         3.4   5
+Dan Hill                01-SEP-23         3.2   6
+Ryan Martinez           01-SEP-23         3.2   6
+Pete Phillips           01-SEP-23         3.2   6
+Bob Smith               01-SEP-23         3.2   6
+Liam Mitchell           01-SEP-23         3     7
+Xander Morris           01-SEP-23         3     7
+Zack Young              01-SEP-23         3     7
+Noah Lee                01-SEP-23         3     7
+Victor Lewis            01-SEP-23         2.9   8
+Tyler Edwards           01-SEP-23         2.9   8
+Hugo Baker              01-SEP-23         2.9   8
+Jack Anderson           01-SEP-23         2.8   9
+
+Carol White             15-JAN-24         3.5   1
+Xavier Hall             15-JAN-24         3.3   2
+Leo Jackson             15-JAN-24         3.3   2
+Jake Nelson             15-JAN-24         3.3   2
+Vince Stewart           15-JAN-24         3.3   2
+Ron Parker              15-JAN-24         3.1   3
+Henry Moore             15-JAN-24         3.1   3
+Tom Clark               15-JAN-24         3.1   3
+Finn Green              15-JAN-24         3.1   3
+David Green             15-JAN-24         2.9   4
+Ben Wright              15-JAN-24         2.8   5
+Nick Roberts            15-JAN-24         2.8   5
+Paul Thompson           15-JAN-24         2.7   6
+
+Emma Davis              01-SEP-24         3.9   1
+Opal Turner             01-SEP-24         3.9   1
+Chloe Lopez             01-SEP-24         3.9   1
+Mia Martin              01-SEP-24         3.8   2
+Kara Carter             01-SEP-24         3.7   3
+Yara Allen              01-SEP-24         3.7   3
+Willow Sanchez          01-SEP-24         3.7   3
+Uma Rodriguez           01-SEP-24         3.6   4
+Ivy Taylor              01-SEP-24         3.6   4
+Sophia Evans            01-SEP-24         3.6   4
+Gina Adams              01-SEP-24         3.6   4
+Quinn Garcia            01-SEP-24         3.5   5
+
+Note: Used DENSE_RANK() with PARTITION BY enrollment_date so each
+distinct enrollment date becomes its own cohort. Ties (same GPA in
+same cohort) share the same rank — no gaps (1,2,2,3 rather than
+1,2,2,4). Total: 50 students ranked across 3 cohorts
+(01-SEP-23, 15-JAN-24, 01-SEP-24).

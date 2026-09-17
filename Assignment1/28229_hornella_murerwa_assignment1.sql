@@ -257,3 +257,23 @@ WHERE gpa >= 3.7;
 
 -- Verify the view.
 SELECT * FROM honor_roll ORDER BY gpa DESC;
+
+
+
+
+
+-- ============ Section F: Bonus - Window Function ============
+
+-- F1 (bonus pts): Rank students by GPA within their enrollment cohort.
+-- PARTITION BY enrollment_date restarts the rank for each distinct
+-- cohort. DENSE_RANK gives no gaps in ties (1,2,2,3) — cleaner than
+-- RANK which skips (1,2,2,4).
+SELECT s.first_name || ' ' || s.last_name AS student_name,
+       s.enrollment_date,
+       s.gpa,
+       DENSE_RANK() OVER (
+         PARTITION BY s.enrollment_date
+         ORDER BY s.gpa DESC
+       ) AS gpa_rank
+FROM students s
+ORDER BY s.enrollment_date, gpa_rank;
