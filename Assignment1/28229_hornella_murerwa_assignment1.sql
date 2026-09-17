@@ -101,3 +101,61 @@ SELECT MAX(gpa) AS highest_gpa,
        MIN(gpa) AS lowest_gpa,
        AVG(gpa) AS average_gpa
 FROM students;
+
+
+
+-- ============ Section C: Joins ============
+
+-- C1 (5 pts): Each enrollment as student full name, course name, grade.
+-- Inner join across STUDENTS, ENROLLMENTS, COURSES — only rows where
+-- all three tables match are returned (i.e., real enrollments).
+SELECT s.first_name || ' ' || s.last_name AS student_name,
+       c.course_name,
+       en.grade
+FROM enrollments en
+JOIN students s ON s.student_id = en.student_id
+JOIN courses  c ON c.course_id  = en.course_id;
+
+
+-- C2 (5 pts): Every course with the budget of its offering department.
+-- LEFT JOIN keeps all courses even if no department matches the
+-- course's department name. Unmatched budget shows as NULL.
+SELECT c.course_name,
+       d.budget
+FROM courses c
+LEFT JOIN departments d ON c.department = d.department_name;
+
+
+-- C3 (5 pts): Self join EMPLOYEES to list each employee next to their
+-- manager. LEFT JOIN keeps employees with no manager (e.g., the CEO).
+-- NVL replaces the resulting NULL manager name with 'No Manager'.
+SELECT e.first_name || ' ' || e.last_name AS employee_name,
+       NVL(m.first_name || ' ' || m.last_name, 'No Manager') AS manager_name
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.employee_id;
+
+
+-- C4 (5 pts): Students with NO enrollments. Anti-join pattern using
+-- LEFT JOIN + WHERE ... IS NULL. No subquery per task instructions.
+SELECT s.first_name || ' ' || s.last_name AS student_name
+FROM students s
+LEFT JOIN enrollments en ON en.student_id = s.student_id
+WHERE en.student_id IS NULL;
+
+
+-- C5 (5 pts): Each department with its manager name and employee count.
+-- Two joins to EMPLOYEES under different aliases:
+--   e   = the manager (via departments.manager_id)
+--   emp = the staff (via employees.department matching department_name)
+-- LEFT JOIN keeps departments even with no manager or no staff.
+SELECT d.department_name,
+       e.first_name || ' ' || e.last_name AS manager_name,
+       COUNT(emp.employee_id) AS employee_count
+FROM departments d
+LEFT JOIN employees e   ON d.manager_id = e.employee_id
+LEFT JOIN employees emp ON emp.department = d.department_name
+GROUP BY d.department_name, e.first_name, e.last_name
+ORDER BY d.department_name;
+
+
+
