@@ -1,0 +1,109 @@
+=== B1: Average salary per department, rounded to 2 decimals ===
+Row count: 5
+
+DEPARTMENT_NAME       AVG_SALARY
+--------------------- ----------
+Mathematics           82500
+Computer Science      71687.5
+Engineering           69666.67
+Psychology            67000
+Business              57444.44
+
+
+=== B2: Enrollment count per course (including zero-enrollment courses) ===
+Row count: 15
+
+COURSE_NAME                          ENROLLMENT_COUNT
+------------------------------------ ----------------
+Introduction to Programming          10
+PL/SQL Programming                   10
+Database Management Systems          9
+Data Structures                      6
+Web Development                      6
+Software Engineering                 4
+Algorithms                           4
+Computer Networks                    4
+Linear Algebra                       4
+Calculus I                           4
+Business Communication               3
+Introduction to Psychology           3
+Operating Systems                    3
+English Composition                  3
+Machine Learning                     2
+
+
+=== B3: Courses with more than 5 enrollments (HAVING) ===
+Row count: 5
+
+COURSE_NAME                          ENROLLMENT_COUNT
+------------------------------------ ----------------
+Introduction to Programming          10
+Database Management Systems          9
+PL/SQL Programming                   10
+Data Structures                      6
+Web Development                      6
+
+
+=== B4: Average score per student (only students with >= 1 scored enrollment) ===
+Row count: 50
+
+FULL_NAME            AVG_SCORE
+-------------------- ---------
+Alice Johnson        88.5
+Bob Smith            83.7
+Carol White          86.5
+David Green          77.2
+Emma Davis           94.2
+Frank Miller         82.8
+Grace Wilson         90
+Henry Moore          77.7
+Ivy Taylor           89.5
+Jack Anderson        70.5
+Kate Thomas          93.8
+Leo Jackson          85
+Mia Martin           90.8
+Noah Lee             82
+Olivia Perez         91
+Paul Thompson        71.5
+Quinn Garcia         86
+Ryan Martinez        82
+Sara Robinson        93
+Tom Clark            80.5
+Uma Rodriguez        88.5
+Victor Lewis         81
+Wendy Walker         91
+Xavier Hall          83
+Yara Allen           89.5
+Zack Young           74
+Amy King             85
+Ben Wright           73.5
+Chloe Lopez          94.5
+Dan Hill             82
+Ella Scott           90
+Finn Green           84.5
+Gina Adams           87
+Hugo Baker           76
+Iris Gonzalez        92
+Jake Nelson          85.5
+Kara Carter          88
+Liam Mitchell        80
+Maya Perez           93
+Nick Roberts         72.5
+Opal Turner          95
+Pete Phillips        81.5
+Queenie Campbell     89
+Ron Parker           83.5
+Sophia Evans         91.5
+Tyler Edwards        75
+Unity Collins        86
+Vince Stewart        92.5
+Willow Sanchez       84
+Xander Morris        90.5
+
+
+=== B5: Highest, lowest, and average GPA across all students ===
+Row count: 1
+
+HIGHEST_GPA  LOWEST_GPA  AVERAGE_GPA
+-----------  ----------  -----------
+3.9          2.7         3.386
