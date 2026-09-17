@@ -72,4 +72,48 @@ GROUP BY
 select max(gpa) as Highest_GPA, min(gpa) as Lowest_GPA, avg(gpa) AS Average_GPA
 from Students;
 
+
+
+------question 3/ section C about joins
+--- first query to join three tables: Students, enrollments and course to show up student's names, course's name and grade
+
+select s.first_name ||' '|| s.last_name AS Full_name, c.course_name, e.grade from Students s
+INNER JOIN Enrollments e ON s.student_id = e.student_id
+INNER JOIN Courses c ON e.course_id = c.course_id
+GROUP BY s.student_id, s.first_name ||' '|| s.last_name, c.course_name, e.grade;
+
+--- second query to join two tables: Departments and courses to show up courses with badget
+select c.course_name, c.department, d.budget from courses c
+RIGHT JOIN departments d ON c.department = d.department_name
+GROUP BY c.course_name, c.department, d.budget;
+
+--- third query to self-join to report employee-names with their managers and replace null to "no manager"
+
+select e.first_name || ' ' || e.last_name AS Employee_names, 
+    NVL(m.first_name, 'No Manager') AS manager_name
+    from employees e
+    LEFT JOIN employees m ON e.manager_id = m.employee_id
+    ORDER BY e.employee_id;
+
+--- fourth query to join and filter to report student have no enrollment
+
+
+SELECT s.first_name||' '|| s.last_name As STUDENT_NAME, s.student_id,
+    FROM Students s
+    LEFT JOIN Enrollments e ON s.student_id = e.student_id
+    WHERE e.student_id IS NULL;
+
+--- firth query to join departments table to employees table 
+
+select  d.department_name, m.first_name AS manager_name,
+        COUNT(e.employee_id) AS employee_number
+        FROM Departments d
+        LEFT JOIN Employees m ON d.manager_id = m.employee_id
+        LEFT JOIN Employees e ON d.department_name = e.department
+        GROUP BY d.department_name, m.first_name
+        ORDER BY d.department_name;
+
+
+
+
     
