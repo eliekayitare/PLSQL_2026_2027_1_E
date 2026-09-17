@@ -45,3 +45,59 @@ FROM students
 WHERE email LIKE '%@email.com'
   AND enrollment_date >= DATE '2024-01-01'
 ORDER BY enrollment_date;
+
+
+
+-- ============ Section B: Aggregation & Grouping ============
+
+-- B1 (4 pts): Average salary per department, rounded to 2 decimals,
+-- ordered highest average first. JOIN matches employees to their
+-- department by name (both tables store the department as VARCHAR2).
+SELECT d.department_name,
+       ROUND(AVG(e.salary), 2) AS avg_salary
+FROM departments d
+JOIN employees e ON e.department = d.department_name
+GROUP BY d.department_name
+ORDER BY avg_salary DESC;
+
+
+-- B2 (4 pts): Enrollment count per course, including zero-enrollment
+-- courses. LEFT JOIN keeps every course; COUNT(en.enrollment_id)
+-- returns 0 for courses with no rows in ENROLLMENTS.
+SELECT c.course_name,
+       COUNT(en.enrollment_id) AS enrollment_count
+FROM courses c
+LEFT JOIN enrollments en ON en.course_id = c.course_id
+GROUP BY c.course_name
+ORDER BY enrollment_count DESC;
+
+
+-- B3 (4 pts): Courses with more than 5 enrollments. HAVING is required
+-- because we filter on an aggregate (COUNT); WHERE cannot do this.
+SELECT c.course_name,
+       COUNT(en.enrollment_id) AS enrollment_count
+FROM courses c
+JOIN enrollments en ON en.course_id = c.course_id
+GROUP BY c.course_name
+HAVING COUNT(en.enrollment_id) > 5;
+
+
+-- B4 (4 pts): Average score per student, only students with at least
+-- one non-NULL score. AVG ignores NULLs; HAVING COUNT(score) >= 1
+-- filters out students whose scores are all NULL. Full name built
+-- with || string concatenation. Rounded to 1 decimal.
+SELECT s.first_name || ' ' || s.last_name AS full_name,
+       ROUND(AVG(en.score), 1) AS avg_score
+FROM students s
+JOIN enrollments en ON en.student_id = s.student_id
+GROUP BY s.first_name, s.last_name
+HAVING COUNT(en.score) >= 1;
+
+
+-- B5 (4 pts): Highest, lowest, and average GPA across all students,
+-- each in its own aliased column. No GROUP BY needed — aggregates
+-- over the whole table.
+SELECT MAX(gpa) AS highest_gpa,
+       MIN(gpa) AS lowest_gpa,
+       AVG(gpa) AS average_gpa
+FROM students;
