@@ -26,3 +26,50 @@ WHERE
 ORDER BY 
     enrollment_date ASC;
     
+------Question 2 about Aggregation and Grouping
+
+----- first query
+
+select department, ROUND(avg(salary),2) AS AverageSalary from employees
+GROUP BY Department
+ORDER BY Averagesalary DESC
+
+
+----- second query
+
+select c.course_name, COUNT(e.course_id) AS StudentEnrolled from Courses c
+    LEFT JOIN 
+        enrollments e ON c.course_id = e.course_id
+    GROUP BY  
+        c.course_id, c.course_name
+    ORDER BY 
+        StudentEnrolled DESC
+
+----- Third query about HAVING FUNCTION
+
+select c.course_name, COUNT(e.course_id) AS StudentEnrolled  from Courses c
+    JOIN 
+        enrollments e ON c.course_id = e.course_id
+    GROUP BY  
+         c.course_name
+    HAVING  
+        COUNT(e.course_id) > 5
+
+
+----- FOURT Query 
+SELECT 
+    s.first_name ||' '|| s.last_name AS Full_name, 
+    ROUND(AVG(e.score), 1) AS AverageScore
+FROM Students s
+JOIN Enrollments e ON s.student_id = e.student_id
+WHERE e.score IS NOT NULL
+GROUP BY 
+    s.student_id,
+    s.first_name ||' '|| s.last_name;
+    
+
+------------firth query about aggregate function 
+select max(gpa) as Highest_GPA, min(gpa) as Lowest_GPA, avg(gpa) AS Average_GPA
+from Students;
+
+    
