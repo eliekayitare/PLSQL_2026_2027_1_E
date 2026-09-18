@@ -40,3 +40,18 @@ SELECT first_name,
            ELSE 'Probation'
        END AS standing
 FROM students;
+
+
+A4: List students whose email domain is email.com
+and whose enrollment date is on or after January 1, 2024.
+The LIKE condition checks the email domain.
+The date condition filters students enrolled from January 1, 2024 onward.
+The ORDER BY clause sorts the results by enrollment date.
+
+SELECT first_name,
+       last_name,
+       enrollment_date
+FROM students
+WHERE email LIKE '%@email.com'
+  AND enrollment_date >= DATE '2024-01-01'
+ORDER BY enrollment_date;
