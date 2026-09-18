@@ -144,3 +144,117 @@ LEFT JOIN employees emp ON emp.department = d.department_name
 GROUP BY d.department_id, d.department_name, m.first_name, m.last_name
 ORDER BY employee_count DESC;
 
+-- ============================================================
+-- SECTION D 
+-- ============================================================
+ 
+-- D1: 
+
+SELECT s.first_name || ' ' || s.last_name AS student_name
+FROM students s
+WHERE s.student_id IN (
+    SELECT e.student_id
+    FROM enrollments e
+    WHERE e.course_id = (
+        SELECT c.course_id
+        FROM courses c
+        WHERE c.course_code = 'CS202'
+    )
+)
+ORDER BY student_name;
+ 
+ 
+-- D2: 
+SELECT c.course_name,
+       c.course_code,
+       ROUND((SELECT AVG(e.score)
+              FROM enrollments e
+              WHERE e.course_id = c.course_id), 2) AS course_avg_score
+FROM courses c
+WHERE (SELECT AVG(e.score)
+       FROM enrollments e
+       WHERE e.course_id = c.course_id)
+    > (SELECT AVG(e2.score) FROM enrollments e2)
+ORDER BY course_avg_score DESC;
+ 
+ 
+-- D3: 
+SELECT e.first_name || ' ' || e.last_name AS employee_name,
+       e.department,
+       e.salary
+FROM employees e
+WHERE e.salary = (
+    SELECT MAX(e2.salary)
+    FROM employees e2
+    WHERE e2.department = e.department
+)
+ORDER BY e.salary DESC;
+ 
+ 
+-- D4:
+SELECT c.course_name,
+       c.course_code
+FROM courses c
+WHERE c.course_id NOT IN (
+    SELECT e.course_id
+    FROM enrollments e
+    WHERE e.course_id IS NOT NULL
+)
+ORDER BY c.course_code;
+ 
+ 
+-- ============================================================
+-- SECTION E 
+-- ============================================================
+ 
+-- E1: 
+ALTER TABLE students
+ADD (advisor_id NUMBER REFERENCES employees(employee_id));
+ 
+ 
+-- E2: 
+
+UPDATE employees
+SET salary = salary * 1.05
+WHERE department = 'Engineering';
+ 
+ 
+-- E3: 
+
+SELECT enrollment_id, student_id, course_id, grade, score, status
+FROM enrollments
+WHERE status = 'Active'
+AND grade = 'C'
+AND score < 73;
+ 
+ 
+DELETE FROM enrollments
+WHERE status = 'Active'
+AND grade = 'C'
+AND score < 73;
+ 
+ 
+-- E4: 
+CREATE OR REPLACE VIEW honor_roll AS
+SELECT s.first_name || ' ' || s.last_name AS full_name,
+       s.gpa,
+       s.enrollment_date
+FROM students s
+WHERE s.gpa >= 3.7
+ORDER BY s.gpa DESC;
+ 
+SELECT * FROM honor_roll;
+ 
+ 
+-- ============================================================
+-- SECTION F - 
+-- ============================================================
+ 
+SELECT s.first_name || ' ' || s.last_name AS student_name,
+       s.enrollment_date AS cohort_date,
+       s.gpa,
+       RANK() OVER (PARTITION BY s.enrollment_date
+                    ORDER BY s.gpa DESC) AS gpa_rank
+FROM students s
+ORDER BY s.enrollment_date, gpa_rank;
+ 
