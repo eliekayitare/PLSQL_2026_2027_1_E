@@ -1,10 +1,8 @@
 SECTION A: FILTERING, SORTING, AND EXPRESSIONS
 
 
-A1: List students with a GPA of 3.5 or higher.
-The WHERE clause filters students whose GPA is at least 3.5.
-The ORDER BY clause sorts the students from the highest GPA
-to the lowest GPA.
+A1: List the first name, last name, and email of all students 
+with a GPA of 3.5 or higher, ordered from highest to lowest GPA. 
 
 SELECT first_name,
        last_name,
@@ -14,9 +12,8 @@ WHERE gpa >= 3.5
 ORDER BY gpa DESC;
 
 
-A2: List Computer Science courses that carry 4 credits.
-The WHERE clause filters courses belonging to the Computer Science
-department and having exactly 4 credits.
+A2: List all courses in the "Computer Science" department that carry 4 credits, 
+showing course name, course code, and instructor. 
 
 SELECT course_name,
        course_code,
@@ -26,10 +23,9 @@ WHERE department = 'Computer Science'
   AND credits = 4;
 
 
-A3: Report every student's name and academic standing.
-The CASE expression assigns a standing based on each student's GPA.
-Honors is for GPA 3.7 or higher, Good is for GPA from 3.0 to 3.69,
-and Probation is for GPA below 3.0.
+A3: Using CASE, produce a report of every student's name and a new column standing 
+that shows 'Honors' for GPA ≥ 3.7, 'Good' for GPA between 3.0 and 3.69, 
+and 'Probation' for anything below 3.0. 
 
 SELECT first_name,
        last_name,
@@ -42,11 +38,9 @@ SELECT first_name,
 FROM students;
 
 
-A4: List students whose email domain is email.com
-and whose enrollment date is on or after January 1, 2024.
-The LIKE condition checks the email domain.
-The date condition filters students enrolled from January 1, 2024 onward.
-The ORDER BY clause sorts the results by enrollment date.
+A4: List all students whose email domain is email.com and who enrolled on or after 1JAN-2024, 
+showing name and enrollment date, sorted by enrollment date. 
+(Use enrollment_date from STUDENTS, not ENROLLMENTS.) 
 
 SELECT first_name,
        last_name,
@@ -62,15 +56,24 @@ ORDER BY enrollment_date;
 SECTION B: AGGREGATION AND GROUPING
 
 
-B1: Calculate the average salary for each department.
-The AVG function calculates the average salary per department.
-ROUND rounds the average salary to two decimal places.
-GROUP BY creates one result for each department.
-ORDER BY sorts departments from the highest average salary
-to the lowest average salary.
+B1: For each department, 
+show the department name and the average salary of its employees, 
+rounded to 2 decimal places. Order by average salary descending. 
 
 SELECT department,
        ROUND(AVG(salary), 2) AS average_salary
 FROM employees
 GROUP BY department
 ORDER BY average_salary DESC;
+
+
+B2: Show each course's course name and how many students are enrolled in it (count of rows in ENROLLMENTS per course_id), 
+including courses with zero enrollments. Order by enrollment count descending.
+
+SELECT c.course_name,
+       COUNT(e.enrollment_id) AS enrolled_count
+FROM courses c
+LEFT JOIN enrollments e
+       ON c.course_id = e.course_id
+GROUP BY c.course_name
+ORDER BY enrolled_count DESC;
