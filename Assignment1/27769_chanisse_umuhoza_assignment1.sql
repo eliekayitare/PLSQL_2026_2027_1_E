@@ -55,3 +55,22 @@ FROM students
 WHERE email LIKE '%@email.com'
   AND enrollment_date >= DATE '2024-01-01'
 ORDER BY enrollment_date;
+
+
+
+
+SECTION B: AGGREGATION AND GROUPING
+
+
+B1: Calculate the average salary for each department.
+The AVG function calculates the average salary per department.
+ROUND rounds the average salary to two decimal places.
+GROUP BY creates one result for each department.
+ORDER BY sorts departments from the highest average salary
+to the lowest average salary.
+
+SELECT department,
+       ROUND(AVG(salary), 2) AS average_salary
+FROM employees
+GROUP BY department
+ORDER BY average_salary DESC;
