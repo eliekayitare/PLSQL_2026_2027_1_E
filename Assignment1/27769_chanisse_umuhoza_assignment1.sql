@@ -89,3 +89,16 @@ JOIN enrollments e
 GROUP BY c.course_name
 HAVING COUNT(e.enrollment_id) > 5
 ORDER BY enrolled_count DESC;
+
+
+B4: For each student, show their full name and their average score across all their enrollments, 
+but only include students who have at least one enrollment with a non-NULL score. 
+Round the average to 1 decimal place. 
+
+SELECT s.first_name || ' ' || s.last_name AS full_name,
+       ROUND(AVG(e.score), 1) AS average_score
+FROM students s
+JOIN enrollments e
+     ON s.student_id = e.student_id
+GROUP BY s.first_name, s.last_name
+HAVING COUNT(e.score) > 0;
