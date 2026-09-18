@@ -247,7 +247,7 @@ SELECT * FROM honor_roll;
  
  
 -- ============================================================
--- SECTION F - 
+-- SECTION F  
 -- ============================================================
  
 SELECT s.first_name || ' ' || s.last_name AS student_name,
