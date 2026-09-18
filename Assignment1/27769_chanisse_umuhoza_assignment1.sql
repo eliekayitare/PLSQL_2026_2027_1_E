@@ -102,3 +102,12 @@ JOIN enrollments e
      ON s.student_id = e.student_id
 GROUP BY s.first_name, s.last_name
 HAVING COUNT(e.score) > 0;
+
+
+B5: Find the highest, lowest, and average GPA across all students in a single query, 
+each in its own labeled column. 
+
+SELECT MAX(gpa) AS highest_gpa,
+       MIN(gpa) AS lowest_gpa,
+       ROUND(AVG(gpa), 2) AS average_gpa
+FROM students;
