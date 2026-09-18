@@ -24,3 +24,19 @@ SELECT course_name,
 FROM courses
 WHERE department = 'Computer Science'
   AND credits = 4;
+
+
+A3: Report every student's name and academic standing.
+The CASE expression assigns a standing based on each student's GPA.
+Honors is for GPA 3.7 or higher, Good is for GPA from 3.0 to 3.69,
+and Probation is for GPA below 3.0.
+
+SELECT first_name,
+       last_name,
+       gpa,
+       CASE
+           WHEN gpa >= 3.7 THEN 'Honors'
+           WHEN gpa >= 3.0 THEN 'Good'
+           ELSE 'Probation'
+       END AS standing
+FROM students;
