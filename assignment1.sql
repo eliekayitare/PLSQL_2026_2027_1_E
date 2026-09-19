@@ -112,7 +112,40 @@ select  d.department_name, m.first_name AS manager_name,
         LEFT JOIN Employees e ON d.department_name = e.department
         GROUP BY d.department_name, m.first_name
         ORDER BY d.department_name;
+-------------- section d about sebqueries ----------
+--- subquery that display the names of students enrolled in pl/sql programming
+select first_name|| ' '|| last_name as Students_Names
+     from students 
+     where student_id IN (
+     select student_id from courses
+     where course_code='CS202'
+);
 
+-- subquery returns every course whose average enrollment score is above the overall average score across all enrollments. 
+
+select c.course_name from courses c
+    where( 
+            select avg(e.score) from enrollments e
+                    where e.course_id = c.course_id
+            ) 
+            > 
+            ( SELECT AVG(score) FROM Enrollments);
+    
+----subquery that returns employees with salary equals the max salary among employees in the same department
+
+SELECT e.first_name, e.department, e.salary
+    FROM employees e
+    WHERE e.salary = (
+    SELECT MAX(e1.salary)
+    FROM employees e1
+    WHERE e1.department = e.department
+);
+
+---- subquery display course's name have no single enrollment
+
+select course_name from courses 
+    where 
+    course_id NOT IN (SELECT course_id from Enrollments );
 
 
 
