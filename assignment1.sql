@@ -147,6 +147,43 @@ select course_name from courses
     where 
     course_id NOT IN (SELECT course_id from Enrollments );
 
+----- sub question E on data definition and manupilation 
+---------add column adviser_id to students table referenced to employee_id
+
+ALTER TABLE Students
+ADD (
+    advisor_id NUMBER,
+    CONSTRAINT fk_employee FOREIGN KEY (advisor_id) REFERENCES Employees(employee_id)
+);
+
+---------Update salary column from employees table by 5% to engineering department
+
+Update employees
+    set salary = salary + salary * 0.05 where department  ='Engineering';
+
+---------delete cmd used to remove all info in enrollments table where status is active, score is below 73 and grade c
+
+SELECT * from enrollments 
+    where status = 'Active'
+            AND grade ='C' 
+            AND score < 73;
+DELETE FROM Enrollments
+        where status = 'Active'
+            AND grade ='C'
+            AND score < 73;
+            
+            
+----creating VIEW and use it
+
+select first_name ||' '|| last_name AS Full_name, gpa, enrollment_date from students
+     where gpa >=3.7
+     ORDER BY gpa DESC;
+CREATE VIEW honor_roll AS
+            select first_name ||' '|| last_name AS Full_name, gpa, enrollment_date from students
+     where gpa >=3.7
+     ORDER BY gpa DESC;
+    
+select * from honor_roll;
 
 
     
