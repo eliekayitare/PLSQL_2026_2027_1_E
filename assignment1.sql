@@ -185,5 +185,16 @@ CREATE VIEW honor_roll AS
     
 select * from honor_roll;
 
+-----EXTRA question, writting query by using RANK() or DENSE_RANK()) function
+
+SELECT first_name || ' ' || last_name AS student_name,
+    enrollment_date,gpa,
+    RANK() OVER (
+                PARTITION BY enrollment_date
+                ORDER BY gpa DESC
+                ) AS gpa_rank
+            FROM Students
+        ORDER BY enrollment_date, gpa_rank;
+
 
     
