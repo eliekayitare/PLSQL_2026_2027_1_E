@@ -1,5 +1,5 @@
 ------------first query
-select first_name,last_name, email,gpa from students where gpa>=3.5 ORDER BY gpa DESC;
+select first_name,last_name, email from students where gpa>=3.5 ORDER BY gpa DESC;
 
 
 -------second query
@@ -18,7 +18,7 @@ CASE
 from Students;
 
 -------fourth query
-SELECT FIRST_NAME||''|| LAST_NAME AS StudentName, enrollment_date
+SELECT FIRST_NAME||' '|| LAST_NAME AS StudentName, enrollment_date
 from Students
 WHERE 
     email LIKE '%@email.com'
@@ -185,7 +185,7 @@ CREATE VIEW honor_roll AS
     
 select * from honor_roll;
 
------EXTRA question, writting query by using RANK() or DENSE_RANK()) function
+-----EXTRA question, writting query by using RANK() or DENSE_RANK() function
 
 SELECT first_name || ' ' || last_name AS student_name,
     enrollment_date,gpa,
