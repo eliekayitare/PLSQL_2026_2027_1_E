@@ -37,6 +37,43 @@ WHERE email LIKE '%@email.com'
   AND enrollment_date >= DATE '2024-01-01'
 ORDER BY enrollment_date;
 
+-- B1 : Average salary per department, rounded to 2 decimals arranged in descending order of average salary.
+SELECT department, ROUND(AVG(salary), 2) AS avg_salary
+FROM employees
+GROUP BY department
+ORDER BY avg_salary DESC;
+
+-- B2: Number of students enrolled in each course
+SELECT c.course_name,
+       COUNT(e.enrollment_id) AS enrollment_count
+FROM courses c
+LEFT JOIN enrollments e
+       ON c.course_id = e.course_id
+GROUP BY c.course_name
+ORDER BY enrollment_count DESC;
+
+-- B3: Courses with more than 5 enrollments
+SELECT c.course_name, COUNT(e.enrollment_id) AS enrollment_count
+FROM courses c
+JOIN enrollments e ON c.course_id = e.course_id
+GROUP BY c.course_name
+HAVING COUNT(e.enrollment_id) > 5;
+
+-- B4: Average enrollment score for each student
+SELECT s.first_name || ' ' || s.last_name AS student_name,
+       ROUND(AVG(e.score), 1) AS avg_score
+FROM students s
+JOIN enrollments e ON s.student_id = e.student_id
+WHERE e.score IS NOT NULL
+GROUP BY s.first_name, s.last_name;
+
+-- B5 (4 pts): Highest, lowest, and average GPA across all students in one query.
+SELECT MAX(gpa) AS highest_gpa,
+       MIN(gpa) AS lowest_gpa,
+       ROUND(AVG(gpa), 2) AS average_gpa
+FROM students;
+
+
 
 
 
