@@ -91,3 +91,67 @@ select max(gpa) as max_gpa,
 min(gpa) as min_gpa,
 round(avg(gpa), 2) as avg_gpa
 from students;
+
+
+
+
+-- C1) Each enrollment as student full name, course name, and grade using Inner join across students, enrollmentsn and courses.
+
+select s.first_name || ' ' || s.last_name as full_name, c.course_name, e.grade
+from students s
+join enrollments e on s.student_id = e.student_id
+join courses c on e.course_id  = c.course_id
+order by full_name;
+
+
+
+
+-- C2) Every course with its department's budget using left join so courses without a matching department still appear.
+
+select c.course_name, c.department, d.budget
+from courses c
+left join departments d on c.department = d.department_name
+order by c.course_name;
+
+
+
+
+-- C3) Each employee next to their manager's name using Self-join on employees and show 'No Manager' when there isn't one.
+
+select e.first_name || ' ' || e.last_name as employee_name,
+case when m.employee_id is null
+then 'No Manager'
+else m.first_name || ' ' || m.last_name
+end as manager_name
+from employees e
+left join employees m on e.manager_id = m.employee_id
+order by employee_name;
+
+
+
+
+-- C4) Students with no enrollments at all using left join + is null.
+
+select s.student_id, s.first_name || ' ' || s.last_name as full_name
+from students s
+left join enrollments e on s.student_id = e.student_id
+where e.student_id is null
+order by full_name;
+
+
+
+
+-- C5) Each department with its manager name and employee count.
+
+select d.department_name,
+case when m.employee_id is null then 'No Manager'
+else m.first_name || ' ' || m.last_name
+end as manager_name,
+count(e.employee_id) as employee_count
+from departments d
+left join employees m on d.manager_id = m.employee_id
+left join employees e on d.department_name = e.department
+group by d.department_id, d.department_name, m.employee_id, m.first_name, m.last_name
+order by d.department_name;
+
+
