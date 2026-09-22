@@ -17,3 +17,5 @@ FROM students;
 
 --List all students whose email domain is email.com and who enrolled on or after 1JAN-2024, showing name and enrollment date, sorted by enrollment date. (Use enrollment_date from STUDENTS, not ENROLLMENTS.) 
 SELECT first_name || ' ' || last_name AS student_name, enrollment_date FROM students WHERE email LIKE '%@email.com' AND enrollment_date >= DATE '2024-01-01' ORDER BY enrollment_date ASC;
+
+                                                      --SECTION B
