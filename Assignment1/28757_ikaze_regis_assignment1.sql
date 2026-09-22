@@ -155,3 +155,34 @@ group by d.department_id, d.department_name, m.employee_id, m.first_name, m.last
 order by d.department_name;
 
 
+
+
+
+-- D1) Students enrolled in PL/SQL Programming (CS202).Using subquery only.
+-- =========================================
+select first_name, last_name
+from students
+where student_id in (
+  select student_id
+  from enrollments
+  where course_id in (
+    select course_id
+    from courses
+    where course_code = 'CS202'
+  )
+);
+
+
+
+
+-- D2) Courses whose average enrollment score is above the overall average using a correlated subquery for the per-course average.
+
+select c.course_name
+from courses c
+where (select avg(e.score)
+       from enrollments e
+       where e.course_id = c.course_id)
+      > (select avg(score)
+         from enrollments)
+order by c.course_name;
+
