@@ -153,3 +153,15 @@ SELECT e.first_name || ' ' || e.last_name AS employee_name,
 FROM employees e
 LEFT JOIN employees m
     ON e.manager_id = m.employee_id;
+
+
+C4: List all students who have no enrollments at all (use a JOIN and filter for the missing side; do not use a subquery here).
+
+SELECT s.student_id,
+       s.first_name,
+       s.last_name,
+       s.email
+FROM students s
+LEFT JOIN enrollments e
+    ON s.student_id = e.student_id
+WHERE e.student_id IS NULL; 
