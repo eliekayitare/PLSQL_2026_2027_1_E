@@ -2,6 +2,7 @@
    Student ID   : 20251SEN009
    Student Name : Dufitimana Arsene Johnkelly
    Branch Name  : 20251SEN009_Dufitimana_Arsene_Johnkelly_Assignment1
+   Course name: : Database Management System with PL/SQL
 ========================================================================================= */
 
 -- =========================================================================================
