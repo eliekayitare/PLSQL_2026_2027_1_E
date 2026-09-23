@@ -92,9 +92,13 @@ SELECT c.course_name, d.budget AS department_budget
 FROM courses c
 LEFT JOIN departments d ON c.department = d.department_name;
 --C3: List of employees with their managers' names, showing 'No Manager' for employees without a manager.
-SELECT e.first_name || ' ' || e.last_name AS employee_name,
-       NVL(m.first_name || ' ' || m.last_name, 'No Manager') AS manager_name
-FROM employees e
+SELECT 
+    e.first_name || ' ' || e.last_name AS employee_name, 
+    CASE 
+        WHEN e.manager_id IS NULL THEN 'No Manager'
+        ELSE m.first_name || ' ' || m.last_name 
+    END AS manager_name 
+FROM employees e 
 LEFT JOIN employees m ON e.manager_id = m.employee_id;
 ---C4: List of students who are not enrolled in any courses.
 SELECT s.first_name || ' ' || s.last_name AS student_name
@@ -178,3 +182,4 @@ SELECT first_name || ' ' || last_name AS student_name,
        gpa,
        RANK() OVER (PARTITION BY enrollment_date ORDER BY gpa DESC) AS gpa_rank
 FROM students;
+
