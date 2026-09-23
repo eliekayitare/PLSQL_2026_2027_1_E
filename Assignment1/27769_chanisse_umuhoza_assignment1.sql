@@ -140,3 +140,16 @@ SELECT c.course_code,
 FROM courses c
 LEFT JOIN departments d
     ON c.department = d.department_name;
+
+
+C3: Using a self-join on EMPLOYEES, list every employee's name next to their manager's name. 
+For employees with no manager, show 'No Manager' instead of NULL. 
+
+SELECT e.first_name || ' ' || e.last_name AS employee_name,
+       CASE
+           WHEN m.employee_id IS NULL THEN 'No Manager'
+           ELSE m.first_name || ' ' || m.last_name
+       END AS manager_name
+FROM employees e
+LEFT JOIN employees m
+    ON e.manager_id = m.employee_id;
