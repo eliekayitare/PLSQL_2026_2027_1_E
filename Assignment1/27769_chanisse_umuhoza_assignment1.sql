@@ -127,3 +127,16 @@ INNER JOIN enrollments e
         ON s.student_id = e.student_id
 INNER JOIN courses c
         ON e.course_id = c.course_id;
+
+
+C2: List every course together with the department's budget for the department that offers it 
+(match on courses.department to departments.department_name). 
+Include courses even if no matching department budget is found. 
+
+SELECT c.course_code,
+       c.course_name,
+       c.department,
+       d.budget
+FROM courses c
+LEFT JOIN departments d
+    ON c.department = d.department_name;
