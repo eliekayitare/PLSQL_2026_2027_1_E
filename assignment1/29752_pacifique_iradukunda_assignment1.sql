@@ -30,8 +30,7 @@
    where email LIKE '%email.com' and enrollment_date >=DATE '2024-01-01' order by enrollment_date;
  
 -- =====================================================================================================================
- 
- --Section B: Aggregation and Grouping
+--Section B: Aggregation and Grouping
  
  --B1. For each department, show the department name and the average salary of its
 --employees, rounded to 2 decimal places. Order by average salary descending.
@@ -104,5 +103,33 @@
    select d.department_name, m.first_name ||' '||m.last_name as Manage_Name,count(e.department) as number_of_employees
    from departments d left join employees m on  d.manager_id = m.employee_id left join employees e on d.department_name = e.department
    group by d.department_name, m.first_name, m.last_name;
-   
 
+--=====================================================================================================================
+--Section D: Subqueries
+
+--D1. Using a subquery (not a join), list the names of students who are enrolled in "PL/SQL
+--Programming" (course code CS202).
+
+   select first_name||' '||last_name as full_name from students where student_id IN
+   (select student_id from enrollments where course_id IN(select course_id from courses
+   where course_code = 'CS202'));
+   
+--D2. Using a correlated subquery, list every course whose average enrollment score is above
+--the overall average score across all enrollments.
+
+   select c.course_id, c.course_name from courses c where(select avg(e.score) from
+   enrollments e where e.course_id = c.course_id) > (select avg(score) from
+   enrollments );
+
+--D3. Find the employee(s) with the highest salary in their own department, using a correlated
+--subquery (i.e., the employee's salary equals the max salary among employees in the same
+--department).
+
+   select e.first_name||' '||e.last_name as employee_name, e.department,
+   e.salary from employees e where e.salary = (select max(e2.salary) from
+   employees e2 where e2.department = e.department);
+   
+--D4. Using IN with a subquery, list the names of courses that have never had a single
+--enrollment.
+
+   select course_name from courses where course_id NOT IN(select course_id from enrollments );
