@@ -37,6 +37,9 @@ WHERE email LIKE '%@email.com'
   AND enrollment_date >= DATE '2024-01-01'
 ORDER BY enrollment_date;
 
+----------------------------------------------------------------------------------------
+-- SECTION B: AGGREGATION AND GROUPING
+--------------------------------------------------------
 -- B1 : Average salary per department, rounded to 2 decimals arranged in descending order of average salary.
 SELECT department, ROUND(AVG(salary), 2) AS avg_salary
 FROM employees
@@ -67,14 +70,41 @@ JOIN enrollments e ON s.student_id = e.student_id
 WHERE e.score IS NOT NULL
 GROUP BY s.first_name, s.last_name;
 
--- B5 (4 pts): Highest, lowest, and average GPA across all students in one query.
+-- B5 : Highest, lowest, and average GPA across all students in one query.
 SELECT MAX(gpa) AS highest_gpa,
        MIN(gpa) AS lowest_gpa,
        ROUND(AVG(gpa), 2) AS average_gpa
 FROM students;
 
+--------------------------------------------------------
+-- SECTION C: JOINS
+--------------------------------------------------------
+--C1: List of students with their enrolled courses and instructors.
+SELECT s.first_name || ' ' || s.last_name AS student_name,
+       c.course_name,
+       e.grade
+FROM enrollments e
+JOIN students s ON e.student_id = s.student_id
+JOIN courses c ON e.course_id = c.course_id;
 
-
-
-
+--C2: List of courses with their department budget.
+SELECT c.course_name, d.budget AS department_budget
+FROM courses c
+LEFT JOIN departments d ON c.department = d.department_name;
+--C3: List of employees with their managers' names, showing 'No Manager' for employees without a manager.
+SELECT e.first_name || ' ' || e.last_name AS employee_name,
+       NVL(m.first_name || ' ' || m.last_name, 'No Manager') AS manager_name
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.employee_id;
+---C4: List of students who are not enrolled in any courses.
+SELECT s.first_name || ' ' || s.last_name AS student_name
+FROM students s
+LEFT JOIN enrollments e ON s.student_id = e.student_id
+WHERE e.enrollment_id IS NULL;
+---C5: List of departments with their managers and the number of employees in each department.
+SELECT d.department_name,
+       NVL(m.first_name || ' ' || m.last_name, 'No Manager') AS manager_name,
+       (SELECT COUNT(*) FROM employees e2 WHERE e2.department = d.department_name) AS employee_count
+FROM departments d
+LEFT JOIN employees m ON d.manager_id = m.employee_id;
 
