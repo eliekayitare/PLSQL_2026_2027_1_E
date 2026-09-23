@@ -108,3 +108,30 @@ SELECT d.department_name,
 FROM departments d
 LEFT JOIN employees m ON d.manager_id = m.employee_id;
 
+--------------------------------------------------------
+-- SECTION D: SUBQUERIES
+--------------------------------------------------------
+--- D1: List of students enrolled in the course with course code 'CS202'.
+SELECT first_name || ' ' || last_name AS student_name
+FROM students
+WHERE student_id IN (
+    SELECT e.student_id
+    FROM enrollments e
+    JOIN courses c ON e.course_id = c.course_id
+    WHERE c.course_code = 'CS202'
+);
+--D2: List of courses with average enrollment score above the overall average score across all courses.
+SELECT c.course_name
+FROM courses c
+WHERE (SELECT AVG(e.score) FROM enrollments e WHERE e.course_id = c.course_id)
+      > (SELECT AVG(score) FROM enrollments);
+--- D3: List of employees with the highest salary in their respective departments.
+SELECT first_name || ' ' || last_name AS employee_name, department, salary
+FROM employees e1
+WHERE salary = (SELECT MAX(salary) FROM employees e2 WHERE e2.department = e1.department);
+--- D4: List of courses that have no enrollments.
+SELECT course_name
+FROM courses
+WHERE course_id NOT IN (
+    SELECT course_id FROM enrollments WHERE course_id IS NOT NULL
+);
