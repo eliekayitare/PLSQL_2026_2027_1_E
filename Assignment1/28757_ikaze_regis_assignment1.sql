@@ -270,5 +270,11 @@ select * from honor_roll;
 
 
 
+-- F1) Rank students by GPA within each enrollment cohort using RANK() window function partitioned by enrollment_date.
+
+select first_name || ' ' || last_name as full_name, enrollment_date, gpa,
+rank() over (partition by enrollment_date order by gpa desc) as gpa_rank
+from students
+order by enrollment_date, gpa_rank;
   
   
