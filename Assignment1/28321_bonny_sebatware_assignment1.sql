@@ -164,8 +164,31 @@ WHERE COURSE_ID NOT IN (
     SELECT COURSE_ID FROM ENROLLMENTS
 );
 
+--============================================================================================
+-- SECTION E: DATA DEFINITION AND MANIPULATION
+--============================================================================================
+
+--E1: Add a new column advisor_id NUMBER to the STUDENTS table, referencing employees(employee_id). Write the ALTER TABLE statement (do not just describe it).
+
+ALTER TABLE students 
+ADD advisor_id NUMBER REFERENCES employees(employee_id);
+
+--E2: Write an UPDATE statement that raises the salary of every employee in the "Engineering" department by 5%.
+UPDATE EMPLOYEES
+SET SALARY = SALARY *1.05
+WHERE DEPARTMENT= 'Engineering';
+
+--E3: Write a DELETE statement that removes all enrollments with status = 'Active' and a grade of 'C' and a score below 73. Before writing the DELETE, write the equivalent SELECT you used to confirm which rows would be affected (include both in your submission).
+--PART 1:
+SELECT  * FROM ENROLLMENTS
+WHERE STATUS ='Active' AND GRADE='C' AND SCORE<73;
+
+--PART 2:
+
+DELETE   FROM ENROLLMENTS
+WHERE STATUS ='Active' AND GRADE='C' AND SCORE<73;
 
 
-
-
+--E4: Create a view called honor_roll that shows the full name, GPA, and enrollment date of every student with a GPA of 3.7 or above, ordered by GPA descending. Then write the single SELECT * FROM honor_roll query that would be used to check it.
+--PART 1:
 

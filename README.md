@@ -52,3 +52,15 @@ The First Student was Having domain with '@email.com' and Being Registered on 1s
  **D3**:  Query returned 5 Employess from Different 5 departments with the highest Salary.
 
  **D4**: By Using NOT IN , The Query returned 0 rows as No course is not enrolled.
+
+ **SECTION E: Data Definition and Manipulation**
+
+ **E1**:  The Query Altered the Table Students, and by SELECT * FROM STUDENTS; The ADVISOR_ID Appeared with Null auto completed
+
+ **E2**:  Six Records where updated after the Query. after we SET SALARY = SALARY * 1.05 which is Equivalent to 5%
+
+ **E3**: PART 1
+        The Query returned 5 /75 rows that will be affected
+        PART 2
+
+        
