@@ -111,3 +111,19 @@ SELECT MAX(gpa) AS highest_gpa,
        MIN(gpa) AS lowest_gpa,
        ROUND(AVG(gpa), 2) AS average_gpa
 FROM students;
+
+
+
+    Section C: Joins
+
+C1: List each enrollment as: student full name, course name, and grade. For all enrollments, 
+using an inner join across the three relevant tables. 
+
+SELECT s.first_name || ' ' || s.last_name AS student_name,
+       c.course_name,
+       e.grade
+FROM students s
+INNER JOIN enrollments e
+        ON s.student_id = e.student_id
+INNER JOIN courses c
+        ON e.course_id = c.course_id;
