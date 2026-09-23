@@ -186,3 +186,89 @@ where (select avg(e.score)
          from enrollments)
 order by c.course_name;
 
+
+
+-- D3: Employee(s) earning the max salary in their own department using a correlated subquery.
+
+select e.first_name, e.last_name, e.department, e.salary
+from employees e
+where e.salary = (
+select max(e2.salary)
+from employees e2
+where e2.department = e.department)
+order by e.department;
+
+
+
+
+-- D4: Courses with zero enrollments ever. using not in with a subquery (no joins, no not exist).
+
+select c.course_name
+from courses c
+where c.course_id not in (
+select distinct e.course_id
+from enrollments e)
+order by c.course_name;
+
+
+
+
+
+-- E1) Add advisor_id to students which is linking back to employees.Foreign key so advisor_id can only point at a real employee or stay NULL.
+
+alter table students
+add (advisor_id number references employees(employee_id));
+
+
+
+-- E2) Giving every Engineering employee a 5% raise.
+
+update employees
+set salary = salary * 1.05
+where department = 'Engineering';
+
+commit;
+
+select employee_id, first_name, last_name, salary
+from   employees
+where  department = 'Engineering'
+order by employee_id;
+
+
+
+-- E3)1) Preview which enrollments would be deleted.
+
+select enrollment_id, student_id, course_id, grade, score, status
+from   enrollments
+where  status = 'Active'
+and  grade  = 'C'
+and  score  < 73;
+
+
+-- E3)2) Delete those same enrollments.
+
+delete from enrollments
+where  status = 'Active'
+and  grade  = 'C'
+and  score  < 73;
+  
+select count(*) from enrollments;
+
+
+
+
+-- E4)1) Create honor_roll view: students with GPA >= 3.7 by showing full name, GPA, and enrollment date while considering the highest GPA first.
+
+create or replace view honor_roll as
+select first_name || ' ' || last_name as full_name, gpa, enrollment_date
+from students
+where gpa >= 3.7
+order by gpa desc;
+
+--2) Query the view to check it.
+select * from honor_roll;
+
+
+
+  
+  
