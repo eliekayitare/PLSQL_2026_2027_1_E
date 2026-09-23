@@ -103,15 +103,60 @@ SELECT
     ROUND(AVG(gpa), 2) AS average_gpa
 FROM students;
 
+--SECTION C : joins
 
+--C1-- the course name, and the grade.
+-- The INNER JOIN connects STUDENTS to ENROLLMENTS using student_id
+-- and connects ENROLLMENTS to COURSES using course_id.
+-- The || operator combines the student's first name and last name
+-- into one full name.
+-- Only records that have matching data in all three tables are returned.
+
+SELECT
+    s.first_name || ' ' || s.last_name AS student_full_name,c.course_name,  e.grade FROM students s INNER JOIN enrollments e
+     ON s.student_id = e.student_id INNER JOIN courses c  ON e.course_id = c.course_id;
   
+  --C2-- department that offers the course.
+-- The LEFT JOIN connects COURSES to DEPARTMENTS by matching
+-- courses.department with departments.department_name.
+-- LEFT JOIN ensures that every course is included, even when
+-- there is no matching department.
+-- If a course has no matching department, the budget will appear and as NULL.
 
-
-
-
-
-
+SELECT
+    c.course_name,d.budget AS department_budget FROM courses c LEFT JOIN departments d  ON c.department = d.department_name;
     
+-- C3---The EMPLOYEES table is used twice: "e" represents the employee  and "m" represents the manager.
+-- The LEFT JOIN ensures that employees who do not have a manager and are still included.
+-- The NVL() function replaces NULL with 'No Manager' for employees and who do not have a manager.
+-- The JOIN matches the employee's manager_id with the manager's employee_id.
+
+
+SELECT
+    e.first_name || ' ' || e.last_name AS employee_name, NVL(m.first_name || ' ' || m.last_name, 'No Manager') AS manager_name
+    FROM employees e LEFT JOIN employees m  ON e.manager_id = m.employee_id;
+    
+--C4--The LEFT JOIN connects STUDENTS with ENROLLMENTS using student_id.
+-- LEFT JOIN keeps all students, including those without enrollments.
+-- The WHERE clause checks for NULL in the ENROLLMENTS table.
+-- A NULL enrollment means that the student has no enrollment record.
+
+SELECT 
+s.first_name, s.last_name, s.email FROM  students s LEFT JOIN enrollments e ON  s.student_id = e.student_id
+WHERE e.student_id IS NULL;
+
+
+--C5--The first LEFT JOIN connects DEPARTMENTS to EMPLOYEES
+-- to retrieve the manager's name using manager_id.
+-- The second LEFT JOIN connects DEPARTMENTS to EMPLOYEES
+-- again to count employees whose department matches and department name.
+-- COUNT() calculates the number of employees in each department.
+-- GROUP BY ensures one row is returned per department.
+
+SELECT
+    d.department_name, m.first_name  || ' ' || m.last_name AS manager_name, COUNT(e.employee_id) AS employee_count
+      FROM departments d LEFT JOIN employees m ON d.manager_id = m.employee_id
+    LEFT JOIN employees e ON d.department_name = e.department GROUP BY d.department_name,m.first_name,m.last_name;
     
   
 
