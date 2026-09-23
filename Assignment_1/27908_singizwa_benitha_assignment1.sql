@@ -135,3 +135,37 @@ FROM courses
 WHERE course_id NOT IN (
     SELECT course_id FROM enrollments WHERE course_id IS NOT NULL
 );
+-------------------------------------------------------
+-- SECTION E: DATA DEFINITION & MANIPULATION
+--------------------------------------------------------
+--E1: Add a new column 'advisor_id' to the 'students' table, which references the 'employee_id' in the 'employees' table.
+ALTER TABLE students
+ADD advisor_id NUMBER REFERENCES employees(employee_id);
+---E2:  Raise the salary of every Engineering employee by 5%.
+UPDATE employees
+SET salary = salary * 1.05
+WHERE department = 'Engineering';
+-- E3: SELECT to confirm which rows would be deleted.
+SELECT * FROM enrollments
+WHERE status = 'Active'
+  AND grade = 'C'
+  AND score < 73;
+
+-- E3: DELETE all enrollments with status 'Active', grade 'C', score < 73.
+DELETE FROM enrollments
+WHERE status = 'Active'
+  AND grade = 'C'
+  AND score < 73;
+
+-- E4: View of every student with GPA >= 3.7, ordered by GPA descending.
+CREATE VIEW honor_roll AS
+SELECT first_name || ' ' || last_name AS full_name,
+       gpa,
+       enrollment_date
+FROM students
+WHERE gpa >= 3.7
+ORDER BY gpa DESC;
+
+-- E4: Check the view.
+SELECT * FROM honor_roll;
+
