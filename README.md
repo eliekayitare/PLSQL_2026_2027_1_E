@@ -42,3 +42,13 @@ The First Student was Having domain with '@email.com' and Being Registered on 1s
 **C4** : The Query Returned 0 students as all Students have enrollements.
 
 **C5** : I Left joined Twice Employees: 1. to to find manager's name , 2.to  count to Employees match with department name.
+
+**SECTION D: SUBQUERIES**
+
+**D1**: I nested Queries to Dispay Students studying PL/SQL Programming. It Query Returned 10 Students
+
+ **D2**: Coralated Queries Compared the return value of the inner Query for calculating the overall average. The Query Returned 9 COurses out 15.
+
+ **D3**:  Query returned 5 Employess from Different 5 departments with the highest Salary.
+
+ **D4**: By Using NOT IN , The Query returned 0 rows as No course is not enrolled.
