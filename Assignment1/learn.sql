@@ -171,5 +171,68 @@ LEFT JOIN employees e
 GROUP BY d.department_name,
          e_manager.first_name,
          e_manager.last_name;
+         
+         
+--Section D: Subqueries       
+--D1
+-- D1: Find students enrolled in PL/SQL Programming (CS202).
+-- A subquery first obtains the course_id for CS202.
+
+SELECT first_name || ' ' || last_name AS student_name
+FROM students
+WHERE student_id IN (
+    SELECT student_id
+    FROM enrollments
+    WHERE course_id = (
+        SELECT course_id
+        FROM courses
+        WHERE course_code = 'CS202'
+    )
+);
+
+--D2
+-- D2: Find courses whose average enrollment score
+-- is higher than the overall average score.
+-- The inner correlated subquery calculates the average score
+-- for the current course.
+
+SELECT c.course_name
+FROM courses c
+WHERE (
+    SELECT AVG(e1.score)
+    FROM enrollments e1
+    WHERE e1.course_id = c.course_id
+) > (
+    SELECT AVG(e2.score)
+    FROM enrollments e2
+);
+
+--D3
+-- D3: Find employees who have the highest salary
+-- within their own department.
+-- The correlated subquery finds the maximum salary
+-- for the employee's department.
+
+SELECT e.first_name || ' ' || e.last_name AS employee_name,
+       e.salary,
+       e.department
+FROM employees e
+WHERE e.salary = (
+    SELECT MAX(e2.salary)
+    FROM employees e2
+    WHERE e2.department = e.department
+);
+
+--D4
+-- D4: Find courses that have never had an enrollment.
+-- IN with a subquery is used as required by the assignment.
+
+SELECT course_name
+FROM courses
+WHERE course_id NOT IN (
+    SELECT course_id
+    FROM enrollments
+    WHERE course_id IS NOT NULL
+);         
 
         
