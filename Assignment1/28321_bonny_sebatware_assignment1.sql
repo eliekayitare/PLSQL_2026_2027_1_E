@@ -28,8 +28,57 @@ FROM STUDENTS;
 
 SELECT FIRST_NAME || ' ' || LAST_NAME AS STUDENT_NAMES,ENROLLMENT_DATE
 FROM STUDENTS
+
 WHERE  email like '%@email.com' and ENROLLMENT_DATE >= TO_DATE('01-JAN-24','DD-MON-YY')
 ORDER BY ENROLLMENT_DATE;
+
+--=============================================================================================
+-- SECTION B: AGGREGATION AND GROUPING
+--=============================================================================================
+
+--B1: For each department, show the department name and average salary of its employees, rounded to 2 decimal. Order by average salary Descending.
+
+SELECT d.DEPARTMENT_NAME,ROUND(AVG(e.SALARY),2) AS AVERAGE_SALARY FROM DEPARTMENTS d
+LEFT JOIN EMPLOYEES e ON e.DEPARTMENT=d.DEPARTMENT_NAME
+GROUP BY d.DEPARTMENT_NAME
+ORDER BY AVERAGE_SALARY DESC;
+
+
+--B2: Show each Course's name and how many students are enrolled in it. 
+-- Count of rows in ENROLLMENTS Per course_id), Including courses with Zero enrollements.
+-- Order by enrollment count Descending. 
+
+SELECT c.COURSE_NAME, COUNT(e.COURSE_ID) AS Total_students   FROM ENROLLMENTS e
+RIGHT JOIN COURSES c ON e.COURSE_ID=c.COURSE_ID
+GROUP BY c.COURSE_NAME
+ORDER BY Total_students DESC;
+
+--B3: Using HAVING, list only the courses that have more than 5 enrollements.
+
+SELECT c.COURSE_NAME,COUNT(en.STUDENT_ID) AS Total_Students FROM COURSES c
+LEFT JOIN ENROLLMENTS en ON c.COURSE_ID = en.COURSE_ID 
+GROUP BY c.COURSE_NAME
+HAVING COUNT(en.STUDENT_ID) > 5;
+
+--B4: For Each Student, Show Their Full Name and their Average Score across all thier enrollements.
+-- NB: Include students who have at least one enrollment with a non-NULL score. Round the avergae to 1 Decimal.
+
+SELECT s.FIRST_NAME || ' ' || s.LAST_NAME AS Full_names,ROUND(AVG(e.SCORE),1) AS Average_Score FROM STUDENTS s
+JOIN ENROLLMENTS e ON s.STUDENT_ID=e.STUDENT_ID
+GROUP BY s.STUDENT_ID, s.FIRST_NAME, s.LAST_NAME
+HAVING COUNT(e.SCORE)>0;
+
+--B5: Find the highest, lowest, and average GPA across all students in a single query, each in its own labeled column.
+
+SELECT MAX(GPA) as Highest_Gpa, MIN(GPA) as Lowest_Gpa, AVG(GPA) as Average_Gpa
+FROM STUDENTS;
+
+
+
+
+
+
+
 
 
 
