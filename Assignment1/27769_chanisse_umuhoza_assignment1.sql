@@ -180,4 +180,27 @@ LEFT JOIN employees emp
     ON d.department_name = emp.department
 GROUP BY d.department_name,
          e.first_name,
-         e.last_name; 
+         e.last_name;
+
+
+
+Section D: Subqueries
+
+
+D1: Using a subquery (not a join), list the names of students who are enrolled in "PL/SQL Programming" (course code CS202).
+
+SELECT first_name,
+       last_name
+FROM students
+WHERE student_id IN (
+    SELECT student_id
+    FROM enrollments
+    WHERE course_id = (
+        SELECT course_id
+        FROM courses
+        WHERE course_code = 'CS202'
+    )
+);
+
+
+  
