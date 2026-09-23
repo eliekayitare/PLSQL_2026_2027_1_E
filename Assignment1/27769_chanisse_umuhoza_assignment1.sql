@@ -164,4 +164,20 @@ SELECT s.student_id,
 FROM students s
 LEFT JOIN enrollments e
     ON s.student_id = e.student_id
-WHERE e.student_id IS NULL; 
+WHERE e.student_id IS NULL;
+
+
+C5: List every department along with the name of its manager (join DEPARTMENTS.manager_id to EMPLOYEES.employee_id), 
+and the number of employees in that department (from EMPLOYEES.department matching by name). One row per department. 
+
+SELECT d.department_name,
+       e.first_name || ' ' || e.last_name AS manager_name,
+       COUNT(emp.employee_id) AS employee_count
+FROM departments d
+LEFT JOIN employees e
+    ON d.manager_id = e.employee_id
+LEFT JOIN employees emp
+    ON d.department_name = emp.department
+GROUP BY d.department_name,
+         e.first_name,
+         e.last_name; 
