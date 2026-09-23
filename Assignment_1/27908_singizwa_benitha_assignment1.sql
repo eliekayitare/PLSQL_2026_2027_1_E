@@ -168,4 +168,13 @@ ORDER BY gpa DESC;
 
 -- E4: Check the view.
 SELECT * FROM honor_roll;
+----------------------------------------------------------------
+-- SECTION F: BONUS
+----------------------------------------------------------------
 
+--- F1: List of students with their enrollment date, GPA, and rank based on GPA within the same enrollment date.
+SELECT first_name || ' ' || last_name AS student_name,
+       enrollment_date,
+       gpa,
+       RANK() OVER (PARTITION BY enrollment_date ORDER BY gpa DESC) AS gpa_rank
+FROM students;
