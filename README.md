@@ -30,3 +30,15 @@ The First Student was Having domain with '@email.com' and Being Registered on 1s
 **B4**: The Query successful returned all studenets(50) as all 50 Students had a Non-Null Scores. I used HAVING COUNT(e.score)>0 Grouped by student_id , to loop for each students to check the number of NULLS
 
 **B5**: The Query Returned Three Columns Showing Highest_GPA=3.9 , Lowest_Gpa= 2.7 and Average= 3.386
+
+**SECTION C**: **JOINS**
+
+**C1**: INNER Join Made the output of for only student enrolled in A course. It Resulted into 75 Rows as One Student can be enrolled in more than one Course.
+
+**C2**: I used Left Join to make sure that all courses are Listed even if they don't have the bugdet. The Query successfuly returned 15 Courses and No Course returned NULL On Budget.
+
+**C3**: Query returned 31 Employees with Managers and Other 9 Employees with No Manager. I used case and Self Join to return all employees with No Managers and to display Column with Managers_Name
+
+**C4** : The Query Returned 0 students as all Students have enrollements.
+
+**C5** : I Left joined Twice Employees: 1. to to find manager's name , 2.to  count to Employees match with department name.
