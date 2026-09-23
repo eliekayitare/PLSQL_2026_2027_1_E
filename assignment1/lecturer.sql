@@ -158,6 +158,60 @@ SELECT
       FROM departments d LEFT JOIN employees m ON d.manager_id = m.employee_id
     LEFT JOIN employees e ON d.department_name = e.department GROUP BY d.department_name,m.first_name,m.last_name;
     
+    --SECTION D:subqueries
+    
+    
+--D1-- A subquery is used to find the course_id of course code CS202.
+-- The main query then uses that course_id to find matching students
+-- from the ENROLLMENTS table.
+-- No JOIN is used, as required by the question.
+
+SELECT
+    first_name,last_name FROM students WHERE student_id IN (SELECT student_id FROM enrollments WHERE course_id = (
+    SELECT course_id FROM courses WHERE course_code = 'CS202'));
+
+
+--D2--is greater than the overall average score of all enrollments.
+-- The correlated subquery calculates the average score for
+-- the current course by referring to the outer course_id.
+-- The second subquery calculates the overall average score and across all enrollments.
+-- Only courses whose course average is greater than  and overall average are returned.
+
+SELECT
+    c.course_name FROM courses c WHERE (SELECT AVG(e.score)FROM enrollments e WHERE e.course_id = c.course_id)>
+    (SELECT AVG(score) FROM enrollments);
+    
+
+--D3--The outer query selects each employee's name, salary, and department.
+-- The correlated subquery finds the maximum salary for the same and department as the current employee.
+-- The condition e.salary = the maximum department salary ensures
+-- that only the highest-paid employee(s) in each department are returned.
+-- If multiple employees have the same highest salary, all of them are shown.
+
+SELECT
+    e.first_name,e.last_name,e.salary,e.department FROM employees e WHERE e.salary = (SELECT MAX(e2.salary)
+    FROM employees e2 WHERE e2.department = e.department);
+    
+    
+
+--D4--NOT IN excludes those courses from the COURSES table.
+-- Therefore, only courses with no enrollment records are returned.
+-- The query uses IN/NOT IN with a subquery as required.
+
+SELECT
+    course_name FROM courses WHERE course_id NOT IN (SELECT course_id FROM enrollments);
+    
+    
+    
+
+
+
+
+
+
+
+    
+    
   
 
     
