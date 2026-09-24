@@ -147,7 +147,7 @@ I run the Section E queries carefully because some of them modify my database.
 
  E1
 
-I add the `advisor_id` column to the `STUDENTS` table and create a foreign key referencing `EMPLOYEES`.
+I add the advisor_id column to the STUDENTS table and create a foreign key referencing EMPLOYEES.
 
  E2
 
@@ -159,9 +159,10 @@ Before I delete any enrollment records, I first run the required `SELECT` statem
 
  E4
 
-I create the `honor_roll view and then check it using:
+I create the honor_roll view and then check it using:
 
 sql
+
 SELECT * FROM honor_roll;
 
 
@@ -174,18 +175,21 @@ After running each query, I check the output in SQL Developer to make sure that 
 For example, after creating the honor_roll view in E4, I use:
 
 sql
+
 SELECT * FROM honor_roll;
 
 
 To check the new `advisor_id` column that I added in E1, I use:
 
 sql
+
 DESC students;
 
 
 To check the updated Engineering salaries from E2, I use:
 
 sql
+
 SELECT first_name,
        last_name,
        department,
@@ -220,5 +224,7 @@ The reflection report is:
  Author
 
  Umuhoza Chanisse
+
  Student ID: 27769
+
  INSY 8311 – Database Development with PL/SQL
