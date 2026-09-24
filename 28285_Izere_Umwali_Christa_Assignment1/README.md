@@ -1,29 +1,43 @@
 # Assignment 1: SQL Mastery
 
-## Overview
-This repository contains the solution for **Assignment 1: SQL Mastery** for the course **INSY 8311 - Database Development with PL/SQL** at the Adventist University of Central Africa (AUCA)[cite: 1]. The objective of this assignment is to demonstrate core relational database management, querying, joining, aggregation, filtering, and data definition/manipulation using plain SQL on an Oracle Database instance[cite: 1].
+## Course Details
+* **Course Code & Name:** INSY 8311 - Database Development with PL/SQL
+* **Names: IZERE UMWALI Christa, ID: 28285
 
-## Database Environment & Schema
-* **Database Management System:** Oracle Database 21c Express Edition (XE)[cite: 1]
-* **Client Tool:** Oracle SQL Developer[cite: 2]
-* **Schema Entities:** `STUDENTS`, `COURSES`, `ENROLLMENTS`, `EMPLOYEES`, and `DEPARTMENTS`[cite: 1]
+## Environment Setup
+* **Database Management System:** Oracle Database 21c Express Edition (XE)
+* **Development Tool:** Oracle SQL Developer
+* **Schema Entities:** `STUDENTS`, `COURSES`, `ENROLLMENTS`, `EMPLOYEES`, and `DEPARTMENTS`
 
-## Workflow & Approach
-To complete this assignment, I followed a structured, incremental approach:
-1. **Environment Verification & Setup:** Connected to the Oracle database using the dedicated `lecturer` user account in SQL Developer and verified the schema tables and sequences[cite: 2].
-2. **Step-by-Step Query Development:** Developed and tested each section incrementally from Section A through Section F inside SQL Developer worksheets. 
-3. **Validation & Testing:** Executed each query individually, checked the output logs and data grids to ensure that the correct number of columns, aliases, and filters were applied without hardcoding derived values.
-4. **Documentation & Script Assembly:** Compiled all tested queries into a single well-commented `.sql` script file following the mandatory naming conventions.
+## Step-by-Step Guide to Run My SQL Queries
+If you want to run or test my code, here are the simple steps you need to follow:
 
-## Structure of the Submission (`Assignment1` Folder)
-* **`[student_id]_[firstname]_[lastname]_assignment1.sql`**: Contains all SQL solutions for Sections A to F, with each query preceded by explanatory comments.
-* **`README.md`**: This documentation file outlining the methodology and structure.
-* **`[student_id]_[firstname]_[lastname]_[assignment1].pdf`**: The testing and verification report capturing the execution steps and results from SQL Developer.
+1. **Connect to the Database:**
+   * Open **Oracle SQL Developer**.
+   * Create a new connection using the `lecturer` account connected to the `XEPDB1` pluggable database (`Username: lecturer`, `Password: AUCA2025`, `Hostname: localhost`, `Port: 1521`, `Service name: XEPDB1`).
+2. **Open a SQL Worksheet:**
+   * Click on the green connection name in SQL Developer, then open a blank SQL worksheet.
+3. **Execute the Script:**
+   * Load or copy the contents of `28285_Izere_Umwali_Christa_Assignment1.sql` into your worksheet.
+   * Highlight the section or queries you want to run, and click the **Run Statement** green play button (or press `Ctrl + Enter`). To run everything sequentially, you can use **Run Script** (`F5`).
 
-## Summary of Sections Covered
-* **Section A:** Filtering, sorting, and conditional expressions using `WHERE`, `ORDER BY`, `LIKE`, and `CASE` statements.
-* **Section B:** Data aggregation and group filtering utilizing `GROUP BY`, `HAVING`, and built-in functions like `AVG`, `SUM`, `MIN`, `MAX`, and `ROUND`.
-* **Section C:** Multi-table relational queries using Inner Joins, Left Outer Joins, Self-Joins, and missing-side checks.
-* **Section D:** Complex querying via subqueries, correlated subqueries, and `IN`/`NOT IN` operators.
-* **Section E:** Data definition and manipulation (`ALTER TABLE`, `UPDATE`, `DELETE` with prior `SELECT` checks, and `CREATE VIEW`).
-* **Section F (Bonus):** Advanced analytical window functions (`RANK()`) partitioned across enrollment cohorts.
+## Methodology & Workflow
+To complete this assignment, I followed these personal steps:
+1. Set up and verified my connection to the Oracle Database using SQL Developer under the `lecturer` account on `XEPDB1`.
+2. Ensured all schema tables, sequences, and sample data records were properly initialized.
+3. Developed and tested each query section by section (from Section A through Section F) inside SQL Developer to verify correctness.
+4. Checked that every query produced the required columns, proper formatting, and exact aliases without hardcoding derived values.
+5. Organized all finalized and commented queries into the submission script.
+
+## Structure of the `Assignment1` Folder
+* **`28285_Izere_Umwali_Christa_Assignment1.sql`**: Contains all my tested SQL solutions for Sections A through F, with comments explaining each query.
+* **`README.md`**: This overview and step-by-step execution guide.
+* **`28285_Izere_Umwali_Christa_Assignment1.pdf`**: The testing report documenting my verification and execution results.
+
+## Summary of Completed Tasks
+* **Section A:** Filtering, sorting, and conditional expressions (`WHERE`, `ORDER BY`, `LIKE`, and `CASE`).
+* **Section B:** Aggregation and group filtering using `GROUP BY`, `HAVING`, and built-in functions (`AVG`, `SUM`, `MIN`, `MAX`, `ROUND`).
+* **Section C:** Relational joins including Inner Joins, Left Outer Joins, Self-Joins, and missing-side checks.
+* **Section D:** Advanced querying via subqueries, correlated subqueries, and `IN`/`NOT IN` operators.
+* **Section E:** Data definition and manipulation operations (`ALTER TABLE`, `UPDATE`, safe `DELETE` with prior `SELECT` verification, and `CREATE VIEW`).
+* **Section F (Bonus):** Analytical window functions (`RANK()`) partitioned by enrollment date cohorts.
