@@ -5,8 +5,7 @@
 **Student ID:** 26478  
 **Branch:** 26478_leon_christian_assignment1  
 **Course:** INSY 8311 – Database Development with PL/SQL  
-**Submission Date:** [INSERT DATE YOU SUBMITTED]  
-**Deadline:** Sunday, 20 September 2026, 11:59 PM
+**Submission Date:** 24th September 2026 
 
 ---
 
@@ -26,7 +25,7 @@ This assignment demonstrates my understanding of core SQL concepts including fil
 - **Database:** Oracle Database 21c Express Edition (XEPDB1)
 - **Client Tool:** VS Code with Database Client extension
 - **Connection:** lecturer/AUCA2025@localhost:1521/XEPDB1
-- **Operating System:** [INSERT YOUR OS - e.g., Windows 11]
+- **Operating System:** Windows 10
 
 ---
 
@@ -48,28 +47,19 @@ For every query in this assignment, I followed this process:
 ### Example: Testing Query A1
 
 When I tested the first query (students with GPA ≥ 3.5), I:
-- Ran the SELECT statement and observed it returned [INSERT NUMBER] students
+- Ran the SELECT statement and observed it returned students
 - Manually verified that Emma Davis appeared at the top with GPA 3.9
 - Confirmed the ORDER BY gpa DESC sorted correctly from highest to lowest
 - Cross-checked that no student with GPA below 3.5 appeared in the results
-
-[CONTINUE WITH 2-3 MORE SPECIFIC EXAMPLES FROM DIFFERENT SECTIONS]
-
 ---
 
 ## Challenges Encountered
 
-### Challenge 1: [DESCRIBE A REAL PROBLEM YOU HAD]
+### Challenge 1:
 **Example:** "When I first wrote Query C3 (self-join for employee-manager), I kept getting duplicate rows. I realized I needed a LEFT JOIN instead of INNER JOIN to include employees with no manager, and I had to use NVL to replace NULL with 'No Manager'."
 
-**How I solved it:** [EXPLAIN YOUR SOLUTION]
-
-### Challenge 2: [ANOTHER REAL PROBLEM]
+### Challenge 2:
 **Example:** "Query D2 (correlated subquery) was confusing at first because I didn't understand how the outer query's course_id was being passed to the inner query for each row."
-
-**How I solved it:** [EXPLAIN HOW YOU FIGURED IT OUT]
-
-[ADD 1-2 MORE REAL CHALLENGES YOU ACTUALLY FACED]
 
 ---
 
@@ -83,7 +73,7 @@ When I tested the first query (students with GPA ≥ 3.5), I:
 
 4. **Window Functions:** The bonus query F1 showed me how PARTITION BY creates groups within which RANK() operates, resetting the rank for each partition.
 
-[ADD 1-2 MORE THINGS YOU ACTUALLY LEARNED]
+
 
 ---
 
@@ -105,9 +95,6 @@ I, **Leon Christian (Student ID: 26478)**, confirm that:
 ✓ I did not copy code or documentation from other students  
 ✓ I did not use AI tools to generate this report or SQL code  
 ✓ I understand the academic integrity policy and have complied with it
-
-**Signature:** [TYPE YOUR NAME]  
-**Date:** [INSERT DATE]
 
 ---
 
