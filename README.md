@@ -3,7 +3,7 @@
 **Student Name**: Dufitimana Arsene Johnkelly  
 **Student ID**: 20251SEN009  
 **Branch Name**: `20251SEN009_Dufitimana_Arsene_Johnkelly_Assignment1`  
-**Course**: INSY 8311 – Database Development with PL/SQL
+**Course**: INSY 8311 – Database Development with PL/SQL  
 **Institution**: Adventist University of Central Africa (AUCA)  
 
 ---

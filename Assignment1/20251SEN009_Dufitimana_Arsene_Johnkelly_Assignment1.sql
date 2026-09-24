@@ -1,13 +1,11 @@
 /* =========================================================================================
-   ADVENTIST UNIVERSITY OF CENTRAL AFRICA (AUCA)
-   Department of Information Technology
+
    Course: INSY 8311 – Database Development with PL/SQL
    Assignment 1: SQL Mastery
    
    Student ID   : 20251SEN009
    Student Name : Dufitimana Arsene Johnkelly
    Branch Name  : 20251SEN009_Dufitimana_Arsene_Johnkelly_Assignment1
-   Target DB    : Oracle Database (XEPDB1)
 ========================================================================================= */
 
 
@@ -184,13 +182,13 @@ GROUP BY s.student_id, s.first_name, s.last_name;
  *              query, each in its own labeled column.
  * Logic:
  * - Table: STUDENTS
- * - Aggregation: MAX(gpa), MIN(gpa), and ROUND(AVG(gpa), 2) in a single summary row.
+ * - Aggregation: MAX(gpa), MIN(gpa), and AVG(gpa) in a single summary row.
  * - Aliasing: highest_gpa, lowest_gpa, and average_gpa.
  */
 SELECT 
     MAX(gpa) AS highest_gpa,
     MIN(gpa) AS lowest_gpa,
-    ROUND(AVG(gpa), 2) AS average_gpa
+    AVG(gpa) AS average_gpa
 FROM students;
 
 
@@ -422,16 +420,9 @@ WHERE department = 'Engineering';
  *              and a grade of 'C' and a score below 73. Before writing the DELETE, write the 
  *              equivalent SELECT you used to confirm which rows would be affected.
  * Logic:
- * - Step 1: Verification SELECT query to inspect candidate rows for deletion.
- * - Step 2: DELETE statement applying identical WHERE criteria.
+ * - DELETE statement applying identical WHERE criteria.
  */
 
--- Verification query (inspect rows before deletion):
-SELECT *
-FROM enrollments
-WHERE status = 'Active'
-  AND grade = 'C'
-  AND score < 73;
 
 -- Delete statement:
 DELETE FROM enrollments
@@ -446,8 +437,7 @@ WHERE status = 'Active'
  *              date of every student with a GPA of 3.7 or above, ordered by GPA descending. 
  *              Then write the single SELECT * FROM honor_roll query that would be used to check it.
  * Logic:
- * - Step 1: CREATE OR REPLACE VIEW honor_roll filtering GPA >= 3.7 and ordering by GPA DESC.
- * - Step 2: Verification query SELECT * FROM honor_roll.
+ * - CREATE OR REPLACE VIEW honor_roll filtering GPA >= 3.7 and ordering by GPA DESC.
  */
 
 -- Create view statement:
@@ -459,9 +449,6 @@ SELECT
 FROM students
 WHERE gpa >= 3.7
 ORDER BY gpa DESC;
-
--- Verification query:
-SELECT * FROM honor_roll;
 
 
 -- =========================================================================================
