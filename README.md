@@ -3,7 +3,9 @@ INSY 8311 – Database Development with PL/SQL
 Assignment 1: SQL Mastery
 
 .Student Name: Umuhoza Chanisse
+
 .Student ID: 27769
+
 .Course: INSY 8311 – Database Development with PL/SQL
 
 
@@ -99,10 +101,15 @@ I organized my SQL file according to the assignment sections:
 
 
 SECTION A – Filtering, Sorting, and Expressions
+
 SECTION B – Aggregation and Grouping
+
 SECTION C – Joins
+
 SECTION D – Subqueries
+
 SECTION E – Data Definition and Data Manipulation
+
 SECTION F – Bonus
 
 
