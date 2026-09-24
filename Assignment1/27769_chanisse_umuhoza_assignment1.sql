@@ -302,4 +302,21 @@ E4b: Check honor_roll view
 SELECT *FROM honor_roll;
 
 
+Section F: Bonus 
+
+
+
+F1: Using a window function (RANK() or DENSE_RANK()), rank students by GPA within their own enrollment cohort 
+(group by enrollment_date, treating each distinct date as a cohort). Show student name, enrollment date, GPA, and rank. 
+
+SELECT first_name || ' ' || last_name AS student_name,
+       enrollment_date,
+       gpa,
+       RANK() OVER (
+           PARTITION BY enrollment_date
+           ORDER BY gpa DESC
+       ) AS gpa_rank
+FROM students;
+
+
  
