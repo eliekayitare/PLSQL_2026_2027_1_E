@@ -144,6 +144,10 @@
    
 --E2. Write an UPDATE statement that raises the salary of every employee in the
 --"Engineering" department by 5%.
+
+    --CHECKING WHICH RWOS WILL CHANGE
+   select first_name ,salary from employees where department = 'Engineering';
+
    
    update  employees set salary = (salary + (salary * 5/100))
    where department = 'Engineering';
@@ -173,6 +177,17 @@
 --checking view honor_roll
 
    select * from honor_roll;
+
+--====================================================================================================================
+--Section F: Bonus
+
+--F1. Using a window function (RANK() or DENSE_RANK()), rank students by GPA
+--within their own enrollment cohort (group by enrollment_date, treating each distinct date as a
+--cohort). Show student name, enrollment date, GPA, and rank.
+
+   select first_name||' '||last_name as Student_name, enrollment_date,gpa,
+   rank() over(partition by enrollment_date order by gpa desc)as Gpa_Rank
+   from students order by gpa_rank; 
 
 
 
