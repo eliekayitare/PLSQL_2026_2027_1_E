@@ -5,10 +5,10 @@ organize and analyze data stored in database
 
 The database contains approximately:
 
-29 Students
-9 Courses
-21 Enrollments
-33 Employees
+50 Students
+15 Courses
+70 Enrollments
+40 Employees
 6 Departments
 
 STUDENTS
@@ -72,4 +72,30 @@ Calculate statistics using aggregate functions
 Group records using GROUP BY
 Filter groups using HAVING
 Combine tables using INNER JOIN
+
+Before running this project, install:
+
+- Oracle Database
+- Oracle SQL Developer
+- Git bash
+
+Basic knowledge of SQL is recommended.
+
+## Steps of how to get this project from Github
+
+ ## Step 1: Clone the repository
+
+Open your terminal or command prompt and run:
+
+bash
+git clone GITHUB_REPOSITORY_URL
+
+ ## Step 2: Enter the project directory
+
+cd repository_name
+
+Then you can make change if you want!
+
+
+
 

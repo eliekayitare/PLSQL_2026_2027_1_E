@@ -86,7 +86,7 @@ REFERENCES employees(employee_id));
 UPDATE employees SET salary = salary * 0.05 WHERE department = 'Engineering';
 
 --E3. DELETE statement that removes all enrollments with status = 'Active' and agrade of 'C' and a score below 73
-SELECT * FROM enrollments WHERE status = 'Active' AND grade = 'C' AND score < 73; -- only two going tobe deleted
+SELECT * FROM enrollments WHERE status = 'Active' AND grade = 'C' AND score < 73;
 delete FROM enrollments WHERE status = 'Active' AND grade = 'C' AND score < 73;
 
 --E4.Creating view table
