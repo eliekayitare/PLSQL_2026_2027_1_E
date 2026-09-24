@@ -101,8 +101,8 @@
 --that department (from EMPLOYEES.department matching by name). One row per department.
    
    select d.department_name, m.first_name ||' '||m.last_name as Manage_Name,count(e.department) as number_of_employees
-   from departments d left join employees m on  d.manager_id = m.employee_id left join employees e on d.department_name = e.department
-   group by d.department_name, m.first_name, m.last_name;
+   from departments d left join employees m on  d.manager_id = m.employee_id left join employees e on
+   d.department_name = e.department group by d.department_name, m.first_name, m.last_name;
 
 --=====================================================================================================================
 --Section D: Subqueries
@@ -133,3 +133,11 @@
 --enrollment.
 
    select course_name from courses where course_id NOT IN(select course_id from enrollments );
+--======================================================================================================================
+--Section E: Data Definition & Manipulation
+
+--E1. Add a new column advisor_id NUMBER to the STUDENTS table, referencing
+--employees(employee_id). Write the ALTER TABLE statement (do not just describe it).
+
+   alter table 
+
