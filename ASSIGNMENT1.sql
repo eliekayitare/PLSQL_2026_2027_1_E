@@ -149,4 +149,41 @@ LEFT JOIN EMPLOYEES E
 GROUP BY D.DEPARTMENT_NAME, D.MANAGER_ID;
 
 
+-- SECTION D
 
+
+-------- first query
+
+select first_name|| ' '|| last_name as Students_Names
+     from students 
+     where student_id IN (
+     select student_id from courses
+     where course_code='CS202');
+
+--------- second query
+
+
+select c.course_name from courses c
+    where( 
+            select avg(e.score) from enrollments e
+                    where e.course_id = c.course_id
+            ) 
+            > 
+            ( SELECT AVG(score) FROM Enrollments);
+            
+            
+---------- third query
+
+SELECT e.first_name, e.department, e.salary
+    FROM employees e
+    WHERE e.salary = (
+    SELECT MAX(e1.salary)
+    FROM employees e1
+    WHERE e1.department = e.department
+);
+
+---- subquery display course's name have no single enrollment
+
+select course_name from courses 
+    where 
+    course_id NOT IN (SELECT course_id from Enrollments );
