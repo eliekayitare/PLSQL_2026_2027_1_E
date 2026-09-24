@@ -146,3 +146,35 @@ WHERE course_id NOT IN (
     FROM enrollments
 );
 
+-- E1: Add advisor_id to STUDENTS
+ALTER TABLE students
+ADD advisor_id NUMBER REFERENCES employees(employee_id);
+-- E2: Increase Engineering salaries by 5%
+UPDATE employees
+SET salary = salary * 1.05
+WHERE department = 'Engineering';
+-- E3: Delete selected enrollments
+DELETE FROM enrollments
+WHERE status = 'Active'
+AND grade = 'C'
+AND score < 73;
+-- E4: Create honor_roll view
+CREATE VIEW honor_roll AS
+SELECT first_name || ' ' || last_name AS full_name,
+       gpa,
+       enrollment_date
+FROM students
+WHERE gpa >= 3.7;
+
+-- F1 BONUS: Rank students by GPA within enrollment cohorts
+SELECT first_name || ' ' || last_name AS student_name,
+       enrollment_date,
+       gpa,
+       RANK() OVER (
+           PARTITION BY enrollment_date
+           ORDER BY gpa DESC
+       ) AS gpa_rank
+FROM students
+ORDER BY enrollment_date,
+         gpa_rank;
+

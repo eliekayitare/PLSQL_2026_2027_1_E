@@ -107,3 +107,34 @@ D4 – Courses with no enrollments
 2. Run the query.
 3. Check the course names returned.
 4. The query uses a subquery with IN to identify courses that have never had an enrollment.
+Section E- Data Definition and Manipulations
+E1 - Add advisor_id to STUDENTS
+1. Locate E1.
+2. Run the ALTER TABLE statement.
+3. Check that the advisor_id column has been added to STUDENTS.
+4. The query also creates the required foreign-key relationship with EMPLOYEES.
+E2 – Increasing Engineering salaries by 5%
+1. Locate the verification query before E2.
+2. Run it to check the Engineering employees.
+3. Locate the UPDATE statement.
+4. Run the UPDATE once.
+5. Run the verification query after the UPDATE to confirm the salary changes.
+E3 – Delete selected enrollments
+1. Locate the SELECT statement before the DELETE.
+2. Run the SELECT first.
+3. Check which enrollment records meet the required conditions.
+4. If the records are correct, run the DELETE statement.
+5. Run the verification SELECT again to confirm the records were removed.
+E4 – Create honor_roll view
+1. Locate E4.
+2. Run the CREATE VIEW statement.
+3. Check that the view is created successfully.
+Run:
+SELECT * FROM honor_roll;
+4. Check the students displayed in the view.
+Section F – Bonus: Rank students by GPA within enrollment cohorts
+1. F1 – GPA ranking
+2. Locate F1.
+3. Run the query in Oracle SQL Developer.
+4. Check the student name, enrollment date, GPA and rank.
+5. The query uses the RANK() window function and PARTITION BY enrollment_date to rank students within their enrollment-date cohort.
