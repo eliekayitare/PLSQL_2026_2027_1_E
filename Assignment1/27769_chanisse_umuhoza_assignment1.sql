@@ -264,6 +264,23 @@ E2: Write an UPDATE statement that raises the salary of every employee in the "E
 
 UPDATE employees
 SET salary = salary * 1.05
-WHERE department = 'Engineering'; 
+WHERE department = 'Engineering';
+
+
+E3: Write a DELETE statement that removes all enrollments with status = 'Active' and a grade of 'C' and a score below 73.
+Before writing the DELETE, write the equivalent SELECT you used to confirm which rows would be affected (include both in your submission).
+
+E3a: Verify enrollments that will be deleted
+SELECT *
+FROM enrollments
+WHERE status = 'Active'
+  AND grade = 'C'
+  AND score < 73;
+
+E3b: Delete Active enrollments with grade C and score below 73
+DELETE FROM enrollments
+WHERE status = 'Active'
+  AND grade = 'C'
+  AND score < 73;  
 
  
