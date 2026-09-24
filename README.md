@@ -2,9 +2,9 @@ INSY 8311 – Database Development with PL/SQL
 
 Assignment 1: SQL Mastery
 
-Student Name: Umuhoza Chanisse
-Student ID: 27769
-Course: INSY 8311 – Database Development with PL/SQL
+.Student Name: Umuhoza Chanisse
+.Student ID: 27769
+.Course: INSY 8311 – Database Development with PL/SQL
 
 
 
@@ -25,19 +25,6 @@ In this assignment, I practiced and demonstrated my understanding of different S
 * Window functions
 
 I organized my SQL queries into Sections A–F according to the assignment requirements.
-
-
-
- Repository Structure
-
-
-PLSQL_2026_2027_1_E/
-│
-├── Assignment1/
-│   ├── 27769_chanisse_umuhoza_assignment1.sql
-│   └── 27769_chanisse_umuhoza_assignment1.pdf
-│
-└── README.md
 
 27769_chanisse_umuhoza_assignment1.sql contains all the SQL queries I wrote for the assignment.
 27769_chanisse_umuhoza_assignment1.pdf contains my reflection report, where I explain what I learned and the challenges I faced while completing the queries.
