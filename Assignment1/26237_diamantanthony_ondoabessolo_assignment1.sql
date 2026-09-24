@@ -228,6 +228,73 @@ GROUP BY d.department_id, d.department_name, m.first_name, m.last_name;
 
 
 
+-- ================ Section E ================
+
+-- ===================================
+-- Question E1
+-- I altering the students table to link a faculty advisor,
+-- I ran an ALTER TABLE command to add a new numeric column called 'advisor_id', 
+-- I also appended an inline foreign key constraint that references the 'employee_id' 
+-- inside our 'employees' table, ensuring database integrity
+-- ===================================
+ALTER TABLE students 
+ADD advisor_id NUMBER CONSTRAINT fk_student_advisor REFERENCES employees(employee_id);
+
+
+-- ===================================
+-- Question E2
+-- Department-wide salary raise for Engineering staff,
+-- the simple update statement targeted at the employees table. It filters for records 
+-- belonging strictly to the 'Engineering' department and multiplies their existing 
+-- salaries by 1.05 to give them that 5% bump.
+-- ===================================
+UPDATE employees
+SET salary = salary * 1.05
+WHERE department = 'Engineering';
+
+
+-- ===================================
+-- Question E3
+-- Purging low-performing active student records.
+-- First I wrote a safe SELECT query to preview exactly which active rows had 
+-- a 'C' grade and fell below the 73 score threshold. Once verified, I ran the 
+-- identical condition inside a DELETE block to clear them out safely.
+-- ===================================
+-- Safe Preview Verification Query
+SELECT enrollment_id, student_id, course_id, status, grade, score
+FROM enrollments
+WHERE status = 'Active' 
+  AND grade = 'C' 
+  AND score < 73;
+
+DELETE FROM enrollments
+WHERE status = 'Active' 
+  AND grade = 'C' 
+  AND score < 73;
+
+
+-- ===================================
+-- Question E4
+-- To create and validate the Honor Roll database view
+-- I compiled a saved database VIEW named 'honor_roll' containing the subset logic 
+-- for top-tier students. An interesting note for Oracle: ORDER BY is allowed inside 
+-- view definitions (Oracle 8i+), which guarantees the output sorts automatically 
+-- whenever we pull from it with a basic select.
+-- ===================================
+CREATE OR REPLACE VIEW honor_roll AS
+SELECT first_name || ' ' || last_name AS student_full_name,
+       gpa,
+       enrollment_date
+FROM students
+WHERE gpa >= 3.7
+ORDER BY gpa DESC;
+
+SELECT * FROM honor_roll;
+
+
+
+
+
 
 
 
