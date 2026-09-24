@@ -203,4 +203,16 @@ WHERE student_id IN (
 );
 
 
-  
+D2: Using a correlated subquery, list every course whose average enrollment score is above the overall average score across all enrollments. 
+
+SELECT c.course_code,
+       c.course_name
+FROM courses c
+WHERE (
+    SELECT AVG(e.score)
+    FROM enrollments e
+    WHERE e.course_id = c.course_id
+) > (
+    SELECT AVG(score)
+    FROM enrollments
+);  
