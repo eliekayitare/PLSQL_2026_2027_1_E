@@ -227,6 +227,87 @@ GROUP BY d.department_id, d.department_name, m.first_name, m.last_name;
 
 
 
+-- ================ Section D ================
+
+-- ===================================
+-- Question D1
+-- This command includes students taking PL/SQL Programming via nested subqueries
+-- To avoid joins here as requested, I used nested, uncorrelated subqueries
+-- The deepest query gets the course_id for code 'CS202', the middle one grabs all student_ids 
+-- tied to that course in the ENROLLMENTS table, and the outer query finally pulls the actual 
+-- student names matching those IDs
+-- ===================================
+SELECT first_name || ' ' || last_name AS student_name
+FROM students
+WHERE student_id IN (
+    SELECT student_id 
+    FROM enrollments 
+    WHERE course_id = (
+        SELECT course_id 
+        FROM courses 
+        WHERE course_code = 'CS202'
+    )
+);
+
+
+-- ===================================
+-- Question D2
+-- Courses with above-average scores using a correlated subquery
+-- For this one, the outer query targets individual courses. Then correlated subquery 
+-- then calculates the average score specifically for *that* course ('WHERE e.course_id = c.course_id') 
+-- and compares it against a static, deep subquery calculating the global average score 
+-- across the entire database.
+-- ===================================
+SELECT c.course_name, c.course_code
+FROM courses c
+WHERE (
+    SELECT AVG(e.score) 
+    FROM enrollments e 
+    WHERE e.course_id = c.course_id
+) > (
+    SELECT AVG(score) 
+    FROM enrollments
+);
+
+
+-- ===================================
+-- Question D3
+-- Top earners in each department via correlated subquery.
+-- This query loops through every employee and compares their individual salary 
+-- against the maximum salary of their specific department. The subquery is correlated 
+-- because it uses 'WHERE inner_emp.department = outer_emp.department' to filter down 
+-- the maximum calculations dynamically row-by-row.
+-- ===================================
+SELECT outer_emp.first_name || ' ' || outer_emp.last_name AS employee_name,
+       outer_emp.department,
+       outer_emp.salary
+FROM employees outer_emp
+WHERE outer_emp.salary = (
+    SELECT MAX(inner_emp.salary)
+    FROM employees inner_emp
+    WHERE inner_emp.department = outer_emp.department
+);
+
+
+-- ===================================
+-- Question D4
+-- Empty courses using IN with a subquery.
+-- I used the NOT IN operator paired with a subquery that pulls every single course_id 
+-- present in the ENROLLMENTS table. If a course_id from the main COURSES table isn't found 
+-- anywhere in that list, it means it has never had a single student enroll, and it pops 
+-- right up in our report.
+-- ===================================
+SELECT course_name, course_code
+FROM courses
+WHERE course_id NOT IN (
+    SELECT DISTINCT course_id 
+    FROM enrollments 
+    WHERE course_id IS NOT NULL
+);
+
+
+
+
 
 -- ================ Section E ================
 
