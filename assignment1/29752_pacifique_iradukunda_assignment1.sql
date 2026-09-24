@@ -139,5 +139,41 @@
 --E1. Add a new column advisor_id NUMBER to the STUDENTS table, referencing
 --employees(employee_id). Write the ALTER TABLE statement (do not just describe it).
 
-   alter table 
+   alter table students add(advisor_id number CONSTRAINT
+   fk_students_advisor REFERENCES employees(employee_id));
+   
+--E2. Write an UPDATE statement that raises the salary of every employee in the
+--"Engineering" department by 5%.
+   
+   update  employees set salary = (salary + (salary * 5/100))
+   where department = 'Engineering';
+
+--E3. Write a DELETE statement that removes all enrollments with status = 'Active' and a
+--grade of 'C' and a score below 73. Before writing the DELETE, write the equivalent SELECT you
+--used to confirm which rows would be affected (include both in your submission).
+
+--wnrollments with status = 'Active' and a grade of 'C' and a score below 73.
+   select * from enrollments where status = 'Active' and grade = 'C' and score <73;
+   
+--a DELETE statement that removes all enrollments with status = 'Active' and a
+--grade of 'C' and a score below 73.
+
+   delete from enrollments where status = 'Active' and grade ='C' and score <73;
+
+--E4. Create a view called honor_roll that shows the full name, GPA, and enrollment date of
+--every student with a GPA of 3.7 or above, ordered by GPA descending. Then write the single
+--SELECT * FROM honor_roll query that would be used to check it.
+   
+--create a view called honor_roll that shows the full name, GPA, and enrollment date of
+--every student with a GPA of 3.7 or above, ordered by GPA descending.
+
+   create view honor_roll as select first_name||' '||last_name as full_name,
+   gpa, enrollment_date from students where gpa >=3.7 order by gpa desc;
+
+--checking view honor_roll
+
+   select * from honor_roll;
+
+
+
 
