@@ -83,3 +83,77 @@ B5: Global GPA Stats
 There different ways you can approach this but for me I searched for the shortest query that can lead to results with yielding errors and that query is this SELECT MAX(gpa) AS highest_gpa, MIN(gpa) AS lowest_gpa, 
 ROUND(AVG(gpa), 2) AS average_gpa
 FROM students; this gives you just 1 row containing 3 columns with all the required information .
+
+Section C: Joins
+
+C1: Full Transcript View
+So right here it's somehow complicated but I chose to use 2 inner joins in this query SELECT s.first_name || ' ' || s.last_name AS full_name, 
+       c.course_name, 
+       e.grade
+FROM enrollments e
+INNER JOIN students s ON e.student_id = s.student_id
+INNER JOIN courses c ON e.course_id = c.course_id;
+which is good technique which helps to use enrollment table as middleman which joins students table and courses table this will give you 75 rows mainly because some students took many courses 
+
+
+C2: Course Budgets
+In this scenario I chose to use this query SELECT c.course_name, d.budget FROM courses c
+LEFT JOIN departments d ON c.department = d.department_name; where the left join helped to pull in the budget so here 15 rows are selected first 10 with 750000 budget , 1 with 550000, 2 with 450000,1 with 400000 and then one with 300000 
+ 
+For this one you gotta be careful while referencing the exact same table twice but I used this query SELECT e.first_name || ' ' || e.last_name AS employee_name,
+       COALESCE(m.first_name || ' ' || m.last_name, 'No Manager') AS manager_name
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.employee_id; which gave 40 rows 
+
+C4: Finding Inactive Students
+For this scenario it can be somehow confusing but I used this query SELECT s.first_name, s.last_name FROM students s LEFT JOIN enrollments e ON s.student_id = e.student_id WHERE e.enrollment_id IS NULL; and I used left join to attach enrollment to students and then filter them for rows where enrollment Id came as null but I got 0 rows which means every student is enrolled in one or more courses 
+
+C5: Department Headcount & Managers
+Here it is very complex but I used this query SELECT d.department_name, 
+       m.first_name || ' ' || m.last_name AS manager_name,
+       COUNT(e.employee_id) AS employee_count
+FROM departments d
+LEFT JOIN employees m ON d.manager_id = m.employee_id
+LEFT JOIN employees e ON d.department_name = e.department
+GROUP BY d.department_name, m.first_name, m.last_name; but before I fixed my group by logic, the headcount was giving me massive, duplicated numbers because of the way the joins were multiplying rows which is somehow scary for some people but make sure your group by is well organized. As a result you will get 6rows selected and 3 columns if your data meets the one the lecturer gave 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
