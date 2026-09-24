@@ -7,7 +7,7 @@ order by gpa desc;
 
 
 
--- A2) List of Computer Science courses with 4 credits while showing course name, code, and instructor.
+-- A2) List of Computer Science course with 4 credits while showing course name, code, and instructor.
 
 select course_name, course_code, instructor
 from   courses
