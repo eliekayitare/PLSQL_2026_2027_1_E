@@ -233,6 +233,60 @@ WHERE course_id NOT IN (
     SELECT course_id
     FROM enrollments
     WHERE course_id IS NOT NULL
-);         
+);  
+
+--Section E: Data Definition & Manipulation
+--E1
+-- E1: Add advisor_id to STUDENTS and create a foreign-key
+-- relationship to EMPLOYEES(employee_id).
+
+ALTER TABLE students
+ADD advisor_id NUMBER;
+
+ALTER TABLE students
+ADD CONSTRAINT fk_students_advisor
+FOREIGN KEY (advisor_id)
+REFERENCES employees(employee_id);
+
+--E2
+-- E2: Increase the salary of every employee
+-- in the Engineering department by 5%.
+
+UPDATE employees
+SET salary = salary * 1.05
+WHERE department = 'Engineering';
+
+--E3
+-- E3: Preview the enrollments that will be deleted.
+-- These rows must have Active status, grade C,
+-- and a score below 73.
+
+SELECT *
+FROM enrollments
+WHERE status = 'Active'
+  AND grade = 'C'
+  AND score < 73;
+  
+--Query for deleting them
+-- E3: Delete the Active enrollments with grade C
+-- and a score below 73.
+
+DELETE FROM enrollments
+WHERE status = 'Active'
+  AND grade = 'C'
+  AND score < 73;
+  
+--E4
+-- E4: Create the HONOR_ROLL view containing students
+-- with GPA of 3.7 or above.
+-- The result is ordered by GPA from highest to lowest.
+
+CREATE OR REPLACE VIEW honor_roll AS
+SELECT first_name || ' ' || last_name AS full_name,
+       gpa,
+       enrollment_date
+FROM students
+WHERE gpa >= 3.7
+ORDER BY gpa DESC;
 
         
