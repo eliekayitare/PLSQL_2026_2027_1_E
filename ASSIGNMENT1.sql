@@ -236,3 +236,21 @@ CREATE VIEW honor_roll AS
      ORDER BY gpa DESC;
     
 select * from honor_roll;
+
+
+
+-- SECTION F( BONUS)
+
+
+SELECT first_name || ' ' || last_name AS student_name,
+    enrollment_date,gpa,
+    RANK() OVER (
+                PARTITION BY enrollment_date
+                ORDER BY gpa DESC
+                ) AS gpa_rank
+            FROM Students
+        ORDER BY enrollment_date, gpa_rank;
+
+
+    
+ 
