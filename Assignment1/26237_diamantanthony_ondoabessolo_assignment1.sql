@@ -72,6 +72,7 @@ WHERE email LIKE '%@email.com'
 ORDER BY enrollment_date ASC;
 
 
+
 ===================== Section B =========================
 
 -- Question B1
@@ -144,6 +145,88 @@ SELECT MAX(gpa) AS highest_gpa,
        MIN(gpa) AS lowest_gpa,
        ROUND(AVG(gpa), 2) AS average_gpa
 FROM students;
+
+
+
+-- ================ Section C ================
+
+-- ===================================
+-- Question C1
+-- I linked three tables together using inner joins: students, enrollments, and courses.
+-- This pairs every individual enrollment record with both the specific student's 
+-- name and the  name of the course they took.
+-- ===================================
+SELECT s.first_name || ' ' || s.last_name AS student_full_name,
+       c.course_name,
+       e.grade
+FROM enrollments e
+JOIN students s ON e.student_id = s.student_id
+JOIN courses c ON e.course_id = c.course_id;
+
+
+-- ===================================
+-- Question C2
+-- Here courses paired with their department budgets.
+-- so I used a left outer join from courses to departments matching the text names
+-- This ensures that if a course belongs to a brand new department that hasn't 
+-- been allocated a budget yet, the course still shows up in the final list.
+-- ===================================
+SELECT c.course_name,
+       c.department,
+       d.budget AS department_budget
+FROM courses c
+LEFT JOIN departments d ON c.department = d.department_name;
+
+
+-- ===================================
+-- Question C3
+-- This is employee and manager organizational hierarchy
+-- I used a self-join on the employees table here, aliasing it once as 'emp' for 
+-- the worker and once as 'mgr' for their boss. Since top executives don't have a 
+-- manager_id, a left join is required to keep them in the report. I wrapped the 
+-- manager's name in NVL to print a clean 'No Manager' fallback string instead of leaving a blank.
+-- ===================================
+SELECT emp.first_name || ' ' || emp.last_name AS employee_name,
+       NVL(mgr.first_name || ' ' || mgr.last_name, 'No Manager') AS manager_name
+FROM employees emp
+LEFT JOIN employees mgr ON emp.manager_id = mgr.employee_id;
+
+
+-- ===================================
+-- Question C4
+-- Inactive students with zero class enrollments.
+-- To explicitly avoid subqueries as requested, I used a LEFT JOIN from STUDENTS 
+-- over to ENROLLMENTS. If a student hasn't signed up for anything, their side of 
+-- the join comes back entirely empty, so filtering WHERE e.student_id IS NULL catches them perfectly.
+-- ===================================
+SELECT s.first_name || ' ' || s.last_name AS student_name,
+       s.student_id
+FROM students s
+LEFT JOIN enrollments e ON s.student_id = e.student_id
+WHERE e.student_id IS NULL;
+
+
+-- ===================================
+-- Question C5
+-- Department summary with manager names and staff headcount.
+-- This one requires linking the tables twice. First, I used a LEFT JOIN from 
+-- DEPARTMENTS to EMPLOYEES using the manager IDs to pull the leader's name. 
+-- Then, I set up a second LEFT JOIN back to EMPLOYEES based on the department 
+-- name string to capture the staff. Using left joins here is safer because it prevents 
+-- departments with zero staff or no active manager from getting completely dropped.
+-- Grouping by the department and manager details lets us safely count the total 
+-- staff headcount in one neat row per department.
+-- ===================================
+SELECT d.department_name,
+       m.first_name || ' ' || m.last_name AS manager_name,
+       COUNT(e.employee_id) AS total_employees
+FROM departments d
+LEFT JOIN employees m ON d.manager_id = m.employee_id
+LEFT JOIN employees e ON d.department_name = e.department
+GROUP BY d.department_id, d.department_name, m.first_name, m.last_name;
+
+
+
 
 
 
