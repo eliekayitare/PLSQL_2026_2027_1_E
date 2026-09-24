@@ -97,7 +97,3 @@ I, **Leon Christian (Student ID: 26478)**, confirm that:
 ✓ I understand the academic integrity policy and have complied with it
 
 ---
-
-## Additional Notes
-
-[Any other comments about your work, things you'd do differently, or aspects you're particularly proud of]
