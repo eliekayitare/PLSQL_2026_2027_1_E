@@ -232,4 +232,14 @@ WHERE e.salary = (
     WHERE e2.department = e.department
 );
 
+
+D4: Using IN with a subquery, list the names of courses that have never had a single enrollment. 
+
+SELECT course_name
+FROM courses
+WHERE course_id NOT IN (
+    SELECT course_id
+    FROM enrollments
+);
+
  
