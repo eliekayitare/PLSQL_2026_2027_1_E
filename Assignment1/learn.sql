@@ -289,4 +289,22 @@ FROM students
 WHERE gpa >= 3.7
 ORDER BY gpa DESC;
 
+
+--Section F: Bonus
+--F1
+-- F1: Rank students by GPA within each enrollment-date cohort.
+-- Each distinct enrollment_date forms a separate cohort.
+-- RANK() gives students with the same GPA the same rank.
+
+SELECT first_name || ' ' || last_name AS student_name,
+       enrollment_date,
+       gpa,
+       RANK() OVER (
+           PARTITION BY enrollment_date
+           ORDER BY gpa DESC
+       ) AS gpa_rank
+FROM students
+ORDER BY enrollment_date,
+         gpa_rank;
+
         
