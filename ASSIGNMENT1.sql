@@ -187,3 +187,52 @@ SELECT e.first_name, e.department, e.salary
 select course_name from courses 
     where 
     course_id NOT IN (SELECT course_id from Enrollments );
+    
+
+---------- fourthy query
+
+
+
+
+-- SECTION E
+
+--------- first query
+
+ALTER TABLE Students
+ADD (
+    advisor_id NUMBER,
+    CONSTRAINT fk_employee FOREIGN KEY (advisor_id) REFERENCES Employees(employee_id)
+);
+
+---------Update salary column from employees table by 5% to engineering department
+
+Update employees
+    set salary = salary + salary * 0.05 where department  ='Engineering';
+
+---------delete cmd used to remove all info in enrollments table where status is active, score is below 73 and grade c
+
+
+
+------- second query
+
+
+SELECT * from enrollments 
+    where status = 'Active'
+            AND grade ='C' 
+            AND score < 73;
+DELETE FROM Enrollments
+        where status = 'Active'
+            AND grade ='C'
+            AND score < 73;
+            
+------ third query
+
+select first_name ||' '|| last_name AS Full_name, gpa, enrollment_date from students
+     where gpa >=3.7
+     ORDER BY gpa DESC;
+CREATE VIEW honor_roll AS
+            select first_name ||' '|| last_name AS Full_name, gpa, enrollment_date from students
+     where gpa >=3.7
+     ORDER BY gpa DESC;
+    
+select * from honor_roll;
