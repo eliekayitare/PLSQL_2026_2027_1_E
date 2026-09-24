@@ -9,7 +9,7 @@ Steps to Run
 1.Open Oracle SQL Developer. 
 2.Connect as the lecturer user using the credentials from the install/config guide (school connection). 
 3.Open the Assignment1 folder from the cloned repository. 
-4.Open the SQL file: 29863_Manzi_Dickson_assignment1.sql 
+4.Open the SQL file: learn.sql 
 5.Confirm the school connection is selected before running any query. 
 6.Run the whole script from Section A to Section F In order. 
 7.Section E (DML) includes SELECT checks before the UPDATE and DELETE statements so you can see which rows are affected before the change runs.
