@@ -201,6 +201,60 @@ SELECT
 SELECT
     course_name FROM courses WHERE course_id NOT IN (SELECT course_id FROM enrollments);
     
+    -- E1: Add a new column advisor_id to the STUDENTS table.
+-- The advisor_id column stores the employee ID of a student's advisor.
+-- A foreign key constraint is created to ensure that advisor_id
+-- references a valid employee_id in the EMPLOYEES table.
+
+ALTER TABLE students
+ADD (
+    advisor_id NUMBER,
+    CONSTRAINT fk_students_advisor
+    FOREIGN KEY (advisor_id)
+    REFERENCES employees(employee_id)
+);
+
+
+    
+-- E2: Increase the salary of all employees in the Engineering department by 5%.
+-- The SET clause updates the salary by multiplying the current salary by 1.05.
+-- The WHERE clause ensures that only employees in the Engineering
+-- department are affected.
+
+UPDATE employees
+SET salary = salary * 1.05
+WHERE department = 'Engineering';
+
+
+-- E3: First, display the enrollments that will be deleted.
+-- This query identifies enrollments with status 'Active',
+-- grade 'C', and a score below 73.
+
+SELECT *
+FROM enrollments
+WHERE status = 'Active'
+  AND grade = 'C'
+  AND score < 73;
+-- E3: Delete all enrollments with status 'Active',
+-- grade 'C', and a score below 73.
+-- Only rows matching all three conditions are removed.
+
+DELETE FROM enrollments
+WHERE status = 'Active'
+  AND grade = 'C'
+  AND score < 73;
+  
+--E4.
+    --create the view using standard CREATE VIEW syntax
+    
+        create view honor_roll as select first_name || ' ' || last_name as Full_name, gpa, enrollment_date
+        from students where gpa >= 3.7 order by gpa desc;
+    
+    -- Verification of Created view honor_roll
+        select * from honor_roll;
+
+    
+    
     
     
 
