@@ -126,7 +126,18 @@ For this section there some easy steps that I would to advise everyone to use ;
 3.Highlight the code and click "Run Statement" (or press Cmd/Ctrl + Enter) depending on the type of pc you're using 
 4.View the results in the Script Output window. These are safe, read-only queries, so you can test them as many times as you want without messing up the data.
 
+Section E: Data Definition & Manipulation
+.E1 (advisor column): i used alter table to tack on a new column. i added references employees(employee_id) to create a rule that stops anyone from typing in a fake advisor id that doesn't actually belong to a real employee.
+•E2 (salary bump): i wrote an update statement to change existing data. i told it to set the salary to itself times 1.05 (a 5% increase), but strictly limited it with a where clause so only the engineering team got the raise.
+•E3 (safe deletion): deleting data is sketchy, so i first wrote a select * query with my conditions to see exactly who i was about to delete. once i confirmed it was just the bad grades, i swapped select * for delete and ran it.
+•e4 (honor roll view): i wrote a normal select query to find the smart students, and just slapped create view honor_roll as at the very top. now the database saves that logic as a shortcut i can query later.
 
+Section F: Bonus
+•F1 (gpa ranking): i used the rank() function,  partition by enrollment_date essentially draws invisible barriers or fences if I can say that around each group of students who enrolled on the same day, and order by gpa desc ranks them 1, 2, 3 inside their specific fence.
+
+
+
+While you're reading these make sure that the data needed which are 50 students, 15 courses, ~90 enrollments, 40 employees, 6 departments you have them all otherwise some queries will not run and others in my POV I think they will just give different results from the real ones 
 
 
 
