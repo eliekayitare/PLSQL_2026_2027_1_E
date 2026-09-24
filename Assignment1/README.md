@@ -117,8 +117,14 @@ LEFT JOIN employees m ON d.manager_id = m.employee_id
 LEFT JOIN employees e ON d.department_name = e.department
 GROUP BY d.department_name, m.first_name, m.last_name; but before I fixed my group by logic, the headcount was giving me massive, duplicated numbers because of the way the joins were multiplying rows which is somehow scary for some people but make sure your group by is well organized. As a result you will get 6rows selected and 3 columns if your data meets the one the lecturer gave 
 
+Section D: Subqueries
 
+For this section there some easy steps that I would to advise everyone to use ;
 
+1.Copy the specific SELECT query you want to check.
+2.Paste it into your SQL Worksheet.
+3.Highlight the code and click "Run Statement" (or press Cmd/Ctrl + Enter) depending on the type of pc you're using 
+4.View the results in the Script Output window. These are safe, read-only queries, so you can test them as many times as you want without messing up the data.
 
 
 
