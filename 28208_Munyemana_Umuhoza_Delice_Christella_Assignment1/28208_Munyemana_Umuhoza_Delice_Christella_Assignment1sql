@@ -1,0 +1,179 @@
+// SECTION A.
+
+//A1.getting students with gpa 3.5 or higher and showing highest gpa first
+select first_name, last_name, email from students
+where gpa >= 3.5
+order by gpa desc;
+
+//A2.getting computer science courses that are worth 4 credits
+select course_name, course_code, instructor from courses
+where department = 'computer science' and credits = 4;
+
+//A3.labeling each student as honors,good or probation based on gpa and case checks top to bottom and stops at the first true condition
+select first_name,last_name,
+    case
+        when gpa >= 3.7 then 'honors'
+        when gpa >= 3.0 then 'good'
+        else 'probation'
+    end as standing
+from students;
+
+//A4.getting students with an email.com address who enrolled on or after jan 1 2024. i used '2024-01-01' style instead of a plain string to avoid an oracle format error
+select first_name, last_name, enrollment_date from students
+where email like '%@email.com' and enrollment_date >= date '2024-01-01'
+order by enrollment_date;
+
+// SECTION B.
+
+//B1.getting the average salary per department which is rounded to 2 decimals from highest to lowest
+select d.department_name, round(avg(e.salary), 2) as avg_salary from departments d
+join employees e on d.department_name = e.department
+group by d.department_name
+order by avg_salary desc;
+
+//B2.counting how many students that are enrolled in each course, including courses with 0 enrollments
+select c.course_name, count(en.enrollment_id) as enrollment_count from courses c
+left join enrollments en on c.course_id = en.course_id
+group by c.course_name
+order by enrollment_count desc;
+
+//B3. this query only show courses that have more than 5 enrollments and having is used instead of where because we are filtering on a count which is calculated after grouping
+select c.course_name, count(en.enrollment_id) as enrollment_count from courses c
+join enrollments en on c.course_id = en.course_id
+group by c.course_name
+having count(en.enrollment_id) > 5
+order by enrollment_count desc;
+
+//B4.getting each student's average score but only for students who have at least one real score meaning non-null score.
+select s.first_name, s.last_name, round(avg(en.score), 1) as avg_score from students s
+join enrollments en on s.student_id = en.student_id
+where en.score is not null
+group by s.first_name, s.last_name
+having count(en.score) > 0;
+
+//B5.getting the highest,lowest and average gpa across all students in one row
+select max(gpa) as highest_gpa, min(gpa) as lowest_gpa,round(avg(gpa), 2) as average_gpa
+from students;
+
+
+// SECTION C.
+//C1.listing every enrollment with the student's full name,course name and grade. so,inner join is used across all 3 tables since rows that fully match is what's only needed here
+
+select s.first_name || ' ' || s.last_name as student_name,c.course_name, en.grade from enrollments en
+join students s on en.student_id = s.student_id
+join courses c on en.course_id = c.course_id;
+
+//C2.listing every course with its department's budget,even if no department matches. so here left join keeps every course even ones with no matching department found
+select c.course_name, d.budget from courses c
+left join departments d on c.department = d.department_name;
+
+//C3. here self-join(join a table to itself): treats the employees table as two roles, the employee and their manager by matching manager_id to employee_id to link them within the same table. and left join keeps employees with no manager and coalesce fills in a label instead of null
+select e.first_name || ' ' || e.last_name as employee_name,
+coalesce(m.first_name || ' ' || m.last_name, 'no manager') as manager_name
+from employees e
+left join employees m on e.manager_id = m.employee_id;
+
+//C4.finding students with zero enrollments using a join and not a subquery. here left join keeps every student and if nothing matched in enrollments the id comes back null
+select s.first_name, s.last_name from students s
+left join enrollments en on s.student_id = en.student_id
+where en.enrollment_id is null;
+
+//C5.listing every department with its manager's name and how many employees work there.two left joins are used: one to bring in the manager and another to bring in all employees for counting
+select d.department_name,
+coalesce(m.first_name || ' ' || m.last_name, 'no manager') as manager_name,
+count(e.employee_id) as employee_count from departments d
+left join employees m on d.manager_id = m.employee_id
+left join employees e on d.department_name = e.department
+group by d.department_name, m.first_name, m.last_name;
+
+
+// SECTION D
+//D1.finding students enrolled in pl/sql programming (cs202) using nested subqueries without using join
+select first_name, last_name from students
+where student_id in (
+    select student_id
+    from enrollments
+    where course_id = (
+        select course_id
+        from courses
+        where course_code = 'CS202'
+    )
+);
+
+//D2.finding courses whose average score beats the overall average score.And for correlated subquery: the inner query re-runs separately for each course
+select c.course_name from courses c
+where (
+    select avg(en.score)
+    from enrollments en
+    where en.course_id = c.course_id
+) > (
+    select avg(score)
+    from enrollments
+);
+
+//D3.finding the employee(s) that's earning the highest salary within their own department. And correlated subquery here compares each employee's salary to the max salary in their same department
+select first_name, last_name, salary, department from employees e
+where salary = (
+    select max(salary)
+    from employees e2
+    where e2.department = e.department
+);
+
+//D4.finding courses that have never had an enrollment by using in with a subquery.
+select course_name from courses
+where course_id not in (
+    select course_id
+    from enrollments
+    where course_id is not null
+);
+
+
+//SECTION E
+//E1.adding a new column to students that links to an employee
+alter table students
+add advisor_id number references employees(employee_id);
+
+//E2.giving every engineering employee a 5% raise
+update employees
+set salary = salary * 1.05
+where department = 'Engineering';
+
+//E3a.checking which enrollments would be deleted before actually deleting them. (for the record this returns 0 rows because the lowest score in the table is 73.5)
+select * from enrollments
+where status = 'Active'
+  and grade = 'C'
+  and score < 73;
+
+//E3b.delete those same enrollments. as i said above since the select above returned 0 rows, this delete will also affect 0 rows.
+delete from enrollments
+where status = 'Active'
+  and grade = 'C'
+  and score < 73;
+  
+//E4.creating a view showing honor roll students (gpa 3.7 or higher) from highest gpa to the lowest
+create view honor_roll as
+select first_name || ' ' || last_name as full_name,
+       gpa,
+       enrollment_date
+from students
+where gpa >= 3.7
+order by gpa desc;
+
+//E4b.checking the view that i just created
+select * from honor_roll;
+
+
+//SECTION F
+//F1.ranking students by gpa within their own enrollment date group.
+select first_name || ' ' || last_name as student_name,enrollment_date,gpa,
+       rank() over (partition by enrollment_date order by gpa desc) as gpa_rank
+from students;
+
+
+
+
+
+
+
+
+
