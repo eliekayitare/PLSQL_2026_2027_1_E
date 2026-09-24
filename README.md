@@ -2,17 +2,52 @@
 Names:ISIMBI Kabera Ghislaine
 ID:28036
 
-INTRODUCTION
+# INTRODUCTION
 
 These queries were written in Visual Studio Code and tested using oracle SQL Developer. the queries are organized into sections A,B,C,D,E and F. The following are the steps explain how to run each section.
 
-Before running the queries, make sure that:
-1. Oracle Database is installed and running
-2. Oracle SQL Developer is installed.
-3. you have access to the database connection containing the assignment tables.
-4. the following tables are available: STUDENTS, COURSES, ENROLLMENTS, DEPARTMENTS and EMPLOYEES.
+# How to Run the SQL Queries
 
-SECTION A- Filtering , Sorting and Expressions
+1. Clone the Repository
+
+First, make sure Git is installed on your computer.
+Open Command Prompt or PowerShell and run:
+git clone https://github.com/eliekayitare/PLSQL_2026_2027_1_E.git
+Then move into the repository: cd PLSQL_2026_2027_1_E
+
+2. Switch to the Assignment Branch
+The assignment queries are located on the student's dedicated branch.
+Run:  git checkout 28036_isimbi_kabera_ghislaine_assignment1
+
+Confirm the branch using: git branch
+
+The following branch should have an asterisk (*):
+28036_isimbi_kabera_ghislaine_assignment1
+
+3. Open the Assignment Folder
+Inside the repository, open the:
+Assignment1
+folder.
+The folder contains:
+
+- 28036_isimbi_kabera_ghislaine_assignment1.sql
+- 28036_isimbi_kabera_ghislaine_assignment1.pdf
+
+4. Open Oracle SQL Developer
+
+Open Oracle SQL Developer and connect to the database containing the assignment tables.
+
+5. Open the SQL File
+
+Open:
+28036_isimbi_kabera_ghislaine_assignment1.sql
+
+The SQL file can be opened in Visual Studio Code or directly in Oracle SQL Developer.
+
+Before running the queries, make sure that:
+you have access to the database connection containing the assignment tables. the following tables are available: STUDENTS, COURSES, ENROLLMENTS, DEPARTMENTS and EMPLOYEES.
+
+# SECTION A- Filtering , Sorting and Expressions
 A1 - Display students with GPA of 3.5 or higher
 1. Open the SQL file.
 2. Locate the query labelled A1.
@@ -34,7 +69,7 @@ A4 – Students with email.com domain enrolled from 2024
 2. Run the query.
 3. Check the returned student names and enrollment dates.
 4. The query filters students whose email belongs to the required domain and whose enrollment date is on or after 1-JAN-2024.
-SECTION B: Aggregation and Grouping
+# SECTION B: Aggregation and Grouping
 B1 - Average GPA of students in each department
 1. Locate B1.
 2. Run the query.
@@ -60,7 +95,7 @@ B5 – GPA summary
 2. Run the query.
 3. Check the highest GPA, lowest GPA and average GPA.
 4. The query uses MAX, MIN and AVG.
-SECTION C: JOINS
+# SECTION C: JOINS
 C1 – Enrollment details
 1. Locate C1.
 2. Run the query.
@@ -86,7 +121,7 @@ C5 – Department manager and employee count
 2. Run the query.
 3. Check the department name, manager name and employee count.
 4. The query joins DEPARTMENTS and EMPLOYEES and groups the employees by department.
-Section D – Subqueries
+# Section D – Subqueries
 D1 – Students enrolled in PL/SQL Programming
 1. Locate D1.
 2. Run the query.
@@ -107,7 +142,7 @@ D4 – Courses with no enrollments
 2. Run the query.
 3. Check the course names returned.
 4. The query uses a subquery with IN to identify courses that have never had an enrollment.
-Section E- Data Definition and Manipulations
+# Section E- Data Definition and Manipulations
 E1 - Add advisor_id to STUDENTS
 1. Locate E1.
 2. Run the ALTER TABLE statement.
@@ -132,9 +167,12 @@ E4 – Create honor_roll view
 Run:
 SELECT * FROM honor_roll;
 4. Check the students displayed in the view.
-Section F – Bonus: Rank students by GPA within enrollment cohorts
+# Section F – Bonus: Rank students by GPA within enrollment cohorts
 1. F1 – GPA ranking
 2. Locate F1.
 3. Run the query in Oracle SQL Developer.
 4. Check the student name, enrollment date, GPA and rank.
 5. The query uses the RANK() window function and PARTITION BY enrollment_date to rank students within their enrollment-date cohort.
+
+
+
