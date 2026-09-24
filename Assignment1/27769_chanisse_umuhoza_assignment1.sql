@@ -259,4 +259,11 @@ ADD CONSTRAINT fk_students_advisor
 FOREIGN KEY (advisor_id)
 REFERENCES employees(employee_id);
 
+
+E2: Write an UPDATE statement that raises the salary of every employee in the "Engineering" department by 5%.
+
+UPDATE employees
+SET salary = salary * 1.05
+WHERE department = 'Engineering'; 
+
  
