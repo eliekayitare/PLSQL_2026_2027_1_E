@@ -135,4 +135,30 @@ WHERE course_id NOT IN (
     FROM enrollments
     WHERE course_id IS NOT NULL
 );
+ 
+--E1 Altering the schema to append a new advisor column, enforcing data integrity with a foreign key constraint linked to the employees table.
+ALTER TABLE students ADD advisor_id NUMBER REFERENCES employees(employee_id);
+
+--E2 Executing a bulk update to bump the salary of all Engineering department staff by five percent
+UPDATE employees SET salary = salary * 1.05 WHERE department = 'Engineering'; 
+
+--E3 First, running a SELECT to safely preview the rows we are about to destroy, ensuring we only target active enrollments with a C grade and a score below 73.
+SELECT * FROM enrollments WHERE status = 'Active' AND grade = 'C' AND score < 73;
+
+--Proceeding with the permanent deletion of the previously verified low-performing active enrollments.
+DELETE FROM enrollments WHERE status = 'Active' AND grade = 'C' AND score < 73;
+
+--E4 Creating a reusable view to recall top-tier students based on GPA, ordered by GPA descending.
+CREATE VIEW honor_roll AS
+SELECT first_name || ' ' || last_name AS full_name, gpa, enrollment_date
+FROM students
+WHERE gpa >= 3.7
+ORDER BY gpa DESC;
+
+--  F1 Utilizing a window function to intelligently rank students against their peers within their specific enrollment cohort based on GPA.
+SELECT first_name || ' ' || last_name AS student_name,
+       enrollment_date,
+       gpa,
+       RANK() OVER(PARTITION BY enrollment_date ORDER BY gpa DESC) AS rank
+FROM students;
 
