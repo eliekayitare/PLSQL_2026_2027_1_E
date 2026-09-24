@@ -1,7 +1,14 @@
--- Filtering for students using the specified email domain who enrolled from January 1, 2024 onwards, sequenced chronologically
-select first_name, last_name, enrollment_date 
-from students 
-where email like  '%@email.com' 
-  and enrollment_date >= TO_DATE('2024-01-01', 'YYYY-MM-DD') 
-order by  enrollment_date ASC;
+-- Pulling a global snapshot of the GPA distribution across the entire student body in a single sweep without arbitrary grouping
+SELECT MAX(gpa) AS highest_gpa, 
+       MIN(gpa) AS lowest_gpa, 
+       ROUND(AVG(gpa), 2) AS average_gpa
+FROM students;
+
+
+
+
+
+
+
+
 
