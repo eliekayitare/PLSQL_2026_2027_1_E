@@ -251,7 +251,25 @@ WHERE status = 'Active'
         from students where gpa >= 3.7 order by gpa desc;
     
     -- Verification of Created view honor_roll
-        select * from honor_roll;
+        select * from honor_roll; 
+        
+        --SECTION F:BONUS 
+        
+-- F1--Each distinct enrollment_date is treated as a separate cohort.
+-- RANK() assigns a GPA rank within each cohort.
+-- PARTITION BY enrollment_date creates a separate ranking for each enrollment date.
+-- ORDER BY gpa DESC ranks students from the highest GPA to the lowest GPA.
+
+SELECT
+    first_name || ' ' || last_name AS student_name,
+    enrollment_date,
+    gpa,
+    RANK() OVER (
+        PARTITION BY enrollment_date
+        ORDER BY gpa DESC
+    ) AS gpa_rank
+FROM students;
+
 
     
     
