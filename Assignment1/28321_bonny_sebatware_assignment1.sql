@@ -191,4 +191,30 @@ WHERE STATUS ='Active' AND GRADE='C' AND SCORE<73;
 
 --E4: Create a view called honor_roll that shows the full name, GPA, and enrollment date of every student with a GPA of 3.7 or above, ordered by GPA descending. Then write the single SELECT * FROM honor_roll query that would be used to check it.
 --PART 1:
+CREATE OR REPLACE VIEW honor_roll AS
+SELECT first_name || ' ' || last_name AS full_name, 
+       gpa, 
+       enrollment_date
+FROM students
+WHERE gpa >= 3.7
+ORDER BY gpa DESC;
 
+
+--PART 2:
+SELECT * FROM honor_roll;
+
+
+--================================================================================================
+-- SECTION F: BONUS
+--================================================================================================
+
+--F:Using a window function (RANK() or DENSE_RANK()), rank students by GPA within their own enrollment cohort (group by enrollment_date, treating each distinct date as a cohort). Show student name, enrollment date, GPA, and rank.
+SELECT first_name || ' ' || last_name AS student_name,
+       enrollment_date,
+       gpa,
+       RANK() OVER (PARTITION BY enrollment_date ORDER BY gpa DESC) AS cohort_rank
+FROM students;
+
+--==============================================================================================
+--                                             END
+--==============================================================================================
