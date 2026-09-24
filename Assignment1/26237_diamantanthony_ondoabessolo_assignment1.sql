@@ -72,6 +72,83 @@ WHERE email LIKE '%@email.com'
 ORDER BY enrollment_date ASC;
 
 
+===================== Section B =========================
+
+-- Question B1
+-- the average employee salary by department
+-- Joined employees with departments to match names with records 
+-- so I used the AVG function wrapped in a ROUND statement to keep it to 
+-- 2 decimal places as requested and I sorted from highest paying down to lowest
+-- ===================================
+SELECT d.department_name, 
+       ROUND(AVG(e.salary), 2) AS average_salary
+FROM departments d
+JOIN employees e ON d.department_name = e.department
+GROUP BY d.department_name
+ORDER BY average_salary DESC;
+
+-- ===================================
+-- Question B2
+-- total student enrollments per course
+-- since we need to include courses having zero sign-ups I used a LEFT JOIN 
+-- from COURSES to ENROLLMENTS. Also counting e.course_id instead of COUNT(*) is key 
+-- here, because COUNT(*) would incorrectly count empty courses as having 1 enrollment.
+-- ===================================
+SELECT c.course_name, 
+       COUNT(e.course_id) AS enrollment_count
+FROM courses c
+LEFT JOIN enrollments e ON c.course_id = e.course_id
+GROUP BY c.course_id, c.course_name
+ORDER BY enrollment_count DESC;
+
+-- ===================================
+-- Question B3
+-- High-demand courses with more than 5 enrollments.
+-- Similar to the last query, but I swapped to an INNER JOIN since we don't care 
+-- about empty courses here. I added a HAVING clause after the grouping to filter 
+-- out any classes that didn't meet the minimum cutoff of more than 5 students.
+-- ===================================
+SELECT c.course_name, 
+       COUNT(e.enrollment_id) AS enrollment_count
+FROM courses c
+JOIN enrollments e ON c.course_id = e.course_id
+GROUP BY c.course_id, c.course_name
+HAVING COUNT(e.enrollment_id) > 5
+ORDER BY enrollment_count DESC;
+
+
+-- ===================================
+-- Question B4
+-- this is students' average scores across classes
+-- Joined studebts and enrollments on the student ID. By grouping on the student's 
+-- details and calculating the average score
+-- Then the inner join filters out anyone without any enrollments entirely
+-- ===================================
+SELECT s.first_name || ' ' || s.last_name AS student_name,
+       ROUND(AVG(e.score), 1) AS average_score
+FROM students s
+JOIN enrollments e ON s.student_id = e.student_id
+GROUP BY s.student_id, s.first_name, s.last_name
+HAVING COUNT(e.score) >= 1
+ORDER BY average_score DESC;
+
+
+-- ===================================
+-- Question B5
+
+-- For this I did not use joins nor grouping. I just threw 
+-- MAX, MIN, and AVG aggregate functions directly onto the GPA column of the 
+-- STUDENTS table to calculate all three values globally in a single line.
+-- ===================================
+SELECT MAX(gpa) AS highest_gpa,
+       MIN(gpa) AS lowest_gpa,
+       ROUND(AVG(gpa), 2) AS average_gpa
+FROM students;
+
+
+
+
+
 
 
 
