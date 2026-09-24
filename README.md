@@ -4,6 +4,8 @@
 
 GUIDE TO RUN SQL COMMANDS IN VS CODE USING ORACLE DEVELOPER TOOL FOR VS CODE OR SQL DEVELOPER
 ----------------------------------------------------------------------------------------------
+DISCLAIMER: I ADDED TWO FILES 28321_bonny_sebatware_setup.sql AND 28321_bonny_sebatware_reset.sql NOT REQUIRED IN ASSIGNMENT SUBMISSION BUT ARE ESSENTIAL TO SET UP THE DATABASE AND TO TEST ON REAL DATA SAME AS USED IN THE ASSIGNMENT. I HAVE SAVED THOSE TWO SETUPS IN FOLDER ADDITIONAL SETUPS
+
 
 **TOOL NEEDED**:
 1. VS CODE IDE Or a SQL Developer Setup.
@@ -29,9 +31,42 @@ GUIDE TO RUN SQL COMMANDS IN VS CODE USING ORACLE DEVELOPER TOOL FOR VS CODE OR 
 1. PDF REPORT: 28321_bonny_sebatware_assignment1.pdf : For Approach Description and Results
 2. 28321_bonny_sebatware_assignment1.sql : Question and Queries
 
-=================================================================================================
+
+**STEP A: CREATE THE LECTURER USER (once, as SYS)**
+ NB: You can Create any user(Lecturer user is not Mandatory)
+Open Command Prompt and log in to the XEPDB1 database as SYS:
+```
+sqlplus sys/<your_sys_password>@localhost:1521/XEPDB1 as sysdba
+```
+Then run:
+```sql
+CREATE USER lecturer IDENTIFIED BY <choose_a_password>;
+GRANT CONNECT, RESOURCE TO lecturer;
+GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE PROCEDURE,
+      CREATE SEQUENCE, CREATE TRIGGER TO lecturer;
+GRANT UNLIMITED TABLESPACE TO lecturer;
+EXIT;
+```
+**STEP B: CONNECT AS LECTURER**
+ 
+Create the connection as shown above with Username `lecturer`, Hostname `localhost`, Port `1521`, and **Service Name `XEPDB1`**.
+(Use Service Name XEPDB1, not SID XE: the lecturer user was created inside XEPDB1.)
+ 
+**STEP C: RUN THE SETUP FILE**
+1. Open `28321_bonny_sebatware_setup.sql`.
+2. Press **F5** (Run Script) to run the whole file.
+3. At the end, the check query should show: STUDENTS 50, COURSES 15, ENROLLMENTS 75, EMPLOYEES 40, DEPARTMENTS 6.
+
+ Run the setup file **only once**. Running it again gives `ORA-00955: name is already used by an existing object`.
+ 
+**TO START AGAIN FROM ZERO**
+1. Run `28321_bonny_sebatware_reset.sql` with **F5**.
+2. Run `28321_bonny_sebatware_setup.sql` again with **F5**.
+(The reset file also deletes the sequences. If they are not deleted, the student IDs would start at 1051 and the enrollments would fail.)
+
+--------------------------------------------------------------------------------------------------
                               HOW TO RUN STATEMENTS/QUERIES
-=================================================================================================
+--------------------------------------------------------------------------------------------------
 
 This is the best way to check each question separately. The keys are the same in VS Code and SQL Developer.
  
