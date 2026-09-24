@@ -1,8 +1,10 @@
 ----------------------------------------------------------------------------------------------
-SEBATWARE BONNY'S ASSIGNMENT REPORT
-ID: 28321
+                        SEBATWARE BONNY'S ASSIGNMENT REPORT
+                        ID: 28321, GROUP: E
+
+  GUIDE TO RUN SQL COMMANDS IN VS CODE USING ORACLE DEVELOPER TOOL FOR VS OR SQLDEVELOPER
 ----------------------------------------------------------------------------------------------
-Tool used: Oracle Developer Tool for VS Code
+
 
 SECTION A: FILTERING SORTING AND EXPRESSION
 
