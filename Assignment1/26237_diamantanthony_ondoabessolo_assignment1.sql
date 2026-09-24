@@ -166,7 +166,7 @@ JOIN courses c ON e.course_id = c.course_id;
 
 -- ===================================
 -- Question C2
--- Here courses paired with their department budgets.
+-- Here courses paired with their department budgets
 -- so I used a left outer join from courses to departments matching the text names
 -- This ensures that if a course belongs to a brand new department that hasn't 
 -- been allocated a budget yet, the course still shows up in the final list.
@@ -224,6 +224,24 @@ FROM departments d
 LEFT JOIN employees m ON d.manager_id = m.employee_id
 LEFT JOIN employees e ON d.department_name = e.department
 GROUP BY d.department_id, d.department_name, m.first_name, m.last_name;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
