@@ -2,7 +2,7 @@
 
 ## Course Details
 * **Course Code & Name:** INSY 8311 - Database Development with PL/SQL
-* **Names: IZERE UMWALI Christa, ID: 28285
+* Names: IZERE UMWALI Christa, ID: 28285
 
 ## Environment Setup
 * **Database Management System:** Oracle Database 21c Express Edition (XE)
