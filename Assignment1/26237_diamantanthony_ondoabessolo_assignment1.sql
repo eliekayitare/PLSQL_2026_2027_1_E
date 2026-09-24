@@ -294,6 +294,36 @@ SELECT * FROM honor_roll;
 
 
 
+-- ================ Section F ================
+
+-- ===================================
+-- Question F1
+-- I'm using the DENSE_RANK() window function here because it handles ties 
+-- smoothly without skipping numbers. Meaning, if two students tie for rank 1, the next 
+-- student is cleanly marked as rank 2. Using PARTITION BY enrollment_date, 
+-- the ranking calculations for every unique calendar date group is reset
+-- ===================================
+SELECT first_name || ' ' || last_name AS student_name,
+       enrollment_date,
+       gpa,
+       DENSE_RANK() OVER (PARTITION BY enrollment_date ORDER BY gpa DESC) AS cohort_gpa_rank
+FROM students;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
