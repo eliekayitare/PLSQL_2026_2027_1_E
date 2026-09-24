@@ -1,16 +1,13 @@
-Section 1: Verification 
- 
-I first run a verify query where i noticed i had 4 duplicates so i had to drop all tables and then re-run the script from scratch to get rid of all the duplicates and remain with a clean sheet 
- 
+# Database PL & SQL  - Assignment 1
+Buregeya Teta Samuella - 28288
 
-Section 2: Testing approach 
+## How to Run
+1. Open Oracle SQL Developer and connect as the `lecturer` user on XEPDB1
+2. Open `28288_Buregeya_Teta_Samuella_assignment1.sql`
+3. Run each query alone using Run Statement or Ctrl+Enter rom Section A to Section F
+4. E3 must be run in two separate steps: first the SELECT to preview affected rows and then the DELETE.
+5. E4 creates a view (`honor_roll`) to run the SELECT below it to check if the view works well.
+6. F1 is a additional query using RANK() which run independently with no setup required.
 
-At each task, I cleared the worksheet and wrote a new query then run it alone in run single statement. 
-
- 
-Section 3: Issue with self-join in C3 
-
-For employees with no manager, I had used NVL(m.first_name || ' ' || m.last_name, 'No Manager') and it was showing blank instead of ‘no manager’ where nvl concatenates null values into an empty string not null so I changed it to check if m.employee_id is null with a case statement without using nvl. 
-
- 
- 
+## Schema Used
+STUDENTS, COURSES, ENROLLMENTS, EMPLOYEES, DEPARTMENTS — same schema set up via the Oracle_SQL_Developer_Install_Guide, as the `lecturer` user.
