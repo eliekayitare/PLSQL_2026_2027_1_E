@@ -215,4 +215,21 @@ WHERE (
 ) > (
     SELECT AVG(score)
     FROM enrollments
-);  
+);
+
+
+D3: Find the employee(s) with the highest salary in their own department,
+using a correlated subquery (i.e., the employee's salary equals the max salary among employees in the same department). 
+
+SELECT e.first_name,
+       e.last_name,
+       e.department,
+       e.salary
+FROM employees e
+WHERE e.salary = (
+    SELECT MAX(e2.salary)
+    FROM employees e2
+    WHERE e2.department = e.department
+);
+
+ 
