@@ -242,4 +242,21 @@ WHERE course_id NOT IN (
     FROM enrollments
 );
 
+
+
+Section E: Data Definition & Manipulation
+
+
+E1: Add a new column advisor_id NUMBER to the STUDENTS table, referencing employees(employee_id).
+Write the ALTER TABLE statement (do not just describe it). E1 (4 pts). Add a new column advisor_id NUMBER to the STUDENTS table, 
+referencing employees(employee_id). Write the ALTER TABLE statement (do not just describe it). 
+
+ALTER TABLE students
+ADD advisor_id NUMBER;
+
+ALTER TABLE students
+ADD CONSTRAINT fk_students_advisor
+FOREIGN KEY (advisor_id)
+REFERENCES employees(employee_id);
+
  
