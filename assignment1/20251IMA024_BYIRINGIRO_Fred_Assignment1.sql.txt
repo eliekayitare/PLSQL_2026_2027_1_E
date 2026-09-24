@@ -1,0 +1,140 @@
+section A. Filtering, Sorting, and Expressions
+
+A1.
+SELECT first_name,last_name,email, GPA FROM students
+where gpa>=3.5 order BY gpa desc;
+
+A2.
+SELECT course_name,course_code,instructor 
+FROM courses 
+where department='Computer Science' and credits=4;
+
+A3.
+select first_name,
+case
+when gpa>=3.7 then 'Honors'
+when gpa between 3.0 and 3.69 then 'Good'
+when gpa<3.0 then 'probation'
+else 'invalid'
+end as standing from students;
+
+A4.
+select first_name||' '||last_name as student_name,enrollment_date 
+from students
+where email like'%email.com' AND enrollment_date>='01-jan-24' 
+ORDER BY enrollment_date;
+
+section B. Aggregation and Grouping
+
+B1.
+SELECT department,ROUND(AVG(salary), 2) AS average_salary
+FROM employees
+GROUP BY department
+ORDER BYMaverage_salary DESC;
+
+B2.
+select count(*)as number_of_student,c.course_name
+from enrollments e, courses c 
+INNER join enrollments e on e.course_id = c.course_id
+group by c.course_id, c.course_name order by number_of_student DESC; 
+
+B3.
+SELECT course_id,COUNT(enrollment_id) AS total_enrollments
+FROM enrollments
+GROUP BY course_id
+HAVING COUNT(enrollment_id) > 5;
+
+B4.
+SELECT s.first_name || ' ' || s.last_name AS full_name,ROUND(AVG(e.score), 1) AS average_score
+FROM students s
+JOIN enrollments e ON e.student_id = s.student_id
+GROUP BY s.student_id,s.first_name,s.last_name
+HAVING COUNT(e.score) >= 1;
+
+B5.
+SELECT MAX(gpa) AS highest_gpa,MIN(gpa) AS lowest_gpa,ROUND(AVG(gpa), 2) AS average_gpa
+FROM students;
+
+section c. Joins
+
+c1.
+SELECT s.first_name || ' ' || s.last_name AS student_full_name,c.course_name,e.grade
+FROM enrollments e
+INNER JOIN students s ON e.student_id = s.student_id
+INNER JOIN courses c ON e.course_id = c.course_id;
+C2.
+SELECT c.course_name,d.budget
+FROM courses c
+LEFT JOIN departments d ON c.department = d.department_name;
+C3.
+SELECT e.first_name || ' ' || e.last_name AS employee_name,NVL(m.first_name || ' ' || m.last_name, 'No Manager') AS manager_name
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.employee_id;
+
+C4.SELECT s.student_id,s.first_name || ' ' || s.last_name AS student_name
+FROM students s
+LEFT JOIN enrollments e ON s.student_id = e.student_id
+WHERE e.student_id IS NULL;
+
+C5.
+SELECT d.department_name,m.first_name || ' ' || m.last_name AS manager_name,NVL(emp_count.total_employees, 0) AS total_employees
+FROM departments d
+LEFT JOIN employees m ON d.manager_id = m.employee_id
+LEFT JOIN (SELECT m.department,COUNT(*) AS total_employees FROM employees m GROUP BY m.department) emp_count ON d.department_id = emp_count.department;
+
+section D sub queries
+D1.
+SELECT first_name||' '||last_name as student_name
+FROM students
+where student_id in(select student_id FROM enrollments WHERE course_id in( SELECT course_id FROM courses where course_name ='PL/SQL Programming'AND 
+course_code ='CS202'));
+
+D2.
+SELECT c.course_name
+FROM courses c
+WHERE (SELECT AVG(m.score) FROM enrollments m WHERE m.course_id = c.course_id) > (SELECT AVG(x.score) FROM enrollments x);
+
+D3.
+SELECT x.department,x.FIRST_NAME||' '||x.LAST_NAME as employee_name,x.salary
+from employees x
+WHERE x.salary =(SELECT MAX(m.salary) FROM employees m
+where m.department = x.department);
+
+D4.
+SELECT course_name
+FROM courses
+WHERE course_id NOT IN (SELECT DISTINCT course_id FROM enrollments WHERE course_id IS NOT NULL);
+
+section e. Data Definition & Manipulation
+
+E1.
+ALTER TABLE students 
+ADD advisor_id NUMBER;
+
+ALTER TABLE students 
+ADD CONSTRAINT fk_students_advisor 
+FOREIGN KEY (advisor_id) 
+REFERENCES employees (employee_id);
+E2.
+UPDATE employees e SET e.salary = e.salary * 1.05
+WHERE e.department = (SELECT d.department_id FROM departments d WHERE d.department_name = 'Engineering');
+
+E3.
+SELECT * FROM enrollments
+WHERE status = 'Active'AND grade = 'C'AND score < 73;
+
+E4.
+CREATE OR REPLACE VIEW honor_roll AS
+SELECT first_name || ' ' || last_name AS full_name,gpa,enrollment_date
+FROM students
+WHERE gpa >= 3.7
+ORDER BY gpa DESC;
+View HONOR_ROLL created.
+
+section f
+
+F1.
+SELECT first_name || ' ' || last_name AS student_name,enrollment_date,gpa,DENSE_RANK() OVER (PARTITION BY enrollment_date ORDER BY gpa DESC) AS rank
+FROM students
+ORDER BY enrollment_date ASC,rank ASC;
+
