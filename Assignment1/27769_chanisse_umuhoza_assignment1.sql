@@ -283,4 +283,23 @@ WHERE status = 'Active'
   AND grade = 'C'
   AND score < 73;  
 
+
+E4: Create a view called honor_roll that shows the full name, GPA, and enrollment date of every student with a GPA of 3.7 or above, 
+ordered by GPA descending. Then write the single SELECT * FROM honor_roll query that would be used to check it. 
+
+E4a: Create honor_roll view
+
+CREATE OR REPLACE VIEW honor_roll AS
+SELECT first_name || ' ' || last_name AS full_name,
+       gpa,
+       enrollment_date
+FROM students
+WHERE gpa >= 3.7
+ORDER BY gpa DESC;
+
+E4b: Check honor_roll view
+
+SELECT *FROM honor_roll;
+
+
  
