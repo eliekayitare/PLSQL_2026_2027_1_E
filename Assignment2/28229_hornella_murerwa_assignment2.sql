@@ -244,3 +244,137 @@ BEGIN
     END IF;
 END;
 /
+
+
+-- ============================================================
+-- TASK D1: Score to Grade Conversion
+-- Student: Hornella Murerwa | ID: 28229
+-- ============================================================
+-- A searched CASE statement converts the numeric score to a grade.
+-- NVL is used only for the final comparison so a NULL stored grade can
+-- be compared meaningfully with the text 'Not yet graded'.
+DECLARE
+    v_score          enrollments.score%TYPE;
+    v_stored_grade   enrollments.grade%TYPE;
+    v_computed_grade VARCHAR2(20);
+BEGIN
+    SELECT score, grade
+      INTO v_score, v_stored_grade
+      FROM enrollments
+     WHERE enrollment_id = 5;
+
+    CASE
+        WHEN v_score IS NULL THEN v_computed_grade := 'Not yet graded';
+        WHEN v_score >= 90   THEN v_computed_grade := 'A';
+        WHEN v_score >= 80   THEN v_computed_grade := 'B';
+        WHEN v_score >= 70   THEN v_computed_grade := 'C';
+        WHEN v_score >= 60   THEN v_computed_grade := 'D';
+        ELSE                      v_computed_grade := 'F';
+    END CASE;
+
+    DBMS_OUTPUT.PUT_LINE('Score: ' || NVL(TO_CHAR(v_score), 'NULL'));
+    DBMS_OUTPUT.PUT_LINE('Stored Grade: ' || NVL(v_stored_grade, 'NULL'));
+    DBMS_OUTPUT.PUT_LINE('Computed Grade: ' || v_computed_grade);
+
+    IF NVL(v_stored_grade, 'Not yet graded') = v_computed_grade THEN
+        DBMS_OUTPUT.PUT_LINE('Grade match: YES');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Grade match: NO (stored ' ||
+                             NVL(v_stored_grade, 'NULL') ||
+                             ', computed ' || v_computed_grade || ')');
+    END IF;
+END;
+/
+
+
+-- ============================================================
+-- TASK D2: Department Building Codes
+-- Student: Hornella Murerwa | ID: 28229
+-- ============================================================
+-- A simple CASE is used for the department-name mapping.
+-- A separate CASE expression assigns the budget status.
+DECLARE
+    v_department    departments%ROWTYPE;
+    v_building_code VARCHAR2(40);
+    v_budget_status VARCHAR2(30);
+BEGIN
+    SELECT *
+      INTO v_department
+      FROM departments
+     WHERE department_name = 'Computer Science';
+
+    v_building_code := CASE v_department.department_name
+        WHEN 'Computer Science' THEN 'BLD-CS | ICT Wing'
+        WHEN 'Mathematics'      THEN 'BLD-MT | Science Wing'
+        WHEN 'Business'         THEN 'BLD-BS | Commerce Wing'
+        WHEN 'Engineering'      THEN 'BLD-EN | Technical Wing'
+        WHEN 'Psychology'       THEN 'BLD-PS | Humanities Wing'
+        ELSE                         'BLD-GN | General Wing'
+    END;
+
+    v_budget_status := CASE
+        WHEN v_department.budget > 600000 THEN 'Well Funded'
+        WHEN v_department.budget >= 400000 THEN 'Adequately Funded'
+        ELSE 'Underfunded'
+    END;
+
+    DBMS_OUTPUT.PUT_LINE('Department: ' || v_department.department_name);
+    DBMS_OUTPUT.PUT_LINE('Building Code: ' || v_building_code);
+    DBMS_OUTPUT.PUT_LINE('Budget: RWF ' || TO_CHAR(v_department.budget, 'FM999,999,990'));
+    DBMS_OUTPUT.PUT_LINE('Budget Status: ' || v_budget_status);
+END;
+/
+
+
+-- ============================================================
+-- TASK D3: Job Title Rank
+-- Student: Hornella Murerwa | ID: 28229
+-- ============================================================
+-- A searched CASE handles exact academic titles and pattern matching for
+-- technical and administrative roles. A separate IF checks promotion rules.
+DECLARE
+    v_employee   employees%ROWTYPE;
+    v_rank_no    PLS_INTEGER;
+    v_rank_title VARCHAR2(30);
+BEGIN
+    SELECT *
+      INTO v_employee
+      FROM employees
+     WHERE employee_id = 14;
+
+    CASE
+        WHEN v_employee.job_title = 'Full Professor' THEN
+            v_rank_no := 1;
+            v_rank_title := 'Senior Academic';
+        WHEN v_employee.job_title = 'Associate Professor' THEN
+            v_rank_no := 2;
+            v_rank_title := 'Mid Academic';
+        WHEN v_employee.job_title = 'Assistant Professor' THEN
+            v_rank_no := 3;
+            v_rank_title := 'Junior Academic';
+        WHEN UPPER(v_employee.job_title) LIKE '%DEVELOPER%'
+          OR UPPER(v_employee.job_title) LIKE '%ENGINEER%' THEN
+            v_rank_no := 4;
+            v_rank_title := 'Technical Staff';
+        WHEN UPPER(v_employee.job_title) LIKE '%ADMIN%'
+          OR UPPER(v_employee.job_title) LIKE '%COORDINATOR%' THEN
+            v_rank_no := 5;
+            v_rank_title := 'Administrative Staff';
+        ELSE
+            v_rank_no := 6;
+            v_rank_title := 'General Staff';
+    END CASE;
+
+    DBMS_OUTPUT.PUT_LINE('Employee: ' || v_employee.first_name || ' ' || v_employee.last_name);
+    DBMS_OUTPUT.PUT_LINE('Job Title: ' || v_employee.job_title);
+    DBMS_OUTPUT.PUT_LINE('Rank Number: ' || v_rank_no);
+    DBMS_OUTPUT.PUT_LINE('Rank Title: ' || v_rank_title);
+    DBMS_OUTPUT.PUT_LINE('Salary: RWF ' || TO_CHAR(v_employee.salary, 'FM999,999,990'));
+
+    IF v_rank_no <= 2 AND v_employee.salary < 100000 THEN
+        DBMS_OUTPUT.PUT_LINE('Promotion eligible');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Not eligible for promotion yet');
+    END IF;
+END;
+/
