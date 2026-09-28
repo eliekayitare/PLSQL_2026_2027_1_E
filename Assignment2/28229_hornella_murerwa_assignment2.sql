@@ -131,3 +131,116 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('Complete Years Worked: ' || v_years_worked);
 END;
 /
+
+
+-- ============================================================
+-- TASK C1: Employee Commission Checker
+-- Student: Hornella Murerwa | ID: 28229
+-- ============================================================
+-- IF/ELSIF/ELSE is used in the exact order requested by the task.
+-- NVL treats a missing commission percentage as zero for earnings.
+DECLARE
+    v_employee       employees%ROWTYPE;
+    v_total_earnings NUMBER;
+BEGIN
+    SELECT *
+      INTO v_employee
+      FROM employees
+     WHERE employee_id = 1;
+
+    DBMS_OUTPUT.PUT_LINE('Employee: ' || v_employee.first_name || ' ' || v_employee.last_name);
+
+    IF v_employee.commission_pct IS NOT NULL AND v_employee.salary > 80000 THEN
+        DBMS_OUTPUT.PUT_LINE('High-value manager with commission');
+    ELSIF v_employee.commission_pct IS NOT NULL AND v_employee.salary <= 80000 THEN
+        DBMS_OUTPUT.PUT_LINE('Manager with commission, standard tier');
+    ELSIF v_employee.commission_pct IS NULL AND v_employee.salary > 90000 THEN
+        DBMS_OUTPUT.PUT_LINE('Senior employee, consider adding a commission incentive');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Standard employee profile');
+    END IF;
+
+    v_total_earnings := v_employee.salary +
+                        (v_employee.salary * NVL(v_employee.commission_pct, 0));
+
+    DBMS_OUTPUT.PUT_LINE('Total Potential Earnings: RWF ' ||
+                         TO_CHAR(v_total_earnings, 'FM999,999,990.00'));
+END;
+/
+
+
+-- ============================================================
+-- TASK C2: Course Availability Check
+-- Student: Hornella Murerwa | ID: 28229
+-- ============================================================
+-- The course capacity is fetched from COURSES and the current enrollment
+-- is derived with COUNT from ENROLLMENTS. IF/ELSIF classifies availability.
+DECLARE
+    v_course_name  courses.course_name%TYPE;
+    v_max_students courses.max_students%TYPE;
+    v_enrolled     PLS_INTEGER;
+    v_status       VARCHAR2(50);
+BEGIN
+    SELECT course_name, max_students
+      INTO v_course_name, v_max_students
+      FROM courses
+     WHERE course_id = 103;
+
+    SELECT COUNT(*)
+      INTO v_enrolled
+      FROM enrollments
+     WHERE course_id = 103;
+
+    IF v_enrolled < v_max_students * 0.5 THEN
+        v_status := 'Open, plenty of seats available';
+    ELSIF v_enrolled <= v_max_students * 0.8 THEN
+        v_status := 'Filling up, limited seats';
+    ELSIF v_enrolled < v_max_students THEN
+        v_status := 'Almost full, enroll soon';
+    ELSE
+        v_status := 'FULL, enrollment closed';
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE('Course: ' || v_course_name);
+    DBMS_OUTPUT.PUT_LINE('Maximum Capacity: ' || v_max_students);
+    DBMS_OUTPUT.PUT_LINE('Current Enrollment: ' || v_enrolled);
+    DBMS_OUTPUT.PUT_LINE('Availability: ' || v_status);
+END;
+/
+
+
+-- ============================================================
+-- TASK C3: Student Age Check
+-- Student: Hornella Murerwa | ID: 28229
+-- ============================================================
+-- The student's age is calculated in whole years with MONTHS_BETWEEN.
+-- A separate IF handles the enrollment-year note as required.
+DECLARE
+    v_student students%ROWTYPE;
+    v_age     PLS_INTEGER;
+BEGIN
+    SELECT *
+      INTO v_student
+      FROM students
+     WHERE student_id = 1020;
+
+    v_age := TRUNC(MONTHS_BETWEEN(SYSDATE, v_student.date_of_birth) / 12);
+
+    DBMS_OUTPUT.PUT_LINE('Student: ' || v_student.first_name || ' ' || v_student.last_name);
+    DBMS_OUTPUT.PUT_LINE('Age: ' || v_age);
+
+    IF v_age < 18 THEN
+        DBMS_OUTPUT.PUT_LINE('Minor student, parental consent required');
+    ELSIF v_age <= 25 THEN
+        DBMS_OUTPUT.PUT_LINE('Traditional student age');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Mature student, eligible for the evening program');
+    END IF;
+
+    IF EXTRACT(YEAR FROM v_student.enrollment_date) = 2023 THEN
+        DBMS_OUTPUT.PUT_LINE('First-year cohort (2023)');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Joined in ' || EXTRACT(YEAR FROM v_student.enrollment_date));
+    END IF;
+END;
+/
