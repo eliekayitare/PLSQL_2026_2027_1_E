@@ -675,3 +675,22 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('========================================');
 END;
 /
+
+
+-- ============================================================
+-- TASK G1: Plain SQL Equivalent of E2
+-- Student: Hornella Murerwa | ID: 28229
+-- ============================================================
+-- Conditional aggregation reproduces the totals from E2 in one SQL query.
+-- KEEP (DENSE_RANK LAST ORDER BY salary) returns a name from the highest
+-- salary level while MAX(salary) returns that highest salary value.
+SELECT COUNT(*) AS total_employees,
+       SUM(salary) AS total_salary_bill,
+       ROUND(AVG(salary), 2) AS average_salary,
+       SUM(CASE WHEN salary > 75000 THEN 1 ELSE 0 END) AS high_earners,
+       SUM(CASE WHEN salary < 65000 THEN 1 ELSE 0 END) AS low_earners,
+       MAX(first_name || ' ' || last_name)
+           KEEP (DENSE_RANK LAST ORDER BY salary) AS highest_paid_employee,
+       MAX(salary) AS highest_salary
+FROM employees
+WHERE department = 'Computer Science';
