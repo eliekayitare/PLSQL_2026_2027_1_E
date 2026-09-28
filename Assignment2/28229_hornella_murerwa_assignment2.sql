@@ -45,3 +45,89 @@ LEFT JOIN employees e
 GROUP BY d.department_name, d.budget
 HAVING NVL(SUM(e.salary), 0) > d.budget
 ORDER BY amount_over_budget DESC;
+
+
+-- ============================================================
+-- TASK B1: Variables and DBMS_OUTPUT
+-- Student: Hornella Murerwa | ID: 28229
+-- ============================================================
+-- This block demonstrates scalar PL/SQL variables and a BOOLEAN variable.
+-- BOOLEAN values cannot be printed directly, so the result is converted
+-- to TRUE/FALSE text before calling DBMS_OUTPUT.PUT_LINE.
+DECLARE
+    v_course_name    VARCHAR2(100) := 'Database Management Systems';
+    v_credits        NUMBER(1) := 4;
+    v_semester_start DATE := DATE '2024-09-01';
+    v_heavy_course   BOOLEAN := TRUE;
+    v_boolean_text   VARCHAR2(5);
+BEGIN
+    v_heavy_course := (v_credits >= 3);
+
+    IF v_heavy_course THEN
+        v_boolean_text := 'TRUE';
+    ELSE
+        v_boolean_text := 'FALSE';
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE('Course: ' || v_course_name);
+    DBMS_OUTPUT.PUT_LINE('Credits: ' || v_credits);
+    DBMS_OUTPUT.PUT_LINE('Semester Start: ' ||
+        UPPER(TO_CHAR(v_semester_start, 'DD-MON-RR', 'NLS_DATE_LANGUAGE=ENGLISH')));
+    DBMS_OUTPUT.PUT_LINE('Heavy Course: ' || v_boolean_text);
+END;
+/
+
+
+-- ============================================================
+-- TASK B2: SELECT INTO with %TYPE
+-- Student: Hornella Murerwa | ID: 28229
+-- ============================================================
+-- %TYPE ties each PL/SQL variable to the datatype of its table column.
+-- SELECT INTO fetches course_id 110 into the variables in one row.
+DECLARE
+    v_course_name  courses.course_name%TYPE;
+    v_instructor   courses.instructor%TYPE;
+    v_credits      courses.credits%TYPE;
+    v_max_students courses.max_students%TYPE;
+BEGIN
+    SELECT course_name, instructor, credits, max_students
+      INTO v_course_name, v_instructor, v_credits, v_max_students
+      FROM courses
+     WHERE course_id = 110;
+
+    DBMS_OUTPUT.PUT_LINE('Course: ' || v_course_name);
+    DBMS_OUTPUT.PUT_LINE('Instructor: ' || v_instructor);
+    DBMS_OUTPUT.PUT_LINE('Credits: ' || v_credits);
+    DBMS_OUTPUT.PUT_LINE('Maximum Students: ' || v_max_students);
+
+    IF v_max_students <= 25 THEN
+        DBMS_OUTPUT.PUT_LINE('Limited seats available!');
+    END IF;
+END;
+/
+
+
+-- ============================================================
+-- TASK B3: %ROWTYPE Employee Record
+-- Student: Hornella Murerwa | ID: 28229
+-- ============================================================
+-- %ROWTYPE creates a record with the same structure as EMPLOYEES.
+-- MONTHS_BETWEEN is divided by 12 and truncated to count complete years.
+DECLARE
+    v_employee      employees%ROWTYPE;
+    v_years_worked  PLS_INTEGER;
+BEGIN
+    SELECT *
+      INTO v_employee
+      FROM employees
+     WHERE employee_id = 22;
+
+    v_years_worked := TRUNC(MONTHS_BETWEEN(SYSDATE, v_employee.hire_date) / 12);
+
+    DBMS_OUTPUT.PUT_LINE('Employee: ' || v_employee.first_name || ' ' || v_employee.last_name);
+    DBMS_OUTPUT.PUT_LINE('Department: ' || v_employee.department);
+    DBMS_OUTPUT.PUT_LINE('Salary: RWF ' || TO_CHAR(v_employee.salary, 'FM999,999,990'));
+    DBMS_OUTPUT.PUT_LINE('Hire Year: ' || EXTRACT(YEAR FROM v_employee.hire_date));
+    DBMS_OUTPUT.PUT_LINE('Complete Years Worked: ' || v_years_worked);
+END;
+/
