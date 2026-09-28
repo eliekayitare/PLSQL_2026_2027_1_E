@@ -570,3 +570,108 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('Probation: ' || v_probation);
 END;
 /
+
+
+-- ============================================================
+-- TASK F1: Combined Employee Profile Report
+-- Student: Hornella Murerwa | ID: 28229
+-- ============================================================
+-- Pay grade ranges designed for this task:
+-- Grade 1: salary >= 100,000
+-- Grade 2: salary 85,000 to 99,999.99
+-- Grade 3: salary 70,000 to 84,999.99
+-- Grade 4: salary 55,000 to 69,999.99
+-- Grade 5: salary below 55,000
+--
+-- The block combines %ROWTYPE, IF/ELSIF/ELSE, CASE, a FOR loop and
+-- formatted DBMS_OUTPUT into one employee profile report.
+DECLARE
+    v_employee             employees%ROWTYPE;
+    v_service_years_exact  NUMBER;
+    v_service_years_print  NUMBER;
+    v_service_status       VARCHAR2(20);
+    v_pay_grade            PLS_INTEGER;
+    v_raise_status         VARCHAR2(30);
+    v_proposed_salary      NUMBER;
+
+    v_colleagues           PLS_INTEGER := 0;
+    v_dept_highest_salary  employees.salary%TYPE := 0;
+    v_colleagues_more      PLS_INTEGER := 0;
+BEGIN
+    SELECT *
+      INTO v_employee
+      FROM employees
+     WHERE employee_id = 5;
+
+    v_service_years_exact := MONTHS_BETWEEN(SYSDATE, v_employee.hire_date) / 12;
+    v_service_years_print := ROUND(v_service_years_exact, 1);
+
+    IF v_service_years_exact < 2 THEN
+        v_service_status := 'Probationary';
+    ELSIF v_service_years_exact <= 5 THEN
+        v_service_status := 'Confirmed';
+    ELSE
+        v_service_status := 'Senior Staff';
+    END IF;
+
+    v_pay_grade := CASE
+        WHEN v_employee.salary >= 100000 THEN 1
+        WHEN v_employee.salary >= 85000  THEN 2
+        WHEN v_employee.salary >= 70000  THEN 3
+        WHEN v_employee.salary >= 55000  THEN 4
+        ELSE 5
+    END;
+
+    IF v_service_years_exact > 3 AND v_employee.salary < 85000 THEN
+        v_raise_status := 'Raise recommended';
+        v_proposed_salary := v_employee.salary * 1.10;
+    ELSE
+        v_raise_status := 'No raise due';
+        -- If no raise is due, the proposed salary remains the current salary.
+        v_proposed_salary := v_employee.salary;
+    END IF;
+
+    FOR r IN (
+        SELECT employee_id, salary
+          FROM employees
+         WHERE department = v_employee.department
+    ) LOOP
+        IF r.salary > v_dept_highest_salary THEN
+            v_dept_highest_salary := r.salary;
+        END IF;
+
+        IF r.employee_id <> v_employee.employee_id THEN
+            v_colleagues := v_colleagues + 1;
+
+            IF r.salary > v_employee.salary THEN
+                v_colleagues_more := v_colleagues_more + 1;
+            END IF;
+        END IF;
+    END LOOP;
+
+    DBMS_OUTPUT.PUT_LINE('========================================');
+    DBMS_OUTPUT.PUT_LINE(' EMPLOYEE PROFILE REPORT');
+    DBMS_OUTPUT.PUT_LINE(' AUCA Staff Records System');
+    DBMS_OUTPUT.PUT_LINE('========================================');
+    DBMS_OUTPUT.PUT_LINE('Employee: ' || v_employee.first_name || ' ' ||
+                         v_employee.last_name || ' (ID: ' || v_employee.employee_id || ')');
+    DBMS_OUTPUT.PUT_LINE('Department: ' || v_employee.department);
+    DBMS_OUTPUT.PUT_LINE('Job Title: ' || v_employee.job_title);
+    DBMS_OUTPUT.PUT_LINE('Hire Date: ' ||
+        UPPER(TO_CHAR(v_employee.hire_date, 'DD-MON-RR', 'NLS_DATE_LANGUAGE=ENGLISH')) ||
+        ' | Years of Service: ' || TO_CHAR(v_service_years_print, 'FM990.0'));
+    DBMS_OUTPUT.PUT_LINE('Service Status: ' || v_service_status);
+    DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+    DBMS_OUTPUT.PUT_LINE('Salary: RWF ' || TO_CHAR(v_employee.salary, 'FM999,999,990') ||
+                         ' | Pay Grade: ' || v_pay_grade);
+    DBMS_OUTPUT.PUT_LINE('Raise Status: ' || v_raise_status);
+    DBMS_OUTPUT.PUT_LINE('Proposed Salary: RWF ' ||
+                         TO_CHAR(v_proposed_salary, 'FM999,999,990'));
+    DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+    DBMS_OUTPUT.PUT_LINE('Dept. Colleagues: ' || v_colleagues);
+    DBMS_OUTPUT.PUT_LINE('Dept. Highest Salary: RWF ' ||
+                         TO_CHAR(v_dept_highest_salary, 'FM999,999,990'));
+    DBMS_OUTPUT.PUT_LINE('Colleagues Earning More: ' || v_colleagues_more);
+    DBMS_OUTPUT.PUT_LINE('========================================');
+END;
+/
