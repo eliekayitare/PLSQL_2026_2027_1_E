@@ -345,3 +345,188 @@ else
 end if;
 end;
 /
+
+
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK D1: Score to Grade Conversion
+-- Student: Regis Ikaze | ID: 28757
+-- =========================================
+-- Fetches enrollment 5's score and stored grade, works out the letter
+-- grade from the score with a searched case, then compares the computed
+-- grade to the stored one.
+
+set serveroutput on;
+
+declare
+
+v_enrollment enrollments%rowtype;
+v_computed_grade  varchar2(20);
+
+begin
+
+select *
+into   v_enrollment
+from   enrollments
+where  enrollment_id = 5;
+
+v_computed_grade :=
+case
+ when v_enrollment.score is null then 'Not yet graded'
+ when v_enrollment.score >= 90 then 'A'
+ when v_enrollment.score >= 80 then 'B'
+ when v_enrollment.score >= 70 then 'C'
+ when v_enrollment.score >= 60 then 'D'
+else 'F'
+end;
+
+-- print what we found
+dbms_output.put_line('Enrollment ID: ' || v_enrollment.enrollment_id);
+dbms_output.put_line('Score: ' || nvl(to_char(v_enrollment.score), 'NULL'));
+dbms_output.put_line('Stored Grade: ' || nvl(v_enrollment.grade, 'NULL'));
+dbms_output.put_line('Computed Grade: ' || v_computed_grade);
+
+-- compare the computed grade against the stored grade
+if v_computed_grade = v_enrollment.grade then
+ dbms_output.put_line('Grade match: YES');
+else
+ dbms_output.put_line('Grade match: NO (stored ' || nvl(v_enrollment.grade, 'NULL') ||
+                             ', computed ' || v_computed_grade || ')');
+end if;
+end;
+/
+
+
+
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK D2: Department Building Codes
+-- Student: Regis Ikaze | ID: 28757
+-- =========================================
+-- Fetches the Computer Science department, uses a simple case to pick
+-- a building code from the department name, and a searched case to
+-- describe the budget status.
+
+set serveroutput on;
+
+declare
+
+v_dept departments%rowtype;
+v_building_code  varchar2(50);
+v_budget_status  varchar2(30);
+
+begin
+
+select *
+into v_dept
+from departments
+where department_name = 'Computer Science';
+
+-- simple case: match the department name against known options
+v_building_code :=
+case v_dept.department_name
+ when 'Computer Science' then 'BLD-CS | ICT Wing'
+ when 'Mathematics' then 'BLD-MT | Science Wing'
+ when 'Business' then 'BLD-BS | Commerce Wing'
+ when 'Engineering' then 'BLD-EN | Technical Wing'
+ when 'Psychology' then 'BLD-PS | Humanities Wing'
+else 'BLD-GN | General Wing'
+end;
+
+-- searched case: budget bands are ranges
+v_budget_status :=
+case
+ when v_dept.budget > 600000  then 'Well Funded'
+ when v_dept.budget >= 400000 then 'Adequately Funded'
+ else 'Underfunded'
+end;
+
+dbms_output.put_line('Department: ' || v_dept.department_name);
+dbms_output.put_line('Building: ' || v_building_code);
+dbms_output.put_line('Budget: ' || v_dept.budget);
+dbms_output.put_line('Budget Status: ' || v_budget_status);
+
+end;
+/
+
+
+
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK D3: Job Title Rank
+-- Student: Regis Ikaze | ID: 28757
+-- =========================================
+-- Fetches nina's employee row, works out a rank number from her job
+-- title with a searched case, then uses a simple case on that number
+-- to get the rank title. Finally checks promotion eligibility.
+
+set serveroutput on;
+
+declare
+
+v_employee employees%rowtype;
+v_rank number;
+v_rank_title  varchar2(30);
+
+begin
+
+select *
+into   v_employee
+from   employees
+where  employee_id = 14;
+
+v_rank :=
+case
+ when v_employee.job_title = 'Full Professor' then 1
+ when v_employee.job_title = 'Associate Professor' then 2
+ when v_employee.job_title = 'Assistant Professor' then 3
+ when v_employee.job_title like '%Developer%' or v_employee.job_title like '%Engineer%'                      then 4
+ when v_employee.job_title like '%Admin%' or v_employee.job_title like '%Coordinator%'                   then 5
+else                                                                  6
+end;
+
+v_rank_title :=
+case v_rank
+ when 1 then 'Senior Academic'
+ when 2 then 'Mid Academic'
+ when 3 then 'Junior Academic'
+ when 4 then 'Technical Staff'
+ when 5 then 'Administrative Staff'
+else 'General Staff'
+end;
+
+dbms_output.put_line('Employee: ' || v_employee.first_name || ' ' || v_employee.last_name);
+dbms_output.put_line('Job Title: ' || v_employee.job_title);
+dbms_output.put_line('Rank: ' || v_rank);
+dbms_output.put_line('Rank Title: ' || v_rank_title);
+dbms_output.put_line('Salary: ' || v_employee.salary);
+
+-- promotion check: rank 2 or better AND salary under 100,000
+if v_rank <= 2 and v_employee.salary < 100000 then
+ dbms_output.put_line('Promotion: Promotion eligible');
+else
+ dbms_output.put_line('Promotion: Not eligible for promotion yet');
+end if;
+end;
+/
