@@ -764,6 +764,184 @@ end;
 
 
 
+-- =========================================
+-- TASK F1: Employee Profile Report (combined challenge)
+-- Student: Regis Ikaze | ID: 28757
+-- =========================================
+-- Combines the techniques from sections B to E into one report for
+-- Tom Engineer (employee 5). Four steps: profile and service status,
+-- salary analysis and raise check, department summary via a for loop,
+-- then the final formatted report.
+
+set serveroutput on size unlimited;
+
+declare
+-- step 1: profile
+v_employee employees%rowtype;
+v_years number;             
+v_years_disp number;       
+v_service varchar2(30);
+
+-- step 2: salary analysis
+v_pay_grade number;
+v_raise_status varchar2(30);
+v_proposed number;
+
+-- step 3: department summary
+v_colleagues number := 0;
+v_highest number := 0;
+v_higher_than number := 0;
+
+begin
+-- ------------------------------------------------
+-- step 1: fetch tom's row and classify his service
+-- ------------------------------------------------
+ select *
+into v_employee
+from employees
+where  employee_id = 5;
+
+-- whole years, used for classification
+v_years := trunc(months_between(sysdate, v_employee.hire_date) / 12);
+
+-- years with one decimal, for display in the report
+v_years_disp := round(months_between(sysdate, v_employee.hire_date) / 12, 1);
+
+-- short-circuit if/elsif for the service classification
+if v_years < 2 then
+ v_service := 'Probationary';
+elsif v_years <= 5 then
+ v_service := 'Confirmed';
+else
+ v_service := 'Senior Staff';
+end if;
+
+-- ------------------------------------------------------------
+-- step 2: pay grade and raise recommendation
+-- ------------------------------------------------------------
+v_pay_grade :=
+ case
+  when v_employee.salary < 50000 then 1
+  when v_employee.salary < 70000 then 2
+  when v_employee.salary < 90000 then 3
+  when v_employee.salary < 110000 then 4
+  else                                 5
+ end;
+
+if v_years > 3 and v_employee.salary < 85000 then
+ v_raise_status := 'Raise recommended';
+ v_proposed := v_employee.salary * 1.10;
+else
+ v_raise_status := 'No raise due';
+ v_proposed := v_employee.salary;
+end if;
+
+-- ------------------------------------------------------------
+-- step 3: department summary
+-- cursor for loop over tom's colleagues (excluding tom himself)
+-- ------------------------------------------------------------
+for emp in (
+ select employee_id, first_name, last_name, salary
+ from employees
+ where department = v_employee.department and employee_id != v_employee.employee_id
+) loop
+-- count this colleague
+v_colleagues := v_colleagues + 1;
+
+-- track the highest salary in the department
+if emp.salary > v_highest then
+ v_highest := emp.salary;
+end if;
+
+-- count how many earn more than tom
+if emp.salary > v_employee.salary then
+ v_higher_than := v_higher_than + 1;
+end if;
+end loop;
+
+-- if the highest overall is tom himself, still reflect that
+if v_employee.salary > v_highest then
+v_highest := v_employee.salary;
+end if;
+
+-- ------------------------------------------------------------
+-- step 4: print the report
+-- ------------------------------------------------------------
+dbms_output.put_line(' EMPLOYEE PROFILE REPORT');
+dbms_output.put_line(' AUCA Staff Records System');
+dbms_output.put_line('Employee: ' || v_employee.first_name || ' ' || v_employee.last_name ||
+                         ' (ID: ' || v_employee.employee_id || ')');
+dbms_output.put_line('Department: ' || v_employee.department);
+dbms_output.put_line('Job Title: ' || v_employee.job_title);
+dbms_output.put_line('Hire Date: ' || to_char(v_employee.hire_date, 'DD-MON-YY') ||
+                         ' | Years of Service: ' || v_years_disp);
+dbms_output.put_line('Service Status: ' || v_service);
+dbms_output.put_line('----------------------------------------');
+dbms_output.put_line('Salary: RWF ' || to_char(v_employee.salary, '999,999') ||
+                         ' | Pay Grade: ' || v_pay_grade);
+dbms_output.put_line('Raise Status: ' || v_raise_status);
+dbms_output.put_line('Proposed Salary: RWF ' || to_char(v_proposed, '999,999'));
+dbms_output.put_line('----------------------------------------');
+dbms_output.put_line('Dept. Colleagues: ' || v_colleagues);
+dbms_output.put_line('Dept. Highest Salary: RWF ' || to_char(v_highest, '999,999'));
+dbms_output.put_line('Colleagues Earning More: ' || v_higher_than);
+dbms_output.put_line('========================================');
+end;
+/
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK G1: SQL equivalent of E2 report
+-- Student: Regis Ikaze | ID: 28757
+-- =========================================
+-- Same figures as E2, written as one plain SQL query instead of a loop.
+
+select
+  (select count(*)
+   from employees
+   where department = 'Computer Science') as total_employees,
+
+  (select sum(salary)
+   from employees
+   where department = 'Computer Science') as total_salary_bill,
+
+  (select round(avg(salary), 2)
+   from employees
+   where department = 'Computer Science') as avg_salary,
+
+  (select sum(case when salary > 75000 then 1 else 0 end)
+   from employees
+   where department = 'Computer Science') as high_earners,
+
+  (select sum(case when salary < 65000 then 1 else 0 end)
+   from employees
+   where department = 'Computer Science') as low_earners,
+
+  (select first_name || ' ' || last_name
+   from employees
+   where department = 'Computer Science'
+   and salary = (select max(salary) from employees where department = 'Computer Science')
+   and rownum = 1) as highest_paid_name,
+
+  (select max(salary)
+   from employees
+   where department = 'Computer Science') as highest_paid_salary
+from dual;
