@@ -184,3 +184,164 @@ dbms_output.put_line('Hire Year: ' || extract(year from v_employee.hire_date));
 dbms_output.put_line('Years of Service: ' || v_years_of_service);
 end;
 /
+
+
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK C1: Employee Commission Checker
+-- Student: Regis Ikaze | ID: 28757
+-- =========================================
+-- Fetches john manager's row, works out which of four commission
+-- profiles he fits and prints his total potential earnings
+-- (salary plus commission, treated as 0 when he has no commission).
+
+set serveroutput on;
+
+declare
+v_employee employees%rowtype;
+v_total_potential  number;
+begin
+
+-- fetch john's full record
+select *
+into v_employee
+from employees
+where employee_id = 1;
+
+-- total potential earnings
+v_total_potential := v_employee.salary + (v_employee.salary * nvl(v_employee.commission_pct, 0));
+
+-- print the result
+dbms_output.put_line('Employee: ' || v_employee.first_name || ' ' || v_employee.last_name);
+
+-- four-way decision, checked top to bottom; first match wins
+if v_employee.commission_pct is not null and v_employee.salary > 80000 then
+ dbms_output.put_line('Status: High-value manager with commission');
+elsif v_employee.commission_pct is not null and v_employee.salary <= 80000 then
+ dbms_output.put_line('Status: Manager with commission, standard tier');
+elsif v_employee.commission_pct is null and v_employee.salary > 90000 then
+ dbms_output.put_line('Status: Senior employee, consider adding a commission incentive');
+else
+ dbms_output.put_line('Status: Standard employee profile');
+end if;
+
+-- show the earnings line at the end
+dbms_output.put_line('Total Potential Earnings: ' || v_total_potential);
+end;
+/
+
+
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK C2: Course Availability Check
+-- Student: Regis Ikaze | ID: 28757
+-- =========================================
+-- Counts how many students are enrolled in the PL/SQL course, then
+-- decides how full it is against its maximum capacity using a
+-- short-circuit if/elsif chain. Prints the course name, capacity,
+-- current enrollment and availability status.
+
+set serveroutput on;
+
+declare
+v_course    courses%rowtype;
+v_enrolled  number;
+begin
+
+-- fetch the course details
+select *
+into v_course
+from courses
+where  course_id = 103;
+
+-- count the enrollments for this course
+select count(*)
+into   v_enrolled
+from   enrollments
+where  course_id = 103;
+
+-- print the course basics
+dbms_output.put_line('Course: ' || v_course.course_name);
+dbms_output.put_line('Max Capacity: ' || v_course.max_students);
+dbms_output.put_line('Currently Enrolled: ' || v_enrolled);
+
+if v_enrolled < v_course.max_students * 0.5 then
+ dbms_output.put_line('Status: Open, plenty of seats available');
+elsif v_enrolled <= v_course.max_students * 0.8 then
+ dbms_output.put_line('Status: Filling up, limited seats');
+elsif v_enrolled < v_course.max_students then
+ dbms_output.put_line('Status: Almost full, enroll soon');
+else
+ dbms_output.put_line('Status: FULL, enrollment closed');
+end if;
+end;
+/
+
+
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK C3: Student Age Check
+-- Student: Regis Ikaze | ID: 28757
+-- =========================================
+-- Fetches tom clark's date of birth and enrollment date, works out his
+-- age in whole years, then prints an age-based classification and an
+-- enrollment-year note using two separate IFs.
+
+set serveroutput on;
+
+declare
+v_student students%rowtype;
+v_age number;
+v_year     number;
+
+begin
+-- fetch tom clark's record
+
+select *
+into v_student
+from students
+where student_id = 1020;
+
+v_age := trunc(months_between(sysdate, v_student.date_of_birth) / 12);
+v_year := extract(year from v_student.enrollment_date);
+
+ -- print his basic details first
+dbms_output.put_line('Student: ' || v_student.first_name || ' ' || v_student.last_name);
+dbms_output.put_line('Age: ' || v_age);
+
+if v_age < 18 then
+ dbms_output.put_line('Age Category: Minor student, parental consent required');
+elsif v_age <= 25 then
+ dbms_output.put_line('Age Category: Traditional student age');
+else
+ dbms_output.put_line('Age Category: Mature student, eligible for the evening program');
+end if;
+
+if v_year = 2023 then
+ dbms_output.put_line('Enrollment Note: First-year cohort (2023)');
+else
+ dbms_output.put_line('Enrollment Note: Joined in ' || v_year);
+end if;
+end;
+/
