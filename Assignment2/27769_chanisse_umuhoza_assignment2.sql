@@ -1123,3 +1123,53 @@ END;
 
 
 
+
+ TASK G1: Plain SQL - Computer Science Salary Report
+ Student: Umuhoza Chanisse | ID: 27769
+
+
+ This plain SQL query returns the same salary statistics
+ calculated by the E2 WHILE loop.
+ It calculates the total employees, total salary bill,
+ average salary, high earners, low earners, and
+ the highest-paid employee in Computer Science.
+
+SELECT
+    COUNT(*) AS total_employees,
+
+    SUM(salary) AS total_salary_bill,
+
+    ROUND(AVG(salary), 2) AS average_salary,
+
+    SUM(
+        CASE
+            WHEN salary > 75000 THEN 1
+            ELSE 0
+        END
+    ) AS high_earners,
+
+    SUM(
+        CASE
+            WHEN salary < 65000 THEN 1
+            ELSE 0
+        END
+    ) AS low_earners,
+
+    MAX(salary) AS highest_salary,
+
+    MAX(
+        CASE
+            WHEN salary = (
+                SELECT MAX(salary)
+                FROM employees
+                WHERE department = 'Computer Science'
+            )
+            THEN first_name || ' ' || last_name
+        END
+    ) AS highest_paid_employee
+
+FROM employees
+WHERE department = 'Computer Science';
+
+
+
