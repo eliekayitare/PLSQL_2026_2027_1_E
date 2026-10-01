@@ -611,17 +611,17 @@ Section E: Loops
 
 
 
- -- ===========================================
--- TASK E1: Basic LOOP - Tuition Fee Calculator
--- Student: Umuhoza Chanisse | ID: 27769
--- ===========================================
 
--- This block calculates tuition at RWF 150,000 per credit.
--- A basic LOOP fetches courses in course_id order starting
--- from course_id 101.
--- The loop adds each course's credits and tuition to the
--- running totals.
--- The loop stops when the total credits reach 15 or more.
+ TASK E1: Basic LOOP - Tuition Fee Calculator
+ Student: Umuhoza Chanisse | ID: 27769
+
+
+ This block calculates tuition at RWF 150,000 per credit.
+ A basic LOOP fetches courses in course_id order starting
+ from course_id 101.
+ The loop adds each course's credits and tuition to the
+ running totals.
+ The loop stops when the total credits reach 15 or more.
 
 DECLARE
     v_course_id        courses.course_id%TYPE := 101;
