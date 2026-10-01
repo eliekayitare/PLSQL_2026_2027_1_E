@@ -256,3 +256,73 @@ BEGIN
     );
 END;
 /
+
+
+
+
+ TASK C2: Course Availability Check
+ Student: Umuhoza Chanisse | ID: 27769
+
+
+ This block fetches the details of course_id 103.
+ COUNT(*) is used to find the number of students enrolled
+ in the course.
+ IF/ELSIF/ELSE is used to determine the availability status
+ based on the current enrollment and maximum capacity.
+
+DECLARE
+    v_course_name        courses.course_name%TYPE;
+    v_max_students       courses.max_students%TYPE;
+    v_current_enrollment NUMBER;
+BEGIN
+    SELECT course_name,
+           max_students
+    INTO v_course_name,
+         v_max_students
+    FROM courses
+    WHERE course_id = 103;
+
+    SELECT COUNT(*)
+    INTO v_current_enrollment
+    FROM enrollments
+    WHERE course_id = 103;
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Course: ' || v_course_name
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Maximum Capacity: ' || v_max_students
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Current Enrollment: ' || v_current_enrollment
+    );
+
+    IF v_current_enrollment < v_max_students * 0.5 THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Availability Status: Open, plenty of seats available'
+        );
+
+    ELSIF v_current_enrollment <= v_max_students * 0.8 THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Availability Status: Filling up, limited seats'
+        );
+
+    ELSIF v_current_enrollment < v_max_students THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Availability Status: Almost full, enroll soon'
+        );
+
+    ELSE
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Availability Status: FULL, enrollment closed'
+        );
+
+    END IF;
+END;
+/
