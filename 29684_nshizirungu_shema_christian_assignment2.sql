@@ -7,6 +7,7 @@
     AS number_of_courses FROM departments d LEFT JOIN employees e ON e.department = d.department_name GROUP BY  d.department_name, 
     d.location ORDER BY total_salary_bill DESC;
 
+
 -- b) Shows departments where the total employee salary is greater than the department budget.
 SELECT d.department_name, d.budget, SUM(e.salary) AS total_salary_bill, SUM(e.salary) - d.budget AS amount_over_budget FROM departments d 
 JOIN employees e ON e.department = d.department_name GROUP BY d.department_name, d.budget HAVING SUM(e.salary) > d.budget; 
@@ -279,7 +280,6 @@ BEGIN
             ' credits | RWF ' || TO_CHAR(v_total_tuition, 'FM999,999,999'));
 
         EXIT WHEN v_total_credits >= 15;
-        
         v_course_id := v_course_id + 1;
     END LOOP;
     
@@ -533,9 +533,3 @@ SELECT
 FROM Stats s
 CROSS JOIN TopEmployee e; 
  
-
-    
-    
-    
-    
-    

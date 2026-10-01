@@ -31,7 +31,6 @@ This project does not require Node.js or npm. It requires an Oracle Database env
 
 - 5. Enable DBMS_OUTPUT to view PL/SQL results.
 
-
 # Database Entities
 
 The project works with five main tables:
