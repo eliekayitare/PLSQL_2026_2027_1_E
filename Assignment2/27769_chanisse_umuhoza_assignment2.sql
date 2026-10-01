@@ -787,3 +787,143 @@ BEGIN
     );
 END;
 /
+
+
+
+
+ TASK E3: FOR Loop - Academic Performance Table
+ Student: Umuhoza Chanisse | ID: 27769
+
+ This block uses a numeric FOR loop from 1001 to 1010
+ as required by the assignment.
+ The current database stores the corresponding students
+ with IDs 1019 to 1028, so 18 is added to the loop ID
+ to access the existing student records.
+ For each student, the block fetches the name and GPA
+ and counts the student's enrollments.
+ CASE statements assign the performance and course-load labels.
+
+DECLARE
+    v_first_name       students.first_name%TYPE;
+    v_last_name        students.last_name%TYPE;
+    v_gpa              students.gpa%TYPE;
+    v_enrollment_count NUMBER;
+
+    v_performance      VARCHAR2(30);
+    v_course_load      VARCHAR2(20);
+
+    v_students_printed NUMBER := 0;
+
+    v_summa            NUMBER := 0;
+    v_magna            NUMBER := 0;
+    v_cum_laude        NUMBER := 0;
+    v_satisfactory     NUMBER := 0;
+    v_probation        NUMBER := 0;
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE(
+        '================ Academic Performance Table ================'
+    );
+
+    FOR v_id IN 1001..1010 LOOP
+
+        SELECT first_name,
+               last_name,
+               gpa
+        INTO v_first_name,
+             v_last_name,
+             v_gpa
+        FROM students
+        WHERE student_id = v_id + 18;
+
+        SELECT COUNT(*)
+        INTO v_enrollment_count
+        FROM enrollments
+        WHERE student_id = v_id + 18;
+
+        v_performance :=
+            CASE
+                WHEN v_gpa >= 3.9 THEN
+                    'Summa Cum Laude'
+                WHEN v_gpa >= 3.7 THEN
+                    'Magna Cum Laude'
+                WHEN v_gpa >= 3.5 THEN
+                    'Cum Laude'
+                WHEN v_gpa >= 3.0 THEN
+                    'Satisfactory'
+                ELSE
+                    'Probation'
+            END;
+
+        v_course_load :=
+            CASE
+                WHEN v_enrollment_count BETWEEN 0 AND 1 THEN
+                    'Under-enrolled'
+                WHEN v_enrollment_count BETWEEN 2 AND 3 THEN
+                    'Normal Load'
+                ELSE
+                    'Full Load'
+            END;
+
+        CASE v_performance
+            WHEN 'Summa Cum Laude' THEN
+                v_summa := v_summa + 1;
+            WHEN 'Magna Cum Laude' THEN
+                v_magna := v_magna + 1;
+            WHEN 'Cum Laude' THEN
+                v_cum_laude := v_cum_laude + 1;
+            WHEN 'Satisfactory' THEN
+                v_satisfactory := v_satisfactory + 1;
+            WHEN 'Probation' THEN
+                v_probation := v_probation + 1;
+        END CASE;
+
+        v_students_printed := v_students_printed + 1;
+
+        DBMS_OUTPUT.PUT_LINE(
+            'ID:' || v_id
+            || ' | ' || RPAD(
+                   v_first_name || ' ' || v_last_name,
+                   16
+               )
+            || ' | GPA:' || TO_CHAR(v_gpa, '0.0')
+            || ' | ' || RPAD(v_performance, 17)
+            || ' | ' || v_course_load
+        );
+
+    END LOOP;
+
+    DBMS_OUTPUT.PUT_LINE(
+        '------------------------------------------------------------'
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Students Printed: ' || v_students_printed
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Summa Cum Laude: ' || v_summa
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Magna Cum Laude: ' || v_magna
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Cum Laude: ' || v_cum_laude
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Satisfactory: ' || v_satisfactory
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Probation: ' || v_probation
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        '============================================================'
+    );
+
+END;
+/
