@@ -188,3 +188,71 @@ BEGIN
     );
 END;
 /
+
+
+
+
+Section C: IF / ELSIF / ELSE Conditions 
+
+
+
+
+
+ TASK C1: Employee Commission Checker
+ Student: Umuhoza Chanisse | ID: 27769
+
+
+ This block fetches employee_id 1 from the EMPLOYEES table.
+ The IF/ELSIF/ELSE statements classify the employee
+ according to salary and commission.
+ NVL is used so that a NULL commission is treated as 0
+ when calculating total potential earnings.
+
+DECLARE
+    v_employee employees%ROWTYPE;
+    v_total_earnings NUMBER;
+BEGIN
+    SELECT *
+    INTO v_employee
+    FROM employees
+    WHERE employee_id = 1;
+
+    IF v_employee.commission_pct IS NOT NULL
+       AND v_employee.salary > 80000 THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'High-value manager with commission'
+        );
+
+    ELSIF v_employee.commission_pct IS NOT NULL
+          AND v_employee.salary <= 80000 THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Manager with commission, standard tier'
+        );
+
+    ELSIF v_employee.commission_pct IS NULL
+          AND v_employee.salary > 90000 THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Senior employee, consider adding a commission incentive'
+        );
+
+    ELSE
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Standard employee profile'
+        );
+
+    END IF;
+
+    v_total_earnings :=
+        v_employee.salary
+        + (v_employee.salary * NVL(v_employee.commission_pct, 0));
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Total Potential Earnings: RWF '
+        || TO_CHAR(v_total_earnings, '999,999.00')
+    );
+END;
+/
