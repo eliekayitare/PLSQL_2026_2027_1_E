@@ -601,3 +601,75 @@ BEGIN
     END IF;
 END;
 /
+
+
+
+
+Section E: Loops 
+
+
+
+
+
+ TASK E1: Basic LOOP - Tuition Fee Calculator
+ Student: Umuhoza Chanisse | ID: 27769
+
+
+ This block calculates tuition using RWF 150,000 per credit.
+ A basic LOOP fetches courses in course_id order starting
+ from course_id 101.
+ The loop adds each course's credits and tuition to the
+ running totals and stops when the total credits reach
+ 15 or more.
+
+DECLARE
+    v_course_id       courses.course_id%TYPE := 101;
+    v_course_name     courses.course_name%TYPE;
+    v_credits         courses.credits%TYPE;
+    v_total_credits   NUMBER := 0;
+    v_total_tuition   NUMBER := 0;
+    v_tuition_per_credit CONSTANT NUMBER := 150000;
+BEGIN
+    LOOP
+        SELECT course_name,
+               credits
+        INTO v_course_name,
+             v_credits
+        FROM courses
+        WHERE course_id = v_course_id;
+
+        v_total_credits := v_total_credits + v_credits;
+        v_total_tuition := v_total_tuition
+                           + (v_credits * v_tuition_per_credit);
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Course ' || v_course_id || ': '
+            || v_course_name
+            || ' | Credits: ' || v_credits
+            || ' | Total Credits: ' || v_total_credits
+            || ' | Tuition Added: RWF '
+            || TO_CHAR(v_credits * v_tuition_per_credit, '999,999')
+        );
+
+        EXIT WHEN v_total_credits >= 15;
+
+        v_course_id := v_course_id + 1;
+    END LOOP;
+
+    DBMS_OUTPUT.PUT_LINE('-------------------------------------------');
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Final Total Credits: ' || v_total_credits
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Final Total Tuition: RWF '
+        || TO_CHAR(v_total_tuition, '9,999,999')
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Average Cost per Credit: RWF '
+        || TO_CHAR(v_total_tuition / v_total_credits, '999,999')
+    );
+END;
+/
