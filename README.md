@@ -1,75 +1,44 @@
 # PLSQL_2026_2027_1_E 
-This system or database is based on management system and contains tables include courses,
-departments, employees, enrollments and students. In this project developed to retrieve, filter,
-organize and analyze data stored in database
+# AUCA Student & Employee Database Management System
 
-The database contains approximately:
+A SQL and PL/SQL project designed to manage and analyze university data including students, courses, enrollments, employees, and departments. The project demonstrates practical database querying and PL/SQL programming concepts through real-world academic and staff management tasks.
 
-29 Students
-9 Courses
-21 Enrollments
-33 Employees
-6 Departments
+# Features
+
+ - SQL Queries: Uses `SELECT`, `JOIN`, `GROUP BY`, `HAVING`, subqueries, correlated subqueries, and aggregate functions.
+ - PL/SQL Variables: Uses `%TYPE` and `%ROWTYPE` to work with database records.
+ - Conditional Logic: Uses `IF`, `ELSIF`, `ELSE`, simple `CASE`, and searched `CASE` statements.
+ - Loops: Demonstrates basic `LOOP`, `WHILE` loops, and numeric `FOR` loops.
+ - Cursors: Uses explicit cursors to process employees one record at a time.
+ - Employee Reports: Generates employee profile, service status, salary grade, and department salary reports.
+
+# Installation
+
+This project does not require Node.js or npm. It requires an Oracle Database environment such as **Oracle SQL Developer** or another Oracle-compatible SQL tool.
+
+- 1. Create/connect to your Oracle database.
+
+- 2. Create the required tables:
+ - STUDENTS
+ - COURSES
+ - ENROLLMENTS
+ - EMPLOYEES
+ - DEPARTMENTS
+
+- 3. Insert the required sample data.
+
+- 4. Open the SQL/PLSQL scripts in Oracle SQL Developer.
+
+- 5. Enable DBMS_OUTPUT to view PL/SQL results.
+
+
+# Database Entities
+
+The project works with five main tables:
 
 STUDENTS
-
-Contains student information such as:
-
-Student ID
-First name
-Last name
-Email
-GPA
-Enrollment date
-Advisor 
-
 COURSES
-
-Contains course information such as:
-
-Course ID
-Course code
-Course name
-Credits
-Department
-Instructor
-
 ENROLLMENTS
-
-Stores student-course enrollment information including:
-
-Enrollment ID
-Student ID
-Course ID
-Grade
-Score
-
 EMPLOYEES
-
-Contains employee information including:
-
-Employee ID
-First name
-Last name
-Salary
-Department
-Manager ID
-
-DEPARTMENTS
-
-Contains department information including:
-
-Department ID
-Department name
-Manager ID
-Budget
-
-The project demonstrates how to:
-
-Filter database records using WHERE
-Sort results using ORDER BY
-Calculate statistics using aggregate functions
-Group records using GROUP BY
-Filter groups using HAVING
-Combine tables using INNER JOIN
+DEPARTMENTS 
 
