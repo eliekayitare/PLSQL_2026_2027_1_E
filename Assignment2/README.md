@@ -22,7 +22,7 @@
 
 7. Run each task separately from A1(a) through G1.
 
-8. For the PL/SQL blocks, execute the complete block including the / at the end.
+8. For the PL/SQL blocks execute the complete block including the / at the end.
 
 9. Check the output in the DBMS Output panel after running each PL/SQL block.
 
@@ -30,4 +30,4 @@
 
 11. Compare the results with the requirements given in the assignment.
 
-12. The SQL file contains comments above each task to identify the question and explain the main approach used and what each query shows.
+12. The SQL file contains comments above each task to identify the question and explain the main approach used .
