@@ -1124,6 +1124,11 @@ END;
 
 
 
+Section G: SQL
+
+
+
+
  TASK G1: Plain SQL - Computer Science Salary Report
  Student: Umuhoza Chanisse | ID: 27769
 
