@@ -398,3 +398,57 @@ BEGIN
     END IF;
 END;
 /
+
+
+
+
+Section D: CASE Statements and Expressions 
+
+
+
+
+ TASK D1: Score to Grade Conversion
+ Student: Umuhoza Chanisse | ID: 27769
+
+ This block fetches the score and stored grade
+ for enrollment_id 5.
+ A searched CASE statement converts the score
+ into the appropriate letter grade.
+ The computed grade is then compared with the
+ grade stored in the ENROLLMENTS table.
+
+DECLARE
+    v_score         enrollments.score%TYPE;
+    v_stored_grade  enrollments.grade%TYPE;
+    v_computed_grade VARCHAR2(20);
+BEGIN
+    SELECT score,
+           grade
+    INTO v_score,
+         v_stored_grade
+    FROM enrollments
+    WHERE enrollment_id = 5;
+
+    v_computed_grade :=
+        CASE
+            WHEN v_score IS NULL THEN 'Not yet graded'
+            WHEN v_score >= 90 THEN 'A'
+            WHEN v_score >= 80 THEN 'B'
+            WHEN v_score >= 70 THEN 'C'
+            WHEN v_score >= 60 THEN 'D'
+            ELSE 'F'
+        END;
+
+    IF v_computed_grade = v_stored_grade THEN
+        DBMS_OUTPUT.PUT_LINE('Grade match: YES');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE(
+            'Grade match: NO (stored '
+            || v_stored_grade
+            || ', computed '
+            || v_computed_grade
+            || ')'
+        );
+    END IF;
+END;
+/
