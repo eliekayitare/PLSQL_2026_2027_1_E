@@ -33,3 +33,25 @@ GROUP BY
     d.location
 ORDER BY
     total_salary_bill DESC;
+
+
+
+
+
+ TASK A1(b): Departments Over Budget
+ Student: Umuhoza Chanisse | ID: 27769
+
+ This query calculates the total salary bill for each department.
+ GROUP BY groups employees according to their department.
+ HAVING keeps only departments where the total salary bill is
+ greater than the department's budget.
+
+SELECT d.department_name,
+       d.budget,
+       SUM(e.salary) AS total_salary_bill,
+       SUM(e.salary) - d.budget AS amount_over_budget
+FROM departments d
+JOIN employees e
+     ON e.department = d.department_name
+GROUP BY d.department_name, d.budget
+HAVING SUM(e.salary) > d.budget;
