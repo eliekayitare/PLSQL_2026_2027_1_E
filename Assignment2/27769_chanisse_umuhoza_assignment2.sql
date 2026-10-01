@@ -143,3 +143,48 @@ BEGIN
     END IF;
 END;
 /
+
+
+
+
+ TASK B3: %ROWTYPE and Years of Service
+ Student: Umuhoza Chanisse | ID: 27769
+
+
+ The employee record variable uses %ROWTYPE, so it can
+ store the complete row from the EMPLOYEES table.
+ SELECT INTO fetches employee_id 22 into the record.
+ EXTRACT gets the hire year from the hire date.
+ MONTHS_BETWEEN is used to calculate the number of
+ complete years Amy has worked at the university.
+
+DECLARE
+    v_employee employees%ROWTYPE;
+    v_years    NUMBER;
+BEGIN
+    SELECT *
+    INTO v_employee
+    FROM employees
+    WHERE employee_id = 22;
+
+    v_years := TRUNC(
+        MONTHS_BETWEEN(SYSDATE, v_employee.hire_date) / 12
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Full Name: ' || v_employee.first_name || ' ' || v_employee.last_name
+    );
+    DBMS_OUTPUT.PUT_LINE(
+        'Department: ' || v_employee.department
+    );
+    DBMS_OUTPUT.PUT_LINE(
+        'Salary: RWF ' || TO_CHAR(v_employee.salary, '999,999')
+    );
+    DBMS_OUTPUT.PUT_LINE(
+        'Hire Year: ' || EXTRACT(YEAR FROM v_employee.hire_date)
+    );
+    DBMS_OUTPUT.PUT_LINE(
+        'Complete Years of Service: ' || v_years
+    );
+END;
+/
