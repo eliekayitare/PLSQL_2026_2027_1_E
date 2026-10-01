@@ -55,3 +55,48 @@ JOIN employees e
      ON e.department = d.department_name
 GROUP BY d.department_name, d.budget
 HAVING SUM(e.salary) > d.budget;
+
+
+
+
+
+Section B: Variables, %TYPE, %ROWTYPE and DBMS_OUTPUT
+
+
+
+ TASK B1: Variables and DBMS_OUTPUT
+ Student: Umuhoza Chanisse | ID: 27769
+
+
+ The course_name variable stores the name of a course.
+ The credits variable stores the number of course credits.
+ The semester_start variable stores the semester start date.
+ The heavy_course variable is TRUE when credits are 3 or more.
+ DBMS_OUTPUT cannot print BOOLEAN directly, so it is converted
+ to TRUE or FALSE text before being displayed.
+
+DECLARE
+    v_course_name    VARCHAR2(100) := 'Database Management Systems';
+    v_credits        NUMBER(1) := 4;
+    v_semester_start DATE := DATE '2024-09-01';
+    v_heavy_course   BOOLEAN;
+BEGIN
+    IF v_credits >= 3 THEN
+        v_heavy_course := TRUE;
+    ELSE
+        v_heavy_course := FALSE;
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE('Course: ' || v_course_name);
+    DBMS_OUTPUT.PUT_LINE('Credits: ' || v_credits);
+    DBMS_OUTPUT.PUT_LINE(
+        'Semester Start: ' || TO_CHAR(v_semester_start, 'DD-MON-YY')
+    );
+
+    IF v_heavy_course THEN
+        DBMS_OUTPUT.PUT_LINE('Heavy Course: TRUE');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Heavy Course: FALSE');
+    END IF;
+END;
+/
