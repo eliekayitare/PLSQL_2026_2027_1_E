@@ -326,3 +326,75 @@ BEGIN
     END IF;
 END;
 /
+
+
+
+
+ TASK C3: Student Age Check
+ Student: Umuhoza Chanisse | ID: 27769
+
+ This block fetches student_id 1020 from the STUDENTS table.
+ TRUNC(MONTHS_BETWEEN(SYSDATE, date_of_birth) / 12)
+ calculates the student's age in complete years.
+ IF/ELSIF/ELSE is used to classify the student by age.
+ A separate IF checks whether the enrollment year is 2023.
+
+DECLARE
+    v_student students%ROWTYPE;
+    v_age     NUMBER;
+    v_year    NUMBER;
+BEGIN
+    SELECT *
+    INTO v_student
+    FROM students
+    WHERE student_id = 1020;
+
+    v_age := TRUNC(
+        MONTHS_BETWEEN(SYSDATE, v_student.date_of_birth) / 12
+    );
+
+    v_year := EXTRACT(YEAR FROM v_student.enrollment_date);
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Student: ' || v_student.first_name || ' ' || v_student.last_name
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Age: ' || v_age
+    );
+
+    IF v_age < 18 THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Minor student, parental consent required'
+        );
+
+    ELSIF v_age BETWEEN 18 AND 25 THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Traditional student age'
+        );
+
+    ELSE
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Mature student, eligible for the evening program'
+        );
+
+    END IF;
+
+    IF v_year = 2023 THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'First-year cohort (2023)'
+        );
+
+    ELSE
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Joined in ' || v_year
+        );
+
+    END IF;
+END;
+/
