@@ -682,3 +682,108 @@ BEGIN
     );
 END;
 /
+
+
+
+
+ TASK E2: WHILE Loop - Department Salary Report
+ Student: Umuhoza Chanisse | ID: 27769
+
+ This block uses an explicit cursor to retrieve every
+ employee in the Computer Science department.
+ A WHILE loop processes each employee one at a time.
+ The loop calculates the total salary, counts high and
+ low earners, and tracks the highest-paid employee.
+
+DECLARE
+    CURSOR c_cs_employees IS
+        SELECT first_name,
+               last_name,
+               salary
+        FROM employees
+        WHERE department = 'Computer Science'
+        ORDER BY employee_id;
+
+    v_first_name      employees.first_name%TYPE;
+    v_last_name       employees.last_name%TYPE;
+    v_salary          employees.salary%TYPE;
+
+    v_total_employees NUMBER := 0;
+    v_total_salary    NUMBER := 0;
+    v_high_earners    NUMBER := 0;
+    v_low_earners     NUMBER := 0;
+
+    v_highest_salary  NUMBER := 0;
+    v_highest_name    VARCHAR2(100);
+BEGIN
+    OPEN c_cs_employees;
+
+    FETCH c_cs_employees
+    INTO v_first_name, v_last_name, v_salary;
+
+    WHILE c_cs_employees%FOUND LOOP
+
+        v_total_employees := v_total_employees + 1;
+        v_total_salary := v_total_salary + v_salary;
+
+        IF v_salary > 75000 THEN
+            v_high_earners := v_high_earners + 1;
+        END IF;
+
+        IF v_salary < 65000 THEN
+            v_low_earners := v_low_earners + 1;
+        END IF;
+
+        IF v_salary > v_highest_salary THEN
+            v_highest_salary := v_salary;
+            v_highest_name := v_first_name || ' ' || v_last_name;
+        END IF;
+
+        FETCH c_cs_employees
+        INTO v_first_name, v_last_name, v_salary;
+
+    END LOOP;
+
+    CLOSE c_cs_employees;
+
+    DBMS_OUTPUT.PUT_LINE(
+        '===== Computer Science Salary Report ====='
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Total Employees: ' || v_total_employees
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Total Salary Bill: RWF '
+        || TO_CHAR(v_total_salary, 'FM999,999,999')
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Average Salary: RWF '
+        || TO_CHAR(
+               v_total_salary / v_total_employees,
+               'FM999,999.00'
+           )
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'High Earners (>75k): ' || v_high_earners
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Low Earners (<65k): ' || v_low_earners
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Highest Paid: '
+        || v_highest_name
+        || ' - RWF '
+        || TO_CHAR(v_highest_salary, 'FM999,999')
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        '=========================================='
+    );
+END;
+/
