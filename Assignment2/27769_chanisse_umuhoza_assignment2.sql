@@ -452,3 +452,68 @@ BEGIN
     END IF;
 END;
 /
+
+
+
+
+ TASK D2: Department Building Codes
+ Student: Umuhoza Chanisse | ID: 27769
+
+ This block fetches the Computer Science department
+ from the DEPARTMENTS table.
+ A simple CASE assigns the building code based on
+ the department name.
+ A CASE expression determines the budget status
+ according to the department's budget.
+
+DECLARE
+    v_department_name departments.department_name%TYPE;
+    v_location        departments.location%TYPE;
+    v_budget          departments.budget%TYPE;
+    v_building_code   VARCHAR2(50);
+BEGIN
+    SELECT department_name,
+           location,
+           budget
+    INTO v_department_name,
+         v_location,
+         v_budget
+    FROM departments
+    WHERE department_name = 'Computer Science';
+
+    v_building_code :=
+        CASE v_department_name
+            WHEN 'Computer Science' THEN 'BLD-CS | ICT Wing'
+            WHEN 'Mathematics' THEN 'BLD-MT | Science Wing'
+            WHEN 'Business' THEN 'BLD-BS | Commerce Wing'
+            WHEN 'Engineering' THEN 'BLD-EN | Technical Wing'
+            WHEN 'Psychology' THEN 'BLD-PS | Humanities Wing'
+            ELSE 'BLD-GN | General Wing'
+        END;
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Department: ' || v_department_name
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Location: ' || v_location
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Building Code: ' || v_building_code
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Budget: RWF ' || TO_CHAR(v_budget, '999,999')
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Budget Status: ' ||
+        CASE
+            WHEN v_budget > 600000 THEN 'Well Funded'
+            WHEN v_budget BETWEEN 400000 AND 600000 THEN 'Adequately Funded'
+            ELSE 'Underfunded'
+        END
+    );
+END;
+/
