@@ -100,3 +100,46 @@ BEGIN
     END IF;
 END;
 /
+
+
+
+
+
+ TASK B2: SELECT INTO and %TYPE
+ Student: Umuhoza Chanisse | ID: 27769
+
+
+ The variables use %TYPE so their data types match
+ the corresponding columns in the COURSES table.
+ SELECT INTO fetches the details of course_id 110
+ into the declared variables.
+ If the maximum number of students is 25 or fewer,
+ the block prints a limited-seats message.
+
+DECLARE
+    v_course_name  courses.course_name%TYPE;
+    v_instructor   courses.instructor%TYPE;
+    v_credits      courses.credits%TYPE;
+    v_max_students courses.max_students%TYPE;
+BEGIN
+    SELECT course_name,
+           instructor,
+           credits,
+           max_students
+    INTO   v_course_name,
+           v_instructor,
+           v_credits,
+           v_max_students
+    FROM courses
+    WHERE course_id = 110;
+
+    DBMS_OUTPUT.PUT_LINE('Course: ' || v_course_name);
+    DBMS_OUTPUT.PUT_LINE('Instructor: ' || v_instructor);
+    DBMS_OUTPUT.PUT_LINE('Credits: ' || v_credits);
+    DBMS_OUTPUT.PUT_LINE('Max Students: ' || v_max_students);
+
+    IF v_max_students <= 25 THEN
+        DBMS_OUTPUT.PUT_LINE('Limited seats available!');
+    END IF;
+END;
+/
