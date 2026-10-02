@@ -160,3 +160,212 @@ BEGIN
 END;
 /
 
+--SECTION C:IF / ELSIF / ELSE Conditions
+
+  --NAME: IRANZI FIDELE
+  --ID:29604
+
+-- C1. Employee Commission Checker: Fetch employee_id 1 and print profile tier 
+-- messages using IF/ELSIF/ELSE along with total potential earnings.
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_employee_id employees.employee_id%TYPE;
+    v_first_name employees.first_name%TYPE;
+    v_last_name employees.last_name%TYPE;
+    v_salary employees.salary%TYPE;
+    v_commission employees.commission_pct%TYPE;
+    v_total_earnings NUMBER;
+
+BEGIN
+    SELECT employee_id,
+           first_name,
+           last_name,
+           salary,
+           commission_pct
+    INTO v_employee_id,
+         v_first_name,
+         v_last_name,
+         v_salary,
+         v_commission
+    FROM employees
+    WHERE employee_id = 1;
+
+    v_total_earnings :=
+        v_salary + (v_salary * NVL(v_commission, 0));
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Employee: ' || v_first_name || ' ' || v_last_name
+    );
+
+    IF v_commission IS NOT NULL AND v_salary > 80000 THEN
+        DBMS_OUTPUT.PUT_LINE(
+            'High-value manager with commission'
+        );
+
+    ELSIF v_commission IS NOT NULL AND v_salary <= 80000 THEN
+        DBMS_OUTPUT.PUT_LINE(
+            'Manager with commission, standard tier'
+        );
+
+    ELSIF v_commission IS NULL AND v_salary > 90000 THEN
+        DBMS_OUTPUT.PUT_LINE(
+            'Senior employee, consider adding a commission incentive'
+        );
+
+    ELSE
+        DBMS_OUTPUT.PUT_LINE(
+            'Standard employee profile'
+        );
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Total potential earnings: ' || v_total_earnings
+    );
+END;
+/
+
+-- C2. Course Availability Check: Fetch course_id 103, count enrollments, 
+-- and check availability status using IF/ELSIF conditions.
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_course_id courses.course_id%TYPE;
+    v_course_name courses.course_name%TYPE;
+    v_max_students courses.max_students%TYPE;
+    v_enrolled NUMBER;
+
+BEGIN
+    -- Fetch course information
+    SELECT course_id,
+           course_name,
+           max_students
+    INTO v_course_id,
+         v_course_name,
+         v_max_students
+    FROM courses
+    WHERE course_id = 103;
+
+    -- Count enrolled students
+    SELECT COUNT(*)
+    INTO v_enrolled
+    FROM enrollments
+    WHERE course_id = 103;
+
+    DBMS_OUTPUT.PUT_LINE('Course: ' || v_course_name);
+    DBMS_OUTPUT.PUT_LINE('Maximum Capacity: ' || v_max_students);
+    DBMS_OUTPUT.PUT_LINE('Current Enrollment: ' || v_enrolled);
+
+    IF v_enrolled < v_max_students * 0.5 THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Open, plenty of seats available'
+        );
+
+    ELSIF v_enrolled <= v_max_students * 0.8 THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Filling up, limited seats'
+        );
+
+    ELSIF v_enrolled < v_max_students THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Almost full, enroll soon'
+        );
+
+    ELSE
+
+        DBMS_OUTPUT.PUT_LINE(
+            'FULL, enrollment closed'
+        );
+
+    END IF;
+END;
+/
+
+
+-- C3. Student Age Check: Fetch student_id 1020, calculate age, classify maturity tier, 
+-- and check enrollment year cohort.
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_student_id students.student_id%TYPE;
+    v_first_name students.first_name%TYPE;
+    v_last_name students.last_name%TYPE;
+    v_date_of_birth students.date_of_birth%TYPE;
+    v_enrollment_date students.enrollment_date%TYPE;
+    v_age NUMBER;
+    v_year NUMBER;
+
+BEGIN
+    SELECT student_id,
+           first_name,
+           last_name,
+           date_of_birth,
+           enrollment_date
+    INTO v_student_id,
+         v_first_name,
+         v_last_name,
+         v_date_of_birth,
+         v_enrollment_date
+    FROM students
+    WHERE student_id = 1020;
+
+    -- Calculate age in complete years
+    v_age :=
+        TRUNC(
+            MONTHS_BETWEEN(SYSDATE, v_date_of_birth) / 12
+        );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Student: ' || v_first_name || ' ' || v_last_name
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Age: ' || v_age
+    );
+
+    -- Age classification
+    IF v_age < 18 THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Minor student, parental consent required'
+        );
+
+    ELSIF v_age <= 25 THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Traditional student age'
+        );
+
+    ELSE
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Mature student, eligible for the evening program'
+        );
+
+    END IF;
+
+    -- Check enrollment year separately
+    v_year := EXTRACT(YEAR FROM v_enrollment_date);
+
+    IF v_year = 2023 THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'First-year cohort (2023)'
+        );
+
+    ELSE
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Joined in ' || v_year
+        );
+
+    END IF;
+END;
+/
+
