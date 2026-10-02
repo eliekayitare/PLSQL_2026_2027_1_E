@@ -1058,3 +1058,30 @@ END;
 /
 
 
+--SECTION G: SQL
+    --NAME: IRANZI FIDELE
+  --ID:29604
+
+-- G1. Plain SQL Report: Return summary stats for Computer Science department 
+-- matching E2 outputs using aggregate functions and KEEP clause.
+
+SELECT 
+    COUNT(*) AS total_employees,
+    SUM(salary) AS total_salary_bill,
+    ROUND(AVG(salary), 2) AS average_salary,
+    SUM(
+        CASE
+            WHEN salary > 75000 THEN 1
+            ELSE 0
+        END
+    ) AS high_earners,
+    SUM(
+        CASE
+            WHEN salary < 65000 THEN 1
+            ELSE 0
+        END
+    ) AS low_earners,
+    MIN(first_name || ' ' || last_name) KEEP (DENSE_RANK LAST ORDER BY salary) AS highest_paid_employee,
+    MAX(salary) AS highest_paid_salary
+FROM employees
+WHERE department = 'Computer Science';
