@@ -84,7 +84,7 @@ END;
 /
 
 -- B2. Fetch course name, instructor, credits, and max_students for course_id 110 
--- using %TYPE and SELECT INTO, and print seat availability notes if 25 or fewer seats.
+-- using %TYPE and SELECT INTO, and print seat availability notes if 25 or fewer .
 SET SERVEROUTPUT ON;
 
 DECLARE
