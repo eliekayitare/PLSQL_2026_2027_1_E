@@ -20,5 +20,4 @@
 ![A1b Results](Screenshoots/A1b.png)
 
 ### Why we cannot join EMPLOYEES and COURSES in the same query:
-[WRITE THIS IN YOUR OWN WORDS! Example:] 
-*If we join DEPARTMENTS to both EMPLOYEES and COURSES in the same FROM clause, it creates a Cartesian product. For example, if a department has 10 employees and 5 courses, a standard JOIN would multiply them and return 50 rows instead of the correct counts. This is why we must use a correlated subquery for one of the counts to keep the aggregation accurate.*
+*If we join **DEPARTMENTS** to both **EMPLOYEES** and **COURSES** in the same FROM clause, it creates a Cartesian product. For example, if a department has 10 employees and 5 courses, a standard JOIN would multiply them and return 50 rows instead of the correct counts. This is why we must use a correlated subquery for one of the counts to keep the aggregation accurate.*
