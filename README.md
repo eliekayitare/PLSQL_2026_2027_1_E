@@ -54,4 +54,4 @@ For this assignment, I transitioned from standard SQL to PL/SQL anonymous blocks
 
 1.  **26478_leon_christian_assignment2.sql** - Contains all SQL and PL/SQL blocks with explanatory comments.
 2.  **26478_leon_christian_assignment2.pdf** - PDF report containing the code and screenshots of the `DBMS_OUTPUT` for every task.
-3.  **readme.md** - This file describing my approach, challenges, and lessons learned.
+3.  **readme.md** - This file describing my approach, challenges, and lessons learned. 
