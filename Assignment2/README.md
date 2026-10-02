@@ -167,7 +167,7 @@ The Assignment2 folder contains:
 
 Assignment2
 
-- 27769_chanisse_umuhoza_assignment2.sql
+-27769_chanisse_umuhoza_assignment2.sql
 
 -27769_chanisse_umuhoza_assignment2.pdf
 
