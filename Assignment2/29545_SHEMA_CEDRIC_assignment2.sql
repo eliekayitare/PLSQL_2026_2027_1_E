@@ -144,3 +144,128 @@ EXCEPTION
         DBMS_OUTPUT.PUT_LINE('Employee 22 not found!');
 END;
 /
+-- ===========================================
+-- TASK C1: Employee Commission Checker (IF/ELSIF/ELSE)
+-- Student: SHEMA CEDRIC | ID: 29545
+-- ===========================================
+-- Shows usage of multi-branch conditional logic evaluation through IF-ELSIF-ELSE constructs.
+-- 1. Performs evaluation of logical conditions that involve NULL statuses and value ranges.
+-- 2. Utilizes safe factoring of nullable columns in mathematical operations through use of NVL.
+
+DECLARE
+    v_emp      employees%ROWTYPE;
+    v_earnings NUMBER;
+BEGIN
+    SELECT * INTO v_emp FROM employees WHERE employee_id = 1;
+
+    DBMS_OUTPUT.PUT_LINE('Employee: ' || v_emp.first_name || ' ' || v_emp.last_name);
+
+    -- Sequentially evaluate combined salary and commission parameters
+    IF v_emp.commission_pct IS NOT NULL AND v_emp.salary > 80000 THEN
+        DBMS_OUTPUT.PUT_LINE('High-value manager with commission');
+    ELSIF v_emp.commission_pct IS NOT NULL AND v_emp.salary <= 80000 THEN
+        DBMS_OUTPUT.PUT_LINE('Manager with commission, standard tier');
+    ELSIF v_emp.commission_pct IS NULL AND v_emp.salary > 90000 THEN
+        DBMS_OUTPUT.PUT_LINE('Senior employee, consider adding a commission incentive');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Standard employee profile');
+    END IF;
+
+    -- Safely calculate potential total compensation by handling potential NULL commissions
+    v_earnings := v_emp.salary + (v_emp.salary * NVL(v_emp.commission_pct, 0));
+    DBMS_OUTPUT.PUT_LINE('Total potential earnings: RWF ' || TO_CHAR(v_earnings, 'FM999,999,999.99'));
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('Employee 1 not found!');
+END;
+/
+
+-- ===========================================
+-- TASK C2: Course Availability Check
+-- Student: SHEMA CEDRIC | ID: 29545
+-- ===========================================
+-- Shows aggregate functions in combination with ratio conditional classification.
+-- 1. Integrates metrics from two different SELECT statements into the database.
+-- 2. Calculates dynamic saturation percentages based on total permitted capacity.
+-- 3. Uses cascading percentage tests starting from the highest to the lowest filling ratios.
+
+DECLARE
+    v_course_name  courses.course_name%TYPE;
+    v_max_students courses.max_students%TYPE;
+    v_enrolled     NUMBER;
+    v_status       VARCHAR2(50);
+BEGIN
+    -- Retrieve specific course baseline capacity configuration
+    SELECT course_name, max_students
+    INTO   v_course_name, v_max_students
+    FROM   courses
+    WHERE  course_id = 103;
+
+    -- Determine active registration metrics dynamically from enrollments
+    SELECT COUNT(*) INTO v_enrolled
+    FROM   enrollments
+    WHERE  course_id = 103;
+
+    -- Evaluate enrollment threshold ranges to determine course availability state
+    IF v_enrolled >= v_max_students THEN
+        v_status := 'FULL, enrollment closed';
+    ELSIF v_enrolled > v_max_students * 0.8 THEN
+        v_status := 'Almost full, enroll soon';
+    ELSIF v_enrolled >= v_max_students * 0.5 THEN
+        v_status := 'Filling up, limited seats';
+    ELSE
+        v_status := 'Open, plenty of seats available';
+    END IF;
+
+    -- Print operational summary
+    DBMS_OUTPUT.PUT_LINE('Course: ' || v_course_name);
+    DBMS_OUTPUT.PUT_LINE('Maximum Capacity: ' || v_max_students);
+    DBMS_OUTPUT.PUT_LINE('Current Enrollment: ' || v_enrolled);
+    DBMS_OUTPUT.PUT_LINE('Status: ' || v_status);
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('Course 103 not found!');
+END;
+/
+
+-- ===========================================
+-- TASK C3: Student Age Check
+-- Student: SHEMA CEDRIC | ID: 29545
+-- ===========================================
+-- Shows date arithmetic, number truncation, and independent if conditions.
+-- 1. Calculates the age metric by using MONTHS_BETWEEN from the date of birth.
+-- 2. Uses main IF-ELSIF conditional to categorize population segments.
+-- 3. Shows independent if condition for the second if block for cohort monitoring.
+
+DECLARE
+    v_student students%ROWTYPE;
+    v_age     NUMBER;
+BEGIN
+    SELECT * INTO v_student FROM students WHERE student_id = 1020;
+
+    -- Determine age by calculating completed years between DOB and the current date
+    v_age := TRUNC(MONTHS_BETWEEN(SYSDATE, v_student.date_of_birth) / 12);
+
+    DBMS_OUTPUT.PUT_LINE('Student: ' || v_student.first_name || ' ' || v_student.last_name);
+    DBMS_OUTPUT.PUT_LINE('Age: ' || v_age);
+
+    -- Primary demographic categorization logic
+    IF v_age < 18 THEN
+        DBMS_OUTPUT.PUT_LINE('Minor student, parental consent required');
+    ELSIF v_age <= 25 THEN
+        DBMS_OUTPUT.PUT_LINE('Traditional student age');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Mature student, eligible for the evening program');
+    END IF;
+
+    -- Independent secondary condition evaluating historical entry cohort
+    IF EXTRACT(YEAR FROM v_student.enrollment_date) = 2023 THEN
+        DBMS_OUTPUT.PUT_LINE('First-year cohort (2023)');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Joined in ' || EXTRACT(YEAR FROM v_student.enrollment_date));
+    END IF;
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('Student 1020 not found!');
+END;
+/
