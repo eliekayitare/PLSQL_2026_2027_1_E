@@ -1008,3 +1008,22 @@ EXCEPTION
         DBMS_OUTPUT.PUT_LINE('Employee 5 not found!');
 END;
 /
+-- ===========================================
+-- TASK G1: Plain SQL version of the E2 report
+-- Student: SHEMA CEDRIC | ID: 29545
+-- ===========================================
+-- Replaces procedural cursors in PL/SQL (Task E2) by using one declarative SQL statement.
+-- 1. Evaluates conditional metrics with aggregate functions with CASE expressions within them.
+-- 2. Applies KEEP (DENSE_RANK FIRST …) syntax for analytical functions to get attributes
+--    associated with extreme metrics (e.g., name for maximum salary) without self joins.
+
+SELECT COUNT(*)                                         AS total_employees,
+       SUM(salary)                                      AS total_salary_bill,
+       ROUND(AVG(salary), 2)                            AS average_salary,
+       COUNT(CASE WHEN salary > 75000 THEN 1 END)      AS high_earners,
+       COUNT(CASE WHEN salary < 65000 THEN 1 END)      AS low_earners,
+       MAX(first_name || ' ' || last_name)
+           KEEP (DENSE_RANK FIRST ORDER BY salary DESC) AS highest_paid,
+       MAX(salary)                                      AS highest_salary
+FROM   employees
+WHERE  department = 'Computer Science';
