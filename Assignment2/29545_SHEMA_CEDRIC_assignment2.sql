@@ -913,3 +913,98 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('Probation: '       || v_prob);
 END;
 /
+-- ===========================================
+-- TASK F1: Employee Profile Report (combined challenge)
+-- Student: SHEMA CEDRIC | ID: 29545
+-- ===========================================
+-- Incorporation of PL/SQL techniques into a comprehensive analytical reporting process.
+-- 1. Implementation of database query, date calculation, conditional construct, and sub-query techniques.
+-- 2. Implementation of inline cursor FOR loop for sub-collections without manual cursor handling.
+-- 3. Comparison of an individual’s metrics against group-based metrics.
+
+DECLARE
+    v_emp           employees%ROWTYPE;
+    v_years         NUMBER;
+    v_status        VARCHAR2(20);
+    v_grade         NUMBER;
+    v_raise_status  VARCHAR2(30);
+    v_proposed      VARCHAR2(30);
+    v_colleagues    NUMBER := 0;
+    v_max_salary    NUMBER;
+    v_earn_more     NUMBER := 0;
+BEGIN
+    -- STEP 1: Fetch Target Profile and Calculate Tenure Metrics ----------------
+    SELECT * INTO v_emp FROM employees WHERE employee_id = 5;
+    v_years := MONTHS_BETWEEN(SYSDATE, v_emp.hire_date) / 12;
+
+    IF v_years < 2 THEN
+        v_status := 'Probationary';
+    ELSIF v_years <= 5 THEN
+        v_status := 'Confirmed';
+    ELSE
+        v_status := 'Senior Staff';
+    END IF;
+
+    -- STEP 2: Assess Pay Grade and Calculate Compensation Adjustments -----------
+    v_grade := CASE
+        WHEN v_emp.salary < 50000 THEN 1
+        WHEN v_emp.salary < 65000 THEN 2
+        WHEN v_emp.salary < 80000 THEN 3
+        WHEN v_emp.salary < 95000 THEN 4
+        ELSE 5
+    END;
+
+    IF v_years > 3 AND v_emp.salary < 85000 THEN
+        v_raise_status := 'Raise recommended';
+        v_proposed := 'RWF ' || TO_CHAR(v_emp.salary * 1.10, 'FM999,999');
+    ELSE
+        v_raise_status := 'No raise due';
+        v_proposed := 'N/A';
+    END IF;
+
+    -- STEP 3: Department Peer Analysis via Implicit Cursor FOR Loop -------------
+    v_max_salary := v_emp.salary;   -- Seed high-water mark with target employee's salary
+    
+    -- Automatically open, fetch, and close cursor over peer dataset
+    FOR c IN (SELECT salary
+              FROM   employees
+              WHERE  department = v_emp.department
+              AND    employee_id <> v_emp.employee_id) LOOP
+        v_colleagues := v_colleagues + 1;
+        
+        IF c.salary > v_max_salary THEN
+            v_max_salary := c.salary;
+        END IF;
+        
+        IF c.salary > v_emp.salary THEN
+            v_earn_more := v_earn_more + 1;
+        END IF;
+    END LOOP;
+
+    -- STEP 4: Render Composite Executive Summary -------------------------------
+    DBMS_OUTPUT.PUT_LINE('========================================');
+    DBMS_OUTPUT.PUT_LINE(' EMPLOYEE PROFILE REPORT');
+    DBMS_OUTPUT.PUT_LINE(' AUCA Staff Records System');
+    DBMS_OUTPUT.PUT_LINE('========================================');
+    DBMS_OUTPUT.PUT_LINE('Employee: ' || v_emp.first_name || ' ' || v_emp.last_name ||
+                         ' (ID: ' || v_emp.employee_id || ')');
+    DBMS_OUTPUT.PUT_LINE('Department: ' || v_emp.department);
+    DBMS_OUTPUT.PUT_LINE('Job Title: ' || v_emp.job_title);
+    DBMS_OUTPUT.PUT_LINE('Hire Date: ' || TO_CHAR(v_emp.hire_date, 'DD-MON-YY') ||
+                         ' | Years of Service: ' || TO_CHAR(v_years, 'FM990.0'));
+    DBMS_OUTPUT.PUT_LINE('Service Status: ' || v_status);
+    DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+    DBMS_OUTPUT.PUT_LINE('Salary: RWF ' || TO_CHAR(v_emp.salary, 'FM999,999') ||
+                         ' | Pay Grade: ' || v_grade);
+    DBMS_OUTPUT.PUT_LINE('Raise Status: ' || v_raise_status);
+    DBMS_OUTPUT.PUT_LINE('Proposed Salary: ' || v_proposed);
+    DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+    DBMS_OUTPUT.PUT_LINE('Dept. Colleagues: ' || v_colleagues);
+    DBMS_OUTPUT.PUT_LINE('Dept. Highest Salary: RWF ' || TO_CHAR(v_max_salary, 'FM999,999'));
+    DBMS_OUTPUT.PUT_LINE('Colleagues Earning More: ' || v_earn_more);
+    DBMS_OUTPUT.PUT_LINE('========================================');
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('Employee 5 not found!');
+END;
+/
