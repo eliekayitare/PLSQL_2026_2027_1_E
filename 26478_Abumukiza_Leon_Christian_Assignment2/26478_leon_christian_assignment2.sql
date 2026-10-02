@@ -509,3 +509,109 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('Probation: ' || v_probation_count);
 END;
 /
+
+-- ============================================================================
+-- SECTION F: Combined Challenge
+-- ============================================================================
+
+-- Task F1: Employee Profile Report
+-- Combines %ROWTYPE, IF/ELSIF, CASE, and FOR loops to generate a comprehensive 
+-- profile report for employee ID 5. Calculates service years, pay grade, 
+-- and department statistics dynamically.
+DECLARE
+    v_emp        employees%ROWTYPE;
+    v_years      NUMBER;
+    v_status     VARCHAR2(20);
+    v_pay_grade  NUMBER;
+    v_raise_msg  VARCHAR2(50);
+    v_proposal   NUMBER;
+
+    v_colleagues      NUMBER := 0;
+    v_highest_salary  NUMBER := 0;
+    v_earn_more       NUMBER := 0;
+BEGIN
+    -- Step 1: Profile
+    SELECT * INTO v_emp FROM employees WHERE employee_id = 5;
+    v_years := TRUNC(MONTHS_BETWEEN(SYSDATE, v_emp.hire_date) / 12, 1);
+
+    IF v_years < 2 THEN
+        v_status := 'Probationary';
+    ELSIF v_years <= 5 THEN
+        v_status := 'Confirmed';
+    ELSE
+        v_status := 'Senior Staff';
+    END IF;
+
+    -- Step 2: Salary Analysis
+    -- Pay Grade Design: 1: <50k, 2: 50k-65k, 3: 65k-80k, 4: 80k-95k, 5: >95k
+    v_pay_grade := CASE
+        WHEN v_emp.salary < 50000 THEN 1
+        WHEN v_emp.salary < 65000 THEN 2
+        WHEN v_emp.salary < 80000 THEN 3
+        WHEN v_emp.salary < 95000 THEN 4
+        ELSE 5
+    END;
+
+    IF v_years > 3 AND v_emp.salary < 85000 THEN
+        v_raise_msg := 'Raise recommended';
+        v_proposal := v_emp.salary * 1.10;
+    ELSE
+        v_raise_msg := 'No raise due';
+        v_proposal := v_emp.salary;
+    END IF;
+
+    -- Step 3: Department Summary
+    FOR dept_emp IN (SELECT employee_id, salary FROM employees WHERE department = v_emp.department) LOOP
+        IF dept_emp.employee_id != v_emp.employee_id THEN
+            v_colleagues := v_colleagues + 1;
+            IF dept_emp.salary > v_highest_salary THEN
+                v_highest_salary := dept_emp.salary;
+            END IF;
+            IF dept_emp.salary > v_emp.salary THEN
+                v_earn_more := v_earn_more + 1;
+            END IF;
+        END IF;
+    END LOOP;
+
+    -- Step 4: Report Output
+    DBMS_OUTPUT.PUT_LINE('========================================');
+    DBMS_OUTPUT.PUT_LINE('EMPLOYEE PROFILE REPORT');
+    DBMS_OUTPUT.PUT_LINE('AUCA Staff Records System');
+    DBMS_OUTPUT.PUT_LINE('========================================');
+    DBMS_OUTPUT.PUT_LINE('Employee: ' || v_emp.first_name || ' ' || v_emp.last_name || ' (ID: ' || v_emp.employee_id || ')');
+    DBMS_OUTPUT.PUT_LINE('Department: ' || v_emp.department);
+    DBMS_OUTPUT.PUT_LINE('Job Title: ' || v_emp.job_title);
+    DBMS_OUTPUT.PUT_LINE('Hire Date: ' || TO_CHAR(v_emp.hire_date, 'DD-MON-YY') || ' | Years of Service: ' || v_years);
+    DBMS_OUTPUT.PUT_LINE('Service Status: ' || v_status);
+    DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+    DBMS_OUTPUT.PUT_LINE('Salary: RWF ' || TO_CHAR(v_emp.salary, '999,999') || ' | Pay Grade: ' || v_pay_grade);
+    DBMS_OUTPUT.PUT_LINE('Raise Status: ' || v_raise_msg);
+    DBMS_OUTPUT.PUT_LINE('Proposed Salary: RWF ' || TO_CHAR(v_proposal, '999,999'));
+    DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+    DBMS_OUTPUT.PUT_LINE('Dept. Colleagues: ' || v_colleagues);
+    DBMS_OUTPUT.PUT_LINE('Dept. Highest Salary: RWF ' || TO_CHAR(v_highest_salary, '999,999'));
+    DBMS_OUTPUT.PUT_LINE('Colleagues Earning More: ' || v_earn_more);
+    DBMS_OUTPUT.PUT_LINE('========================================');
+END;
+/
+
+-- ============================================================================
+-- SECTION G: SQL
+-- ============================================================================
+
+-- Task G1: Department Salary Report via Plain SQL
+-- Returns the exact same metrics as the E2 WHILE loop report using a single 
+-- set-based SQL query. This demonstrates that while PL/SQL loops are great for 
+-- row-by-row processing, standard SQL is often more efficient for pure aggregation.
+-- We use KEEP (DENSE_RANK FIRST ORDER BY salary DESC) to safely fetch the name 
+-- of the highest-paid employee without triggering ORA-00937.
+SELECT 
+    COUNT(*) AS total_employees,
+    SUM(salary) AS total_salary_bill,
+    ROUND(AVG(salary), 2) AS avg_salary,
+    SUM(CASE WHEN salary > 75000 THEN 1 ELSE 0 END) AS high_earners,
+    SUM(CASE WHEN salary < 65000 THEN 1 ELSE 0 END) AS low_earners,
+    MAX(first_name || ' ' || last_name) KEEP (DENSE_RANK FIRST ORDER BY salary DESC) AS highest_paid_name,
+    MAX(salary) AS highest_paid_salary
+FROM employees
+WHERE department = 'Computer Science';

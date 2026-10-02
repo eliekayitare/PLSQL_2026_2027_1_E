@@ -147,6 +147,29 @@
 ![E3 Results](Screenshoots/E3.png)
 
 ---
+## Section F: Combined Challenge
 
+### Task F1: Employee Profile Report
+**What I did:** 
+- Fetched the full row for employee ID 5 (Tom Engineer) using `%ROWTYPE`.
+- Calculated his years of service and used an `IF/ELSIF` block to assign his service status.
+- Used a `CASE` statement to assign a pay grade based on my custom salary ranges (defined in the code comments).
+- Ran a `FOR` loop over the `employees` table to count his colleagues, find the highest salary in the department, and count how many earn more than him.
+- Formatted the final output using `TO_CHAR(salary, '999,999')` to add thousands separators, exactly matching the required layout.
 
+**Screenshot:**  
+![F1 Results](Screenshoots/F.png)
 
+## Section G: SQL
+
+### Task G1: Department Salary Report via Plain SQL
+**What I did:** 
+- Wrote a single `SELECT` query to aggregate the Computer Science department data.
+- Used `SUM(CASE WHEN...)` to count the high and low earners without needing a loop.
+- Used a correlated subquery to find the name of the highest-paid employee.
+- **Comparison:** The numbers in this SQL output perfectly matched the output from my E2 WHILE loop report. In a real-world scenario, I would use the plain SQL approach (G1) for reporting because it is faster and requires less code, but I would use the PL/SQL loop (E2) if I needed to perform complex, row-by-row actions like sending individual emails to each employee.
+
+**Screenshot:**  
+![G1 Results](Screenshoots/G.png)
+
+---
