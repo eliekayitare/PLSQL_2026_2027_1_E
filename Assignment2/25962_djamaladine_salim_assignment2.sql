@@ -639,3 +639,30 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('========================================');
 END;
 /
+
+
+
+-- ===========================================================
+-- TASK G1:
+-- ===========================================================
+SELECT
+    COUNT(*) AS total_employees,
+    SUM(e.salary) AS total_salary_bill,
+    ROUND(AVG(e.salary), 2) AS average_salary,
+    SUM(CASE WHEN e.salary > 75000 THEN 1 ELSE 0 END) AS high_earners,
+    SUM(CASE WHEN e.salary < 65000 THEN 1 ELSE 0 END) AS low_earners,
+    (
+        SELECT e2.first_name || ' ' || e2.last_name
+        FROM employees e2
+        WHERE e2.department = 'Computer Science'
+          AND e2.salary = (
+              SELECT MAX(e3.salary)
+              FROM employees e3
+              WHERE e3.department = 'Computer Science'
+          )
+          AND ROWNUM = 1
+    ) AS highest_paid_employee,
+    MAX(e.salary) AS highest_paid_salary
+FROM employees e
+WHERE e.department = 'Computer Science';
+
