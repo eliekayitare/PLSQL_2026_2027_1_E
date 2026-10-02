@@ -52,3 +52,36 @@
 
 **Screenshot:**  
 ![B3 Results](Screenshoots/B3.png)
+
+---
+## Section C: IF/ELSIF/ELSE Conditions
+
+### Task C1: Employee Commission Checker
+**What I did:** 
+- Fetched the data for employee ID 1 (John Manager) into variables.
+- Used an `IF/ELSIF/ELSE` block to check his `commission_pct` and `salary`. Since his salary is 85,000 and he has a 5% commission, it correctly hit the first condition.
+- Calculated his total potential earnings using `NVL` to ensure the math didn't break if the commission was NULL.
+
+**Screenshot:**  
+![C1 Results](Screenshoots/C1.png)
+
+### Task C2: Course Availability Check
+**What I did:** 
+- Fetched the max capacity for course 103 (PL/SQL Programming), which is 25 seats.
+- Ran a `SELECT COUNT(*)` to find out how many students are currently enrolled.
+- Used an `IF/ELSIF` chain to compare the enrollment count against 50% and 80% of the max capacity. The output correctly showed the current status based on the actual data in my database.
+
+**Screenshot:**  
+![C2 Results](Screenshoots/C2.png)
+
+### Task C3: Student Age Check
+**What I did:** 
+- Fetched the data for student ID 1020 (Tom Clark).
+- Calculated his age using `TRUNC(MONTHS_BETWEEN(SYSDATE, v_dob) / 12)`. The result was [insert age] years old.
+- Used two separate `IF` blocks: one to categorize his age group, and another independent one to check if he enrolled in 2023. Both printed correctly.
+
+**Screenshot:**  
+![C3 Results](Screenshoots/C3.png)
+
+---
+
