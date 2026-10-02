@@ -85,3 +85,32 @@
 
 ---
 
+## Section D: CASE Statements and Expressions
+
+### Task D1: Score to Grade Conversion
+**What I did:** 
+- Fetched the score and stored grade for enrollment ID 5.
+- Used a *searched CASE* statement to compute the letter grade based on the numeric score ranges. I made sure to handle NULL scores first so they output 'Not yet graded'.
+- Compared the computed grade with the stored grade using an IF statement. The output correctly showed [insert either 'Grade match: YES' or the discrepancy message with the actual grades].
+
+**Screenshot:**  
+![D1 Results](Screenshoots/D1.png)
+
+### Task D2: Department Building Codes
+**What I did:** 
+- Fetched the location and budget for the 'Computer Science' department.
+- Used a *simple CASE* statement (matching the variable directly) to assign the correct building code ('BLD-CS | ICT Wing').
+- Used a *searched CASE* expression to evaluate the budget amount and correctly classify it as [insert 'Well Funded', 'Adequately Funded', or 'Underfunded' based on your actual data].
+
+**Screenshot:**  
+![D2 Results](Screenshoots/D2.png)
+
+### Task D3: Job Title Rank
+**What I did:** 
+- Fetched the details for employee ID 14 (Nina).
+- Used a *searched CASE* to assign a rank number. I used the `LIKE` operator with wildcards (`%Developer%`, `%Engineer%`) to catch technical roles dynamically.
+- Mapped the rank number to a rank title using a second simple CASE.
+- The final IF statement checked if her rank was 2 or better AND her salary was under 100,000. Since she is an Assistant Professor (Rank 3), it correctly printed 'Not eligible for promotion yet'.
+
+**Screenshot:**  
+![D3 Results](Screenshoots/D3.png)

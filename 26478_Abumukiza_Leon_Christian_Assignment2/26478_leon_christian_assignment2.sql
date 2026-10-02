@@ -229,3 +229,127 @@ BEGIN
     END IF;
 END;
 /
+
+-- ============================================================================
+-- SECTION D: CASE Statements and Expressions
+-- ============================================================================
+
+-- Task D1: Score to Grade Conversion
+-- Fetches enrollment data and uses a searched CASE statement to compute the 
+-- letter grade based on the numeric score. It then compares the computed grade 
+-- with the stored grade in the database and prints a match confirmation or discrepancy.
+DECLARE
+    v_enrollment_id  enrollments.enrollment_id%TYPE := 5;
+    v_score          enrollments.score%TYPE;
+    v_stored_grade   enrollments.grade%TYPE;
+    v_computed_grade VARCHAR2(20);
+BEGIN
+    SELECT score, grade 
+    INTO v_score, v_stored_grade
+    FROM enrollments 
+    WHERE enrollment_id = v_enrollment_id;
+
+    v_computed_grade := CASE
+        WHEN v_score IS NULL THEN 'Not yet graded'
+        WHEN v_score >= 90 THEN 'A'
+        WHEN v_score >= 80 THEN 'B'
+        WHEN v_score >= 70 THEN 'C'
+        WHEN v_score >= 60 THEN 'D'
+        ELSE 'F'
+    END;
+
+    IF v_computed_grade = v_stored_grade THEN
+        DBMS_OUTPUT.PUT_LINE('Grade match: YES');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Grade match: NO (stored ' || NVL(v_stored_grade, 'NULL') || ', computed ' || v_computed_grade || ')');
+    END IF;
+END;
+/
+
+-- Task D2: Department Building Codes and Funding Status
+-- Fetches the Computer Science department details. Uses a simple CASE statement 
+-- to assign a specific building code based on the exact department name. Then, 
+-- uses a searched CASE expression to evaluate the budget and determine the funding status.
+DECLARE
+    v_dept_name      departments.department_name%TYPE := 'Computer Science';
+    v_location       departments.location%TYPE;
+    v_budget         departments.budget%TYPE;
+    v_building_code  VARCHAR2(50);
+    v_funding_status VARCHAR2(50);
+BEGIN
+    SELECT location, budget 
+    INTO v_location, v_budget
+    FROM departments 
+    WHERE department_name = v_dept_name;
+
+    v_building_code := CASE v_dept_name
+        WHEN 'Computer Science' THEN 'BLD-CS | ICT Wing'
+        WHEN 'Mathematics'      THEN 'BLD-MT | Science Wing'
+        WHEN 'Business'         THEN 'BLD-BS | Commerce Wing'
+        WHEN 'Engineering'      THEN 'BLD-EN | Technical Wing'
+        WHEN 'Psychology'       THEN 'BLD-PS | Humanities Wing'
+        ELSE 'BLD-GN | General Wing'
+    END;
+
+    v_funding_status := CASE
+        WHEN v_budget > 600000 THEN 'Well Funded'
+        WHEN v_budget BETWEEN 400000 AND 600000 THEN 'Adequately Funded'
+        ELSE 'Underfunded'
+    END;
+
+    DBMS_OUTPUT.PUT_LINE('Department: ' || v_dept_name);
+    DBMS_OUTPUT.PUT_LINE('Building Code: ' || v_building_code);
+    DBMS_OUTPUT.PUT_LINE('Budget: RWF ' || v_budget);
+    DBMS_OUTPUT.PUT_LINE('Funding Status: ' || v_funding_status);
+END;
+/
+
+-- Task D3: Job Title Rank and Promotion Eligibility
+-- Fetches employee details and uses a searched CASE statement to assign a rank 
+-- number and title based on the job title (including wildcard checks for 'Developer' 
+-- or 'Engineer'). An independent IF statement then checks if the rank and salary 
+-- meet the criteria for promotion eligibility.
+DECLARE
+    v_emp_id     employees.employee_id%TYPE := 14;
+    v_first_name employees.first_name%TYPE;
+    v_last_name  employees.last_name%TYPE;
+    v_job_title  employees.job_title%TYPE;
+    v_salary     employees.salary%TYPE;
+    v_rank_num   NUMBER;
+    v_rank_title VARCHAR2(50);
+BEGIN
+    SELECT first_name, last_name, job_title, salary
+    INTO v_first_name, v_last_name, v_job_title, v_salary
+    FROM employees 
+    WHERE employee_id = v_emp_id;
+
+    v_rank_num := CASE
+        WHEN v_job_title = 'Full Professor' THEN 1
+        WHEN v_job_title = 'Associate Professor' THEN 2
+        WHEN v_job_title = 'Assistant Professor' THEN 3
+        WHEN v_job_title LIKE '%Developer%' OR v_job_title LIKE '%Engineer%' THEN 4
+        WHEN v_job_title LIKE '%Admin%' OR v_job_title LIKE '%Coordinator%' THEN 5
+        ELSE 6
+    END;
+
+    v_rank_title := CASE v_rank_num
+        WHEN 1 THEN 'Senior Academic'
+        WHEN 2 THEN 'Mid Academic'
+        WHEN 3 THEN 'Junior Academic'
+        WHEN 4 THEN 'Technical Staff'
+        WHEN 5 THEN 'Administrative Staff'
+        ELSE 'General Staff'
+    END;
+
+    DBMS_OUTPUT.PUT_LINE('Name: ' || v_first_name || ' ' || v_last_name);
+    DBMS_OUTPUT.PUT_LINE('Job Title: ' || v_job_title);
+    DBMS_OUTPUT.PUT_LINE('Rank: ' || v_rank_num || ' (' || v_rank_title || ')');
+    DBMS_OUTPUT.PUT_LINE('Salary: RWF ' || v_salary);
+
+    IF v_rank_num <= 2 AND v_salary < 100000 THEN
+        DBMS_OUTPUT.PUT_LINE('Promotion eligible');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Not eligible for promotion yet');
+    END IF;
+END;
+/
