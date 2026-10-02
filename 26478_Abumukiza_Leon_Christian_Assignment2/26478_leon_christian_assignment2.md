@@ -114,3 +114,39 @@
 
 **Screenshot:**  
 ![D3 Results](Screenshoots/D3.png)
+
+---
+
+## Section E: Loops
+
+### Task E1: Basic LOOP Tuition Fee Calculator
+**What I did:** 
+- Used a basic `LOOP` with an `EXIT WHEN` condition to iterate through courses starting at ID 101.
+- Kept a running total of credits and multiplied it by the fixed tuition rate (150,000).
+- The loop successfully stopped adding courses once the total credits hit 15. The final average cost per credit correctly matched the base rate.
+
+**Screenshot:**  
+![E1 Results](Screenshoots/E1.png)
+
+### Task E2: WHILE Loop Department Salary Report
+**What I did:** 
+- Created an explicit cursor to fetch all employees in the 'Computer Science' department.
+- Used a `WHILE cursor%FOUND` loop to process each row. Inside the loop, I used `IF` statements to count high earners (>75k) and low earners (<65k), and tracked the highest salary.
+- **Verification:** I compared the "Total Salary Bill" output here with the result from my Section A1(a) query for Computer Science, and the numbers matched perfectly, proving the loop logic was accurate.
+
+**Screenshot:**  
+![E2 Results](Screenshoots/E2.png)
+
+### Task E3: FOR Loop Academic Performance Table
+**What I did:** 
+- Used a numeric `FOR` loop to iterate through student IDs 1001 to 1010.
+- For each student, I fetched their GPA and counted their enrollments. I used two separate `CASE` statements to assign their academic performance label and their course load status.
+- I used a third `CASE` statement at the end of the loop to increment counters for each performance category, which printed a clean summary at the bottom.
+
+**Screenshot:**  
+![E3 Results](Screenshoots/E3.png)
+
+---
+
+
+
