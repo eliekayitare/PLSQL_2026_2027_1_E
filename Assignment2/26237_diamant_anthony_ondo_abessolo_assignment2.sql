@@ -243,6 +243,181 @@ END;
 
 
 
+SET SERVEROUTPUT ON;
+
+-- ===========================================
+-- TASK D1: Score to Grade Conversion
+-- Student: Diamant Anthony ONDO ABESSOLO | ID: 26237
+-- ===========================================
+DECLARE
+   v_enrollment_id  enrollments.enrollment_id%TYPE := 321;
+   v_score          enrollments.score%TYPE;
+   v_stored_grade   enrollments.grade%TYPE;
+   v_computed_grade VARCHAR2(20);
+BEGIN
+   SELECT score, grade
+   INTO v_score, v_stored_grade
+   FROM enrollments
+   WHERE enrollment_id = v_enrollment_id;
+
+   CASE
+      WHEN v_score IS NULL THEN
+         v_computed_grade := 'Not yet graded';
+      WHEN v_score >= 90 THEN
+         v_computed_grade := 'A';
+      WHEN v_score >= 80 AND v_score < 90 THEN
+         v_computed_grade := 'B';
+      WHEN v_score >= 70 AND v_score < 80 THEN
+         v_computed_grade := 'C';
+      WHEN v_score >= 60 AND v_score < 70 THEN
+         v_computed_grade := 'D';
+      ELSE
+         v_computed_grade := 'F';
+   END CASE;
+
+   DBMS_OUTPUT.PUT_LINE('Enrollment ID: ' || v_enrollment_id);
+   DBMS_OUTPUT.PUT_LINE('Stored Score: ' || NVL(TO_CHAR(v_score, '990.00'), 'NULL'));
+   DBMS_OUTPUT.PUT_LINE('Stored Grade: ' || NVL(v_stored_grade, 'NULL'));
+   DBMS_OUTPUT.PUT_LINE('Computed Grade: ' || v_computed_grade);
+
+   IF NVL(v_stored_grade, 'N/A') = v_computed_grade THEN
+      DBMS_OUTPUT.PUT_LINE('Grade match: YES');
+   ELSE
+      DBMS_OUTPUT.PUT_LINE('Grade match: NO (stored ' || NVL(v_stored_grade, 'NULL') || ', computed ' || v_computed_grade || ')');
+   END IF;
+
+EXCEPTION
+   WHEN NO_DATA_FOUND THEN
+      DBMS_OUTPUT.PUT_LINE('Error: Enrollment ID ' || v_enrollment_id || ' does not exist in the database.');
+END;
+/
+
+
+
+
+
+SET SERVEROUTPUT ON;
+
+-- ===========================================
+-- TASK D2: Department Building Codes
+-- Student: Diamant Anthony ONDO ABESSOLO | ID: 26237
+-- ===========================================
+DECLARE
+   v_dept           departments%ROWTYPE;
+   v_building_code  VARCHAR2(50);
+   v_budget_status  VARCHAR2(30);
+BEGIN
+   SELECT *
+   INTO v_dept
+   FROM departments
+   WHERE department_name = 'Computer Science';
+
+   -- Simple CASE statement on department_name
+   CASE v_dept.department_name
+      WHEN 'Computer Science' THEN v_building_code := 'BLD-CS | ICT Wing';
+      WHEN 'Mathematics'      THEN v_building_code := 'BLD-MT | Science Wing';
+      WHEN 'Business'         THEN v_building_code := 'BLD-BS | Commerce Wing';
+      WHEN 'Engineering'      THEN v_building_code := 'BLD-EN | Technical Wing';
+      WHEN 'Psychology'       THEN v_building_code := 'BLD-PS | Humanities Wing';
+      ELSE                         v_building_code := 'BLD-GN | General Wing';
+   END CASE;
+
+   -- Inline CASE expression for Budget Status
+   v_budget_status := CASE
+                         WHEN v_dept.budget > 600000 THEN 'Well Funded'
+                         WHEN v_dept.budget BETWEEN 400000 AND 600000 THEN 'Adequately Funded'
+                         ELSE 'Underfunded'
+                      END;
+
+   DBMS_OUTPUT.PUT_LINE('Department: ' || v_dept.department_name);
+   DBMS_OUTPUT.PUT_LINE('Building Code: ' || v_building_code);
+   DBMS_OUTPUT.PUT_LINE('Budget: $' || TO_CHAR(v_dept.budget, '999,999,999.00'));
+   DBMS_OUTPUT.PUT_LINE('Budget Status: ' || v_budget_status);
+END;
+/
+
+
+
+SET SERVEROUTPUT ON;
+
+-- ===========================================
+-- TASK D3: Job Title Rank
+-- Student: Diamant Anthony ONDO ABESSOLO | ID: 26237
+-- ===========================================
+DECLARE
+   v_emp        employees%ROWTYPE;
+   v_rank_num   NUMBER(1);
+   v_rank_title VARCHAR2(50);
+BEGIN
+   SELECT *
+   INTO v_emp
+   FROM employees
+   WHERE employee_id = 14;
+
+   CASE
+      WHEN v_emp.job_title = 'Full Professor' THEN
+         v_rank_num := 1;
+         v_rank_title := 'Senior Academic';
+      WHEN v_emp.job_title = 'Associate Professor' THEN
+         v_rank_num := 2;
+         v_rank_title := 'Mid Academic';
+      WHEN v_emp.job_title = 'Assistant Professor' THEN
+         v_rank_num := 3;
+         v_rank_title := 'Junior Academic';
+      WHEN v_emp.job_title LIKE '%Developer%' OR v_emp.job_title LIKE '%Engineer%' THEN
+         v_rank_num := 4;
+         v_rank_title := 'Technical Staff';
+      WHEN v_emp.job_title LIKE '%Admin%' OR v_emp.job_title LIKE '%Coordinator%' THEN
+         v_rank_num := 5;
+         v_rank_title := 'Administrative Staff';
+      ELSE
+         v_rank_num := 6;
+         v_rank_title := 'General Staff';
+   END CASE;
+
+   DBMS_OUTPUT.PUT_LINE('Employee Name: ' || v_emp.first_name || ' ' || v_emp.last_name);
+   DBMS_OUTPUT.PUT_LINE('Job Title: ' || v_emp.job_title);
+   DBMS_OUTPUT.PUT_LINE('Rank Number: ' || v_rank_num);
+   DBMS_OUTPUT.PUT_LINE('Rank Title: ' || v_rank_title);
+   DBMS_OUTPUT.PUT_LINE('Salary: $' || TO_CHAR(v_emp.salary, '999,999.00'));
+
+   -- Promotion check
+   IF v_rank_num <= 2 AND v_emp.salary < 100000 THEN
+      DBMS_OUTPUT.PUT_LINE('Promotion status: Promotion eligible');
+   ELSE
+      DBMS_OUTPUT.PUT_LINE('Promotion status: Not eligible for promotion yet');
+   END IF;
+END;
+/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
