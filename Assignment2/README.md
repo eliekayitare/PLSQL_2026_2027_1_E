@@ -9,7 +9,7 @@
 
 \*\*Student ID:\*\* 26237  
 
-\*\*Course:\*\* Database Development  
+\*\*Course:\*\* Database Development with  PL/SQL
 
 \*\*Repository:\*\* \[PLSQL\_2026\_2027\_1\_E](https://github.com/eliekayitare/PLSQL\_2026\_2027\_1\_E)  
 
