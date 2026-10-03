@@ -318,3 +318,151 @@ begin
     end if;
 end;
 /
+
+-- ===========================================
+-- TASK E1: Basic LOOP - Tuition Fee Calculator
+-- Student: Hirwa Imanzi Kelly | ID: 29567
+-- ===========================================
+declare
+    v_course_id       courses.course_id%type := 101;
+    v_course_name     courses.course_name%type;
+    v_credits         courses.credits%type;
+    v_total_credits   number := 0;
+    v_total_tuition   number := 0;
+    v_tuition_rate    constant number := 150000;
+begin
+    loop
+        select course_name, credits
+        into   v_course_name, v_credits
+        from   courses
+        where  course_id = v_course_id;
+
+        v_total_credits := v_total_credits + v_credits;
+        v_total_tuition := v_total_tuition + (v_credits * v_tuition_rate);
+
+        dbms_output.put_line(
+            'Added: ' || v_course_name || ' (' || v_credits || ') | Total: ' 
+            || v_total_credits || ' credits | RWF ' || v_total_tuition
+        );
+
+        exit when v_total_credits >= 15;
+
+        v_course_id := v_course_id + 1;
+    end loop;
+
+    dbms_output.put_line('----------------------------------------');
+    dbms_output.put_line('Final Total Credits: ' || v_total_credits);
+    dbms_output.put_line('Final Total Tuition: RWF ' || v_total_tuition);
+    dbms_output.put_line('Average Cost per Credit: RWF ' || round(v_total_tuition / v_total_credits, 2));
+end;
+/
+
+-- ===========================================
+-- TASK E2: WHILE Loop - Department Salary Report
+-- Student: Hirwa Imanzi Kelly | ID: 29567
+-- ===========================================
+declare
+    cursor c_emp is
+        select employee_id, first_name, last_name, salary
+        from   employees
+        where  department = 'Computer Science';
+
+    v_emp               c_emp%rowtype;
+    v_total_salary       number := 0;
+    v_total_employees    number := 0;
+    v_high_earners        number := 0;
+    v_low_earners         number := 0;
+    v_highest_salary      number := 0;
+    v_highest_name        varchar2(100);
+begin
+    open c_emp;
+    fetch c_emp into v_emp;
+
+    while c_emp%found loop
+        v_total_employees := v_total_employees + 1;
+        v_total_salary    := v_total_salary + v_emp.salary;
+
+        if v_emp.salary > 75000 then
+            v_high_earners := v_high_earners + 1;
+        end if;
+
+        if v_emp.salary < 65000 then
+            v_low_earners := v_low_earners + 1;
+        end if;
+
+        if v_emp.salary > v_highest_salary then
+            v_highest_salary := v_emp.salary;
+            v_highest_name   := v_emp.first_name || ' ' || v_emp.last_name;
+        end if;
+
+        fetch c_emp into v_emp;
+    end loop;
+    close c_emp;
+
+    dbms_output.put_line('===== Computer Science Salary Report =====');
+    dbms_output.put_line('Total Employees: ' || v_total_employees);
+    dbms_output.put_line('Total Salary Bill: RWF ' || v_total_salary);
+    dbms_output.put_line('Average Salary: RWF ' || round(v_total_salary / v_total_employees, 2));
+    dbms_output.put_line('High Earners (>75k): ' || v_high_earners);
+    dbms_output.put_line('Low Earners (<65k): ' || v_low_earners);
+    dbms_output.put_line('Highest Paid: ' || v_highest_name || ' - RWF ' || v_highest_salary);
+    dbms_output.put_line('==========================================');
+end;
+/
+
+-- ===========================================
+-- TASK E3: FOR Loop - Academic Performance Table
+-- Student: Hirwa Imanzi Kelly | ID: 29567
+-- ===========================================
+declare
+    v_name            varchar2(100);
+    v_gpa             students.gpa%type;
+    v_enrollments     number;
+    v_performance     varchar2(30);
+    v_load            varchar2(30);
+
+    v_summa           number := 0;
+    v_magna           number := 0;
+    v_cum             number := 0;
+    v_satisfactory    number := 0;
+    v_probation       number := 0;
+begin
+    for v_id in 1001..1010 loop
+        select first_name || ' ' || last_name, gpa
+        into   v_name, v_gpa
+        from   students
+        where  student_id = v_id;
+
+        select count(*) into v_enrollments
+        from   enrollments
+        where  student_id = v_id;
+
+        case
+            when v_gpa >= 3.9 then v_performance := 'Summa Cum Laude'; v_summa := v_summa + 1;
+            when v_gpa >= 3.7 then v_performance := 'Magna Cum Laude'; v_magna := v_magna + 1;
+            when v_gpa >= 3.5 then v_performance := 'Cum Laude'; v_cum := v_cum + 1;
+            when v_gpa >= 3.0 then v_performance := 'Satisfactory'; v_satisfactory := v_satisfactory + 1;
+            else v_performance := 'Probation'; v_probation := v_probation + 1;
+        end case;
+
+        case
+            when v_enrollments <= 1 then v_load := 'Under-enrolled';
+            when v_enrollments <= 3 then v_load := 'Normal Load';
+            else v_load := 'Full Load';
+        end case;
+
+        dbms_output.put_line(
+            'ID:' || v_id || ' | ' || v_name || ' | GPA:' || v_gpa 
+            || ' | ' || v_performance || ' | ' || v_load
+        );
+    end loop;
+
+    dbms_output.put_line('----------------------------------------');
+    dbms_output.put_line('Total Students Printed: 10');
+    dbms_output.put_line('Summa Cum Laude: ' || v_summa);
+    dbms_output.put_line('Magna Cum Laude: ' || v_magna);
+    dbms_output.put_line('Cum Laude: ' || v_cum);
+    dbms_output.put_line('Satisfactory: ' || v_satisfactory);
+    dbms_output.put_line('Probation: ' || v_probation);
+end;
+/
