@@ -215,3 +215,67 @@ FROM courses
 WHERE course_id NOT IN (SELECT DISTINCT course_id
                         FROM   enrollments
                         WHERE  course_id IS NOT NULL );
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+-- =============================================
+-- SECTION E: DATA DEFINITION & MANIPULATION
+-- =============================================
+
+-- E1. Add advisor_id NUMBER to STUDENTS, referencing employees.
+
+ALTER TABLE students
+ADD advisor_id NUMBER;
+
+ALTER TABLE students
+ADD CONSTRAINT fk_students_advisor
+FOREIGN KEY (advisor_id) REFERENCES employees(employee_id);
+
+-- E2. Raise salary of every "Engineering" employee by 5%.
+
+UPDATE employees
+SET salary = salary * 1.05
+WHERE department = 'Engineering';
+
+-- E3. DELETE enrollments with status = 'Active', grade = 'C', 
+-- and score < 73. Show the SELECT first, then the DELETE.
+
+SELECT *
+FROM enrollments
+WHERE status = 'Active'
+  AND grade = 'C'
+  AND score < 73;
+
+DELETE FROM enrollments
+WHERE status = 'Active'
+  AND grade = 'C'
+  AND score < 73;
+
+-- E4. Create view honor_roll and check it with SELECT *.
+
+CREATE OR REPLACE VIEW honor_roll AS
+SELECT first_name || ' ' || last_name AS full_name, gpa, enrollment_date
+FROM students
+WHERE gpa >= 3.7
+ORDER BY gpa DESC;
+
+SELECT * FROM honor_roll;
+
+
+-- =======================
+-- SECTION F: BONUS
+-- ========================
+
+-- F1. Using RANK(), rank students by GPA within  their enrollment 
+-- cohort (partition by enrollment_date).
+
+SELECT first_name || ' ' || last_name AS student_name, enrollment_date, gpa, RANK() OVER (PARTITION BY enrollment_date ORDER BY gpa DESC) AS gpa_rank
+FROM students
+ORDER BY enrollment_date, gpa_rank;
