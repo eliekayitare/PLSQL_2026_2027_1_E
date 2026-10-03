@@ -393,6 +393,131 @@ END;
 
 
 
+SET SERVEROUTPUT ON;
+
+-- ===========================================
+-- TASK E1: Basic LOOP - Tuition Fee Calculator
+-- Student: Diamant Anthony ONDO ABESSOLO | ID: 26237
+-- ===========================================
+DECLARE
+   v_course_id     courses.course_id%TYPE := 101;
+   v_course_name   courses.course_name%TYPE;
+   v_credits       courses.credits%TYPE;
+   v_total_credits NUMBER := 0;
+   v_total_tuition NUMBER := 0;
+   c_fee_per_credit CONSTANT NUMBER := 150000;
+BEGIN
+   LOOP
+      
+      BEGIN
+         SELECT course_name, credits
+         INTO v_course_name, v_credits
+         FROM courses
+         WHERE course_id = v_course_id;
+
+         v_total_credits := v_total_credits + v_credits;
+         v_total_tuition := v_total_tuition + (v_credits * c_fee_per_credit);
+
+         DBMS_OUTPUT.PUT_LINE('Added: ' || v_course_name || ' (' || v_credits || ')' ||
+                              ' | Total: ' || v_total_credits || ' credits' ||
+                              ' | RWF ' || TO_CHAR(v_total_tuition, '999,999,999'));
+      EXCEPTION
+         WHEN NO_DATA_FOUND THEN
+            NULL;
+      END;
+
+      EXIT WHEN v_total_credits >= 15;
+      v_course_id := v_course_id + 1;
+   END LOOP;
+
+   DBMS_OUTPUT.PUT_LINE('--------------------------------------------------');
+   DBMS_OUTPUT.PUT_LINE('Final Total Credits: ' || v_total_credits);
+   DBMS_OUTPUT.PUT_LINE('Final Total Tuition: RWF ' || TO_CHAR(v_total_tuition, '999,999,999'));
+   DBMS_OUTPUT.PUT_LINE('Average Cost per Credit: RWF ' || TO_CHAR(v_total_tuition / v_total_credits, '999,999.00'));
+END;
+/
+
+
+
+
+SET SERVEROUTPUT ON;
+
+-- ===========================================
+-- TASK E2: WHILE Loop - Department Salary Report
+-- Student: Diamant Anthony ONDO ABESSOLO | ID: 26237
+-- ===========================================
+DECLARE
+   CURSOR c_cs_emps IS
+      SELECT first_name, last_name, salary
+      FROM employees
+      WHERE department = 'Computer Science';
+
+   v_emp_rec      c_cs_emps%ROWTYPE;
+   v_count        NUMBER := 0;
+   v_total_salary NUMBER := 0;
+   v_avg_salary   NUMBER := 0;
+   v_high_earners NUMBER := 0;
+   v_low_earners  NUMBER := 0;
+   
+   v_highest_name VARCHAR2(100) := 'None';
+   v_highest_sal  NUMBER := 0;
+BEGIN
+   OPEN c_cs_emps;
+   FETCH c_cs_emps INTO v_emp_rec;
+
+   WHILE c_cs_emps%FOUND LOOP
+      v_count        := v_count + 1;
+      v_total_salary := v_total_salary + v_emp_rec.salary;
+
+
+      IF v_emp_rec.salary > 75000 THEN
+         v_high_earners := v_high_earners + 1;
+      ELSIF v_emp_rec.salary < 65000 THEN
+         v_low_earners := v_low_earners + 1;
+      END IF;
+
+
+      IF v_emp_rec.salary > v_highest_sal THEN
+         v_highest_sal  := v_emp_rec.salary;
+         v_highest_name := v_emp_rec.first_name || ' ' || v_emp_rec.last_name;
+      END IF;
+
+      FETCH c_cs_emps INTO v_emp_rec;
+   END LOOP;
+   CLOSE c_cs_emps;
+
+   IF v_count > 0 THEN
+      v_avg_salary := v_total_salary / v_count;
+   END IF;
+
+   DBMS_OUTPUT.PUT_LINE('===== Computer Science Salary Report =====');
+   DBMS_OUTPUT.PUT_LINE('Total Employees: ' || v_count);
+   DBMS_OUTPUT.PUT_LINE('Total Salary Bill: RWF ' || TO_CHAR(v_total_salary, '999,999,999'));
+   DBMS_OUTPUT.PUT_LINE('Average Salary: RWF ' || TO_CHAR(v_avg_salary, '999,999.00'));
+   DBMS_OUTPUT.PUT_LINE('High Earners (>75k): ' || v_high_earners);
+   DBMS_OUTPUT.PUT_LINE('Low Earners (<65k): ' || v_low_earners);
+   DBMS_OUTPUT.PUT_LINE('Highest Paid: ' || v_highest_name || ' - RWF ' || TO_CHAR(v_highest_sal, '999,999'));
+   DBMS_OUTPUT.PUT_LINE('==========================================');
+END;
+/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
