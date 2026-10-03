@@ -122,7 +122,7 @@ END;
 
 
 
-SET SERVEROUTPUT ON;
+
 
 -- ===========================================
 -- TASK C1: Employee Commission Checker
@@ -159,7 +159,7 @@ END;
 
 
 
-SET SERVEROUTPUT ON;
+
 
 -- ===========================================
 -- TASK C2: Course Availability Check
@@ -200,7 +200,7 @@ END;
 /
 
 
-SET SERVEROUTPUT ON;
+
 
 -- ===========================================
 -- TASK C3: Student Age Check
@@ -243,7 +243,7 @@ END;
 
 
 
-SET SERVEROUTPUT ON;
+
 
 -- ===========================================
 -- TASK D1: Score to Grade Conversion
@@ -296,7 +296,6 @@ END;
 
 
 
-SET SERVEROUTPUT ON;
 
 -- ===========================================
 -- TASK D2: Department Building Codes
@@ -338,7 +337,7 @@ END;
 
 
 
-SET SERVEROUTPUT ON;
+
 
 -- ===========================================
 -- TASK D3: Job Title Rank
@@ -393,7 +392,7 @@ END;
 
 
 
-SET SERVEROUTPUT ON;
+
 
 -- ===========================================
 -- TASK E1: Basic LOOP - Tuition Fee Calculator
@@ -440,7 +439,6 @@ END;
 
 
 
-SET SERVEROUTPUT ON;
 
 -- ===========================================
 -- TASK E2: WHILE Loop - Department Salary Report
@@ -504,7 +502,96 @@ END;
 
 
 
-SET SERVEROUTPUT ON;
+-- ===========================================
+-- TASK E3: FOR Loop - Academic Performance Table
+-- Student: Diamant Anthony ONDO ABESSOLO | ID: 26237
+-- ===========================================
+DECLARE
+   v_first_name     students.first_name%TYPE;
+   v_last_name      students.last_name%TYPE;
+   v_gpa            students.gpa%TYPE;
+   v_enrollments    NUMBER;
+   v_perf_label     VARCHAR2(30);
+   v_load_label     VARCHAR2(30);
+
+   -- Counters
+   v_total_students NUMBER := 0;
+   v_cnt_summa      NUMBER := 0;
+   v_cnt_magna      NUMBER := 0;
+   v_cnt_cum        NUMBER := 0;
+   v_cnt_satis      NUMBER := 0;
+   v_cnt_prob       NUMBER := 0;
+BEGIN
+   FOR i IN 1001..1010 LOOP
+      BEGIN
+         SELECT first_name, last_name, gpa
+         INTO v_first_name, v_last_name, v_gpa
+         FROM students
+         WHERE student_id = i;
+
+         SELECT COUNT(*)
+         INTO v_enrollments
+         FROM enrollments
+         WHERE student_id = i;
+
+         v_total_students := v_total_students + 1;
+
+         
+         CASE
+            WHEN v_gpa >= 3.9 THEN
+               v_perf_label := 'Summa Cum Laude';
+               v_cnt_summa  := v_cnt_summa + 1;
+            WHEN v_gpa >= 3.7 AND v_gpa < 3.9 THEN
+               v_perf_label := 'Magna Cum Laude';
+               v_cnt_magna  := v_cnt_magna + 1;
+            WHEN v_gpa >= 3.5 AND v_gpa < 3.7 THEN
+               v_perf_label := 'Cum Laude';
+               v_cnt_cum    := v_cnt_cum + 1;
+            WHEN v_gpa >= 3.0 AND v_gpa < 3.5 THEN
+               v_perf_label := 'Satisfactory';
+               v_cnt_satis  := v_cnt_satis + 1;
+            ELSE
+               v_perf_label := 'Probation';
+               v_cnt_prob   := v_cnt_prob + 1;
+         END CASE;
+
+         CASE
+            WHEN v_enrollments <= 1 THEN
+               v_load_label := 'Under-enrolled';
+            WHEN v_enrollments BETWEEN 2 AND 3 THEN
+               v_load_label := 'Normal Load';
+            ELSE
+               v_load_label := 'Full Load';
+         END CASE;
+
+
+         DBMS_OUTPUT.PUT_LINE(
+            'ID:' || i ||
+            ' | ' || RPAD(v_first_name || ' ' || v_last_name, 18) ||
+            ' | GPA:' || TO_CHAR(v_gpa, '0.0') ||
+            ' | ' || RPAD(v_perf_label, 18) ||
+            ' | ' || v_load_label
+         );
+
+      EXCEPTION
+         WHEN NO_DATA_FOUND THEN
+            NULL;
+      END;
+   END LOOP;
+
+   DBMS_OUTPUT.PUT_LINE('--------------------------------------------------');
+   DBMS_OUTPUT.PUT_LINE('Total Students Printed: ' || v_total_students);
+   DBMS_OUTPUT.PUT_LINE('Performance Summary:');
+   DBMS_OUTPUT.PUT_LINE('  - Summa Cum Laude: ' || v_cnt_summa);
+   DBMS_OUTPUT.PUT_LINE('  - Magna Cum Laude: ' || v_cnt_magna);
+   DBMS_OUTPUT.PUT_LINE('  - Cum Laude:       ' || v_cnt_cum);
+   DBMS_OUTPUT.PUT_LINE('  - Satisfactory:    ' || v_cnt_satis);
+   DBMS_OUTPUT.PUT_LINE('  - Probation:       ' || v_cnt_prob);
+END;
+/
+
+
+
 
 -- ===========================================
 -- TASK F1: Combined Challenge - Employee Profile Report
@@ -617,50 +704,18 @@ END;
 /
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- ===========================================
+-- TASK G1: Computer Science Department Summary (Plain SQL)
+-- Student: Diamant Anthony ONDO ABESSOLO | ID: 26237
+-- ===========================================
+SELECT 
+    COUNT(*) AS total_employees,
+    SUM(salary) AS total_salary_bill,
+    ROUND(AVG(salary), 2) AS avg_salary,
+    COUNT(CASE WHEN salary > 75000 THEN 1 END) AS high_earners,
+    COUNT(CASE WHEN salary < 65000 THEN 1 END) AS low_earners,
+    MAX(first_name || ' ' || last_name) KEEP (DENSE_RANK FIRST ORDER BY salary DESC) AS highest_paid_name,
+    MAX(salary) AS highest_salary
+FROM employees
+WHERE department = 'Computer Science';
 
