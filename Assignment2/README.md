@@ -100,3 +100,45 @@ Built-in date functions abstract complex calendar math, making age and interval 
 ### Challenges & Lessons Learned
 * **Challenge:** Dealing with decimals in date-difference calculations.
 * **Lesson Learned:** Wrapping date arithmetic in `TRUNC()` ensures clean integer comparisons.
+
+## Section D1: Basic Explicit Cursors
+
+### Approach Used
+* Declared an explicit cursor to query records from database tables.
+* Opened, fetched rows iteratively using a loop, and closed the cursor properly.
+* Processed and displayed fetched record details using `DBMS_OUTPUT`.
+
+### Key Question: Why Use Explicit Cursors Instead of Implicit Cursors?
+Explicit cursors give developers full control over multi-row result sets, allowing row-by-row inspection and custom loop management when handling queries that return more than one row.
+
+### Challenges & Lessons Learned
+* **Challenge:** Ensuring the cursor is properly closed to prevent memory leaks.
+* **Lesson Learned:** Always managing the `OPEN`, `FETCH`, and `CLOSE` lifecycle explicitly ensures optimal resource utilization.
+
+## Section D2: Cursor with Parameters
+
+### Approach Used
+* Defined an explicit cursor accepting parameters to filter data dynamically upon opening.
+* Passed specific argument values during execution.
+* Iterated through the filtered dataset to print targeted results.
+
+### Key Question: What Are the Benefits of Parameterized Cursors?
+Parameterized cursors allow the same cursor definition to be reused with different criteria, avoiding code duplication and making queries more dynamic and efficient.
+
+### Challenges & Lessons Learned
+* **Challenge:** Matching parameter data types correctly between the cursor declaration and the invocation call.
+* **Lesson Learned:** Defining precise data types ensures the cursor receives values correctly without implicit conversion overhead.
+
+## Section D3: Cursor FOR Loops
+
+### Approach Used
+* Implemented a cursor `FOR` loop to automatically handle opening, fetching, and closing behind the scenes.
+* Processed record rows directly within the loop block without requiring manual fetch statements.
+* Outputted formatted summaries for each retrieved database record.
+
+### Key Question: How Do Cursor FOR Loops Simplify Code Maintenance?
+Cursor `FOR` loops eliminate boilerplate code by handling the cursor lifecycle (`OPEN`, `FETCH`, `CLOSE`) and record declarations automatically, reducing the risk of infinite loops or unclosed cursors.
+
+### Challenges & Lessons Learned
+* **Challenge:** Remembering that record variables are implicitly declared, which can cause confusion if custom variables are expected.
+* **Lesson Learned:** Letting PL/SQL handle record scoping automatically results in cleaner, more readable, and less error-prone code blocks.

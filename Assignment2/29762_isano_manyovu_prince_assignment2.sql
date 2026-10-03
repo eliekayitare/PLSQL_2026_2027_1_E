@@ -215,3 +215,122 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('Age Classification: ' || v_age_category);
     DBMS_OUTPUT.PUT_LINE('Enrollment Cohort: ' || v_cohort_msg);
 END;
+
+-- TASK D1: Score to Grade Conversion
+-- Student: Isano Manyovu Prince | ID: 29762
+-- ===========================================
+-- This block queries student score data and applies a searched CASE statement 
+-- to compute letter grades, comparing the result against stored grades.
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_score         enrollments.score%TYPE;
+    v_stored_grade  enrollments.grade%TYPE;
+    v_computed_grade VARCHAR2(20);
+BEGIN
+    -- Fetch score and grade for enrollment record 5
+    SELECT score, grade
+    INTO v_score, v_stored_grade
+    FROM enrollments
+    WHERE enrollment_id = 5;
+    -- Convert numerical score to letter grade using a searched CASE statement
+    v_computed_grade := CASE 
+        WHEN v_score >= 90 THEN 'A'
+        WHEN v_score >= 80 THEN 'B'
+        WHEN v_score >= 70 THEN 'C'
+        WHEN v_score >= 60 THEN 'D'
+        WHEN v_score < 60 THEN 'F'
+        ELSE 'Not yet graded'
+    END;
+    -- Print grade comparison analysis
+    DBMS_OUTPUT.PUT_LINE('Enrollment ID: 5');
+    DBMS_OUTPUT.PUT_LINE('Score: ' || v_score);
+    DBMS_OUTPUT.PUT_LINE('Stored Grade: ' || NVL(v_stored_grade, 'NULL'));
+    DBMS_OUTPUT.PUT_LINE('Computed Grade: ' || v_computed_grade);
+
+    IF NVL(v_stored_grade, 'X') = NVL(v_computed_grade, 'Y') THEN
+        DBMS_OUTPUT.PUT_LINE('Grade match: YES');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Grade match: NO');
+    END IF;
+END;
+
+-- TASK D2: Department Building Codes
+-- Student: Isano Manyovu Prince | ID: 29762
+-- ===========================================
+-- This block utilizes a departments%ROWTYPE record variable and CASE expressions 
+-- to assign building codes and evaluate department budget funding tiers.
+SET SERVEROUTPUT ON;
+DECLARE
+    v_dept      departments%ROWTYPE;
+    v_bldg_code VARCHAR2(100);
+    v_budget_status VARCHAR2(50);
+BEGIN
+    -- Fetch complete department record for Computer Science
+    SELECT *
+    INTO v_dept
+    FROM departments
+    WHERE department_name = 'Computer Science';
+    -- Assign building code using a simple CASE expression on department name
+    v_bldg_code := CASE v_dept.department_name
+        WHEN 'Computer Science' THEN 'BLD-CS | ICT Wing'
+        WHEN 'Mathematics' THEN 'BLD-MT | Science Wing'
+        WHEN 'Business' THEN 'BLD-BS | Commerce Wing'
+        WHEN 'Engineering' THEN 'BLD-EN | Technical Wing'
+        ELSE 'BLD-GN | General Wing'
+    END;
+    -- Evaluate budget funding status using a searched CASE expression
+    v_budget_status := CASE 
+        WHEN v_dept.budget > 600000 THEN 'Well Funded'
+        WHEN v_dept.budget BETWEEN 400000 AND 600000 THEN 'Adequately Funded'
+        ELSE 'Underfunded'
+    END;
+    -- Output department facility report
+    DBMS_OUTPUT.PUT_LINE('Department: ' || v_dept.department_name);
+    DBMS_OUTPUT.PUT_LINE('Location: ' || v_dept.location);
+    DBMS_OUTPUT.PUT_LINE('Building Code: ' || v_bldg_code);
+    DBMS_OUTPUT.PUT_LINE('Budget: RWF ' || TO_CHAR(v_dept.budget, '999,999'));
+    DBMS_OUTPUT.PUT_LINE('Budget Status: ' || v_budget_status);
+END;
+
+-- TASK D3: Job Title Rank
+-- Student: Isano Manyovu Prince | ID: 29762
+-- ===========================================
+-- This block declares an employees%ROWTYPE variable, evaluates job title hierarchies 
+-- using conditional logic to assign rank numbers, and checks promotion eligibility.
+SET SERVEROUTPUT ON;
+DECLARE
+    v_emp       employees%ROWTYPE;
+    v_rank_num  NUMBER(1);
+    v_rank_title VARCHAR2(50);
+    v_promo_status VARCHAR2(50);
+BEGIN
+    -- Fetch complete record for employee ID 14
+    SELECT *
+    INTO v_emp
+    FROM employees
+    WHERE employee_id = 14;
+    -- Assign employee rank levels based on job title
+    IF v_emp.job_title = 'Full Professor' THEN
+        v_rank_num := 1; v_rank_title := 'Senior Academic';
+    ELSIF v_emp.job_title = 'Associate Professor' THEN
+        v_rank_num := 2; v_rank_title := 'Mid Academic';
+    ELSIF v_emp.job_title = 'Assistant Professor' THEN
+        v_rank_num := 3; v_rank_title := 'Junior Academic';
+    ELSE
+        v_rank_num := 6; v_rank_title := 'General Staff';
+    END IF;
+    -- Determine promotion eligibility based on rank and salary criteria
+    IF v_rank_num <= 2 AND v_emp.salary < 100000 THEN
+        v_promo_status := 'Promotion eligible';
+    ELSE
+        v_promo_status := 'Not eligible for promotion yet';
+    END IF;
+    -- Print employee professional ranking profile
+    DBMS_OUTPUT.PUT_LINE('Employee Name: ' || v_emp.first_name || ' ' || v_emp.last_name);
+    DBMS_OUTPUT.PUT_LINE('Job Title: ' || v_emp.job_title);
+    DBMS_OUTPUT.PUT_LINE('Rank Number: ' || v_rank_num);
+    DBMS_OUTPUT.PUT_LINE('Rank Title: ' || v_rank_title);
+    DBMS_OUTPUT.PUT_LINE('Salary: RWF ' || TO_CHAR(v_emp.salary, '999,999'));
+    DBMS_OUTPUT.PUT_LINE('Promotion Status: ' || v_promo_status);
+END;
