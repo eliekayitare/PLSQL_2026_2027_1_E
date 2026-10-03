@@ -466,3 +466,117 @@ begin
     dbms_output.put_line('Probation: ' || v_probation);
 end;
 /
+
+-- ===========================================
+-- TASK F1: Combined Employee Profile Report
+-- Student: Hirwa Imanzi Kelly | ID: 29567
+-- ===========================================
+declare
+    v_emp                employees%rowtype;
+    v_years_service      number;
+    v_service_status     varchar2(30);
+    v_pay_grade           number;
+    v_raise_status        varchar2(30);
+    v_proposed_salary     number;
+
+    v_colleague_count     number := 0;
+    v_highest_in_dept     number := 0;
+    v_earning_more        number := 0;
+begin
+    -- Step 1: Profile
+    select * into v_emp
+    from   employees
+    where  employee_id = 5;
+
+    v_years_service := months_between(sysdate, v_emp.hire_date) / 12;
+
+    if v_years_service < 2 then
+        v_service_status := 'Probationary';
+    elsif v_years_service <= 5 then
+        v_service_status := 'Confirmed';
+    else
+        v_service_status := 'Senior Staff';
+    end if;
+
+    -- Step 2: Salary Analysis
+    -- Pay grade bands (my own design):
+    -- Grade 1: < 60,000 | Grade 2: 60,000-74,999 | Grade 3: 75,000-89,999
+    -- Grade 4: 90,000-104,999 | Grade 5: 105,000+
+    v_pay_grade := case
+        when v_emp.salary < 60000 then 1
+        when v_emp.salary < 75000 then 2
+        when v_emp.salary < 90000 then 3
+        when v_emp.salary < 105000 then 4
+        else 5
+    end;
+
+    if v_years_service > 3 and v_emp.salary < 85000 then
+        v_raise_status    := 'Raise recommended';
+        v_proposed_salary := v_emp.salary * 1.10;
+    else
+        v_raise_status    := 'No raise due';
+        v_proposed_salary := v_emp.salary;
+    end if;
+
+    -- Step 3: Department Summary
+    for colleague in (
+        select salary
+        from   employees
+        where  department = v_emp.department
+        and    employee_id != v_emp.employee_id
+    ) loop
+        v_colleague_count := v_colleague_count + 1;
+
+        if colleague.salary > v_highest_in_dept then
+            v_highest_in_dept := colleague.salary;
+        end if;
+
+        if colleague.salary > v_emp.salary then
+            v_earning_more := v_earning_more + 1;
+        end if;
+    end loop;
+
+    -- Step 4: Report
+    dbms_output.put_line('========================================');
+    dbms_output.put_line(' EMPLOYEE PROFILE REPORT');
+    dbms_output.put_line(' AUCA Staff Records System');
+    dbms_output.put_line('========================================');
+    dbms_output.put_line('Employee: ' || v_emp.first_name || ' ' || v_emp.last_name || ' (ID: ' || v_emp.employee_id || ')');
+    dbms_output.put_line('Department: ' || v_emp.department);
+    dbms_output.put_line('Job Title: ' || v_emp.job_title);
+    dbms_output.put_line('Hire Date: ' || to_char(v_emp.hire_date, 'DD-MON-YY') || ' | Years of Service: ' || round(v_years_service, 1));
+    dbms_output.put_line('Service Status: ' || v_service_status);
+    dbms_output.put_line('----------------------------------------');
+    dbms_output.put_line('Salary: RWF ' || to_char(v_emp.salary, '999,999') || ' | Pay Grade: ' || v_pay_grade);
+    dbms_output.put_line('Raise Status: ' || v_raise_status);
+    dbms_output.put_line('Proposed Salary: RWF ' || to_char(v_proposed_salary, '999,999'));
+    dbms_output.put_line('----------------------------------------');
+    dbms_output.put_line('Dept. Colleagues: ' || v_colleague_count);
+    dbms_output.put_line('Dept. Highest Salary: RWF ' || to_char(v_highest_in_dept, '999,999'));
+    dbms_output.put_line('Colleagues Earning More: ' || v_earning_more);
+    dbms_output.put_line('========================================');
+end;
+/
+
+-- ===========================================
+-- TASK G1: Plain SQL - Computer Science Salary Report
+-- Student: Hirwa Kelly | ID: 29567
+-- ===========================================
+with cs_max as (
+    select max(salary) as max_sal
+    from employees
+    where department = 'Computer Science'
+)
+select
+    count(*)                                               as total_employees,
+    sum(e.salary)                                          as total_salary_bill,
+    round(avg(e.salary), 2)                                as average_salary,
+    sum(case when e.salary > 75000 then 1 else 0 end)      as high_earners,
+    sum(case when e.salary < 65000 then 1 else 0 end)      as low_earners,
+    max(case when e.salary = m.max_sal 
+             then e.first_name || ' ' || e.last_name end)  as highest_paid_name,
+    m.max_sal                                              as highest_paid_salary
+from employees e
+cross join cs_max m
+where e.department = 'Computer Science'
+group by m.max_sal;
