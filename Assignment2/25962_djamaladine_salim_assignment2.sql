@@ -29,6 +29,7 @@ ORDER BY total_salary_bill DESC;
 -- ===========================================================
 -- TASK A1(b): 
 -- ===========================================================
+
 SELECT
     d.department_name,
     d.budget,
@@ -43,6 +44,8 @@ HAVING SUM(e.salary) > d.budget;
 -- ===========================================================
 -- TASK B1: 
 -- ===========================================================
+SET SERVEROUTPUT ON;
+
 DECLARE
     v_course_name   VARCHAR2(100);
     v_credits       NUMBER(1) := 4;
@@ -79,6 +82,8 @@ END;
 -- ===========================================================
 -- TASK B2: SELECT INTO with %TYPE
 -- ===========================================================
+SET SERVEROUTPUT ON;
+
 DECLARE
     v_course_name   courses.course_name%TYPE;
     v_instructor    courses.instructor%TYPE;
@@ -104,6 +109,8 @@ END;
 -- ===========================================================
 -- TASK B3: %ROWTYPE
 -- ===========================================================
+SET SERVEROUTPUT ON;
+
 DECLARE
     v_employee employees%ROWTYPE;
     v_years    NUMBER;
@@ -127,6 +134,8 @@ END;
 -- ===========================================================
 -- TASK C1: 
 -- ===========================================================
+SET SERVEROUTPUT ON;
+
 DECLARE
     v_salary          employees.salary%TYPE;
     v_commission_pct  employees.commission_pct%TYPE;
@@ -158,6 +167,8 @@ END;
 -- ===========================================================
 -- TASK C2: 
 -- ===========================================================
+SET SERVEROUTPUT ON;
+
 DECLARE
     v_course_name    courses.course_name%TYPE;
     v_max_students   courses.max_students%TYPE;
@@ -194,6 +205,8 @@ END;
 -- ===========================================================
 -- TASK C3: 
 -- ===========================================================
+SET SERVEROUTPUT ON;
+
 DECLARE
     v_dob             students.date_of_birth%TYPE;
     v_enrollment_date students.enrollment_date%TYPE;
@@ -228,6 +241,8 @@ END;
 -- ===========================================================
 -- TASK D1: 
 -- ===========================================================
+SET SERVEROUTPUT ON;
+
 DECLARE
     v_score       enrollments.score%TYPE;
     v_stored_grade enrollments.grade%TYPE;
@@ -267,6 +282,8 @@ END;
 -- ===========================================================
 -- TASK D2:
 -- ===========================================================
+SET SERVEROUTPUT ON;
+
 DECLARE
     v_department departments%ROWTYPE;
     v_building_code VARCHAR2(50);
@@ -304,6 +321,8 @@ END;
 -- ===========================================================
 -- TASK D3: 
 -- ===========================================================
+SET SERVEROUTPUT ON;
+
 DECLARE
     v_first_name employees.first_name%TYPE;
     v_last_name employees.last_name%TYPE;
@@ -359,6 +378,8 @@ END;
 -- ===========================================================
 -- TASK E1: 
 -- ===========================================================
+SET SERVEROUTPUT ON;
+
 DECLARE
     v_course_id   courses.course_id%TYPE := 101;
     v_course_name courses.course_name%TYPE;
@@ -400,6 +421,8 @@ END;
 -- ===========================================================
 -- TASK E2: 
 -- ===========================================================
+SET SERVEROUTPUT ON;
+
 DECLARE
     CURSOR c_cs_employees IS
         SELECT employee_id, first_name, last_name, salary
@@ -465,6 +488,8 @@ END;
 -- ===========================================================
 -- TASK E3: 
 -- ===========================================================
+SET SERVEROUTPUT ON;
+
 DECLARE
     v_student_name students.first_name%TYPE;
     v_last_name students.last_name%TYPE;
@@ -541,6 +566,8 @@ END;
 -- ===========================================================
 -- TASK F1: 
 -- ===========================================================
+SET SERVEROUTPUT ON;
+
 DECLARE
     v_employee employees%ROWTYPE;
     v_years_service NUMBER;
@@ -645,6 +672,7 @@ END;
 -- ===========================================================
 -- TASK G1:
 -- ===========================================================
+
 SELECT
     COUNT(*) AS total_employees,
     SUM(e.salary) AS total_salary_bill,
