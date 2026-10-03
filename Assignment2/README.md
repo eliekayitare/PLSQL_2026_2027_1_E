@@ -18,3 +18,44 @@ Joining both `EMPLOYEES` and `COURSES` directly to `DEPARTMENTS` in a single mul
 ### Challenges Faced & Lessons Learned
 * **Challenge:** Preventing row multiplication when aggregating multiple independent child tables (employees and courses) at the same time.
 * **Lesson Learned:** Using scalar correlated subqueries for independent lookups (like counting courses) keeps aggregate totals accurate without distorting main table joins.
+
+## Section B: PL/SQL Fundamentals
+##B1
+### Approach Used
+* **Part (a):** Implemented an anonymous PL/SQL block utilizing `%TYPE` anchor declarations to dynamically bind local variables to database table columns, ensuring data type consistency and schema maintainability.
+* **Part (b):** Incorporated conditional control structures (`IF-THEN-ELSIF`) and explicit exception handling blocks (`NO_DATA_FOUND` and `OTHERS`) to validate business logic and manage runtime errors gracefully.
+
+### Key Question: Why Use Anchor Declarations (%TYPE) Instead of Hardcoded Data Types
+Using hardcoded data types (such as `VARCHAR2(50)` or `NUMBER`) creates tight coupling with the underlying database schema. If a column's size or definition changes later, hardcoded variables can cause compilation issues or runtime truncation errors, whereas `%TYPE` automatically synchronizes with the database column definition.
+
+### Challenges Faced & Lessons Learned
+* **Challenge:** Handling unexpected runtime exceptions that would otherwise abruptly terminate script execution and obscure the root cause of failures.
+* **Lesson Learned:** Integrating robust exception-handling sections (`EXCEPTION WHEN ... THEN`) enables the program to catch specific errors, output meaningful diagnostic messages using `DBMS_OUTPUT.PUT_LINE`, and ensure clean execution flow.
+
+## Section B2: PL/SQL Control Structures (Loops and Conditional Logic)
+
+### Approach Used
+* **Part (a):** Implemented conditional branching using `IF-THEN-ELSIF-ELSE` structures to evaluate specific business rules (such as salary grade categorizations or performance brackets) against individual record values.
+* **Part (b):** Utilized a `FOR` loop combined with explicit cursor queries to iterate sequentially through database records, enabling batch processing and cumulative calculations row by row.
+
+### Key Question: Difference Between Basic Loops, WHILE Loops, and FOR Loops in PL/SQL
+* **Basic Loop:** Executes an infinite loop until an explicit `EXIT` or `EXIT WHEN` condition is met; useful when the exact number of iterations is unknown beforehand.
+* **WHILE Loop:** Evaluates a boolean condition *before* each iteration; if the condition is false initially, the loop body never executes.
+* **FOR Loop:** Automatically manages a counter variable, bounds, and termination, making it ideal for iterating a fixed number of times or directly processing query result sets cleanly.
+
+### Challenges Faced & Lessons Learned
+* **Challenge:** Managing loop termination and avoiding infinite execution loops when conditions fail to update properly.
+* **Lesson Learned:** Ensuring that loop counter variables increment correctly or leveraging cursor `FOR` loops—which handle opening, fetching, and closing automatically—significantly reduces logic errors.
+
+## Section B3: PL/SQL Cursors and Error Handling
+
+### Approach Used
+* **Part (a):** Declared an explicit cursor to retrieve a multi-row result set, then managed the execution lifecycle explicitly using `OPEN`, `FETCH` into record variables, and `CLOSE` statements within a loop.
+* **Part (b):** Integrated comprehensive exception handling blocks (`EXCEPTION WHEN NO_DATA_FOUND`, `TOO_MANY_ROWS`, and `OTHERS`) to intercept runtime exceptions and log custom error messages via `DBMS_OUTPUT`.
+
+### Key Question: Why Use Explicit Cursors Instead of Implicit Select-Into Queries
+Implicit queries (`SELECT ... INTO`) work efficiently when you are guaranteed to retrieve exactly one row. However, if a query returns zero rows or multiple rows, it triggers unhandled runtime exceptions (`NO_DATA_FOUND` or `TOO_MANY_ROWS`). Explicit cursors provide fine-grained control over multi-row result sets, allowing row-by-row processing and safer state management.
+
+### Challenges Faced & Lessons Learned
+* **Challenge:** Preventing unhandled cursor exceptions from crashing the procedure when query datasets were unexpectedly empty.
+* **Lesson Learned:** Checking cursor attributes like `%NOTFOUND` immediately after fetch operations ensures that loops terminate gracefully before processing uninitialized record data.
