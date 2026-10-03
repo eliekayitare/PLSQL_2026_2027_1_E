@@ -1,0 +1,7 @@
+-- =====================================================================
+-- INSY 8311 - Database Development with PL/SQL
+-- Assignment 1: SQL Mastery
+-- Student: Linda Rabia (29731)
+-- Branch: 29731_linda_rabia_assignment1
+-- Database: Oracle 21c XE, PDB: linda, Schema: lecturer
+-- =====================================================================
