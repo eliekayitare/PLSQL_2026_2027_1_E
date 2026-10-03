@@ -776,3 +776,24 @@ EXCEPTION
         DBMS_OUTPUT.PUT_LINE('Configuration Error: Employee ID 5 record not found.');
 END;
 /
+
+
+/* Section G: SQL*/
+
+SELECT 
+    COUNT(*) AS total_employees,
+    SUM(salary) AS total_salary_bill,
+    ROUND(AVG(salary), 2) AS average_salary,
+    SUM(CASE WHEN salary > 75000 THEN 1 ELSE 0 END) AS high_earners,
+    SUM(CASE WHEN salary < 65000 THEN 1 ELSE 0 END) AS low_earners,
+    -- Fetches the name of the highest-paid employee in Computer Science
+    (SELECT first_name || ' ' || last_name 
+     FROM employees 
+     WHERE department = 'Computer Science' 
+       AND rownum = 1 
+       AND salary = (SELECT MAX(salary) FROM employees WHERE department = 'Computer Science')
+    ) AS highest_paid_name,
+    MAX(salary) AS highest_salary
+FROM employees
+WHERE department = 'Computer Science'
+GROUP BY department;
