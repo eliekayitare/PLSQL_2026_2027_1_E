@@ -91,3 +91,92 @@ BEGIN
   DBMS_OUTPUT.PUT_LINE('Complete Years Worked: ' || v_years);
 END;
 /
+-----------------------------------------------------------------------
+-- SECTION C: IF / ELSIF / ELSE CONDITIONS
+-----------------------------------------------------------------------
+-- TASK C1: Employee Commission Checker
+SET SERVEROUTPUT ON;
+DECLARE
+  v_emp      employees%ROWTYPE;
+  v_earnings NUMBER;
+BEGIN
+  SELECT * INTO v_emp FROM employees WHERE employee_id = 1;
+
+  IF v_emp.commission_pct IS NOT NULL AND v_emp.salary > 80000 THEN
+    DBMS_OUTPUT.PUT_LINE('High-value manager with commission');
+  ELSIF v_emp.commission_pct IS NOT NULL AND v_emp.salary <= 80000 THEN
+    DBMS_OUTPUT.PUT_LINE('Manager with commission, standard tier');
+  ELSIF v_emp.commission_pct IS NULL AND v_emp.salary > 90000 THEN
+    DBMS_OUTPUT.PUT_LINE('Senior employee, consider adding a commission incentive');
+  ELSE
+    DBMS_OUTPUT.PUT_LINE('Standard employee profile');
+  END IF;
+
+  -- NVL turns a NULL commission into 0 so the arithmetic still works
+  v_earnings := v_emp.salary + (v_emp.salary * NVL(v_emp.commission_pct, 0));
+  DBMS_OUTPUT.PUT_LINE('Employee: ' || v_emp.first_name || ' ' || v_emp.last_name);
+  DBMS_OUTPUT.PUT_LINE('Total potential earnings: RWF ' || TO_CHAR(v_earnings, 'FM999,999,990.00'));
+END;
+/
+-- TASK C2: Course Availability Check
+SET SERVEROUTPUT ON;
+DECLARE
+  v_course   courses%ROWTYPE;
+  v_enrolled NUMBER;
+  v_status   VARCHAR2(50);
+BEGIN
+  SELECT * INTO v_course FROM courses WHERE course_id = 103;
+
+  SELECT COUNT(*) INTO v_enrolled
+    FROM enrollments
+   WHERE course_id = v_course.course_id;
+
+  IF v_enrolled < v_course.max_students * 0.5 THEN
+    v_status := 'Open, plenty of seats available';
+  ELSIF v_enrolled <= v_course.max_students * 0.8 THEN      -- 50% to 80%
+    v_status := 'Filling up, limited seats';
+  ELSIF v_enrolled < v_course.max_students THEN             -- above 80%, not full
+    v_status := 'Almost full, enroll soon';
+  ELSE                                                      -- at or over capacity
+    v_status := 'FULL, enrollment closed';
+  END IF;
+
+  DBMS_OUTPUT.PUT_LINE('Course: '             || v_course.course_name);
+  DBMS_OUTPUT.PUT_LINE('Maximum Capacity: '   || v_course.max_students);
+  DBMS_OUTPUT.PUT_LINE('Current Enrollment: ' || v_enrolled);
+  DBMS_OUTPUT.PUT_LINE('Availability: '       || v_status);
+END;
+/
+
+-- TASK C3: Student Age Check
+SET SERVEROUTPUT ON;
+DECLARE
+  v_stu students%ROWTYPE;
+  v_age NUMBER;
+BEGIN
+  SELECT * INTO v_stu FROM students WHERE student_id = 1020;
+
+  v_age := TRUNC(MONTHS_BETWEEN(SYSDATE, v_stu.date_of_birth) / 12);
+
+  DBMS_OUTPUT.PUT_LINE('Student: ' || v_stu.first_name || ' ' || v_stu.last_name);
+  DBMS_OUTPUT.PUT_LINE('Age: '     || v_age);
+
+  IF v_age < 18 THEN
+    DBMS_OUTPUT.PUT_LINE('Minor student, parental consent required');
+  ELSIF v_age <= 25 THEN
+    DBMS_OUTPUT.PUT_LINE('Traditional student age');
+  ELSE
+    DBMS_OUTPUT.PUT_LINE('Mature student, eligible for the evening program');
+  END IF;
+
+  -- separate IF for the cohort note
+  IF EXTRACT(YEAR FROM v_stu.enrollment_date) = 2023 THEN
+    DBMS_OUTPUT.PUT_LINE('First-year cohort (2023)');
+  ELSE
+    DBMS_OUTPUT.PUT_LINE('Joined in ' || EXTRACT(YEAR FROM v_stu.enrollment_date));
+  END IF;
+END;
+/
+
+
+
