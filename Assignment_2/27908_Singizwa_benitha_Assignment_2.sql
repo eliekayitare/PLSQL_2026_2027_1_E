@@ -551,3 +551,16 @@ BEGIN
   DBMS_OUTPUT.PUT_LINE('========================================');
 END;
 /
+---------------------------------------------------------------
+--Section G: SQL
+---------------------------------------------------------------
+SELECT COUNT(*)                                   AS total_employees,
+       SUM(salary)                                AS total_salary_bill,
+       ROUND(AVG(salary), 2)                      AS average_salary,
+       COUNT(CASE WHEN salary > 75000 THEN 1 END) AS high_earners,
+       COUNT(CASE WHEN salary < 65000 THEN 1 END) AS low_earners,
+       MAX(first_name || ' ' || last_name)
+         KEEP (DENSE_RANK FIRST ORDER BY salary DESC) AS highest_paid_name,
+       MAX(salary)                                AS highest_paid_salary
+FROM   employees
+WHERE  department = 'Computer Science';
