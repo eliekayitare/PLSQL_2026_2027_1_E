@@ -504,7 +504,117 @@ END;
 
 
 
+SET SERVEROUTPUT ON;
 
+-- ===========================================
+-- TASK F1: Combined Challenge - Employee Profile Report
+-- Student: Diamant Anthony ONDO ABESSOLO | ID: 26237
+-- ===========================================
+DECLARE
+
+   v_emp            employees%ROWTYPE;
+   v_years_service  NUMBER(4,1);
+   v_service_status VARCHAR2(30);
+
+
+   v_pay_grade      NUMBER(1);
+   v_raise_status   VARCHAR2(30);
+   v_proposed_sal   NUMBER(12,2) := 0;
+
+
+   v_dept_colleagues NUMBER := 0;
+   v_highest_sal    NUMBER := 0;
+   v_earn_more_cnt  NUMBER := 0;
+
+BEGIN
+
+   SELECT *
+   INTO v_emp
+   FROM employees
+   WHERE employee_id = 5;
+
+
+   v_years_service := ROUND(MONTHS_BETWEEN(SYSDATE, v_emp.hire_date) / 12, 1);
+
+
+   IF v_years_service < 2 THEN
+      v_service_status := 'Probationary';
+   ELSIF v_years_service BETWEEN 2 AND 5 THEN
+      v_service_status := 'Confirmed';
+   ELSE
+      v_service_status := 'Senior Staff';
+   END IF;
+
+
+
+   CASE
+      WHEN v_emp.salary < 50000 THEN
+         v_pay_grade := 1;
+      WHEN v_emp.salary BETWEEN 50000 AND 69999 THEN
+         v_pay_grade := 2;
+      WHEN v_emp.salary BETWEEN 70000 AND 89999 THEN
+         v_pay_grade := 3;
+      WHEN v_emp.salary BETWEEN 90000 AND 109999 THEN
+         v_pay_grade := 4;
+      ELSE
+         v_pay_grade := 5;
+   END CASE;
+
+
+   IF v_years_service > 3 AND v_emp.salary < 85000 THEN
+      v_raise_status := 'Raise recommended';
+      v_proposed_sal := v_emp.salary * 1.10;
+   ELSE
+      v_raise_status := 'No raise due';
+      v_proposed_sal := v_emp.salary;
+   END IF;
+
+
+   FOR r_colleague IN (
+      SELECT employee_id, salary
+      FROM employees
+      WHERE department = v_emp.department
+   ) LOOP
+
+      IF r_colleague.salary > v_highest_sal THEN
+         v_highest_sal := r_colleague.salary;
+      END IF;
+
+
+      IF r_colleague.employee_id != v_emp.employee_id THEN
+         v_dept_colleagues := v_dept_colleagues + 1;
+
+         IF r_colleague.salary > v_emp.salary THEN
+            v_earn_more_cnt := v_earn_more_cnt + 1;
+         END IF;
+      END IF;
+   END LOOP;
+
+
+   DBMS_OUTPUT.PUT_LINE('========================================');
+   DBMS_OUTPUT.PUT_LINE('EMPLOYEE PROFILE REPORT');
+   DBMS_OUTPUT.PUT_LINE('AUCA Staff Records System');
+   DBMS_OUTPUT.PUT_LINE('========================================');
+   DBMS_OUTPUT.PUT_LINE('Employee: ' || v_emp.first_name || ' ' || v_emp.last_name || ' (ID: ' || v_emp.employee_id || ')');
+   DBMS_OUTPUT.PUT_LINE('Department: ' || v_emp.department);
+   DBMS_OUTPUT.PUT_LINE('Job Title: ' || v_emp.job_title);
+   DBMS_OUTPUT.PUT_LINE('Hire Date: ' || TO_CHAR(v_emp.hire_date, 'DD-MON-YY') || ' | Years of Service: ' || v_years_service);
+   DBMS_OUTPUT.PUT_LINE('Service Status: ' || v_service_status);
+   DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+   DBMS_OUTPUT.PUT_LINE('Salary: RWF ' || TRIM(TO_CHAR(v_emp.salary, '999,999,999')) || ' | Pay Grade: ' || v_pay_grade);
+   DBMS_OUTPUT.PUT_LINE('Raise Status: ' || v_raise_status);
+   DBMS_OUTPUT.PUT_LINE('Proposed Salary: RWF ' || TRIM(TO_CHAR(v_proposed_sal, '999,999,999')));
+   DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+   DBMS_OUTPUT.PUT_LINE('Dept. Colleagues: ' || v_dept_colleagues);
+   DBMS_OUTPUT.PUT_LINE('Dept. Highest Salary: RWF ' || TRIM(TO_CHAR(v_highest_sal, '999,999,999')));
+   DBMS_OUTPUT.PUT_LINE('Colleagues Earning More: ' || v_earn_more_cnt);
+   DBMS_OUTPUT.PUT_LINE('========================================');
+
+EXCEPTION
+   WHEN NO_DATA_FOUND THEN
+      DBMS_OUTPUT.PUT_LINE('Error: Employee ID 5 not found in the database.');
+END;
+/
 
 
 
