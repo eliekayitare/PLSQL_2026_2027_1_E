@@ -11,9 +11,6 @@
 
 \*\*Course:\*\* Database Development with  PL/SQL
 
-\*\*Repository:\*\* \[PLSQL\_2026\_2027\_1\_E](https://github.com/eliekayitare/PLSQL\_2026\_2027\_1\_E)  
-
-\*\*Branch:\*\* `26237\_diamant\_anthony\_ondo\_abessolo\_assignment2`
 
 
 This repository contains my submission for PL/SQL Assignment 2. The main goal of this assignment was to write clean PL/SQL blocks and SQL queries to solve real database problems involving student enrollments, course capacities, and employee payroll data.
