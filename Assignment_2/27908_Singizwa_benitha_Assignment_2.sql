@@ -465,3 +465,89 @@ BEGIN
   DBMS_OUTPUT.PUT_LINE('Probation: '        || v_prob);
 END;
 /
+---------------------------------------------------------------
+--Section F: Combined Challenge
+---------------------------------------------------------------
+--F1: Combined Challenge - Student Enrollment and Performance Summary
+SET SERVEROUTPUT ON;
+DECLARE
+  v_emp        employees%ROWTYPE;
+  v_years      NUMBER;
+  v_status     VARCHAR2(20);
+  v_grade      PLS_INTEGER;
+  v_raise_msg  VARCHAR2(30);
+  v_proposed   NUMBER;
+  v_colleagues PLS_INTEGER := 0;
+  v_max_sal    NUMBER      := 0;
+  v_earn_more  PLS_INTEGER := 0;
+BEGIN
+  -- STEP 1: Profile
+  SELECT * INTO v_emp FROM employees WHERE employee_id = 5;
+
+  v_years := MONTHS_BETWEEN(SYSDATE, v_emp.hire_date) / 12;
+
+  IF v_years < 2 THEN
+    v_status := 'Probationary';
+  ELSIF v_years <= 5 THEN
+    v_status := 'Confirmed';
+  ELSE
+    v_status := 'Senior Staff';
+  END IF;
+
+  -- STEP 2: Salary analysis
+  CASE
+    WHEN v_emp.salary < 50000 THEN v_grade := 1;
+    WHEN v_emp.salary < 65000 THEN v_grade := 2;
+    WHEN v_emp.salary < 80000 THEN v_grade := 3;
+    WHEN v_emp.salary < 95000 THEN v_grade := 4;
+    ELSE                           v_grade := 5;
+  END CASE;
+
+  IF v_years > 3 AND v_emp.salary < 85000 THEN
+    v_raise_msg := 'Raise recommended';
+    v_proposed  := v_emp.salary * 1.10;          -- 10% increase
+  ELSE
+    v_raise_msg := 'No raise due';
+    v_proposed  := v_emp.salary;                 -- unchanged
+  END IF;
+
+  -- STEP 3: Department summary with a FOR loop (cursor FOR loop)
+  FOR r IN (SELECT employee_id, salary
+              FROM employees
+             WHERE department = v_emp.department) LOOP
+    IF r.salary > v_max_sal THEN                 -- highest in department (incl. Tom)
+      v_max_sal := r.salary;
+    END IF;
+
+    IF r.employee_id <> v_emp.employee_id THEN   -- colleagues exclude Tom
+      v_colleagues := v_colleagues + 1;
+      IF r.salary > v_emp.salary THEN
+        v_earn_more := v_earn_more + 1;
+      END IF;
+    END IF;
+  END LOOP;
+
+  -- STEP 4: Report
+  DBMS_OUTPUT.PUT_LINE('========================================');
+  DBMS_OUTPUT.PUT_LINE('   EMPLOYEE PROFILE REPORT');
+  DBMS_OUTPUT.PUT_LINE('   AUCA Staff Records System');
+  DBMS_OUTPUT.PUT_LINE('========================================');
+  DBMS_OUTPUT.PUT_LINE('Employee: ' || v_emp.first_name || ' ' || v_emp.last_name ||
+                       ' (ID: ' || v_emp.employee_id || ')');
+  DBMS_OUTPUT.PUT_LINE('Department: ' || v_emp.department);
+  DBMS_OUTPUT.PUT_LINE('Job Title: '  || v_emp.job_title);
+  DBMS_OUTPUT.PUT_LINE('Hire Date: '  || TO_CHAR(v_emp.hire_date, 'DD-MON-YY') ||
+                       ' | Years of Service: ' || TO_CHAR(v_years, 'FM990.0'));
+  DBMS_OUTPUT.PUT_LINE('Service Status: ' || v_status);
+  DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+  DBMS_OUTPUT.PUT_LINE('Salary: RWF ' || TO_CHAR(v_emp.salary, 'FM999,999') ||
+                       ' | Pay Grade: ' || v_grade);
+  DBMS_OUTPUT.PUT_LINE('Raise Status: ' || v_raise_msg);
+  DBMS_OUTPUT.PUT_LINE('Proposed Salary: RWF ' || TO_CHAR(v_proposed, 'FM999,999'));
+  DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+  DBMS_OUTPUT.PUT_LINE('Dept. Colleagues: '       || v_colleagues);
+  DBMS_OUTPUT.PUT_LINE('Dept. Highest Salary: RWF ' || TO_CHAR(v_max_sal, 'FM999,999'));
+  DBMS_OUTPUT.PUT_LINE('Colleagues Earning More: ' || v_earn_more);
+  DBMS_OUTPUT.PUT_LINE('========================================');
+END;
+/
