@@ -302,3 +302,137 @@ BEGIN
 
 END;
 /
+-----  Section D
+/* D1 Score to Grade Conversion.*/
+
+SET SERVEROUTPUT ON
+DECLARE
+    v_score        NUMBER;
+    v_stored_grade VARCHAR2(10);
+    v_comp_grade   VARCHAR2(20);
+BEGIN
+    -- Fetch the score and stored grade for enrollment_id 5
+    SELECT score, grade
+    INTO v_score, v_stored_grade
+    FROM enrollments
+    WHERE enrollment_id = 5;
+
+    -- Evaluates score using a searched CASE statement
+    CASE 
+        WHEN v_score IS NULL THEN v_comp_grade := 'Not yet graded';
+        WHEN v_score >= 90   THEN v_comp_grade := 'A';
+        WHEN v_score >= 80   THEN v_comp_grade := 'B';
+        WHEN v_score >= 70   THEN v_comp_grade := 'C';
+        WHEN v_score >= 60   THEN v_comp_grade := 'D';
+        ELSE v_comp_grade := 'F';
+    END CASE;
+
+    -- Compare computed grade with stored grade and output results
+    IF (v_stored_grade = v_comp_grade) OR (v_stored_grade IS NULL AND v_comp_grade = 'Not yet graded') THEN
+        DBMS_OUTPUT.PUT_LINE('Grade match: YES');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Grade match: NO (stored ' || NVL(v_stored_grade, 'NULL') || ', computed ' || v_comp_grade || ')');
+    END IF;
+    
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('Error: Enrollment ID 5 does not exist.');
+END;
+/
+
+
+/*D2 (5 pts). Department Building Codes.*/
+
+SET SERVEROUTPUT ON
+DECLARE
+    v_dept           departments%ROWTYPE;
+    v_building_code  VARCHAR2(50);
+BEGIN
+
+    SELECT *
+    INTO v_dept
+    FROM departments
+    WHERE department_name = 'Computer Science'
+      AND ROWNUM = 1; -- Prevents ORA-01422
+
+
+    CASE v_dept.department_name
+        WHEN 'Computer Science' THEN v_building_code := 'BLD-CS | ICT Wing';
+        WHEN 'Mathematics'      THEN v_building_code := 'BLD-MT | Science Wing';
+        WHEN 'Business'         THEN v_building_code := 'BLD-BS | Commerce Wing';
+        WHEN 'Engineering'      THEN v_building_code := 'BLD-EN | Technical Wing';
+        WHEN 'Psychology'       THEN v_building_code := 'BLD-PS | Humanities Wing';
+        ELSE                         v_building_code := 'BLD-GN | General Wing';
+    END CASE;
+
+    DBMS_OUTPUT.PUT_LINE('Department: ' || v_dept.department_name);
+    DBMS_OUTPUT.PUT_LINE('Building Code: ' || v_building_code);
+
+    DBMS_OUTPUT.PUT_LINE('Budget Status: ' || 
+        CASE 
+            WHEN v_dept.budget > 600000 THEN 'Well Funded'
+            WHEN v_dept.budget >= 400000 THEN 'Adequately Funded'
+            ELSE 'Underfunded'
+        END
+    );
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('Error: Computer Science department not found.');
+    WHEN TOO_MANY_ROWS THEN
+        DBMS_OUTPUT.PUT_LINE('Error: Multiple rows returned.');
+END;
+/
+
+/*Job Title Rank. Fetch employee_id 14 (Nina, Assistant Professor). */
+
+SET SERVEROUTPUT ON
+DECLARE
+    v_emp_id       employees.employee_id%TYPE := 14;
+    v_first_name   employees.first_name%TYPE;
+    v_job_title    employees.job_title%TYPE;
+    v_salary       employees.salary%TYPE;
+    
+    v_rank_num     NUMBER;
+    v_rank_title   VARCHAR2(50);
+BEGIN
+ 
+    SELECT first_name, job_title, salary
+    INTO v_first_name, v_job_title, v_salary
+    FROM employees
+    WHERE employee_id = v_emp_id;
+
+ 
+    CASE 
+        WHEN v_job_title = 'Full Professor' THEN 
+            v_rank_num := 1; v_rank_title := 'Senior Academic';
+        WHEN v_job_title = 'Associate Professor' THEN 
+            v_rank_num := 2; v_rank_title := 'Mid Academic';
+        WHEN v_job_title = 'Assistant Professor' THEN 
+            v_rank_num := 3; v_rank_title := 'Junior Academic';
+        WHEN v_job_title LIKE '%Developer%' OR v_job_title LIKE '%Engineer%' THEN 
+            v_rank_num := 4; v_rank_title := 'Technical Staff';
+        WHEN v_job_title LIKE '%Admin%' OR v_job_title LIKE '%Coordinator%' THEN 
+            v_rank_num := 5; v_rank_title := 'Administrative Staff';
+        ELSE 
+            v_rank_num := 6; v_rank_title := 'General Staff';
+    END CASE;
+
+
+    DBMS_OUTPUT.PUT_LINE('Employee Name: ' || v_first_name);
+    DBMS_OUTPUT.PUT_LINE('Job Title:     ' || v_job_title);
+    DBMS_OUTPUT.PUT_LINE('Rank Number:   ' || v_rank_num);
+    DBMS_OUTPUT.PUT_LINE('Rank Title:    ' || v_rank_title);
+    DBMS_OUTPUT.PUT_LINE('Salary:        ' || TO_CHAR(v_salary, '$999,999.00'));
+
+
+    IF v_rank_num <= 2 AND v_salary < 100000 THEN
+        DBMS_OUTPUT.PUT_LINE('Promotion status: Promotion eligible');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Promotion status: Not eligible for promotion yet');
+    END IF;
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('Error: Employee ID ' || v_emp_id || ' does not exist.');
+END;
+/
