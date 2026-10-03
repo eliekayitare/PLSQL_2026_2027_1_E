@@ -118,3 +118,100 @@ SELECT MAX(gpa) AS highest_gpa,
  MIN(gpa) AS lowest_gpa,
  ROUND(AVG(gpa), 2) AS average_gpa
 FROM students;
+
+
+
+
+
+-- ======================
+-- SECTION C: JOINS
+-- ======================
+
+-- C1. List each enrollment as: student full name, course name, 
+-- and grade.
+
+-- Inner join across three tables.
+
+SELECT s.first_name || ' ' || s.last_name AS student_name, c.course_name, e.grade
+FROM enrollments e
+JOIN students s ON e.student_id = s.student_id
+JOIN courses c ON e.course_id = c.course_id;
+
+-- C2. List every course with its department's budget. Include 
+-- courses with no matching department.
+
+SELECT c.course_name, c.department, d.budget
+FROM courses c
+LEFT JOIN departments d ON c.department = d.department_name;
+
+-- C3. Self-join on EMPLOYEES. Show 'No Manager' instead of NULL.
+
+SELECT e.first_name || ' ' || e.last_name AS employee_name, NVL(m.first_name || ' ' || m.last_name, 'No Manager') AS manager_name
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.employee_id;
+
+-- C4. List all students with no enrollments at all (JOIN, not subquery).
+
+SELECT s.student_id, s.first_name || ' ' || s.last_name AS student_name
+FROM students s
+LEFT JOIN enrollments e ON s.student_id = e.student_id
+WHERE e.enrollment_id IS NULL;
+
+-- C5. Every department with its manager's name and employee count.
+
+SELECT d.department_name, NVL(m.first_name || ' ' || m.last_name, 'No Manager') AS manager_name, (SELECT COUNT(*)
+FROM employees e
+WHERE e.department = d.department_name) AS employee_count
+FROM departments d
+LEFT JOIN employees m ON d.manager_id = m.employee_id;
+
+
+-- ===========================
+-- SECTION D: SUBQUERIES
+-- ===========================
+
+-- D1. Using a subquery (not a join), list students enrolled in 
+-- "PL/SQL Programming" (course code CS202).
+
+SELECT first_name || ' ' || last_name AS student_name
+FROM students
+WHERE student_id IN (
+ SELECT e.student_id
+ FROM enrollments e
+ JOIN courses c ON e.course_id = c.course_id
+ WHERE  c.course_code = 'CS202'
+);
+
+-- D2. Using a correlated subquery, list every course whose average 
+-- enrollment score is above the overall average score.
+
+SELECT c.course_name, ROUND((SELECT AVG(e1.score)
+FROM enrollments e1
+WHERE e1.course_id = c.course_id), 2) AS course_avg_score
+FROM courses c
+WHERE (SELECT AVG(e1.score)
+       FROM enrollments e1
+       WHERE e1.course_id = c.course_id)
+       >
+       (SELECT AVG(e2.score)
+        FROM enrollments e2);
+
+-- D3. Find the employee(s) with the highest salary in their own 
+-- department, using a correlated subquery.
+
+SELECT e.first_name || ' ' || e.last_name AS employee_name, e.department, e.salary
+FROM employees e
+WHERE e.salary = (
+         SELECT MAX(e2.salary)
+         FROM employees e2
+         WHERE e2.department = e.department
+         );
+
+-- D4. Using IN with a subquery, list courses that have never had 
+-- a single enrollment.
+
+SELECT course_name
+FROM courses
+WHERE course_id NOT IN (SELECT DISTINCT course_id
+                        FROM   enrollments
+                        WHERE  course_id IS NOT NULL );
