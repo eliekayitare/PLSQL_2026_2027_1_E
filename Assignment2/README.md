@@ -7,7 +7,7 @@ Steps:1.Open a blank SQL worksheet in your database.
       3.Click the "Run Statement" play button.
       4.Look at the standard data grid at the bottom of the screen to see the rows and columns
 
-Section B: Variables & Output (PL/SQL Blocks)
+For Sections B, C, and D (Basic PL/SQL Blocks)
 
 Steps:1.Run SET SERVEROUTPUT ON; first so the database is allowed to print text to your screen.
       2.Highlight the entire block of code, starting from DECLARE all the way down to END;.
