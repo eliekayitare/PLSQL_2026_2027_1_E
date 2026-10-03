@@ -59,3 +59,44 @@ Implicit queries (`SELECT ... INTO`) work efficiently when you are guaranteed to
 ### Challenges Faced & Lessons Learned
 * **Challenge:** Preventing unhandled cursor exceptions from crashing the procedure when query datasets were unexpectedly empty.
 * **Lesson Learned:** Checking cursor attributes like `%NOTFOUND` immediately after fetch operations ensures that loops terminate gracefully before processing uninitialized record data.
+
+## Section C1: Employee Commission Checker
+
+### Approach Used
+* Queried employee salaries and commissions using `SELECT ... INTO`.
+* Handled potential `NULL` commissions using `NVL`.
+* Used `IF-ELSIF-ELSE` logic to evaluate salary tiers and calculate total earnings.
+
+### Key Question: Why Use Conditional Control Structures?
+They allow sequential evaluation of different business rules so records can be categorized into precise brackets cleanly.
+
+### Challenges & Lessons Learned
+* **Challenge:** Preventing `NULL` values from breaking mathematical calculations.
+* **Lesson Learned:** Using `NVL` ensures calculations and comparisons evaluate safely.
+
+## Section C2: Course Availability Check
+
+### Approach Used
+* Queried maximum seat limits and counted active enrollments using `SELECT ... INTO` and `COUNT(*)`.
+* Applied percentage-based occupancy formulas with conditional branches to classify course status.
+
+### Key Question: Why Use Proportional Thresholds?
+They provide dynamic operational categorization rather than rigid static limits as dataset sizes change.
+
+### Challenges & Lessons Learned
+* **Challenge:** Ensuring numeric types matched cleanly during fractional calculations.
+* **Lesson Learned:** Proper variable typing prevents implicit conversion errors during runtime.
+
+## Section C3: Student Age Check
+
+### Approach Used
+* Retrieved student birth and enrollment dates using `SELECT ... INTO`.
+* Calculated exact age using `MONTHS_BETWEEN` and extracted enrollment years with `EXTRACT`.
+* Used conditional statements to categorize age brackets and verify cohort years.
+
+### Key Question: How Do Date Functions Help?
+Built-in date functions abstract complex calendar math, making age and interval calculations straightforward.
+
+### Challenges & Lessons Learned
+* **Challenge:** Dealing with decimals in date-difference calculations.
+* **Lesson Learned:** Wrapping date arithmetic in `TRUNC()` ensures clean integer comparisons.
