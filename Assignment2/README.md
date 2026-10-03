@@ -2,7 +2,7 @@ INSY 8311 – Assignment 2
 Student
 Name: Djamaladine Salim
 Student ID: 25962
-Branch: `[student_id_firstname_lastname_assignment2]`
+Branch: 25962_djamaladine_salim_assignment2
 Approach
 The assignment was implemented using the required Oracle SQL and PL/SQL constructs. Section A uses plain SQL. Sections B–F use anonymous PL/SQL blocks with `DBMS_OUTPUT.PUT_LINE`, `%TYPE`, `%ROWTYPE`, `SELECT INTO`, `IF/ELSIF/ELSE`, `CASE`, a basic `LOOP`, a `WHILE` loop, and a numeric `FOR` loop. Section G provides the SQL equivalent of the Computer Science salary report.
 The code avoids hardcoding values that should be derived from the database. Values such as employee IDs, course IDs, and student IDs are used only where the assignment explicitly provides them.
