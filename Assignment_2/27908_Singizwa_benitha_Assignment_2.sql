@@ -177,6 +177,126 @@ BEGIN
   END IF;
 END;
 /
+----------------------------------------------------------------
+-- SECTION D: CASE STATEMENTS AND EXPRESSIONS
+----------------------------------------------------------------
+-- TASK D1: Score to Grade Conversion
+SET SERVEROUTPUT ON;
 
+DECLARE
+    v_score         enrollments.score%TYPE;
+    v_stored_grade  enrollments.grade%TYPE;
+    v_computed      VARCHAR2(20);
+BEGIN
+    SELECT score, grade
+    INTO v_score, v_stored_grade
+    FROM enrollments
+    WHERE enrollment_id = 5;
 
+    -- Searched CASE for grade conversion
+    CASE
+        WHEN v_score IS NULL THEN v_computed := 'Not yet graded';
+        WHEN v_score >= 90 THEN v_computed := 'A';
+        WHEN v_score >= 80 THEN v_computed := 'B';
+        WHEN v_score >= 70 THEN v_computed := 'C';
+        WHEN v_score >= 60 THEN v_computed := 'D';
+        ELSE v_computed := 'F';
+    END CASE;
 
+    DBMS_OUTPUT.PUT_LINE('Score: ' || NVL(TO_CHAR(v_score), 'NULL'));
+    DBMS_OUTPUT.PUT_LINE('Computed Grade: ' || v_computed);
+    DBMS_OUTPUT.PUT_LINE('Stored Grade: ' || NVL(v_stored_grade, 'NULL'));
+
+    -- Compare grades
+    IF v_computed = v_stored_grade THEN
+        DBMS_OUTPUT.PUT_LINE('Grade match: YES');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Grade match: NO (stored ' || v_stored_grade || ', computed ' || v_computed || ')');
+    END IF;
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('Enrollment 5 not found.');
+END;
+/
+-- TASK D2: Department Building Codes
+SET SERVEROUTPUT ON; 
+DECLARE
+    v_dept      departments%ROWTYPE;
+    v_building  VARCHAR2(50);
+    v_budget_status VARCHAR2(30);
+BEGIN
+    SELECT *
+    INTO v_dept
+    FROM departments
+    WHERE department_name = 'Computer Science';
+
+    -- Simple CASE for building code
+    CASE v_dept.department_name
+        WHEN 'Computer Science' THEN v_building := 'BLD-CS | ICT Wing';
+        WHEN 'Mathematics' THEN v_building := 'BLD-MT | Science Wing';
+        WHEN 'Business' THEN v_building := 'BLD-BS | Commerce Wing';
+        WHEN 'Engineering' THEN v_building := 'BLD-EN | Technical Wing';
+        WHEN 'Psychology' THEN v_building := 'BLD-PS | Humanities Wing';
+        ELSE v_building := 'BLD-GN | General Wing';
+    END CASE;
+
+    -- CASE expression for budget status
+    v_budget_status := CASE
+        WHEN v_dept.budget > 600000 THEN 'Well Funded'
+        WHEN v_dept.budget BETWEEN 400000 AND 600000 THEN 'Adequately Funded'
+        ELSE 'Underfunded'
+    END;
+
+    DBMS_OUTPUT.PUT_LINE('Department: ' || v_dept.department_name);
+    DBMS_OUTPUT.PUT_LINE('Building Code: ' || v_building);
+    DBMS_OUTPUT.PUT_LINE('Budget: RWF ' || TO_CHAR(v_dept.budget, '999,999'));
+    DBMS_OUTPUT.PUT_LINE('Budget Status: ' || v_budget_status);
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('Computer Science department not found.');
+END;
+/
+-- TASK D3: Job Title Rank
+SET SERVEROUTPUT ON;
+DECLARE
+    v_emp           employees%ROWTYPE;
+    v_rank_num      NUMBER;
+    v_rank_title    VARCHAR2(30);
+BEGIN
+    SELECT *
+    INTO v_emp
+    FROM employees
+    WHERE employee_id = 14;
+
+    -- Searched CASE for rank assignment
+    CASE
+        WHEN v_emp.job_title = 'Full Professor' THEN
+            v_rank_num := 1; v_rank_title := 'Senior Academic';
+        WHEN v_emp.job_title = 'Associate Professor' THEN
+            v_rank_num := 2; v_rank_title := 'Mid Academic';
+        WHEN v_emp.job_title = 'Assistant Professor' THEN
+            v_rank_num := 3; v_rank_title := 'Junior Academic';
+        WHEN v_emp.job_title LIKE '%Developer%' OR v_emp.job_title LIKE '%Engineer%' THEN
+            v_rank_num := 4; v_rank_title := 'Technical Staff';
+        WHEN v_emp.job_title LIKE '%Admin%' OR v_emp.job_title LIKE '%Coordinator%' THEN
+            v_rank_num := 5; v_rank_title := 'Administrative Staff';
+        ELSE
+            v_rank_num := 6; v_rank_title := 'General Staff';
+    END CASE;
+
+    DBMS_OUTPUT.PUT_LINE('Employee: ' || v_emp.first_name || ' ' || v_emp.last_name);
+    DBMS_OUTPUT.PUT_LINE('Job Title: ' || v_emp.job_title);
+    DBMS_OUTPUT.PUT_LINE('Rank: ' || v_rank_num || ' - ' || v_rank_title);
+    DBMS_OUTPUT.PUT_LINE('Salary: RWF ' || TO_CHAR(v_emp.salary, '999,999'));
+
+    -- Promotion eligibility
+    IF v_rank_num <= 2 AND v_emp.salary < 100000 THEN
+        DBMS_OUTPUT.PUT_LINE('Promotion eligible');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Not eligible for promotion yet');
+    END IF;
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('Employee 14 not found.');
+END;
+/
