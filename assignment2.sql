@@ -653,3 +653,126 @@ BEGIN
 
 END;
 /
+
+/* Section F: Combined Challenge */
+
+
+SET SERVEROUTPUT ON
+DECLARE
+    -- Step 1: Declare record variable using %ROWTYPE
+    v_emp                  employees%ROWTYPE;
+    
+    -- Step 1 Calculations
+    v_years_service        NUMBER;
+    v_service_status       VARCHAR2(30);
+    
+    -- Step 2 Salary Design Variables
+    v_pay_grade            NUMBER;
+    v_raise_status         VARCHAR2(30);
+    v_proposed_salary      NUMBER := 0;
+    
+    -- Step 3 Department Loop Accumulators
+    v_colleague_count      NUMBER := 0;
+    v_highest_dept_salary  NUMBER := 0;
+    v_higher_earners_count NUMBER := 0;
+BEGIN
+    -- =========================================================================
+    -- STEP 1: PROFILE 
+    -- =========================================================================
+    -- Fetch the complete row structure for employee_id 5
+    SELECT *
+    INTO v_emp
+    FROM employees
+    WHERE employee_id = 5;
+    
+    -- Calculate precise years of service using MONTHS_BETWEEN
+    v_years_service := MONTHS_BETWEEN(SYSDATE, v_emp.hire_date) / 12;
+    
+    -- Classify the service using IF/ELSIF/ELSE bounds
+    IF v_years_service < 2 THEN
+        v_service_status := 'Probationary';
+    ELSIF v_years_service <= 5 THEN
+        v_service_status := 'Confirmed';
+    ELSE
+        v_service_status := 'Senior Staff';
+    END IF;
+
+    -- =========================================================================
+    -- STEP 2: SALARY ANALYSIS
+    -- =========================================================================
+    /* Custom Pay Grade Design Ranges:
+       Grade 1: Under 50,000
+       Grade 2: 50,000 to 69,999
+       Grade 3: 70,000 to 89,999
+       Grade 4: 90,000 to 119,999
+       Grade 5: 120,000 and above */
+    CASE 
+        WHEN v_emp.salary < 50000  THEN v_pay_grade := 1;
+        WHEN v_emp.salary < 70000  THEN v_pay_grade := 2;
+        WHEN v_emp.salary < 90000  THEN v_pay_grade := 3;
+        WHEN v_emp.salary < 120000 THEN v_pay_grade := 4;
+        ELSE                            v_pay_grade := 5;
+    END CASE;
+    
+    -- Evaluate raise criteria parameters
+    IF v_years_service > 3 AND v_emp.salary < 85000 THEN
+        v_raise_status    := 'Raise recommended';
+        v_proposed_salary := v_emp.salary * 1.10;
+    ELSE
+        v_raise_status    := 'No raise due';
+        v_proposed_salary := v_emp.salary;
+    END IF;
+
+    -- =========================================================================
+    -- STEP 3: DEPARTMENT SUMMARY
+    -- =========================================================================
+    -- Loop over all employees sharing Tom's exact department_name text value
+    FOR r_colleague IN (
+        SELECT employee_id, salary 
+        FROM employees 
+        WHERE department = v_emp.department
+    ) LOOP
+        -- Filter out Tom himself from colleague statistics
+        IF r_colleague.employee_id != v_emp.employee_id THEN
+            -- Count total colleagues
+            v_colleague_count := v_colleague_count + 1;
+            
+            -- Track how many colleagues earn more than Tom
+            IF r_colleague.salary > v_emp.salary THEN
+                v_higher_earners_count := v_higher_earners_count + 1;
+            END IF;
+        END IF;
+        
+        -- Track the absolute maximum salary in the department (includes Tom)
+        IF r_colleague.salary > v_highest_dept_salary THEN
+            v_highest_dept_salary := r_colleague.salary;
+        END IF;
+    END LOOP;
+
+    -- =========================================================================
+    -- STEP 4: REPORT PRODUCTION
+    -- =========================================================================
+    DBMS_OUTPUT.PUT_LINE('========================================');
+    DBMS_OUTPUT.PUT_LINE(' EMPLOYEE PROFILE REPORT');
+    DBMS_OUTPUT.PUT_LINE(' AUCA Staff Records System');
+    DBMS_OUTPUT.PUT_LINE('========================================');
+    DBMS_OUTPUT.PUT_LINE('Employee:        ' || v_emp.first_name || ' ' || v_emp.last_name || ' (ID: ' || v_emp.employee_id || ')');
+    DBMS_OUTPUT.PUT_LINE('Department:      ' || v_emp.department);
+    DBMS_OUTPUT.PUT_LINE('Job Title:       ' || v_emp.job_title);
+    DBMS_OUTPUT.PUT_LINE('Hire Date:       ' || TO_CHAR(v_emp.hire_date, 'DD-MON-YY') || ' | Years of Service: ' || TO_CHAR(v_years_service, '990.0'));
+    DBMS_OUTPUT.PUT_LINE('Service Status:  ' || v_service_status);
+    DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+    DBMS_OUTPUT.PUT_LINE('Salary:          RWF ' || TO_CHAR(v_emp.salary, '999,999') || ' | Pay Grade: ' || v_pay_grade);
+    DBMS_OUTPUT.PUT_LINE('Raise Status:    ' || v_raise_status);
+    DBMS_OUTPUT.PUT_LINE('Proposed Salary: RWF ' || TO_CHAR(v_proposed_salary, '999,999'));
+    DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+    DBMS_OUTPUT.PUT_LINE('Dept. Colleagues:        ' || v_colleague_count);
+    DBMS_OUTPUT.PUT_LINE('Dept. Highest Salary:    RWF ' || TO_CHAR(v_highest_dept_salary, '999,999'));
+    DBMS_OUTPUT.PUT_LINE('Colleagues Earning More: ' || v_higher_earners_count);
+    DBMS_OUTPUT.PUT_LINE('========================================');
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('Configuration Error: Employee ID 5 record not found.');
+END;
+/
