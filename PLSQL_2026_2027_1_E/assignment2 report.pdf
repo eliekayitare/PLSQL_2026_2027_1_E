@@ -1,0 +1,15 @@
+
+
+
+ Assignment 2: PL/SQL report of how i did my work
+
+
+For this assignment, I systematically broke down each problem into plain SQL data collection first, followed by structural implementation in PL/SQL anonymous blocks. 
+- I used %TYPE and %ROWTYPE extensively to guarantee that database types dynamically align with variables without hardcoding dimensions.
+- For conditional control structures (Sections C & D), I utilized IF-THEN-ELSIF structures for multi-tiered logical paths and CASE expressions to optimize code readability.
+- For the looping mechanisms (Section E), I used simple loops with explicit EXIT WHEN states for cumulative target checks, WHILE loops paired with cursors for iterative pointer tracking, and numeric FOR loops for explicit ID ranges.
+1 Formatting Boolean Values in DBMS_OUTPUT:** Initially, I ran into an error trying to print a boolean variable directly in Task B1. I resolved this by wrapping the variable in an IF-THEN conditional assignment to map the boolean value to a temporary string before printing.
+2. Handling Empty Gaps in Sequential FOR Loops:** In Task E3, looping from 1001 to 1010 threw a `NO_DATA_FOUND` error because some IDs didn't exist in my local database table. I solved this by nesting a sub-block inside the loop with an EXCEPTION handler to bypass missing keys smoothly.
+the lesson i learned from this assignment
+.Joining separate structural entities like COURSES and EMPLOYEES to DEPARTMENTS simultaneously heavily inflated raw data arrays because of Cartesian cross-products. Subqueries or separate procedural metrics are much cleaner for aggregation.
+. Explicit cursor parsing inside a WHILE loop requires careful alignment of sequential FETCH operations to prevent printing duplicate data or creating infinite loops.
