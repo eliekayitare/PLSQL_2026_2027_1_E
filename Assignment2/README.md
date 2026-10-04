@@ -184,3 +184,17 @@ Numeric `FOR` loops automatically manage counter increments and upper/lower boun
 ### Challenges & Lessons Learned
 * **Challenge:** Formatting multi-column text alignments cleanly for output displays.
 * **Lesson Learned:** Utilizing padding functions like `RPAD` ensures text-based terminal reports align neatly across varying string lengths.
+
+## Section F1: Combined Challenge (Employee Profile Report)
+
+### Approach Used
+* Leveraged `%ROWTYPE` declarations to fetch complete employee records and computed employee tenure dynamically using `MONTHS_BETWEEN`.
+* Applied multi-criteria conditional branching (`IF-ELSIF-ELSE` and `CASE`) to handle service status classifications, pay grade brackets, and salary raise recommendations.
+* Processed departmental peer comparisons and aggregated highest salaries using an embedded cursor `FOR` loop.
+
+### Key Question: Why Integrate Multiple PL/SQL Constructs in a Single Block?
+Combining cursors, row types, conditional structures, and iterative loops enables developers to build powerful, self-contained business logic blocks capable of managing sophisticated transactional reporting requirements efficiently.
+
+### Challenges & Lessons Learned
+* **Challenge:** Ensuring all table field references match the exact schema column designations (such as department name strings) during row fetching.
+* **Lesson Learned:** Structuring integrated blocks with proper scalar typing and robust exception safety guarantees reliable data output across complex reporting queries.
