@@ -1,0 +1,54 @@
+Names: MANZI Dickson
+ID: 29863
+Course Code and Name:INSY 8311 – Database Development with PL/SQL
+Assignment 2 - PL/SQL Fundamentals
+
+##Overview##
+
+This assignment focuses on PL/SQL variables, conditions, CASE
+statements, loops, SELECT INTO, %TYPE, %ROWTYPE and DBMS_OUTPUT.
+
+##Approach##
+
+I first tested the SQL queries in Section A to verify the department
+and employee information. I then created anonymous PL/SQL blocks for
+Sections B to F and used DBMS_OUTPUT.PUT_LINE to display the results.
+
+For the variable tasks I used %TYPE where variables represented
+database columns and %ROWTYPE where a complete employee row was
+required. I used IF/ELSIF/ELSE for conditional tasks and CASE
+statements for grading, department building codes and employee ranks.
+
+For the loop tasks, I used a basic LOOP for the tuition calculation,
+a WHILE loop for the Computer Science salary report, and a FOR loop
+for the academic performance table.
+
+##Testing
+
+I ran:
+
+    SET SERVEROUTPUT ON AND SET DBMS OUTPUT;
+
+I tested each SQL query and PL/SQL block in Oracle SQL Developer using
+my XEPDB1 database.
+
+[Write here any errors you encountered and how you fixed them.]
+
+##Lessons Learned##
+
+I learned how anonymous PL/SQL blocks combine SQL statements with
+variables and procedural logic. I also learned how %TYPE and %ROWTYPE
+can be used to make variables match database columns and complete
+table rows.
+
+I learned the differences between basic LOOP, WHILE and FOR loops
+and how DBMS_OUTPUT.PUT_LINE can be used to display PL/SQL results.
+
+##Challenges##
+
+- I initially had difficulty displaying PL/SQL results because  SERVEROUTPUT was not enabled. I solved this by using dbms output on.
+
+- Debugging the loop statements was challenging at first, but I solved the problems by checking the loop conditions and testing each block separately.
+
+- I encountered errors while writing some PL/SQL blocks, especially with variable declarations and column names.
+
