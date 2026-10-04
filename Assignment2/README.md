@@ -19,8 +19,8 @@ Joining employees and courses to departments in one query makes each employee ro
 To solve this we can join employees separately (or use left join) and count courses with an independent correlated subquery, keeping the two aggregations from colliding.
 
 ## 4. Implementation Approach
-- **PL/SQL anonymous blocks:** A `DECLARE...BEGIN...END;`/ standalone block  was used to solve from sections B to F and it was outputted in as `DBMS_OUTPUT.PPT_LINE` so that it could fit our assignment layouts. 
-- **Variable declaration & types:** To avoid hardcoding data types, the system used `%TYPE` and `1%ROWTYPE` as dynamic reference for the column/row structures. 
+- **PL/SQL anonymous blocks:** A `DECLARE...BEGIN...END;`/ standalone block  was used to solve from sections B to F and it was outputted in as `DBMS_OUTPUT.PUT_LINE` so that it could fit our assignment layouts. 
+- **Variable declaration & types:** To avoid hardcoding data types, the system used `%TYPE` and `%ROWTYPE` as dynamic reference for the column/row structures. 
 - **Control structures:** Here I used search and simple `CASE` statements with `IF/ELSIF/ELSE` for grade mapping, ranking, and threshold checks.
 - **Loops:** I applied a basic `LOOP` for E1 and a cursor-driven `WHILE` loop for E2 and a numeric `FOR` loop for E3 and F1 Step 3.
 
