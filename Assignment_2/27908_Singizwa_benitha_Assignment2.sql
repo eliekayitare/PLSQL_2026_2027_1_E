@@ -6,13 +6,20 @@
 --------------------------------------------------------------------------------
 --SECTION A: PL/SQL RECAP
 --------------------------------------------------------------------------------    
+-- ===========================================================
 -- TASK A1(a): Department overview
+-- Student: SINGIZWA Benitha | ID: 27908
+-- ============================================================
+
 SELECT departments.department_name, departments.location , count (employees.employee_id) as Number_of_Employees, NVL(sum(employees.salary), 0) as Total_Salary_Bill ,NVL(ROUND(AVG(employees.salary), 2), 0) as Average_Salary,(SELECT COUNT(*) FROM COURSES c WHERE c.DEPARTMENT = departments.DEPARTMENT_NAME) as Total_Courses from departments
 left join employees on departments.DEPARTMENT_NAME=employees.DEPARTMENT
 Group by departments.department_name, departments.location
 Order by total_salary_bill desc;
-
+-- ============================================================
 -- TASK A1(b): Departments over budget
+-- Student: SINGIZWA Benitha | ID: 27908
+-- ============================================================
+
 SELECT d.department_name,
        d.budget,
        SUM(e.salary)            AS total_salary_bill,
@@ -25,7 +32,11 @@ HAVING SUM(e.salary) > d.budget;
 -----------------------------------------------------------------------
 --Section B: Variables, %TYPE, %ROWTYPE and DBMS_OUTPUT
 -----------------------------------------------------------------------
+-- ============================================================
 -- TASK B1: Variables and DBMS_OUTPUT
+-- Student: SINGIZWA Benitha | ID: 27908
+-- ============================================================
+
 SET SERVEROUTPUT ON;
 DECLARE
   v_course_name  VARCHAR2(100) := 'Database Management Systems';
@@ -48,7 +59,11 @@ BEGIN
   DBMS_OUTPUT.PUT_LINE('Heavy Course: '   || v_heavy_text);
 END;
 /
+-- ============================================================
 -- TASK B2: SELECT INTO with %TYPE
+-- Student: SINGIZWA Benitha | ID: 27908
+-- ============================================================
+
 SET SERVEROUTPUT ON;
 DECLARE
   v_name      courses.course_name%TYPE;
@@ -71,7 +86,12 @@ BEGIN
   END IF;
 END;
 /
+-- ============================================================
 -- TASK B3: %ROWTYPE
+-- Student: SINGIZWA Benitha | ID: 27908
+-- ============================================================
+
+
 SET SERVEROUTPUT ON;
 DECLARE
   v_emp   employees%ROWTYPE;
@@ -94,7 +114,12 @@ END;
 -----------------------------------------------------------------------
 -- SECTION C: IF / ELSIF / ELSE CONDITIONS
 -----------------------------------------------------------------------
+-- ============================================================
 -- TASK C1: Employee Commission Checker
+-- Student: SINGIZWA Benitha | ID: 27908
+-- ============================================================
+
+
 SET SERVEROUTPUT ON;
 DECLARE
   v_emp      employees%ROWTYPE;
@@ -118,7 +143,12 @@ BEGIN
   DBMS_OUTPUT.PUT_LINE('Total potential earnings: RWF ' || TO_CHAR(v_earnings, 'FM999,999,990.00'));
 END;
 /
+-- ============================================================
 -- TASK C2: Course Availability Check
+-- Student: SINGIZWA Benitha | ID: 27908
+-- ============================================================
+
+
 SET SERVEROUTPUT ON;
 DECLARE
   v_course   courses%ROWTYPE;
@@ -147,8 +177,12 @@ BEGIN
   DBMS_OUTPUT.PUT_LINE('Availability: '       || v_status);
 END;
 /
-
+--= ===========================================================
 -- TASK C3: Student Age Check
+-- Student: SINGIZWA Benitha | ID: 27908
+-- ============================================================
+
+
 SET SERVEROUTPUT ON;
 DECLARE
   v_stu students%ROWTYPE;
@@ -180,7 +214,12 @@ END;
 ----------------------------------------------------------------
 -- SECTION D: CASE STATEMENTS AND EXPRESSIONS
 ----------------------------------------------------------------
+-- ============================================================
 -- TASK D1: Score to Grade Conversion
+-- Student: SINGIZWA Benitha | ID: 27908
+-- ============================================================
+
+
 SET SERVEROUTPUT ON;
 
 DECLARE
@@ -256,7 +295,12 @@ EXCEPTION
         DBMS_OUTPUT.PUT_LINE('Computer Science department not found.');
 END;
 /
+-- ============================================================
 -- TASK D3: Job Title Rank
+-- Student: SINGIZWA Benitha | ID: 27908
+-- ============================================================
+
+
 SET SERVEROUTPUT ON;
 DECLARE
     v_emp           employees%ROWTYPE;
@@ -303,7 +347,12 @@ END;
 ---------------------------------------------------------------
 -- SECTION E: LOOPS
 ---------------------------------------------------------------
+-- ============================================================
 -- TASK E1: Basic LOOP - Tuition Fee Calculator
+-- Student: SINGIZWA Benitha | ID: 27908
+-- ============================================================
+
+
 SET SERVEROUTPUT ON;
 DECLARE
     v_course_id     NUMBER := 101;
@@ -352,7 +401,12 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('Average Cost per Credit: RWF ' || TO_CHAR(v_avg_cost, '999,999.00'));
 END;
 /
+-- ============================================================
 -- TASK E2: WHILE Loop - Department Salary Report
+-- Student: SINGIZWA Benitha | ID: 27908
+-- ============================================================
+
+
 SET SERVEROUTPUT ON;
 DECLARE
   c_dept CONSTANT employees.department%TYPE := 'Computer Science';
@@ -406,7 +460,12 @@ BEGIN
   DBMS_OUTPUT.PUT_LINE('==========================================');
 END;
 /
+-- ============================================================
 -- TASK E3: FOR Loop - Academic Performance Table
+-- Student: SINGIZWA Benitha | ID: 27908
+-- ============================================================
+
+
 SET SERVEROUTPUT ON;
 DECLARE
   v_first    students.first_name%TYPE;
@@ -468,7 +527,12 @@ END;
 ---------------------------------------------------------------
 --Section F: Combined Challenge
 ---------------------------------------------------------------
+-- ============================================================
 --F1: Combined Challenge - Student Enrollment and Performance Summary
+-- Student: SINGIZWA Benitha | ID: 27908
+-- ============================================================
+
+
 SET SERVEROUTPUT ON;
 DECLARE
   v_emp        employees%ROWTYPE;
@@ -554,6 +618,11 @@ END;
 ---------------------------------------------------------------
 --Section G: SQL
 ---------------------------------------------------------------
+-- ============================================================
+-- Student: SINGIZWA Benitha | ID: 27908
+-- ============================================================
+
+
 SELECT COUNT(*)                                   AS total_employees,
        SUM(salary)                                AS total_salary_bill,
        ROUND(AVG(salary), 2)                      AS average_salary,
