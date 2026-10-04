@@ -120,32 +120,31 @@ v_emp_first_name employees.FIRST_NAME%TYPE;
 v_emp_last_name employees.LAST_NAME%TYPE;
 v_emp_commission employees.COMMISSION_PCT%TYPE;
 v_emp_salary employees.SALARY%TYPE;
-v_emp_status varchar2(20);
+v_emp_status varchar2(100);
 v_potential_earning number;
 BEGIN
     SELECT FIRST_NAME, LAST_NAME, COMMISSION_PCT, SALARY
     INTO v_emp_first_name,v_emp_last_name,v_emp_commission, v_emp_salary
     FROM EMPLOYEES
-    WHERE EMPLOYEE_ID=23;
-
+    WHERE EMPLOYEE_ID=1;
+ 
 IF v_emp_commission is not null and v_emp_salary > 80000 THEN
-v_emp_status :='High-Value Manager with Commision';
+v_emp_status :='High-value manager with commission';
 ELSIF v_emp_commission is not null and v_emp_salary <= 80000 THEN
-v_emp_status :='Manager with Commission, Standardtier';
-ELSIF  v_emp_commission is not null and v_emp_salary > 90000 THEN
-v_emp_status :='Senior Employee, Consider adding a commission incentive';
-ELSIF v_emp_commission is null THEN
-v_emp_status :='NO Commission';
+v_emp_status :='Manager with commission, standard tier';
+ELSIF v_emp_commission is null and v_emp_salary > 90000 THEN
+v_emp_status :='Senior employee, consider adding a commission incentive';
 ELSE
-v_emp_status :='Standard Employee Profile';
+v_emp_status :='Standard employee profile';
 END IF;
 v_potential_earning:= v_emp_salary+(v_emp_salary*NVL(v_emp_commission,0));
 DBMS_OUTPUT.PUT_LINE('EMPLOYEE: '|| v_emp_first_name ||' ' || v_emp_last_name);
 DBMS_OUTPUT.PUT_LINE('STATUS: ' || v_emp_status);
 DBMS_OUTPUT.PUT_LINE('TOTAL POTENTIAL: ' || v_potential_earning);
-
+ 
 END;
 /
+
 
 --C2: Course Availability Check. Fetch course_id 103 (PL/SQL Programming) and count the students enrolled in it using the ENROLLMENTS table. Then use IF/ELSIF to decide its availability:
 -- enrolled < max_students * 0.5: 'Open, plenty of seats available'
@@ -387,26 +386,28 @@ begin
     into v_course_name,v_credits
     from courses
     where course_id=v_course_id;
-
+ 
     v_total_credits :=v_total_credits+v_credits;
     v_total_tuition_fees :=v_total_tuition_fees+(v_credits*150000);
-
-    DBMS_OUTPUT.PUT_LINE('Added:' || v_course_name || '(' || v_credits ||')' || '|' ||' Total: ' ||v_credits||'credits | RWF ' || TO_CHAR(v_credits*150000,'FM999,999,999') );
-
+ 
+    DBMS_OUTPUT.PUT_LINE('Added: ' || v_course_name || ' (' || v_credits || ') | Total: ' ||
+        v_total_credits || ' credits | RWF ' || TO_CHAR(v_total_tuition_fees,'FM999,999,999'));
+ 
     EXIT WHEN v_total_credits >=15;
-
+ 
     v_course_id:= v_course_id+1;
-
+ 
  END LOOP;   
-
+ 
 v_avg_cost := v_total_tuition_fees/v_total_credits;
-
+ 
 DBMS_OUTPUT.PUT_LINE('TOTAL CREDITS: '||v_total_credits);
-DBMS_OUTPUT.PUT_LINE('TOTAL TUITION: '||TO_CHAR(v_total_tuition_fees,'FM999,999,999'));
-DBMS_OUTPUT.PUT_LINE('AVERAGE PER CREDIT: ' ||TO_CHAR(v_avg_cost,'FM999,999,999'));
-
+DBMS_OUTPUT.PUT_LINE('TOTAL TUITION: RWF '||TO_CHAR(v_total_tuition_fees,'FM999,999,999'));
+DBMS_OUTPUT.PUT_LINE('AVERAGE PER CREDIT: RWF ' ||TO_CHAR(v_avg_cost,'FM999,999,999'));
+ 
 END;
 /
+
 
 --E2: WHILE Loop: Department Salary Report. 
 --Using a WHILE loop, process every employee in the Computer Science department (you may load them into a collection first,
