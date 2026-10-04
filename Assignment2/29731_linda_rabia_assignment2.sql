@@ -143,28 +143,24 @@ END;
 -- TASK B3: %ROWTYPE and date arithmetic
 -- Student: Linda Rabia | ID: 29731
 -- ---------------------------------------------------------------------
--- Declares a variable of type employees%ROWTYPE, fetches the full row
--- for employee_id 22 into it, and prints selected fields. Also computes
--- the employee's complete years of service with TRUNC on a MONTHS_BETWEEN
--- calculation (so partial years are dropped).
--- ---------------------------------------------------------------------
+
 DECLARE
-  v_emp        employees%ROWTYPE;
-  v_hire_year  NUMBER(4);
+  v_emp employees%ROWTYPE;
+  v_hire_year NUMBER(4);
   v_years_serv NUMBER(3);
 BEGIN
   SELECT *
-    INTO v_emp
-    FROM employees
-   WHERE employee_id = 22;
+  INTO v_emp
+  FROM employees
+  WHERE employee_id = 22;
 
   v_hire_year  := EXTRACT(YEAR FROM v_emp.hire_date);
   v_years_serv := TRUNC(MONTHS_BETWEEN(SYSDATE, v_emp.hire_date) / 12);
 
-  DBMS_OUTPUT.PUT_LINE('Full Name: '   || v_emp.first_name || ' ' || v_emp.last_name);
-  DBMS_OUTPUT.PUT_LINE('Department: '  || v_emp.department);
-  DBMS_OUTPUT.PUT_LINE('Salary: '      || v_emp.salary);
-  DBMS_OUTPUT.PUT_LINE('Hire Year: '   || v_hire_year);
+  DBMS_OUTPUT.PUT_LINE('Full Name: ' || v_emp.first_name || ' ' || v_emp.last_name);
+  DBMS_OUTPUT.PUT_LINE('Department: ' || v_emp.department);
+  DBMS_OUTPUT.PUT_LINE('Salary: ' || v_emp.salary);
+  DBMS_OUTPUT.PUT_LINE('Hire Year: ' || v_hire_year);
   DBMS_OUTPUT.PUT_LINE('Years of Service: ' || v_years_serv || ' complete year(s)');
 EXCEPTION
   WHEN NO_DATA_FOUND THEN
