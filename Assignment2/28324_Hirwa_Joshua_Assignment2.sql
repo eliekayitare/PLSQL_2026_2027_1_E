@@ -560,3 +560,105 @@ END LOOP;
 
 
 END;
+
+
+
+-- ================================================
+-- TASK F:  COMBINED CHALLENGE - Student Performance and Salary Report
+-- Student: HIRWA Joshua | ID: 28324
+-- ================================================
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_emp               employees%ROWTYPE;
+    v_years_service     NUMBER;
+    v_service_status    VARCHAR2(50);
+    v_pay_grade         NUMBER(1);
+    v_raise_status      VARCHAR2(50);
+    v_proposed_salary   NUMBER(10, 2);
+    v_colleagues_count    NUMBER := 0;
+    v_dept_highest_salary NUMBER(10, 2) := 0;
+    v_earn_more_count     NUMBER := 0;
+BEGIN
+    SELECT * 
+    INTO v_emp 
+    FROM employees 
+    WHERE employee_id = 5;
+
+    v_years_service := MONTHS_BETWEEN(SYSDATE, v_emp.hire_date) / 12;
+
+    IF v_years_service < 2 THEN
+        v_service_status := 'Probationary';
+    ELSIF v_years_service <= 5 THEN
+        v_service_status := 'Confirmed';
+    ELSE
+        v_service_status := 'Senior Staff';
+    END IF;
+
+    v_pay_grade := CASE
+        WHEN v_emp.salary <= 50000 THEN 1
+        WHEN v_emp.salary <= 70000 THEN 2
+        WHEN v_emp.salary <= 90000 THEN 3
+        WHEN v_emp.salary <= 110000 THEN 4
+        ELSE 5
+    END;
+
+    IF v_years_service > 3 AND v_emp.salary < 85000 THEN
+        v_raise_status := 'Raise recommended';
+        v_proposed_salary := v_emp.salary * 1.10;
+    ELSE
+        v_raise_status := 'No raise due';
+        v_proposed_salary := v_emp.salary;
+    END IF;
+
+    FOR r_colleague IN (SELECT * FROM employees WHERE department = v_emp.department) LOOP
+        IF r_colleague.employee_id <> v_emp.employee_id THEN
+            v_colleagues_count := v_colleagues_count + 1;
+        END IF;
+
+        IF r_colleague.salary > v_dept_highest_salary THEN
+            v_dept_highest_salary := r_colleague.salary;
+        END IF;
+
+        IF r_colleague.employee_id <> v_emp.employee_id AND r_colleague.salary > v_emp.salary THEN
+            v_earn_more_count := v_earn_more_count + 1;
+        END IF;
+    END LOOP;
+
+    DBMS_OUTPUT.PUT_LINE('========================================');
+    DBMS_OUTPUT.PUT_LINE('EMPLOYEE PROFILE REPORT');
+    DBMS_OUTPUT.PUT_LINE('AUCA Staff Records System');
+    DBMS_OUTPUT.PUT_LINE('========================================');
+    DBMS_OUTPUT.PUT_LINE('Employee: ' || v_emp.first_name || ' ' || v_emp.last_name || ' (ID: ' || v_emp.employee_id || ')');
+    DBMS_OUTPUT.PUT_LINE('Department: ' || v_emp.department);
+    DBMS_OUTPUT.PUT_LINE('Job Title: ' || v_emp.job_title);
+    DBMS_OUTPUT.PUT_LINE('Hire Date: ' || TO_CHAR(v_emp.hire_date, 'DD-MON-YY') || ' Years of Service: ' || TO_CHAR(v_years_service, '99.9'));
+    DBMS_OUTPUT.PUT_LINE('Service Status: ' || v_service_status);
+    DBMS_OUTPUT.PUT_LINE('Salary: RWF ' || TO_CHAR(v_emp.salary, '999,999') || ' | Pay Grade: ' || v_pay_grade);
+    DBMS_OUTPUT.PUT_LINE('Raise Status: ' || v_raise_status);
+    DBMS_OUTPUT.PUT_LINE('Proposed Salary: RWF ' || TO_CHAR(v_proposed_salary, '999,999'));
+    DBMS_OUTPUT.PUT_LINE('Dept. Colleagues: ' || v_colleagues_count);
+    DBMS_OUTPUT.PUT_LINE('Dept. Highest Salary: RWF ' || TO_CHAR(v_dept_highest_salary, '999,999'));
+    DBMS_OUTPUT.PUT_LINE('Colleagues Earning More: ' || v_earn_more_count);
+    DBMS_OUTPUT.PUT_LINE('========================================');
+END;
+/
+
+
+
+-- ================================================
+-- TASK G:  SQL
+-- Student: HIRWA Joshua | ID: 28324
+-- ================================================
+
+
+SELECT 
+    COUNT(*) AS total_employees,
+    SUM(salary) AS total_salary_bill,
+    ROUND(AVG(salary), 2) AS average_salary,
+    SUM(CASE WHEN salary > 75000 THEN 1 ELSE 0 END) AS high_earners,
+    SUM(CASE WHEN salary < 65000 THEN 1 ELSE 0 END) AS low_earners,
+    MAX(first_name || ' ' || last_name) KEEP (DENSE_RANK FIRST ORDER BY salary DESC) AS highest_paid_name,
+    MAX(salary) AS highest_paid_salary
+FROM employees
+WHERE department = 'Computer Science';
