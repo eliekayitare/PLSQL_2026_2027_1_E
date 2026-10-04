@@ -142,3 +142,45 @@ Cursor `FOR` loops eliminate boilerplate code by handling the cursor lifecycle (
 ### Challenges & Lessons Learned
 * **Challenge:** Remembering that record variables are implicitly declared, which can cause confusion if custom variables are expected.
 * **Lesson Learned:** Letting PL/SQL handle record scoping automatically results in cleaner, more readable, and less error-prone code blocks.
+
+## Section E1: Basic LOOP (Tuition Fee Calculator)
+
+### Approach Used
+* Iterated sequentially through course IDs starting from 101 using a basic `LOOP ... EXIT WHEN` structure.
+* Handled missing course records gracefully with standard exception blocks.
+* Accumulated running totals of credits and tuition, exiting once the 15-credit threshold was reached.
+
+### Key Question: When Is a Basic Loop Preferred Over Other Loop Types?
+Basic loops are ideal when the exact iteration count is unknown beforehand and the loop body must execute at least once before evaluating a specific exit condition.
+
+### Challenges & Lessons Learned
+* **Challenge:** Skipping non-existent course IDs cleanly without halting program execution.
+* **Lesson Learned:** Wrapping `SELECT ... INTO` statements inside local exception handlers ensures missing records are bypassed smoothly.
+
+## Section E2: WHILE Loop (Department Salary Report)
+
+### Approach Used
+* Queried employee records directly from the `employees` table filtering by the Computer Science department.
+* Utilized an explicit cursor combined with a `WHILE` loop to iterate through the result set row by row.
+* Aggregated total salaries, tracked high and low earners based on salary thresholds, and identified the highest-paid employee.
+
+### Key Question: What Is the Primary Role of a WHILE Loop in Processing Datasets?
+A `WHILE` loop checks its condition prior to each iteration, making it perfect for dynamic dataset processing where execution continues as long as a boolean expression remains true.
+
+### Challenges & Lessons Learned
+* **Challenge:** Matching schema-specific column definitions correctly for department filtering.
+* **Lesson Learned:** Directly querying the department column matching your table schema ensures fast compilation and avoids join identifier errors.
+
+## Section E3: FOR Loop (Academic Performance Table)
+
+### Approach Used
+* Implemented a numeric `FOR` loop across student ID ranges from 1001 to 1010.
+* Integrated nested `CASE` statements to evaluate student GPAs into academic honor classifications and active enrollments into course loads.
+* Outputted formatted table rows alongside cumulative summary counts.
+
+### Key Question: How Do Numeric FOR Loops Simplify Iteration?
+Numeric `FOR` loops automatically manage counter increments and upper/lower bounds checking, completely eliminating infinite loop risks and reducing boilerplate code.
+
+### Challenges & Lessons Learned
+* **Challenge:** Formatting multi-column text alignments cleanly for output displays.
+* **Lesson Learned:** Utilizing padding functions like `RPAD` ensures text-based terminal reports align neatly across varying string lengths.
