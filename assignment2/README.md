@@ -53,3 +53,12 @@ F1.I used %ROWTYPE to fetch the complete employee record and then calculated the
 Section G: SQL
 
 G1.I used one plain SQL query with aggregate functions and CASE expressions to calculate the salary information for the Computer Science department. The query counts employees, calculates the total and average salary, counts high and low earners, and identifies the highest-paid employee. This approach calculates the results directly from the database without using a PL/SQL loop.
+
+
+What I Learned
+
+From this work, I learned how to use different PL/SQL concepts such as variables, %TYPE, %ROWTYPE, SELECT INTO, IF/ELSIF/ELSE statements, CASE statements, loops, cursors, and exception handling. The exercises helped me understand the difference between using PL/SQL for step-by-step processing and using plain SQL for getting summary results directly from the database.
+
+Challenges Faced
+
+The biggest challenge was making my PL/SQL reports produce the same numbers as the equivalent plain SQL queries. It forced me to think about what each block was actually computing rather than just getting it to run.
