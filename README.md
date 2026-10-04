@@ -78,7 +78,7 @@ I ran the whole file and compared each result with the values I expected from my
 
 ## 6. Which approach for E2 vs G1
 
-**[CONFIRM / edit in your own words]** In practice I would use the plain SQL query (G1): it is one statement, set-based, shorter, and the database can optimise it. I would use PL/SQL (E2) when the task needs branching, loops or a formatted report that SQL alone cannot produce.
+ In practice, I would use the plain SQL query (G1): it is one statement, set-based, shorter, and the database can optimise it. I would use PL/SQL (E2) when the task needs branching, loops or a formatted report that SQL alone cannot produce.
 
 ## 7. Files in this submission
 
