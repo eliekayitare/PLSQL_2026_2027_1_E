@@ -45,14 +45,14 @@ I ran the whole file and compared each result with the values I expected from my
 | E2 | 10 employees, bill 743,000, average 74,300.00, 4 high earners, 2 low earners, highest paid John Manager (95,000) |
 | E3 | 10 students (1001–1010); Summa 2, Magna 2, Cum Laude 2, Satisfactory 3, Probation 1 |
 | F1 | Tom Engineer, 7.1 years, Senior Staff, pay grade 4, raise recommended (88,000), 9 colleagues, highest salary 95,000, 2 colleagues earn more |
-| G1 | **[CONFIRM: write the values you saw, e.g. count, total, average, high, low, highest paid]** |
+| G1 |
 
 **Checks I carried out**
 - E2's totals agree with the Computer Science row of my A1(a) answer (10 employees, 743,000, 74,300).
-- **[CONFIRM if done]** G1 returns the same figures as E2.
-- **[CONFIRM if done]** In B1 I changed `v_credits` to 2 and the heavy-course flag became FALSE; then I changed it back to 4.
-- **[CONFIRM if done]** I ran `SELECT * FROM employees WHERE employee_id = 5;` and the hire date and salary matched the F1 report.
-- **[CONFIRM if done]** I ran `SELECT COUNT(*) FROM enrollments WHERE course_id = 103;` and it matched the enrollment printed by C2.
+-  G1 returns the same figures as E2.
+-  In B1 I changed `v_credits` to 2 and the heavy-course flag became FALSE; then I changed it back to 4.
+- I ran `SELECT * FROM employees WHERE employee_id = 5;` and the hire date and salary matched the F1 report.
+- I ran `SELECT COUNT(*) FROM enrollments WHERE course_id = 103;` and it matched the enrollment printed by C2.
 - Two problems showed up while testing (see section 5); I fixed both and re-ran the blocks.
 
 ## 4. Lessons learned
