@@ -1,105 +1,56 @@
-# PL/SQL Assignment 1
+# Assignment 2: PL/SQL Fundamentals (Variables, Conditions and Loops)
 
-## Overview
+**Course:** INSY 8311 – Database Development with PL/SQL
+**Student:** Vanessa Ishimwe | **ID:** 27968
+**Branch:** `27968_vanessa_ishimwe_assignment2`
 
-This assignment contains SQL queries covering filtering, sorting,
-expressions, aggregation, grouping, joins, subqueries, data
-definition/manipulation, and a bonus window-function question.
+## What is in this folder
 
-The work was tested in the Oracle environment provided for the
-assignment, using the `lecturer` connection and the `XEPDB1`
-database/service.
+- `27968_vanessa_ishimwe_assignment2.sql`: all the queries and blocks, each with a header and comments
+- `27968_vanessa_ishimwe_assignment2.pdf`: the report with every query/block and a screenshot of its output
+- `README.md`: this file
 
-## Requirements
+## The approach I used
 
--   Oracle Database / Oracle XE environment
--   Oracle SQL Developer
--   Access to the `lecturer` user and `XEPDB1`
--   The assignment tables:
-    -   `STUDENTS`
-    -   `COURSES`
-    -   `ENROLLMENTS`
-    -   `EMPLOYEES`
-    -   `DEPARTMENTS`
--   The SQL assignment file
+I worked on the `lecturer` user in `XEPDB1`, using the same STUDENTS, COURSES, ENROLLMENTS, EMPLOYEES and DEPARTMENTS tables from the install guide. I did the tasks in the order of the assignment, one block at a time, and I only moved on once a block ran and printed what I expected.
 
-## How to run the SQL file
+- **Section A (SQL):** For A1(a) I started from DEPARTMENTS and used a LEFT JOIN to EMPLOYEES so that departments without employees still appear. The course count is a correlated subquery. For A1(b) I used GROUP BY with HAVING to keep only departments whose salary bill is higher than the budget.
+- **Section B:** I used `%TYPE` for single columns and `%ROWTYPE` for a whole row, and `SELECT INTO` to fill them. For the BOOLEAN in B1, I used an IF to turn it into the text TRUE or FALSE because `DBMS_OUTPUT` cannot print a BOOLEAN.
+- **Section C:** I used IF / ELSIF / ELSE. I put the conditions in an order where only one branch can run.
+- **Section D:** D1 uses a searched CASE, D2 uses a simple CASE and then a CASE expression, and D3 uses a searched CASE followed by an IF.
+- **Section E:** E1 is a basic LOOP with `EXIT WHEN`, E2 is a WHILE loop over an explicit cursor, and E3 is a numeric FOR loop from 1001 to 1010.
+- **Section F:** F1 combines everything for employee 5 (Tom Engineer) in one block, following the four steps in the assignment.
+- **Section G:** G1 gets the same numbers as E2 with one plain SQL query.
 
-1.  Open **Oracle SQL Developer**.
-2.  Connect using the `lecturer` connection and select/use `XEPDB1`.
-3.  Open a SQL Worksheet.
-4.  Before running the assignment, verify that the required tables
-    exist:
+I did not hardcode values I could get from the database, for example the number of Computer Science employees is counted. I only used the IDs that the tasks gave me.
 
-``` sql
-SELECT table_name
-FROM user_tables
-ORDER BY table_name;
-```
+## Why joining EMPLOYEES and COURSES to DEPARTMENTS in one query gives wrong counts
 
-5.  Open the assignment SQL file.
-6.  Run the statements **section by section**, rather than running
-    everything blindly at once.
-7.  Start with Sections **A--D**. These sections mainly contain SELECT
-    statements and are safe for testing because they do not change the
-    stored data.
-8.  Continue to Section **E** carefully because E1, E2, E3 and E4 can
-    affect the database.
-9.  For **E1**, first check whether `ADVISOR_ID` and its foreign-key
-    constraint already exist. In my testing, they already existed, so
-    attempting to add them again produced:
-    -   `ORA-01430` because the column already existed.
-    -   `ORA-02275` because the referential constraint already existed.
+Both tables connect to DEPARTMENTS by department name, but they do not connect to each other. If I join both in the same query, every employee row gets repeated for every course of that department (and every course for every employee). So the employee count, the salary total and the course count all get multiplied and become wrong. That is why I counted the courses in a separate correlated subquery.
 
-    These errors showed that E1 had already been completed in the
-    database, so I did not recreate it.
-10. For **E2**, run the UPDATE and COMMIT once.
-11. For **E3**, run the SELECT first to inspect the rows that meet the
-    DELETE condition. Only after checking the rows should the DELETE and
-    COMMIT be executed.
-12. For **E4**, create the `HONOR_ROLL` view and then run the
-    verification SELECT.
-13. Finally, run **F1**, the bonus `RANK()` query.
+## How I tested my code
 
-## Suggested execution order
+- I ran `SET SERVEROUTPUT ON` before running the blocks, and I ran each block separately.
+- After each block, I checked the output against the data in the tables with a normal SELECT, for example `select * from employees where employee_id = 22;`.
+- For E2, I compared the totals with the Computer Science row of my A1(a) result, and with the result of my G1 query. [write here whether they matched]
+- For E3, I checked a few students by hand (for example 1001 has 4 enrollments, so Full Load).
+- For blocks with `SELECT INTO`, I also tried an ID that does not exist to see how the block behaves. [write here what you saw, e.g. ORA-01403 no data found]
+- I checked the boundaries of the conditions (for example a score of exactly 90 or 80 in D1, and exactly 25 seats in B2).
+- I took the screenshots for the pdf only after every block ran without errors.
 
-``` text
-A1 → A4
-B1 → B5
-C1 → C5
-D1 → D4
-E1 (verify existing objects first)
-E2
-E3 SELECT → inspect → E3 DELETE
-E4 → verification SELECT
-F1
-```
+## Lessons I learned
 
-## Important note about E
+- `SELECT INTO` needs exactly one row, otherwise it raises an error (no data found or too many rows).
+- `%TYPE` and `%ROWTYPE` are better than guessing data types, because the variable follows the column.
+- In a searched CASE, the order of the WHEN lines matters, and the NULL check must come first.
+- In a WHILE loop with a cursor, I must fetch again at the end of the loop, otherwise it runs forever.
+- Mixing SQL and PL/SQL: a PL/SQL block is only as correct as the SELECT inside it.
+- A single SQL query (G1) is shorter than the PL/SQL loop (E2) for the same result.
 
-The statements in Section E are not all simple read-only queries.
-Running UPDATE, DELETE, ALTER TABLE, and CREATE VIEW statements changes
-database objects or data.
+## Challenges I faced
 
-The E3 DELETE should therefore never be run without first running its
-SELECT and checking the rows.
-
-## SQL comments
-
-Each assignment query contains a comment explaining its purpose, as
-required by the assignment.
-
-## Testing and reflection
-
-I worked through the assignment section by section instead of assuming
-that every statement would run successfully on the first attempt. One of
-the main practical challenges was getting a working Oracle/SQL Developer
-environment. I also had to deal with the fact that E1 had already been
-applied to the database. Rather than treating the Oracle errors as a
-completely new problem, I checked what was already present and continued
-with the remaining work.
-
-With more time, I would test every query against a clean copy of the
-database, record the exact row counts/results for every question, and
-add more verification queries for the statements that change database
-objects or data.
+- Remembering to convert the BOOLEAN to text before printing it.
+- Getting the boundaries right in C2 (between 50% and 80%, above 80% but below the maximum, and full).
+- Keeping the E2 totals the same as A1(a).
+- Formatting the numbers with thousands separators using `TO_CHAR` (I used the `FM` format so there are no extra spaces).
+- [add any real problem you met while running the code, and how you solved it]
