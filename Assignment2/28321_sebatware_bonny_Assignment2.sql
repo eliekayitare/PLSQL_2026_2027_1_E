@@ -779,3 +779,21 @@ BEGIN
 END;
 /
 
+-- ==============================================================================
+-- TASK G1: Plain SQL Equivalent
+-- Student: Bonny Sebatware | ID: 28321
+-- ==============================================================================
+--G1: Write one plain SQL query (no PL/SQL) that returns the same figures as your E2 report:
+-- total employees, total salary bill, average salary, number of high earners, number of low earners, and the name and salary of the highest-paid employee in Computer Science. Put the SQL
+--output and your E2 output side by side in your pdf report and comment on which approach you would use in practice, and why.
+
+SELECT 
+    COUNT(employee_id) AS total_employees,
+    SUM(salary) AS total_salary_bill,
+    ROUND(AVG(salary), 2) AS average_salary,
+    SUM(CASE WHEN salary > 75000 THEN 1 ELSE 0 END) AS high_earners,
+    SUM(CASE WHEN salary < 65000 THEN 1 ELSE 0 END) AS low_earners,
+    MAX(salary) AS highest_paid_salary,
+    MAX(first_name || ' ' || last_name) KEEP (DENSE_RANK LAST ORDER BY salary) AS highest_paid_name
+FROM employees
+WHERE department = 'Computer Science';
