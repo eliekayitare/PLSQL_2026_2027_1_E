@@ -122,4 +122,274 @@ begin
     dbms_output.put_line('Complete Years Worked: ' || v_years_worked);
 end;
 /
+--========================================================
+--Section C: IF / ELSIF / ELSE Conditions
+--Student: IRADUKUNDA Pacifique ID: 29752
+--========================================================
+
+--C1. Employee Commission Checker Fetch employee_id 1 (John Manager). Using
+--IF/ELSIF/ELSE, print exactly one of the  messages:
+
+set serveroutput on;
+
+declare
+    v_employee_id employees.employee_id%TYPE;
+    v_first_name employees.first_name%TYPE;
+    v_last_name employees.last_name%TYPE;
+    v_salary employees.salary%TYPE;
+    v_commission employees.commission_pct%TYPE;
+    v_total_earnings NUMBER;
+
+begin
+    select employee_id, first_name, last_name, salary, commission_pct
+    into v_employee_id, v_first_name, v_last_name, v_salary, v_commission
+    from employees where employee_id = 1;
+
+    v_total_earnings := v_salary + (v_salary * NVL(v_commission, 0));
+
+    DBMS_OUTPUT.PUT_LINE('Employee: ' || v_first_name || ' ' || v_last_name );
+
+    if v_commission IS NOT NULL AND v_salary > 80000 then
+        DBMS_OUTPUT.PUT_LINE( 'High-value manager with commission' );
+   elsif v_commission IS NOT NULL AND v_salary <= 80000 then
+        DBMS_OUTPUT.PUT_LINE( 'Manager with commission, standard tier' );
+    elsif v_commission IS NULL AND v_salary > 90000 then
+        DBMS_OUTPUT.PUT_LINE('Senior employee, consider adding a commission incentive' );
+    else
+        DBMS_OUTPUT.PUT_LINE('Standard employee profile' );
+    end if;
+    DBMS_OUTPUT.PUT_LINE( 'Total potential earnings: ' || v_total_earnings );
+end;
+/
+
+--C2. Course Availability Check. Fetch course_id 103 (PL/SQL Programming) and count
+--the students enrolled in it using the ENROLLMENTS table. Then use IF/ELSIF to decide its
+--availability.
+
+SET SERVEROUTPUT ON;
+
+declare
+    v_course_id courses.course_id%TYPE;
+    v_course_name courses.course_name%TYPE;
+    v_max_students courses.max_students%TYPE;
+    v_enrolled NUMBER;
+
+begin
+    -- Fetch course information
+    select course_id, course_name, max_students into v_course_id, v_course_name, v_max_students
+   from courses where course_id = 103;
+
+    -- Count enrolled students
+    select COUNT(*) into v_enrolled from enrollments where course_id = 103;
+
+    DBMS_OUTPUT.PUT_LINE('Course: ' || v_course_name);
+    DBMS_OUTPUT.PUT_LINE('Maximum Capacity: ' || v_max_students);
+    DBMS_OUTPUT.PUT_LINE('Current Enrollment: ' || v_enrolled);
+
+   if v_enrolled < v_max_students * 0.5 then
+
+        DBMS_OUTPUT.PUT_LINE('Open, plenty of seats available' );
+
+    elsif v_enrolled <= v_max_students * 0.8 then
+
+        DBMS_OUTPUT.PUT_LINE( 'Filling up, limited seats' );
+
+    elsif v_enrolled < v_max_students then
+
+        DBMS_OUTPUT.PUT_LINE('Almost full, enroll soon');
+
+    else
+
+        DBMS_OUTPUT.PUT_LINE('FULL, enrollment closed');
+
+    end if;
+end;
+/
+
+--C3. Student Age Check. Fetch student_id 1020 (Tom Clark) and calculate his age in whole
+--years with TRUNC(MONTHS_BETWEEN(SYSDATE, date_of_birth) / 12)
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_student_id students.student_id%TYPE;
+    v_first_name students.first_name%TYPE;
+    v_last_name students.last_name%TYPE;
+    v_date_of_birth students.date_of_birth%TYPE;
+    v_enrollment_date students.enrollment_date%TYPE;
+    v_age NUMBER;
+    v_year NUMBER;
+
+BEGIN
+    SELECT student_id, first_name,last_name, date_of_birth, enrollment_date
+    INTO v_student_id, v_first_name, v_last_name,v_date_of_birth, v_enrollment_date
+    FROM students
+    WHERE student_id = 1020;
+
+    -- Calculate age in complete years
+    v_age :=
+        TRUNC( MONTHS_BETWEEN(SYSDATE, v_date_of_birth) / 12);
+
+    DBMS_OUTPUT.PUT_LINE('Student: ' || v_first_name || ' ' || v_last_name );
+
+    DBMS_OUTPUT.PUT_LINE( 'Age: ' || v_age);
+
+    -- Age classification
+    IF v_age < 18 THEN
+DBMS_OUTPUT.PUT_LINE( 'Minor student, parental consent required');
+
+   elsif v_age <= 25 then
+DBMS_OUTPUT.PUT_LINE( 'Traditional student age' );
+
+    else
+        DBMS_OUTPUT.PUT_LINE('Mature student, eligible for the evening program'  );
+
+    end if;
+
+    -- Check enrollment year separately
+    v_year := EXTRACT(YEAR FROM v_enrollment_date);
+
+    if v_year = 2023 then
+DBMS_OUTPUT.PUT_LINE('First-year cohort (2023)' );
+   else
+ DBMS_OUTPUT.PUT_LINE('Joined in ' || v_year );
+    end if;
+end;
+/
+--============================================
+--Section D: CASE Statements and Expressions
+--Student: IRADUKUNDA Pacifique 29752
+--============================================
+
+--D1.D1 (5 pts). Score to Grade Conversion. Fetch the score and stored grade of enrollment_id 5. Use
+--a searched CASE statement to convert the score to a letter grade.
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_score enrollments.score%TYPE;
+    v_stored_grade enrollments.grade%TYPE;
+    v_computed_grade VARCHAR2(20);
+
+BEGIN
+    SELECT score, grade INTO v_score, v_stored_grade
+    FROM enrollments WHERE enrollment_id = 5;
+
+    -- Convert score to a letter grade
+    v_computed_grade :=
+        CASE
+            WHEN v_score IS NULL THEN 'Not yet graded'
+            WHEN v_score >= 90 THEN 'A'
+            WHEN v_score >= 80 THEN 'B'
+            WHEN v_score >= 70 THEN 'C'
+            WHEN v_score >= 60 THEN 'D'
+            ELSE 'F'
+        END;
+    DBMS_OUTPUT.PUT_LINE('Score: ' || NVL(TO_CHAR(v_score), 'NULL'));
+    DBMS_OUTPUT.PUT_LINE('Stored Grade: ' || NVL(v_stored_grade, 'NULL'));
+    DBMS_OUTPUT.PUT_LINE('Computed Grade: ' || v_computed_grade);
+    IF NVL(v_stored_grade, 'Not yet graded') = v_computed_grade THEN
+        DBMS_OUTPUT.PUT_LINE('Grade match: YES');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE(
+            'Grade match: NO (stored ' ||
+            NVL(v_stored_grade, 'NULL') ||
+            ', computed ' ||
+            v_computed_grade || ')'
+        );
+    END IF;
+END;
+/
+
+--D2. Department Building Codes. Fetch the Computer Science row from
+--DEPARTMENTS
+
+SET SERVEROUTPUT ON;
+DECLARE
+    v_department_name departments.department_name%TYPE;
+    v_budget departments.budget%TYPE;
+    v_building_code VARCHAR2(50);
+    v_budget_status VARCHAR2(30);
+
+BEGIN
+    SELECT department_name, budget
+    INTO v_department_name, v_budget
+    FROM departments
+    WHERE department_name = 'Computer Science'
+      AND ROWNUM = 1;
+    -- Simple CASE
+    v_building_code :=
+        CASE v_department_name
+            WHEN 'Computer Science' THEN 'BLD-CS | ICT Wing'
+            WHEN 'Mathematics' THEN 'BLD-MT | Science Wing'
+            WHEN 'Business' THEN 'BLD-BS | Commerce Wing'
+            WHEN 'Engineering' THEN 'BLD-EN | Technical Wing'
+            WHEN 'Psychology' THEN 'BLD-PS | Humanities Wing'
+            ELSE 'BLD-GN | General Wing'
+        END;
+    -- CASE expression for budget status
+    v_budget_status :=
+        CASE
+            WHEN v_budget > 600000 THEN 'Well Funded'
+            WHEN v_budget >= 400000 THEN 'Adequately Funded'
+            ELSE 'Underfunded'
+        END;
+    DBMS_OUTPUT.PUT_LINE('Department: ' || v_department_name);
+    DBMS_OUTPUT.PUT_LINE('Building: ' || v_building_code);
+    DBMS_OUTPUT.PUT_LINE('Budget: RWF ' || v_budget);
+    DBMS_OUTPUT.PUT_LINE('Budget Status: ' || v_budget_status);
+END;
+/
+
+--D3 (5 pts). Job Title Rank. Fetch employee_id 14 (Nina, Assistant Professor). Use a searched
+--CASE on job_title to assign a rank number and rank title.
+
+SET SERVEROUTPUT ON;
+DECLARE
+    v_employee_id employees.employee_id%TYPE;
+    v_first_name employees.first_name%TYPE;
+    v_last_name employees.last_name%TYPE;
+    v_job_title employees.job_title%TYPE;
+    v_salary employees.salary%TYPE;
+    v_rank_number NUMBER;
+    v_rank_title VARCHAR2(50);
+
+BEGIN
+    SELECT employee_id, first_name, last_name, job_title, salary
+    INTO v_employee_id, v_first_name, v_last_name, v_job_title, v_salary
+    FROM employees WHERE employee_id = 14;
+    CASE
+        WHEN v_job_title = 'Full Professor' THEN
+            v_rank_number := 1;
+            v_rank_title := 'Senior Academic';
+        WHEN v_job_title = 'Associate Professor' THEN
+            v_rank_number := 2;
+            v_rank_title := 'Mid Academic';
+        WHEN v_job_title = 'Assistant Professor' THEN
+            v_rank_number := 3;
+            v_rank_title := 'Junior Academic';
+        WHEN v_job_title LIKE '%Developer%'
+          OR v_job_title LIKE '%Engineer%' THEN
+            v_rank_number := 4;
+            v_rank_title := 'Technical Staff';
+        WHEN v_job_title LIKE '%Admin%'
+          OR v_job_title LIKE '%Coordinator%' THEN
+            v_rank_number := 5;
+            v_rank_title := 'Administrative Staff';
+        ELSE
+            v_rank_number := 6;
+            v_rank_title := 'General Staff';
+    END CASE;
+    DBMS_OUTPUT.PUT_LINE('Employee: ' || v_first_name || ' ' || v_last_name);
+    DBMS_OUTPUT.PUT_LINE('Job Title: ' || v_job_title);
+    DBMS_OUTPUT.PUT_LINE('Rank Number: ' || v_rank_number);
+    DBMS_OUTPUT.PUT_LINE('Rank Title: ' || v_rank_title);
+    DBMS_OUTPUT.PUT_LINE('Salary: ' || v_salary);
+    IF v_rank_number <= 2 AND v_salary < 100000 THEN
+        DBMS_OUTPUT.PUT_LINE('Promotion eligible');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Not eligible for promotion yet');
+    END IF;
+END;
+/
 
