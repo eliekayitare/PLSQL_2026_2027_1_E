@@ -198,3 +198,16 @@ Combining cursors, row types, conditional structures, and iterative loops enable
 ### Challenges & Lessons Learned
 * **Challenge:** Ensuring all table field references match the exact schema column designations (such as department name strings) during row fetching.
 * **Lesson Learned:** Structuring integrated blocks with proper scalar typing and robust exception safety guarantees reliable data output across complex reporting queries.
+
+## Section G1: Plain SQL Query vs. PL/SQL (Department Salary Report)
+
+### Approach Used
+* Authored a single optimized plain SQL query utilizing aggregate functions, conditional `CASE` statements, and scalar subqueries.
+* Extracted exact departmental statistics (total headcount, salary bills, averages, threshold counts, and top earner details) matching the E2 procedural report.
+
+### Key Question: Which Approach Should You Use in Practice, and Why?
+In practice, **plain SQL queries** should be used for data aggregation and reporting whenever possible because the relational database engine executes set-based operations significantly faster and with far less overhead than procedural PL/SQL loops. PL/SQL should instead be reserved for complex multi-step procedural logic, validation checks, and transactional DML workflows.
+
+### Side-by-Side Comparison & Verification
+* **E2 Output (PL/SQL Procedural Loop):** Processes records iteratively row-by-row inside a cursor loop, which is useful when custom step-by-step logging or conditional business manipulation is required during iteration.
+* **G1 Output (Plain SQL Aggregation):** Computes all figures in a single declarative statement, leveraging optimized database execution plans for instantaneous reporting.

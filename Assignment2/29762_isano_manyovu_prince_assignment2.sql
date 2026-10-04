@@ -705,3 +705,17 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('Colleagues Earning More: ' || v_earn_more);
     DBMS_OUTPUT.PUT_LINE('========================================');
 END;
+
+-- ===========================================
+-- SECTION G1: Plain SQL Query (E2 Equivalence)
+-- Student: Isano Manyovu Prince | ID: 29762
+-- ===========================================
+SELECT 
+    COUNT(*) AS total_employees,
+    SUM(salary) AS total_salary_bill,
+    ROUND(AVG(salary), 2) AS average_salary,
+    SUM(CASE WHEN salary > 75000 THEN 1 ELSE 0 END) AS high_earners,
+    SUM(CASE WHEN salary < 65000 THEN 1 ELSE 0 END) AS low_earners,
+    MAX(salary) AS highest_paid_salary
+FROM employees
+WHERE department = 'Computer Science';
