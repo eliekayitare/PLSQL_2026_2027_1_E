@@ -729,3 +729,39 @@ EXCEPTION
     DBMS_OUTPUT.PUT_LINE('Employee 5 was not found.');
 END;
 /
+
+
+
+
+
+
+-- =====================================================================
+-- SECTION G: SQL COMPARISON
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- TASK G1: SQL equivalent of the E2 WHILE loop report
+-- Student: Linda Rabia | ID: 29731
+-- ---------------------------------------------------------------------
+
+SELECT agg.total_employees,
+       agg.total_salary_bill,
+       agg.avg_salary,
+       agg.high_earners,
+       agg.low_earners,
+       top_emp.highest_paid_name,
+       top_emp.highest_paid_salary
+FROM (SELECT COUNT(*) AS total_employees,
+               SUM(salary) AS total_salary_bill,
+               ROUND(AVG(salary), 2) AS avg_salary,
+               SUM(CASE WHEN salary > 75000 THEN 1 ELSE 0 END) AS high_earners,
+               SUM(CASE WHEN salary < 65000 THEN 1 ELSE 0 END) AS low_earners
+      FROM employees
+      WHERE department = 'Computer Science') agg
+CROSS JOIN
+       (SELECT first_name || ' ' || last_name AS highest_paid_name,
+               salary AS highest_paid_salary
+        FROM employees
+        WHERE department = 'Computer Science'
+        ORDER BY salary DESC
+        FETCH FIRST 1 ROW ONLY) top_emp;
