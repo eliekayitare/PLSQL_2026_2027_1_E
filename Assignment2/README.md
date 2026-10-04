@@ -12,7 +12,8 @@
 - **Student ID:** 20251SEN154
 - **Course Code & Title:** INSY 8311 – Database Development with PL/SQL
 - **Institution:** Adventist University of Central Africa (AUCA)
-- **Department:** Information Technology
+- **Faculity:** Information Technology
+**Department:** Software Engineering
 - **Assignment:** Assignment 2 – PL/SQL Fundamentals
 - **Git Branch:** `20251SEN154_Alexis_Mugabe_Assignment2`
 - **Deliverables Directory:** `Assignment2/`
@@ -323,4 +324,4 @@ With more time, I would test the programs with more different inputs, including 
 adapted for the PL/SQL-focused tasks of Assignment 2.*
 
 
-## DEVELOPED AND CONCEPTULIZED BY MUGABE Alexis 20251SEN154
+## DEVELOPED AND CONCEPTURIZED BY MUGABE Alexis 20251SEN154.
