@@ -176,3 +176,117 @@ BEGIN
     END IF;
 END;
 /
+
+
+
+-- ===========================================
+-- TASK D1: Score to Grade Conversion
+-- Student: Buregeya Teta Samuella | ID: 28288
+-- ===========================================
+DECLARE
+    v_score         enrollments.score%TYPE;
+    v_stored_grade  enrollments.grade%TYPE;
+    v_computed_grade VARCHAR2(20);
+BEGIN
+    SELECT score, grade INTO v_score, v_stored_grade
+    FROM enrollments
+    WHERE enrollment_id = 5;
+
+    v_computed_grade := CASE
+        WHEN v_score IS NULL THEN 'Not yet graded'
+        WHEN v_score >= 90 THEN 'A'
+        WHEN v_score >= 80 THEN 'B'
+        WHEN v_score >= 70 THEN 'C'
+        WHEN v_score >= 60 THEN 'D'
+        ELSE 'F'
+    END;
+
+    DBMS_OUTPUT.PUT_LINE('Score: ' || v_score);
+    DBMS_OUTPUT.PUT_LINE('Stored Grade: ' || v_stored_grade);
+    DBMS_OUTPUT.PUT_LINE('Computed Grade: ' || v_computed_grade);
+
+    IF v_stored_grade = v_computed_grade THEN
+        DBMS_OUTPUT.PUT_LINE('Grade match: YES');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Grade match: NO (stored ' || v_stored_grade || ', computed ' || v_computed_grade || ')');
+    END IF;
+END;
+/
+
+-- ===========================================
+-- TASK D2: Department Building Codes
+-- Student: Buregeya Teta Samuella | ID: 28288
+-- ===========================================
+DECLARE
+    v_dept          departments%ROWTYPE;
+    v_building_code VARCHAR2(50);
+    v_budget_status VARCHAR2(30);
+BEGIN
+    SELECT * INTO v_dept
+    FROM departments
+    WHERE department_name = 'Computer Science';
+
+    v_building_code := CASE v_dept.department_name
+        WHEN 'Computer Science' THEN 'BLD-CS | ICT Wing'
+        WHEN 'Mathematics' THEN 'BLD-MT | Science Wing'
+        WHEN 'Business' THEN 'BLD-BS | Commerce Wing'
+        WHEN 'Engineering' THEN 'BLD-EN | Technical Wing'
+        WHEN 'Psychology' THEN 'BLD-PS | Humanities Wing'
+        ELSE 'BLD-GN | General Wing'
+    END;
+
+    v_budget_status := CASE
+        WHEN v_dept.budget > 600000 THEN 'Well Funded'
+        WHEN v_dept.budget >= 400000 AND v_dept.budget <= 600000 THEN 'Adequately Funded'
+        ELSE 'Underfunded'
+    END;
+
+    DBMS_OUTPUT.PUT_LINE('Department: ' || v_dept.department_name);
+    DBMS_OUTPUT.PUT_LINE('Building Code: ' || v_building_code);
+    DBMS_OUTPUT.PUT_LINE('Budget: ' || v_dept.budget);
+    DBMS_OUTPUT.PUT_LINE('Budget Status: ' || v_budget_status);
+END;
+/
+
+-- ===========================================
+-- TASK D3: Job Title Rank
+-- Student: Buregeya Teta Samuella | ID: 28288
+-- ===========================================
+DECLARE
+    v_employee     employees%ROWTYPE;
+    v_rank_num     NUMBER;
+    v_rank_title   VARCHAR2(30);
+    v_eligibility  VARCHAR2(30);
+BEGIN
+    SELECT * INTO v_employee
+    FROM employees
+    WHERE employee_id = 14;
+
+    CASE
+        WHEN v_employee.job_title = 'Full Professor' THEN
+            v_rank_num := 1; v_rank_title := 'Senior Academic';
+        WHEN v_employee.job_title = 'Associate Professor' THEN
+            v_rank_num := 2; v_rank_title := 'Mid Academic';
+        WHEN v_employee.job_title = 'Assistant Professor' THEN
+            v_rank_num := 3; v_rank_title := 'Junior Academic';
+        WHEN v_employee.job_title LIKE '%Developer%' OR v_employee.job_title LIKE '%Engineer%' THEN
+            v_rank_num := 4; v_rank_title := 'Technical Staff';
+        WHEN v_employee.job_title LIKE '%Admin%' OR v_employee.job_title LIKE '%Coordinator%' THEN
+            v_rank_num := 5; v_rank_title := 'Administrative Staff';
+        ELSE
+            v_rank_num := 6; v_rank_title := 'General Staff';
+    END CASE;
+
+    IF v_rank_num <= 2 AND v_employee.salary < 100000 THEN
+        v_eligibility := 'Promotion eligible';
+    ELSE
+        v_eligibility := 'Not eligible for promotion yet';
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE('Employee: ' || v_employee.first_name || ' ' || v_employee.last_name);
+    DBMS_OUTPUT.PUT_LINE('Job Title: ' || v_employee.job_title);
+    DBMS_OUTPUT.PUT_LINE('Rank: ' || v_rank_num || ' - ' || v_rank_title);
+    DBMS_OUTPUT.PUT_LINE('Salary: ' || v_employee.salary);
+    DBMS_OUTPUT.PUT_LINE('Eligibility: ' || v_eligibility);
+END;
+/
