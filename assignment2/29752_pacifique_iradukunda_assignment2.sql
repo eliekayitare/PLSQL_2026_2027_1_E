@@ -557,3 +557,238 @@ BEGIN
 END;
 /
 
+--==========================================
+--Section F: Combined Challenge
+--Student: IRADUKUNDA Pacifique 29752
+--==========================================
+--F1.Write a single anonymous block that produces an employee profile report for
+--employee_id 5 (Tom Engineer). The block must combine the concepts from Sections B to E.
+
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    -- STEP 1: Profile
+
+    v_emp employees%ROWTYPE;
+
+    v_years_service NUMBER;
+    v_service_status VARCHAR2(30);
+
+    -- STEP 2: Salary Analysis
+
+    v_pay_grade NUMBER;
+    v_raise_status VARCHAR2(50);
+    v_proposed_salary NUMBER;
+
+    -- STEP 3: Department Summary
+
+    v_colleagues NUMBER := 0;
+    v_highest_salary NUMBER := 0;
+    v_more_than_tom NUMBER := 0;
+
+BEGIN
+
+    -- STEP 1: PROFILE
+
+    -- Fetch the complete employee row
+    SELECT *
+    INTO v_emp
+    FROM employees
+    WHERE employee_id = 5;
+
+    -- Calculate years of service
+    v_years_service :=
+        MONTHS_BETWEEN(SYSDATE, v_emp.hire_date) / 12;
+
+    -- Classify service
+    IF v_years_service < 2 THEN
+
+        v_service_status := 'Probationary';
+
+    ELSIF v_years_service <= 5 THEN
+
+        v_service_status := 'Confirmed';
+
+    ELSE
+
+        v_service_status := 'Senior Staff';
+
+    END IF;
+
+    -- STEP 2: SALARY ANALYSIS
+
+    v_pay_grade :=
+        CASE
+            WHEN v_emp.salary < 60000 THEN 1
+            WHEN v_emp.salary < 75000 THEN 2
+            WHEN v_emp.salary < 90000 THEN 3
+            WHEN v_emp.salary < 110000 THEN 4
+            ELSE 5
+        END;
+
+
+    -- Check whether a raise is recommended
+    IF v_years_service > 3
+       AND v_emp.salary < 85000 THEN
+
+        v_raise_status := 'Raise recommended';
+        v_proposed_salary := v_emp.salary * 1.10;
+
+    ELSE
+
+        v_raise_status := 'No raise due';
+        v_proposed_salary := v_emp.salary;
+
+    END IF;
+
+    -- STEP 3: DEPARTMENT SUMMARY
+
+    FOR emp_rec IN (
+        SELECT employee_id,
+               first_name,
+               last_name,
+               salary
+        FROM employees
+        WHERE department = v_emp.department
+    )
+    LOOP
+
+        -- Count colleagues, excluding Tom
+        IF emp_rec.employee_id <> v_emp.employee_id THEN
+
+            v_colleagues := v_colleagues + 1;
+
+        END IF;
+
+
+        -- Find highest salary in the department
+        IF emp_rec.salary > v_highest_salary THEN
+
+            v_highest_salary := emp_rec.salary;
+
+        END IF;
+
+
+        -- Count colleagues earning more than Tom
+        IF emp_rec.employee_id <> v_emp.employee_id
+           AND emp_rec.salary > v_emp.salary THEN
+
+            v_more_than_tom := v_more_than_tom + 1;
+
+        END IF;
+
+    END LOOP;
+
+    -- STEP 4: REPORT
+
+    DBMS_OUTPUT.PUT_LINE(
+        '========================================'
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'EMPLOYEE PROFILE REPORT'
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'AUCA Staff Records System'
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        '========================================'
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Employee: ' ||
+        v_emp.first_name || ' ' ||
+        v_emp.last_name ||
+        ' (ID: ' || v_emp.employee_id || ')'
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Department: ' || v_emp.department
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Job Title: ' || v_emp.job_title
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Hire Date: ' ||
+        TO_CHAR(v_emp.hire_date, 'DD-MON-YY') ||
+        ' | Years of Service: ' ||
+        TO_CHAR(v_years_service, 'FM9990.0')
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Service Status: ' || v_service_status
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        '----------------------------------------'
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Salary: RWF ' ||
+        TO_CHAR(v_emp.salary, '999,999') ||
+        ' | Pay Grade: ' ||
+        v_pay_grade
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Raise Status: ' || v_raise_status
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Proposed Salary: RWF ' ||
+        TO_CHAR(v_proposed_salary, '999,999')
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        '----------------------------------------'
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Dept. Colleagues: ' ||
+        v_colleagues
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Dept. Highest Salary: RWF ' ||
+        TO_CHAR(v_highest_salary, '999,999')
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Colleagues Earning More: ' ||
+        v_more_than_tom
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        '========================================'
+    );
+
+END;
+/
+
+--==========================================
+--Section G: SQL
+--Student: IRADUKUNDA Pacifique 29752
+--==========================================
+
+--G1. Write one plain SQL query (no PL/SQL) that returns the same figures as your E2
+--report: total employees, total salary bill, average salary, number of high earners, number of low
+--earners, and the name and salary of the highest-paid employee in Computer Science. Put the SQL
+--output and your E2 output side by side in your pdf report and comment on which approach you
+--would use in practice, and why.
+
+SELECT 
+    COUNT(*) AS total_employees,
+    SUM(salary) AS total_salary_bill,
+    ROUND(AVG(salary), 2) AS average_salary,
+    SUM( CASE WHEN salary > 75000 THEN 1 ELSE 0 END) AS high_earners,
+    SUM( CASE WHEN salary < 65000 THEN 1 ELSE 0 END ) AS low_earners,
+    MIN(first_name || ' ' || last_name) KEEP (DENSE_RANK LAST ORDER BY salary) AS highest_paid_employee,
+    MAX(salary) AS highest_paid_salary
+FROM employees
+WHERE department = 'Computer Science';
+
