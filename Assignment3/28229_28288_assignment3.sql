@@ -267,3 +267,213 @@ BEGIN
 END;
 /
 
+
+-- ===========================================
+-- TASK C1: Explicit Cursor with OPEN-FETCH-CLOSE
+-- Students: Hornella Murerwa (28229)
+--           Buregeya Teta Samuella (28288)
+-- ===========================================
+-- This cursor returns students from the 01-SEP-2024 cohort,
+-- ordered from the highest GPA to the lowest.
+--
+-- One cursor%ROWTYPE record receives each fetched row.
+-- The student total and GPA average are calculated while
+-- processing the rows inside the loop.
+--
+-- The cursor is closed normally and also in the EXCEPTION
+-- section if an error occurs while it is still open.
+
+DECLARE
+    CURSOR c_cohort IS
+        SELECT student_id,
+               first_name || ' ' || last_name AS full_name,
+               email,
+               gpa
+        FROM students
+        WHERE enrollment_date = DATE '2024-09-01'
+        ORDER BY gpa DESC;
+
+    v_student       c_cohort%ROWTYPE;
+
+    v_student_count PLS_INTEGER := 0;
+    v_gpa_count     PLS_INTEGER := 0;
+    v_gpa_total     NUMBER := 0;
+    v_average_gpa   NUMBER := 0;
+
+BEGIN
+    OPEN c_cohort;
+
+    LOOP
+        FETCH c_cohort
+        INTO v_student;
+
+        EXIT WHEN c_cohort%NOTFOUND;
+
+        v_student_count := v_student_count + 1;
+
+        -- Add only non-NULL GPA values to the GPA average.
+        IF v_student.gpa IS NOT NULL THEN
+            v_gpa_total := v_gpa_total + v_student.gpa;
+            v_gpa_count := v_gpa_count + 1;
+        END IF;
+
+        DBMS_OUTPUT.PUT_LINE(
+            v_student_count || '. ' ||
+            v_student.full_name ||
+            ' (' || v_student.student_id || ')' ||
+            ' | ' || v_student.email ||
+            ' | GPA ' ||
+            NVL(TO_CHAR(v_student.gpa, 'FM0.0'), 'N/A')
+        );
+
+    END LOOP;
+
+    IF v_gpa_count > 0 THEN
+        v_average_gpa := v_gpa_total / v_gpa_count;
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE(
+        '---------------------------------------------'
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Total Students: ' || v_student_count
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Average GPA: ' ||
+        TO_CHAR(v_average_gpa, 'FM0.00')
+    );
+
+    CLOSE c_cohort;
+
+EXCEPTION
+    WHEN OTHERS THEN
+
+        IF c_cohort%ISOPEN THEN
+            CLOSE c_cohort;
+        END IF;
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Error: ' || SQLERRM
+        );
+END;
+/
+
+
+-- ===========================================
+-- TASK C2: Cursor Attributes
+-- Students: Hornella Murerwa (28229)
+--           Buregeya Teta Samuella (28288)
+-- ===========================================
+-- This explicit cursor reads employees from highest salary
+-- to lowest salary.
+--
+-- %ISOPEN is checked before OPEN, after OPEN and after CLOSE.
+-- %ROWCOUNT is used both to number each output line and to
+-- stop after the top 5 employees.
+--
+-- %ROWCOUNT after the loop is not the number of employees
+-- in the EMPLOYEES table. It is only the number of rows
+-- fetched by this cursor. Since the loop stops after 5 rows,
+-- the final %ROWCOUNT is 5.
+--
+-- The cursor is also closed in the EXCEPTION section if an
+-- error occurs while it is still open.
+
+DECLARE
+    CURSOR c_employees IS
+        SELECT employee_id,
+               first_name || ' ' || last_name AS full_name,
+               department,
+               job_title,
+               salary
+        FROM employees
+        ORDER BY salary DESC;
+
+    v_employee c_employees%ROWTYPE;
+
+BEGIN
+    -- Cursor has not yet been opened.
+    IF c_employees%ISOPEN THEN
+        DBMS_OUTPUT.PUT_LINE(
+            'Before OPEN: cursor is OPEN'
+        );
+    ELSE
+        DBMS_OUTPUT.PUT_LINE(
+            'Before OPEN: cursor is CLOSED'
+        );
+    END IF;
+
+    OPEN c_employees;
+
+    -- Cursor is now open.
+    IF c_employees%ISOPEN THEN
+        DBMS_OUTPUT.PUT_LINE(
+            'After OPEN: cursor is OPEN'
+        );
+    ELSE
+        DBMS_OUTPUT.PUT_LINE(
+            'After OPEN: cursor is CLOSED'
+        );
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE(
+        '---------------------------------------------'
+    );
+
+    LOOP
+        FETCH c_employees
+        INTO v_employee;
+
+        EXIT WHEN c_employees%NOTFOUND;
+
+        DBMS_OUTPUT.PUT_LINE(
+            c_employees%ROWCOUNT || '. ' ||
+            v_employee.full_name ||
+            ' (' || v_employee.employee_id || ')' ||
+            ' | ' || v_employee.department ||
+            ' | ' || v_employee.job_title ||
+            ' | RWF ' ||
+            TO_CHAR(v_employee.salary, 'FM999,999,990')
+        );
+
+        -- Stop after the fifth fetched employee.
+        EXIT WHEN c_employees%ROWCOUNT >= 5;
+    END LOOP;
+
+    DBMS_OUTPUT.PUT_LINE(
+        '---------------------------------------------'
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Cursor ROWCOUNT after loop: ' ||
+        c_employees%ROWCOUNT
+    );
+
+    CLOSE c_employees;
+
+    -- Cursor should now be closed.
+    IF c_employees%ISOPEN THEN
+        DBMS_OUTPUT.PUT_LINE(
+            'After CLOSE: cursor is OPEN'
+        );
+    ELSE
+        DBMS_OUTPUT.PUT_LINE(
+            'After CLOSE: cursor is CLOSED'
+        );
+    END IF;
+
+EXCEPTION
+    WHEN OTHERS THEN
+
+        IF c_employees%ISOPEN THEN
+            CLOSE c_employees;
+        END IF;
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Error: ' || SQLERRM
+        );
+END;
+/
+
