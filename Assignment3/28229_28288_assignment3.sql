@@ -787,3 +787,151 @@ BEGIN
 
 END;
 /
+
+
+-- ===========================================
+-- TASK E1: One Cursor, Three Reports
+-- Students: Hornella Murerwa (28229)
+--           Buregeya Teta Samuella (28288)
+-- ===========================================
+-- A SYS_REFCURSOR is opened for a different query depending
+-- on the value stored in v_report.
+--
+-- All valid report queries return the same four columns:
+-- student_id, full_name, GPA and enrollment_date.
+--
+-- One common FETCH loop is used for all valid report types.
+-- An unknown report type prints a message and does not
+-- open the cursor.
+
+DECLARE
+    v_cursor SYS_REFCURSOR;
+
+    -- Change only this value when testing the four cases.
+    v_report VARCHAR2(20) := 'HONOURS';
+
+    v_student_id      students.student_id%TYPE;
+    v_full_name       students.email%TYPE;
+    v_gpa             students.gpa%TYPE;
+    v_enrollment_date students.enrollment_date%TYPE;
+
+    v_cursor_open BOOLEAN := FALSE;
+
+BEGIN
+
+    IF v_report = 'HONOURS' THEN
+
+        OPEN v_cursor FOR
+            SELECT student_id,
+                   first_name || ' ' || last_name AS full_name,
+                   gpa,
+                   enrollment_date
+            FROM students
+            WHERE gpa >= 3.7
+            ORDER BY gpa DESC;
+
+        v_cursor_open := TRUE;
+
+    ELSIF v_report = 'PROBATION' THEN
+
+        OPEN v_cursor FOR
+            SELECT student_id,
+                   first_name || ' ' || last_name AS full_name,
+                   gpa,
+                   enrollment_date
+            FROM students
+            WHERE gpa < 3.0
+            ORDER BY gpa ASC;
+
+        v_cursor_open := TRUE;
+
+    ELSIF v_report = 'NEW_INTAKE' THEN
+
+        OPEN v_cursor FOR
+            SELECT student_id,
+                   first_name || ' ' || last_name AS full_name,
+                   gpa,
+                   enrollment_date
+            FROM students
+            WHERE enrollment_date >= DATE '2024-09-01'
+            ORDER BY enrollment_date DESC;
+
+        v_cursor_open := TRUE;
+
+    ELSE
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Unknown report type'
+        );
+
+    END IF;
+
+
+    -- The same loop handles all three valid reports.
+    IF v_cursor_open THEN
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Report: ' || v_report
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            '------------------------------------------------------------'
+        );
+
+        LOOP
+            FETCH v_cursor
+            INTO  v_student_id,
+                  v_full_name,
+                  v_gpa,
+                  v_enrollment_date;
+
+            EXIT WHEN v_cursor%NOTFOUND;
+
+            DBMS_OUTPUT.PUT_LINE(
+                v_student_id ||
+                ' | ' ||
+                v_full_name ||
+                ' | GPA ' ||
+                NVL(
+                    TO_CHAR(v_gpa, 'FM0.0'),
+                    'N/A'
+                ) ||
+                ' | ' ||
+                TO_CHAR(
+                    v_enrollment_date,
+                    'DD-MON-YYYY'
+                )
+            );
+
+        END LOOP;
+
+        DBMS_OUTPUT.PUT_LINE(
+            '------------------------------------------------------------'
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Rows returned: ' ||
+            v_cursor%ROWCOUNT
+        );
+
+        CLOSE v_cursor;
+
+        v_cursor_open := FALSE;
+
+    END IF;
+
+EXCEPTION
+    WHEN OTHERS THEN
+
+        IF v_cursor_open THEN
+            CLOSE v_cursor;
+        END IF;
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Error: ' || SQLERRM
+        );
+
+END;
+/
+
+
