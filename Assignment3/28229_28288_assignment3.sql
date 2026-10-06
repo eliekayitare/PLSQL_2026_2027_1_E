@@ -148,3 +148,122 @@ BEGIN
 
 END;
 /
+
+
+-- ===========================================
+-- TASK B1: SQL%ROWCOUNT and SQL%FOUND
+-- Students: Hornella Murerwa (28229)
+--           Buregeya Teta Samuella (28288)
+-- ===========================================
+-- This block updates graded enrollments belonging to courses
+-- in the Mathematics department.
+-- The course IDs are found using a subquery instead of being hardcoded.
+--
+-- SQL%FOUND tells whether the most recent DML statement affected
+-- at least one row.
+-- SQL%ROWCOUNT tells how many rows were affected.
+--
+-- ROLLBACK restores the original data after the test.
+-- COMMIT would permanently save the UPDATE instead.
+
+DECLARE
+    v_rows_updated PLS_INTEGER;
+BEGIN
+    UPDATE enrollments
+    SET status = 'Completed'
+    WHERE score IS NOT NULL
+      AND course_id IN (
+          SELECT course_id
+          FROM courses
+          WHERE department = 'Mathematics'
+      );
+
+    -- Save SQL%ROWCOUNT immediately after the UPDATE.
+    v_rows_updated := SQL%ROWCOUNT;
+
+    IF SQL%FOUND THEN
+        DBMS_OUTPUT.PUT_LINE(
+            v_rows_updated ||
+            ' enrollment(s) marked as Completed'
+        );
+    ELSE
+        DBMS_OUTPUT.PUT_LINE(
+            'No enrollments updated'
+        );
+    END IF;
+
+    ROLLBACK;
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Changes rolled back'
+    );
+END;
+/
+
+
+-- ===========================================
+-- TASK B2: SQL%NOTFOUND
+-- Students: Hornella Murerwa (28229)
+--           Buregeya Teta Samuella (28288)
+-- ===========================================
+-- SQL%NOTFOUND is TRUE when the most recent DELETE affects no rows.
+--
+-- SQL%ISOPEN always returns FALSE for implicit cursors because
+-- Oracle automatically opens, processes and closes the implicit
+-- cursor for DML statements.
+--
+-- ROLLBACK restores the original data after each test.
+-- COMMIT would permanently save the DELETE instead.
+
+
+-- Test 1: an enrollment that does not exist
+DECLARE
+    v_student_id enrollments.student_id%TYPE := 1050;
+    v_course_id  enrollments.course_id%TYPE := 999;
+BEGIN
+    DELETE FROM enrollments
+    WHERE student_id = v_student_id
+      AND course_id = v_course_id;
+
+    IF SQL%NOTFOUND THEN
+        DBMS_OUTPUT.PUT_LINE(
+            'No enrollment found for student ' ||
+            v_student_id ||
+            ' in course ' ||
+            v_course_id
+        );
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Enrollment removed');
+    END IF;
+
+    ROLLBACK;
+    DBMS_OUTPUT.PUT_LINE('Changes rolled back');
+END;
+/
+
+
+-- Test 2: an enrollment that exists
+DECLARE
+    v_student_id enrollments.student_id%TYPE := 1050;
+    v_course_id  enrollments.course_id%TYPE := 105;
+BEGIN
+    DELETE FROM enrollments
+    WHERE student_id = v_student_id
+      AND course_id = v_course_id;
+
+    IF SQL%NOTFOUND THEN
+        DBMS_OUTPUT.PUT_LINE(
+            'No enrollment found for student ' ||
+            v_student_id ||
+            ' in course ' ||
+            v_course_id
+        );
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Enrollment removed');
+    END IF;
+
+    ROLLBACK;
+    DBMS_OUTPUT.PUT_LINE('Changes rolled back');
+END;
+/
+
