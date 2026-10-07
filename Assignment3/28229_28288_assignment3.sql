@@ -794,31 +794,78 @@ END;
 -- Students: Hornella Murerwa (28229)
 --           Buregeya Teta Samuella (28288)
 -- ===========================================
--- A SYS_REFCURSOR is opened for a different query depending
--- on the value stored in v_report.
+-- This task uses one SYS_REFCURSOR variable to produce
+-- different reports depending on the value of v_report.
 --
--- All valid report queries return the same four columns:
--- student_id, full_name, GPA and enrollment_date.
+-- All three valid reports return the same four values:
+--   1. student_id
+--   2. full name
+--   3. GPA
+--   4. enrollment_date
 --
--- One common FETCH loop is used for all valid report types.
--- An unknown report type prints a message and does not
--- open the cursor.
+-- Because the returned columns are the same, one common
+-- FETCH loop can process all three reports.
+--
+-- During testing, I changed ONLY the value of v_report.
+--
+-- Test 1:
+--     v_report := 'HONOURS';
+--     Result: 17 rows returned.
+--
+-- Test 2:
+--     v_report := 'PROBATION';
+--     Result: 8 rows returned.
+--
+-- Test 3:
+--     v_report := 'NEW_INTAKE';
+--     Result: 12 rows returned.
+--
+-- Test 4:
+--     v_report := 'ALL_STUDENTS';
+--     Result: "Unknown report type".
+--     The cursor was not opened for this invalid value.
+--
+-- I left HONOURS as the default value in the final SQL file.
+-- To reproduce the other tests, change only v_report and
+-- run the same block again.
 
 DECLARE
+    -- Cursor variable used for all three valid reports.
     v_cursor SYS_REFCURSOR;
 
-    -- Change only this value when testing the four cases.
+    -- Change only this value when testing.
+    -- Tested values:
+    -- 'HONOURS'
+    -- 'PROBATION'
+    -- 'NEW_INTAKE'
+    -- 'ALL_STUDENTS'  -- invalid test
     v_report VARCHAR2(20) := 'HONOURS';
 
+    -- Variables used by the common FETCH loop.
+    -- %TYPE is used so the variables follow the table datatypes.
     v_student_id      students.student_id%TYPE;
+
+    -- The query returns first_name || ' ' || last_name as one value.
+    -- EMAIL%TYPE is used here because it provides a VARCHAR2 variable
+    -- large enough to receive the combined full name while still
+    -- following the assignment requirement to use %TYPE.
     v_full_name       students.email%TYPE;
+
     v_gpa             students.gpa%TYPE;
     v_enrollment_date students.enrollment_date%TYPE;
 
+    -- This BOOLEAN helps us know whether a valid report
+    -- actually opened the cursor.
     v_cursor_open BOOLEAN := FALSE;
 
 BEGIN
 
+    -- =========================================================
+    -- HONOURS REPORT
+    -- Students with GPA 3.7 or above.
+    -- Highest GPA is shown first.
+    -- My test returned 17 rows.
+    -- =========================================================
     IF v_report = 'HONOURS' THEN
 
         OPEN v_cursor FOR
@@ -832,6 +879,13 @@ BEGIN
 
         v_cursor_open := TRUE;
 
+
+    -- =========================================================
+    -- PROBATION REPORT
+    -- Students with GPA below 3.0.
+    -- Lowest GPA is shown first.
+    -- My test returned 8 rows.
+    -- =========================================================
     ELSIF v_report = 'PROBATION' THEN
 
         OPEN v_cursor FOR
@@ -845,6 +899,13 @@ BEGIN
 
         v_cursor_open := TRUE;
 
+
+    -- =========================================================
+    -- NEW INTAKE REPORT
+    -- Students enrolled on or after 01-SEP-2024.
+    -- Most recent enrollment date is shown first.
+    -- My test returned 12 rows.
+    -- =========================================================
     ELSIF v_report = 'NEW_INTAKE' THEN
 
         OPEN v_cursor FOR
@@ -858,6 +919,12 @@ BEGIN
 
         v_cursor_open := TRUE;
 
+
+    -- =========================================================
+    -- INVALID REPORT TYPE
+    -- During testing I used 'ALL_STUDENTS'.
+    -- The cursor must NOT be opened in this case.
+    -- =========================================================
     ELSE
 
         DBMS_OUTPUT.PUT_LINE(
@@ -867,7 +934,12 @@ BEGIN
     END IF;
 
 
-    -- The same loop handles all three valid reports.
+    -- =========================================================
+    -- COMMON FETCH LOOP
+    -- This same loop processes HONOURS, PROBATION and
+    -- NEW_INTAKE because all three queries return the
+    -- same four columns.
+    -- =========================================================
     IF v_cursor_open THEN
 
         DBMS_OUTPUT.PUT_LINE(
@@ -909,20 +981,23 @@ BEGIN
             '------------------------------------------------------------'
         );
 
+        -- %ROWCOUNT gives the number of rows fetched
+        -- by the current cursor variable.
         DBMS_OUTPUT.PUT_LINE(
             'Rows returned: ' ||
             v_cursor%ROWCOUNT
         );
 
         CLOSE v_cursor;
-
         v_cursor_open := FALSE;
 
     END IF;
 
+
 EXCEPTION
     WHEN OTHERS THEN
 
+        -- Close the cursor if an error occurs while it is open.
         IF v_cursor_open THEN
             CLOSE v_cursor;
         END IF;
@@ -934,4 +1009,113 @@ EXCEPTION
 END;
 /
 
+
+-- ===========================================
+-- TASK F1: Score Curve Using FOR UPDATE
+-- Students: Hornella Murerwa (28229)
+--           Buregeya Teta Samuella (28288)
+-- ===========================================
+-- This cursor selects graded enrollments for course 101
+-- where the score is below 80.
+--
+-- FOR UPDATE locks the selected rows so another transaction
+-- cannot make conflicting changes while this transaction is
+-- processing them.
+--
+-- The row locks are released when the transaction ends with
+-- COMMIT or ROLLBACK.
+--
+-- This assignment requires ROLLBACK so the original lab data
+-- is restored after testing.
+-- COMMIT would permanently save the curved scores and grades.
+
+DECLARE
+    CURSOR c_scores IS
+        SELECT student_id,
+               score,
+               grade
+        FROM enrollments
+        WHERE course_id = 101
+          AND score IS NOT NULL
+          AND score < 80
+        ORDER BY student_id
+        FOR UPDATE OF score, grade;
+
+    v_new_score enrollments.score%TYPE;
+    v_new_grade enrollments.grade%TYPE;
+
+    v_curved_count PLS_INTEGER := 0;
+
+BEGIN
+
+    FOR score_rec IN c_scores LOOP
+
+        -- Add 3 points, but never allow the result above 100.
+        v_new_score :=
+            LEAST(score_rec.score + 3, 100);
+
+        -- Recalculate the new letter grade.
+        v_new_grade :=
+            CASE
+                WHEN v_new_score >= 90 THEN 'A'
+                WHEN v_new_score >= 80 THEN 'B'
+                WHEN v_new_score >= 70 THEN 'C'
+                WHEN v_new_score >= 60 THEN 'D'
+                ELSE 'F'
+            END;
+
+        UPDATE enrollments
+        SET score = v_new_score,
+            grade = v_new_grade
+        WHERE CURRENT OF c_scores;
+
+        v_curved_count :=
+            v_curved_count + 1;
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Student ' ||
+            score_rec.student_id ||
+            ': ' ||
+            TO_CHAR(score_rec.score, 'FM990.0') ||
+            ' (' ||
+            NVL(score_rec.grade, 'N/A') ||
+            ') -> ' ||
+            TO_CHAR(v_new_score, 'FM990.0') ||
+            ' (' ||
+            v_new_grade ||
+            ')'
+        );
+
+    END LOOP;
+
+    DBMS_OUTPUT.PUT_LINE(
+        '---------------------------------------------'
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Enrollments curved: ' ||
+        v_curved_count
+    );
+
+    ROLLBACK;
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Changes rolled back'
+    );
+
+EXCEPTION
+    WHEN OTHERS THEN
+
+        ROLLBACK;
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Error: ' || SQLERRM
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Changes rolled back'
+        );
+
+END;
+/
 
