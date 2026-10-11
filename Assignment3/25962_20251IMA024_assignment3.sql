@@ -4,12 +4,12 @@
 -- Branch/file naming placeholder: 25962_PARTNER_ID_assignment3
 -- Run against the lecturer-provided XEPDB1 schema. Verify column names first.
 
-SET SERVEROUTPUT ON;
+
 
 -- ===========================================================
 -- TASK A1: 
 -- ===========================================================
-SET SERVEROUTPUT ON
+SET SERVEROUTPUT ON;
 
 SELECT s.first_name || ' ' || s.last_name AS full_name,
        COUNT(e.score) AS graded_courses,
@@ -25,7 +25,7 @@ ORDER BY performance_rank, full_name;
 -- ===========================================================
 -- TASK A2:
 -- ===========================================================
-SET SERVEROUTPUT ON
+SET SERVEROUTPUT ON;
 
 DECLARE
   v_code courses.course_code%TYPE; v_credits courses.credits%TYPE;
@@ -60,7 +60,7 @@ END;
 -- TASK B1:
 -- ===========================================================
 
-SET SERVEROUTPUT ON
+SET SERVEROUTPUT ON;
 
 DECLARE v_rows PLS_INTEGER;
 BEGIN
@@ -78,7 +78,7 @@ END;
 -- TASK B2 Run 1:
 -- ===========================================================
 
-SET SERVEROUTPUT ON
+SET SERVEROUTPUT ON;
 
 DECLARE v_student_id enrollments.student_id%TYPE:=1050;
         v_course_id enrollments.course_id%TYPE:=999;
@@ -105,7 +105,7 @@ END;
 -- ===========================================================
 -- TASK C1: 
 -- ===========================================================
-SET SERVEROUTPUT ON
+SET SERVEROUTPUT ON;
 
 DECLARE
   CURSOR c_cohort IS SELECT student_id,first_name||' '||last_name full_name,email,gpa
@@ -130,7 +130,7 @@ END;
 -- ===========================================================
 -- TASK C2:
 -- ===========================================================
-SET SERVEROUTPUT ON
+SET SERVEROUTPUT ON;
 
 DECLARE
   CURSOR c_earners IS SELECT employee_id,first_name,last_name,salary FROM employees
@@ -149,5 +149,60 @@ BEGIN
   CLOSE c_earners;
   DBMS_OUTPUT.PUT_LINE('Cursor after CLOSE: '||CASE WHEN c_earners%ISOPEN THEN 'OPEN' ELSE 'CLOSED' END);
 EXCEPTION WHEN OTHERS THEN IF c_earners%ISOPEN THEN CLOSE c_earners; END IF; RAISE;
+END;
+/
+
+
+-- ===========================================================
+-- TASK D1: 
+-- ===========================================================
+SET SERVEROUTPUT ON;
+
+DECLARE
+  CURSOR c_roster(p_id courses.course_id%TYPE) IS
+    SELECT s.student_id,s.first_name||' '||s.last_name full_name,e.score,e.grade
+    FROM enrollments e JOIN students s ON s.student_id=e.student_id
+    WHERE e.course_id=p_id ORDER BY e.score DESC NULLS LAST,s.last_name,s.first_name;
+  v_name courses.course_name%TYPE; n PLS_INTEGER; graded PLS_INTEGER; score_sum NUMBER;
+BEGIN
+  FOR c IN (SELECT column_value course_id FROM TABLE(sys.odcinumberlist(101,103,110))) LOOP
+    SELECT course_name INTO v_name FROM courses WHERE course_id=c.course_id;
+    DBMS_OUTPUT.PUT_LINE('===== '||v_name||' (Course '||c.course_id||') =====');
+    n:=0; graded:=0; score_sum:=0;
+    FOR r IN c_roster(c.course_id) LOOP
+      n:=n+1; IF r.score IS NOT NULL THEN graded:=graded+1; score_sum:=score_sum+r.score; END IF;
+      DBMS_OUTPUT.PUT_LINE(r.full_name||' ('||r.student_id||') | Score: '||
+        CASE WHEN r.score IS NULL THEN 'Not graded' ELSE TO_CHAR(r.score,'FM990D0') END||' | Grade: '||NVL(r.grade,'N/A'));
+    END LOOP;
+    IF n=0 THEN DBMS_OUTPUT.PUT_LINE('No students enrolled');
+    ELSE DBMS_OUTPUT.PUT_LINE('Students: '||n); DBMS_OUTPUT.PUT_LINE('Graded: '||graded);
+      DBMS_OUTPUT.PUT_LINE('Average graded score: '||CASE WHEN graded=0 THEN 'N/A' ELSE TO_CHAR(ROUND(score_sum/graded,2),'FM990D00') END);
+    END IF;
+  END LOOP;
+END;
+/
+
+-- ===========================================================
+-- TASK D2: 
+-- ===========================================================
+SET SERVEROUTPUT ON;
+
+DECLARE
+  CURSOR c_depts IS SELECT department_id,department_name FROM departments ORDER BY department_name;
+  CURSOR c_above(p_dept departments.department_name%TYPE,p_min employees.salary%TYPE) IS
+    SELECT employee_id,first_name,last_name,salary FROM employees
+    WHERE department=p_dept AND salary>p_min ORDER BY salary DESC,last_name,first_name;
+  avg_salary NUMBER; staff_count PLS_INTEGER; listed PLS_INTEGER:=0;
+BEGIN
+  FOR d IN c_depts LOOP
+    SELECT COUNT(*),AVG(salary) INTO staff_count,avg_salary FROM employees WHERE department=d.department_name;
+    DBMS_OUTPUT.PUT_LINE('===== '||d.department_name||' =====');
+    IF staff_count=0 THEN DBMS_OUTPUT.PUT_LINE('No staff in this department');
+    ELSE FOR e IN c_above(d.department_name,avg_salary) LOOP
+      listed:=listed+1;
+      DBMS_OUTPUT.PUT_LINE(e.first_name||' '||e.last_name||' | Salary: '||e.salary||' | Above average by: '||ROUND(e.salary-avg_salary,2));
+    END LOOP; END IF;
+  END LOOP;
+  DBMS_OUTPUT.PUT_LINE('Total employees listed: '||listed);
 END;
 /
