@@ -235,3 +235,26 @@ BEGIN
 EXCEPTION WHEN OTHERS THEN IF rc%ISOPEN THEN CLOSE rc; END IF; RAISE;
 END;
 /
+
+
+-- ===========================================================
+-- TASK F1: 
+-- ===========================================================
+SET SERVEROUTPUT ON;
+
+DECLARE
+  CURSOR c_curve IS SELECT student_id,score,grade FROM enrollments
+    WHERE course_id=101 AND score IS NOT NULL AND score<80 FOR UPDATE OF score,grade;
+  new_score enrollments.score%TYPE; new_grade enrollments.grade%TYPE; n PLS_INTEGER:=0;
+BEGIN
+  FOR r IN c_curve LOOP
+    new_score:=LEAST(r.score+3,100);
+    new_grade:=CASE WHEN new_score>=90 THEN 'A' WHEN new_score>=80 THEN 'B'
+                    WHEN new_score>=70 THEN 'C' WHEN new_score>=60 THEN 'D' ELSE 'F' END;
+    UPDATE enrollments SET score=new_score,grade=new_grade WHERE CURRENT OF c_curve;
+    n:=n+1;
+    DBMS_OUTPUT.PUT_LINE('Student '||r.student_id||': '||r.score||' ('||NVL(r.grade,'N/A')||') -> '||new_score||' ('||new_grade||')');
+  END LOOP;
+  DBMS_OUTPUT.PUT_LINE('Enrollments curved: '||n); ROLLBACK; DBMS_OUTPUT.PUT_LINE('Changes rolled back');
+END;
+/
