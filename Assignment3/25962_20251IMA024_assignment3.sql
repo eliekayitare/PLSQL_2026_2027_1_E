@@ -206,3 +206,32 @@ BEGIN
   DBMS_OUTPUT.PUT_LINE('Total employees listed: '||listed);
 END;
 /
+
+
+-- ===========================================================
+-- TASK E1: 
+-- ===========================================================
+SET SERVEROUTPUT ON;
+
+DECLARE
+  v_report VARCHAR2(20):='HONOURS'; -- change for each test
+  rc SYS_REFCURSOR; sid students.student_id%TYPE; nm VARCHAR2(200);
+  g students.gpa%TYPE; enrolled students.enrollment_date%TYPE; n PLS_INTEGER:=0;
+BEGIN
+  IF v_report='HONOURS' THEN
+    OPEN rc FOR SELECT student_id,first_name||' '||last_name,gpa,enrollment_date FROM students WHERE gpa>=3.7 ORDER BY gpa DESC,student_id;
+  ELSIF v_report='PROBATION' THEN
+    OPEN rc FOR SELECT student_id,first_name||' '||last_name,gpa,enrollment_date FROM students WHERE gpa<3.0 ORDER BY gpa,student_id;
+  ELSIF v_report='NEW_INTAKE' THEN
+    OPEN rc FOR SELECT student_id,first_name||' '||last_name,gpa,enrollment_date FROM students WHERE enrollment_date>=DATE '2024-09-01' ORDER BY enrollment_date DESC,student_id;
+  ELSE DBMS_OUTPUT.PUT_LINE('Unknown report type');
+  END IF;
+  IF v_report IN ('HONOURS','PROBATION','NEW_INTAKE') THEN
+    LOOP FETCH rc INTO sid,nm,g,enrolled; EXIT WHEN rc%NOTFOUND; n:=n+1;
+      DBMS_OUTPUT.PUT_LINE(sid||' | '||nm||' | GPA '||NVL(TO_CHAR(g,'FM990D00'),'N/A')||' | Enrolled '||TO_CHAR(enrolled,'YYYY-MM-DD'));
+    END LOOP;
+    DBMS_OUTPUT.PUT_LINE('Rows returned: '||rc%ROWCOUNT); CLOSE rc;
+  END IF;
+EXCEPTION WHEN OTHERS THEN IF rc%ISOPEN THEN CLOSE rc; END IF; RAISE;
+END;
+/
