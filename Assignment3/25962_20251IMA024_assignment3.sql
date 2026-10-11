@@ -9,6 +9,8 @@ SET SERVEROUTPUT ON;
 -- ===========================================================
 -- TASK A1: 
 -- ===========================================================
+SET SERVEROUTPUT ON
+
 SELECT s.first_name || ' ' || s.last_name AS full_name,
        COUNT(e.score) AS graded_courses,
        ROUND(AVG(e.score), 1) AS average_score,
@@ -23,6 +25,8 @@ ORDER BY performance_rank, full_name;
 -- ===========================================================
 -- TASK A2:
 -- ===========================================================
+SET SERVEROUTPUT ON
+
 DECLARE
   v_code courses.course_code%TYPE; v_credits courses.credits%TYPE;
   v_capacity courses.max_students%TYPE; v_enrolled PLS_INTEGER;
@@ -55,6 +59,9 @@ END;
 -- ===========================================================
 -- TASK B1:
 -- ===========================================================
+
+SET SERVEROUTPUT ON
+
 DECLARE v_rows PLS_INTEGER;
 BEGIN
   UPDATE enrollments e SET e.status='Completed'
@@ -70,6 +77,9 @@ END;
 -- ===========================================================
 -- TASK B2 Run 1:
 -- ===========================================================
+
+SET SERVEROUTPUT ON
+
 DECLARE v_student_id enrollments.student_id%TYPE:=1050;
         v_course_id enrollments.course_id%TYPE:=999;
 BEGIN
@@ -88,5 +98,56 @@ BEGIN
   IF SQL%NOTFOUND THEN DBMS_OUTPUT.PUT_LINE('No enrollment found for student '||v_student_id||' in course '||v_course_id);
   ELSE DBMS_OUTPUT.PUT_LINE('Enrollment removed'); END IF;
   ROLLBACK;
+END;
+/
+
+
+-- ===========================================================
+-- TASK C1: 
+-- ===========================================================
+SET SERVEROUTPUT ON
+
+DECLARE
+  CURSOR c_cohort IS SELECT student_id,first_name||' '||last_name full_name,email,gpa
+    FROM students WHERE enrollment_date=DATE '2024-09-01'
+    ORDER BY gpa DESC NULLS LAST,student_id;
+  r c_cohort%ROWTYPE; n PLS_INTEGER:=0; gpa_sum NUMBER:=0; gpa_n PLS_INTEGER:=0;
+BEGIN
+  OPEN c_cohort;
+  LOOP
+    FETCH c_cohort INTO r; EXIT WHEN c_cohort%NOTFOUND;
+    n:=n+1; IF r.gpa IS NOT NULL THEN gpa_sum:=gpa_sum+r.gpa; gpa_n:=gpa_n+1; END IF;
+    DBMS_OUTPUT.PUT_LINE(n||'. '||r.full_name||' ('||r.student_id||') | '||
+      NVL(r.email,'No email')||' | GPA '||NVL(TO_CHAR(r.gpa,'FM990D0'),'N/A'));
+  END LOOP;
+  CLOSE c_cohort;
+  DBMS_OUTPUT.PUT_LINE('Total students: '||n);
+  DBMS_OUTPUT.PUT_LINE('Cohort average GPA: '||CASE WHEN gpa_n=0 THEN 'N/A' ELSE TO_CHAR(ROUND(gpa_sum/gpa_n,2),'FM990D00') END);
+EXCEPTION WHEN OTHERS THEN IF c_cohort%ISOPEN THEN CLOSE c_cohort; END IF; RAISE;
+END;
+/
+
+-- ===========================================================
+-- TASK C2:
+-- ===========================================================
+SET SERVEROUTPUT ON
+
+DECLARE
+  CURSOR c_earners IS SELECT employee_id,first_name,last_name,salary FROM employees
+    ORDER BY salary DESC NULLS LAST,employee_id;
+  r c_earners%ROWTYPE;
+BEGIN
+  DBMS_OUTPUT.PUT_LINE('Cursor before OPEN: '||CASE WHEN c_earners%ISOPEN THEN 'OPEN' ELSE 'CLOSED' END);
+  OPEN c_earners;
+  DBMS_OUTPUT.PUT_LINE('Cursor after OPEN: '||CASE WHEN c_earners%ISOPEN THEN 'OPEN' ELSE 'CLOSED' END);
+  LOOP
+    FETCH c_earners INTO r; EXIT WHEN c_earners%NOTFOUND;
+    DBMS_OUTPUT.PUT_LINE(c_earners%ROWCOUNT||'. '||r.first_name||' '||r.last_name||' | Salary: '||r.salary);
+    EXIT WHEN c_earners%ROWCOUNT=5;
+  END LOOP;
+  DBMS_OUTPUT.PUT_LINE('Rows fetched: '||c_earners%ROWCOUNT);
+  CLOSE c_earners;
+  DBMS_OUTPUT.PUT_LINE('Cursor after CLOSE: '||CASE WHEN c_earners%ISOPEN THEN 'OPEN' ELSE 'CLOSED' END);
+EXCEPTION WHEN OTHERS THEN IF c_earners%ISOPEN THEN CLOSE c_earners; END IF; RAISE;
 END;
 /
