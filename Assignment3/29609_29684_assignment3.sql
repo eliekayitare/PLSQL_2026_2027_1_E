@@ -20,6 +20,7 @@ GROUP BY
 HAVING AVG(e.score) >= 85
 ORDER BY student_rank; 
 
+
 -- ===========================================
 -- TASK A2: The program will process course IDs from 101 to 115, print each course's details and fill rate,
 -- classify demand, and count the courses in each demand category

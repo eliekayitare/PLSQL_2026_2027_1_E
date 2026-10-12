@@ -24,7 +24,6 @@ This project contains SQL queries and PL/SQL blocks for managing student enrollm
 The numeric `FOR` loop executes two `SELECT INTO` queries for each course: one to retrieve the course details and another to count enrolled students.This results in 30 queries for 15 courses. A cursor over a single query using a `LEFT JOIN`, `GROUP BY`, and `COUNT()` would perform the same work more efficiently by retrieving all course details and enrollment counts together, reducing repeated database queries.
 
 
-
 # Steps to Write and Execute the SQL Scripts
 
 # Step 1: Set Up the Database
