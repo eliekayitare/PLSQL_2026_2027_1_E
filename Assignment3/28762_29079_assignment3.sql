@@ -19,3 +19,66 @@ GROUP BY
     s.last_name
 HAVING AVG(e.score) >= 85
 ORDER BY student_rank, full_name;
+
+-- Task A2: Course Fill-Rate Analysis
+-- Student: Isaro Rubagumya Roxane
+-- Student ID: 28762
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_course_id      COURSES.COURSE_ID%TYPE;
+    v_course_code    COURSES.COURSE_CODE%TYPE;
+    v_credits        COURSES.CREDITS%TYPE;
+    v_max_students   COURSES.MAX_STUDENTS%TYPE;
+    v_enrolled       NUMBER;
+    v_fill_rate      NUMBER;
+    v_demand         VARCHAR2(20);
+
+    v_low_count      NUMBER := 0;
+    v_moderate_count NUMBER := 0;
+    v_high_count     NUMBER := 0;
+BEGIN
+    FOR i IN 101..115 LOOP
+        SELECT course_id, course_code, credits, max_students
+        INTO v_course_id, v_course_code, v_credits, v_max_students
+        FROM courses
+        WHERE course_id = i;
+
+        SELECT COUNT(*)
+        INTO v_enrolled
+        FROM enrollments
+        WHERE course_id = i;
+
+        IF v_max_students > 0 THEN
+            v_fill_rate := (v_enrolled / v_max_students) * 100;
+        ELSE
+            v_fill_rate := 0;
+        END IF;
+
+        CASE
+            WHEN v_fill_rate < 20 THEN
+                v_demand := 'Low Demand';
+                v_low_count := v_low_count + 1;
+            WHEN v_fill_rate < 50 THEN
+                v_demand := 'Moderate Demand';
+                v_moderate_count := v_moderate_count + 1;
+            ELSE
+                v_demand := 'High Demand';
+                v_high_count := v_high_count + 1;
+        END CASE;
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Course: ' || v_course_code ||
+            ' | Credits: ' || v_credits ||
+            ' | Enrolled: ' || v_enrolled ||
+            ' | Fill Rate: ' || ROUND(v_fill_rate, 2) || '%' ||
+            ' | Demand: ' || v_demand
+        );
+    END LOOP;
+
+    DBMS_OUTPUT.PUT_LINE('Low Demand: ' || v_low_count);
+    DBMS_OUTPUT.PUT_LINE('Moderate Demand: ' || v_moderate_count);
+    DBMS_OUTPUT.PUT_LINE('High Demand: ' || v_high_count);
+END;
+/
