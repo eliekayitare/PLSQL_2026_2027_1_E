@@ -165,3 +165,60 @@ END;
 
 -- SQL%ISOPEN is always FALSE for an implicit cursor
 -- because Oracle closes it automatically after the statement.
+-- Task C1: Student Cohort Cursor
+-- Student: Isaro Rubagumya Roxane
+-- Student ID: 28762
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    CURSOR c_students IS
+        SELECT student_id,
+               first_name,
+               last_name,
+               email,
+               gpa
+        FROM students
+        WHERE enrollment_date = DATE '2024-09-01'
+        ORDER BY gpa DESC;
+
+    v_student c_students%ROWTYPE;
+    v_count   NUMBER := 0;
+    v_gpa_sum NUMBER := 0;
+    v_gpa_count NUMBER := 0;
+BEGIN
+    OPEN c_students;
+
+    LOOP
+        FETCH c_students INTO v_student;
+        EXIT WHEN c_students%NOTFOUND;
+
+        v_count := v_count + 1;
+
+        DBMS_OUTPUT.PUT_LINE(
+            v_count || '. ID: ' || v_student.student_id ||
+            ' | Name: ' || v_student.first_name || ' ' ||
+            v_student.last_name ||
+            ' | Email: ' || v_student.email ||
+            ' | GPA: ' || NVL(TO_CHAR(v_student.gpa), 'N/A')
+        );
+
+        IF v_student.gpa IS NOT NULL THEN
+            v_gpa_sum := v_gpa_sum + v_student.gpa;
+            v_gpa_count := v_gpa_count + 1;
+        END IF;
+    END LOOP;
+
+    CLOSE c_students;
+
+    DBMS_OUTPUT.PUT_LINE('Total students: ' || v_count);
+
+    IF v_gpa_count > 0 THEN
+        DBMS_OUTPUT.PUT_LINE(
+            'Average GPA: ' || ROUND(v_gpa_sum / v_gpa_count, 2)
+        );
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Average GPA: N/A');
+    END IF;
+END;
+/
