@@ -3,7 +3,8 @@
 
 ### Group Members
 - Isaro Rubagumya Roxane — 28762
-- Kenia — 29079
+- Umwali Keza Kenia - 29079
+
 
 ### Overview
 This assignment practices SQL queries and PL/SQL techniques, including numeric `FOR` loops, explicit cursors, parameterized cursors, reference cursors, cursor attributes, and cursor-based updates.

@@ -1,6 +1,8 @@
 -- Task A1: Student Performance Query
 -- Student: Isaro Rubagumya Roxane
 -- Student ID: 28762
+-- Student: Umwali Keza Kenia
+-- Student ID: 29079
 
 SELECT
     s.student_id,
@@ -23,6 +25,8 @@ ORDER BY student_rank, full_name;
 -- Task A2: Course Fill-Rate Analysis
 -- Student: Isaro Rubagumya Roxane
 -- Student ID: 28762
+-- Student: Umwali Keza Kenia
+-- Student ID: 29079
 
 SET SERVEROUTPUT ON;
 
@@ -85,6 +89,8 @@ END;
 -- Task B1: Update Mathematics Enrollment Status
 -- Student: Isaro Rubagumya Roxane
 -- Student ID: 28762
+-- Student: Umwali Keza Kenia
+-- Student ID: 29079
 
 SET SERVEROUTPUT ON;
 
@@ -118,6 +124,8 @@ END;
 -- Task B2: Enrollment Deletion Checks
 -- Student: Isaro Rubagumya Roxane
 -- Student ID: 28762
+-- Student: Umwali Keza Kenia
+-- Student ID: 29079
 
 SET SERVEROUTPUT ON;
 
@@ -165,9 +173,12 @@ END;
 
 -- SQL%ISOPEN is always FALSE for an implicit cursor
 -- because Oracle closes it automatically after the statement.
+
 -- Task C1: Student Cohort Cursor
 -- Student: Isaro Rubagumya Roxane
 -- Student ID: 28762
+-- Student: Umwali Keza Kenia
+-- Student ID: 29079
 
 SET SERVEROUTPUT ON;
 
@@ -225,6 +236,8 @@ END;
 -- Task C2: Top Five Highest-Paid Employees
 -- Student: Isaro Rubagumya Roxane
 -- Student ID: 28762
+-- Student: Umwali Keza Kenia
+-- Student ID: 29079
 
 SET SERVEROUTPUT ON;
 
@@ -279,6 +292,8 @@ END;
 -- Task D1: Parameterized Course Roster
 -- Student: Isaro Rubagumya Roxane
 -- Student ID: 28762
+-- Student: Umwali Keza Kenia
+-- Student ID: 29079
 
 SET SERVEROUTPUT ON;
 
@@ -359,6 +374,8 @@ END;
 -- Task D2: Department Salary Analysis
 -- Student: Isaro Rubagumya Roxane
 -- Student ID: 28762
+-- Student: Umwali Keza Kenia
+-- Student ID: 29079
 
 SET SERVEROUTPUT ON;
 
@@ -430,6 +447,8 @@ END;
 -- Task E1: Student Reports Using SYS_REFCURSOR
 -- Student: Isaro Rubagumya Roxane
 -- Student ID: 28762
+-- Student: Umwali Keza Kenia
+-- Student ID: 29079
 
 SET SERVEROUTPUT ON;
 
@@ -520,6 +539,8 @@ END;
 -- Task F1: Update Scores Using a Cursor
 -- Student: Isaro Rubagumya Roxane
 -- Student ID: 28762
+-- Student: Umwali Keza Kenia
+-- Student ID: 29079
 
 SET SERVEROUTPUT ON;
 
@@ -573,9 +594,12 @@ END;
 
 -- FOR UPDATE locks selected rows while the cursor is active.
 -- ROLLBACK undoes the changes and releases transaction locks.
+
 -- Task G1: Computer Science Course Performance Report
 -- Student: Isaro Rubagumya Roxane
 -- Student ID: 28762
+-- Student: Umwali Keza Kenia
+-- Student ID: 29079
 
 SET SERVEROUTPUT ON;
 
