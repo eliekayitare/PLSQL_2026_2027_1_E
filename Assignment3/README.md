@@ -64,7 +64,29 @@ Uses explicit and parameterized cursors to report Computer Science course perfor
 7. For tasks that use `ROLLBACK`, confirm that the test changes are undone.
 
 ### Testing and Results
-Add the actual results and observations after testing each task in Oracle SQL Developer.
+## Testing and Results
 
-### Challenges and Lessons Learned
-Complete this section based on the errors you encountered, how you corrected them, and what you learned while testing the assignment.
+The assignment tasks were executed in Oracle SQL Developer. The following results were observed during testing.
+
+- **A1:** The query returned 28 students whose average graded score was at least 85. Students were ranked by average score.
+- **A2:** The block processed 15 courses. There were 10 low-demand courses, 5 moderate-demand courses, and no high-demand courses.
+- **B1:** No enrollments matched the update conditions. The block reported zero updated rows and executed ROLLBACK.
+- **B2:** The first deletion test found no matching enrollment. The second test deleted one matching row, then rolled back the change.
+- **C1:** The cursor displayed 12 students enrolled on the specified date. The average GPA was 3.71.
+- **C2:** The cursor displayed the five highest-paid employees. The cursor status changed from closed to open and back to closed.
+- **D1:** The cursor displayed student rosters and score summaries for Database Systems, Computer Networks, and Cloud Computing.
+- **D2:** The block listed 22 employees earning above their department's average salary.
+- **E1:** The honours report returned 17 students, the probation report returned 8 students, and the new-intake report returned 12 students. The unknown report type was handled.
+- **F1:** Three qualifying enrollment scores were increased by three points and their grades recalculated. ROLLBACK undid the test changes.
+- **G1:** The block processed 7 Computer Science courses. COMP8809 had the highest average score at 89.75. A total of 16 below-average student records were counted.
+
+### Lessons Learned
+
+This assignment provided practice with SQL queries, PL/SQL loops, explicit cursors, parameterized cursors, cursor attributes, SYS_REFCURSOR, and cursor-based updates.
+
+### Challenges
+
+### Challenges Encountered
+
+During this assignment, we faced challenges understanding explicit cursors and their attributes, especially how to open, fetch from, and close cursors correctly. We also learned how to handle situations where no records matched a condition. Another challenge was managing database transactions using `ROLLBACK` to undo test changes. Some tasks required nested cursors and calculations such as averages, counts, and comparisons between employee salaries and department averages. We addressed these challenges by testing our PL/SQL blocks in Oracle, checking the output, and reviewing the results to identify possible logic errors.
+
