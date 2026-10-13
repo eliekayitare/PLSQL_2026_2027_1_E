@@ -82,3 +82,36 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('High Demand: ' || v_high_count);
 END;
 /
+-- Task B1: Update Mathematics Enrollment Status
+-- Student: Isaro Rubagumya Roxane
+-- Student ID: 28762
+
+SET SERVEROUTPUT ON;
+
+BEGIN
+    UPDATE enrollments
+    SET status = 'Completed'
+    WHERE score IS NOT NULL
+      AND course_id IN (
+          SELECT course_id
+          FROM courses
+          WHERE department = 'Mathematics'
+      );
+
+    IF SQL%FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('At least one enrollment was updated.');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('No enrollments were updated.');
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Rows updated: ' || SQL%ROWCOUNT
+    );
+
+    ROLLBACK;
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Changes rolled back; no updates from this block were kept.'
+    );
+END;
+/
