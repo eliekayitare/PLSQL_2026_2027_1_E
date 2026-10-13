@@ -427,3 +427,93 @@ BEGIN
     );
 END;
 /
+-- Task E1: Student Reports Using SYS_REFCURSOR
+-- Student: Isaro Rubagumya Roxane
+-- Student ID: 28762
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_report VARCHAR2(30);
+    v_report_cursor SYS_REFCURSOR;
+
+    v_student_id STUDENTS.STUDENT_ID%TYPE;
+    v_full_name VARCHAR2(200);
+    v_gpa STUDENTS.GPA%TYPE;
+    v_enrollment_date STUDENTS.ENROLLMENT_DATE%TYPE;
+
+    v_count NUMBER;
+BEGIN
+    FOR i IN 1..4 LOOP
+        IF i = 1 THEN
+            v_report := 'HONOURS';
+        ELSIF i = 2 THEN
+            v_report := 'PROBATION';
+        ELSIF i = 3 THEN
+            v_report := 'NEW_INTAKE';
+        ELSE
+            v_report := 'UNKNOWN';
+        END IF;
+
+        DBMS_OUTPUT.PUT_LINE('Report: ' || v_report);
+        v_count := 0;
+
+        IF v_report = 'HONOURS' THEN
+            OPEN v_report_cursor FOR
+                SELECT student_id,
+                       first_name || ' ' || last_name,
+                       gpa,
+                       enrollment_date
+                FROM students
+                WHERE gpa >= 3.7
+                ORDER BY gpa DESC;
+
+        ELSIF v_report = 'PROBATION' THEN
+            OPEN v_report_cursor FOR
+                SELECT student_id,
+                       first_name || ' ' || last_name,
+                       gpa,
+                       enrollment_date
+                FROM students
+                WHERE gpa < 3.0
+                ORDER BY gpa ASC;
+
+        ELSIF v_report = 'NEW_INTAKE' THEN
+            OPEN v_report_cursor FOR
+                SELECT student_id,
+                       first_name || ' ' || last_name,
+                       gpa,
+                       enrollment_date
+                FROM students
+                WHERE enrollment_date >= DATE '2024-09-01'
+                ORDER BY enrollment_date DESC;
+
+        ELSE
+            DBMS_OUTPUT.PUT_LINE('Unknown report type.');
+        END IF;
+
+        IF v_report IN ('HONOURS', 'PROBATION', 'NEW_INTAKE') THEN
+            LOOP
+                FETCH v_report_cursor
+                INTO v_student_id, v_full_name, v_gpa, v_enrollment_date;
+
+                EXIT WHEN v_report_cursor%NOTFOUND;
+
+                v_count := v_count + 1;
+
+                DBMS_OUTPUT.PUT_LINE(
+                    v_student_id || ' | ' || v_full_name ||
+                    ' | GPA: ' || NVL(TO_CHAR(v_gpa), 'N/A') ||
+                    ' | Enrollment Date: ' ||
+                    TO_CHAR(v_enrollment_date, 'YYYY-MM-DD')
+                );
+            END LOOP;
+
+            CLOSE v_report_cursor;
+            DBMS_OUTPUT.PUT_LINE('Rows returned: ' || v_count);
+        END IF;
+
+        DBMS_OUTPUT.PUT_LINE('--------------------');
+    END LOOP;
+END;
+/
