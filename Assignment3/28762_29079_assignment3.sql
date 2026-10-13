@@ -276,3 +276,83 @@ BEGIN
     );
 END;
 /
+-- Task D1: Parameterized Course Roster
+-- Student: Isaro Rubagumya Roxane
+-- Student ID: 28762
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    CURSOR c_roster(p_course_id COURSES.COURSE_ID%TYPE) IS
+        SELECT s.first_name,
+               s.last_name,
+               e.score,
+               e.grade
+        FROM enrollments e
+        JOIN students s
+            ON s.student_id = e.student_id
+        WHERE e.course_id = p_course_id
+        ORDER BY e.score DESC NULLS LAST;
+
+    v_course_name COURSES.COURSE_NAME%TYPE;
+    v_student_count NUMBER;
+    v_graded_count NUMBER;
+    v_score_sum NUMBER;
+    v_average_score NUMBER;
+    v_found BOOLEAN;
+
+BEGIN
+    FOR c IN (
+        SELECT course_id, course_name
+        FROM courses
+        WHERE course_id IN (101, 103, 110)
+        ORDER BY course_id
+    ) LOOP
+
+        DBMS_OUTPUT.PUT_LINE('Course: ' || c.course_name);
+
+        v_student_count := 0;
+        v_graded_count := 0;
+        v_score_sum := 0;
+        v_found := FALSE;
+
+        FOR r IN c_roster(c.course_id) LOOP
+            v_found := TRUE;
+            v_student_count := v_student_count + 1;
+
+            DBMS_OUTPUT.PUT_LINE(
+                r.first_name || ' ' || r.last_name ||
+                ' | Score: ' || NVL(TO_CHAR(r.score), 'Not graded') ||
+                ' | Grade: ' || NVL(r.grade, 'N/A')
+            );
+
+            IF r.score IS NOT NULL THEN
+                v_graded_count := v_graded_count + 1;
+                v_score_sum := v_score_sum + r.score;
+            END IF;
+        END LOOP;
+
+        IF NOT v_found THEN
+            DBMS_OUTPUT.PUT_LINE('No students enrolled.');
+        ELSE
+            DBMS_OUTPUT.PUT_LINE(
+                'Total students: ' || v_student_count
+            );
+            DBMS_OUTPUT.PUT_LINE(
+                'Graded students: ' || v_graded_count
+            );
+
+            IF v_graded_count > 0 THEN
+                v_average_score := v_score_sum / v_graded_count;
+                DBMS_OUTPUT.PUT_LINE(
+                    'Average score: ' || ROUND(v_average_score, 2)
+                );
+            ELSE
+                DBMS_OUTPUT.PUT_LINE('Average score: N/A');
+            END IF;
+        END IF;
+
+        DBMS_OUTPUT.PUT_LINE('--------------------');
+    END LOOP;
+END;
+/
