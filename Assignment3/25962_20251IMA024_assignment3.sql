@@ -1,7 +1,7 @@
 -- INSY 8311 Assignment 3: Cursors and Advanced Data Processing
 -- Student 1: Djamaladine Salim | ID: 25962
 -- Student 2: Byiringiro Fred  | ID: 20251IMA024
--- Branch/file naming placeholder: 25962_PARTNER_ID_assignment3
+-- Branch/file naming placeholder: 25962_20251IMA024_assignment3
 -- Run against the lecturer-provided XEPDB1 schema. Verify column names first.
 
 
