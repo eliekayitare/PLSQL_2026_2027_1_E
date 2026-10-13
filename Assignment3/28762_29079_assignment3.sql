@@ -356,3 +356,74 @@ BEGIN
     END LOOP;
 END;
 /
+-- Task D2: Department Salary Analysis
+-- Student: Isaro Rubagumya Roxane
+-- Student ID: 28762
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    CURSOR c_departments IS
+        SELECT department_name
+        FROM departments
+        ORDER BY department_name;
+
+    CURSOR c_staff(
+        p_department employees.department%TYPE,
+        p_min_salary employees.salary%TYPE
+    ) IS
+        SELECT employee_id,
+               first_name,
+               last_name,
+               salary
+        FROM employees
+        WHERE department = p_department
+          AND salary > p_min_salary
+        ORDER BY salary DESC;
+
+    v_department departments.department_name%TYPE;
+    v_average_salary NUMBER;
+    v_employee_count NUMBER;
+    v_total_listed NUMBER := 0;
+BEGIN
+    FOR d IN c_departments LOOP
+        SELECT AVG(salary)
+        INTO v_average_salary
+        FROM employees
+        WHERE department = d.department_name;
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Department: ' || d.department_name
+        );
+
+        v_employee_count := 0;
+
+        IF v_average_salary IS NOT NULL THEN
+            FOR e IN c_staff(d.department_name, v_average_salary) LOOP
+                v_employee_count := v_employee_count + 1;
+                v_total_listed := v_total_listed + 1;
+
+                DBMS_OUTPUT.PUT_LINE(
+                    'Employee: ' || e.first_name || ' ' || e.last_name ||
+                    ' | ID: ' || e.employee_id ||
+                    ' | Salary: ' || e.salary ||
+                    ' | Above Average: ' ||
+                    ROUND(e.salary - v_average_salary, 2)
+                );
+            END LOOP;
+        END IF;
+
+        IF v_employee_count = 0 THEN
+            DBMS_OUTPUT.PUT_LINE(
+                'No employees earn above the department average.'
+            );
+        END IF;
+
+        DBMS_OUTPUT.PUT_LINE('--------------------');
+    END LOOP;
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Total employees listed: ' || v_total_listed
+    );
+END;
+/
