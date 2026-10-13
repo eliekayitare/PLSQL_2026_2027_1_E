@@ -115,3 +115,53 @@ BEGIN
     );
 END;
 /
+-- Task B2: Enrollment Deletion Checks
+-- Student: Isaro Rubagumya Roxane
+-- Student ID: 28762
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_student_id NUMBER := 1050;
+    v_course_id  NUMBER := 999;
+BEGIN
+    DELETE FROM enrollments
+    WHERE student_id = v_student_id
+      AND course_id = v_course_id;
+
+    IF SQL%NOTFOUND THEN
+        DBMS_OUTPUT.PUT_LINE('No matching enrollment found.');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE(
+            'Enrollment deleted. Rows affected: ' || SQL%ROWCOUNT
+        );
+    END IF;
+
+    ROLLBACK;
+    DBMS_OUTPUT.PUT_LINE('Changes rolled back.');
+END;
+/
+
+DECLARE
+    v_student_id NUMBER := 1050;
+    v_course_id  NUMBER := 105;
+BEGIN
+    DELETE FROM enrollments
+    WHERE student_id = v_student_id
+      AND course_id = v_course_id;
+
+    IF SQL%NOTFOUND THEN
+        DBMS_OUTPUT.PUT_LINE('No matching enrollment found.');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE(
+            'Enrollment deleted. Rows affected: ' || SQL%ROWCOUNT
+        );
+    END IF;
+
+    ROLLBACK;
+    DBMS_OUTPUT.PUT_LINE('Changes rolled back.');
+END;
+/
+
+-- SQL%ISOPEN is always FALSE for an implicit cursor
+-- because Oracle closes it automatically after the statement.
