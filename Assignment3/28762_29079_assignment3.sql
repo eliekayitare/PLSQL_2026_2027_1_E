@@ -222,3 +222,57 @@ BEGIN
     END IF;
 END;
 /
+-- Task C2: Top Five Highest-Paid Employees
+-- Student: Isaro Rubagumya Roxane
+-- Student ID: 28762
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    CURSOR c_employees IS
+        SELECT employee_id,
+               first_name,
+               last_name,
+               salary
+        FROM employees
+        ORDER BY salary DESC;
+
+    v_employee c_employees%ROWTYPE;
+BEGIN
+    DBMS_OUTPUT.PUT_LINE(
+        'Cursor open before OPEN: ' ||
+        CASE WHEN c_employees%ISOPEN THEN 'YES' ELSE 'NO' END
+    );
+
+    OPEN c_employees;
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Cursor open after OPEN: ' ||
+        CASE WHEN c_employees%ISOPEN THEN 'YES' ELSE 'NO' END
+    );
+
+    LOOP
+        FETCH c_employees INTO v_employee;
+        EXIT WHEN c_employees%NOTFOUND OR c_employees%ROWCOUNT > 5;
+
+        DBMS_OUTPUT.PUT_LINE(
+            c_employees%ROWCOUNT || '. ' ||
+            v_employee.first_name || ' ' ||
+            v_employee.last_name ||
+            ' | Employee ID: ' || v_employee.employee_id ||
+            ' | Salary: ' || v_employee.salary
+        );
+    END LOOP;
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Rows fetched: ' || LEAST(c_employees%ROWCOUNT, 5)
+    );
+
+    CLOSE c_employees;
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Cursor open after CLOSE: ' ||
+        CASE WHEN c_employees%ISOPEN THEN 'YES' ELSE 'NO' END
+    );
+END;
+/
