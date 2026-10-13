@@ -517,3 +517,59 @@ BEGIN
     END LOOP;
 END;
 /
+-- Task F1: Update Scores Using a Cursor
+-- Student: Isaro Rubagumya Roxane
+-- Student ID: 28762
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    CURSOR c_enrollments IS
+        SELECT student_id, course_id, score, grade
+        FROM enrollments
+        WHERE course_id = 101
+          AND score IS NOT NULL
+          AND score < 80
+        FOR UPDATE OF score, grade;
+
+    v_count NUMBER := 0;
+    v_new_score enrollments.score%TYPE;
+    v_new_grade enrollments.grade%TYPE;
+BEGIN
+    FOR r IN c_enrollments LOOP
+        v_new_score := LEAST(r.score + 3, 100);
+
+        v_new_grade :=
+            CASE
+                WHEN v_new_score >= 90 THEN 'A'
+                WHEN v_new_score >= 80 THEN 'B'
+                WHEN v_new_score >= 70 THEN 'C'
+                WHEN v_new_score >= 60 THEN 'D'
+                ELSE 'F'
+            END;
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Student ID: ' || r.student_id ||
+            ' | Before: ' || r.score ||
+            ' (' || NVL(r.grade, 'N/A') || ')' ||
+            ' | After: ' || v_new_score ||
+            ' (' || v_new_grade || ')'
+        );
+
+        UPDATE enrollments
+        SET score = v_new_score,
+            grade = v_new_grade
+        WHERE CURRENT OF c_enrollments;
+
+        v_count := v_count + 1;
+    END LOOP;
+
+    DBMS_OUTPUT.PUT_LINE('Total rows updated: ' || v_count);
+
+    ROLLBACK;
+    DBMS_OUTPUT.PUT_LINE('Changes rolled back.');
+END;
+/
+
+-- FOR UPDATE locks selected rows while the cursor is active.
+-- ROLLBACK undoes the changes and releases transaction locks.
