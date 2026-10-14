@@ -2,7 +2,7 @@
 
 **Student 1:** IZERE UMWALI Christa | ID: 28285  
 **Student 2:** RWANGABWOBA IGIRANEZA Marie Paul | ID: 28210  
-**Branch:** 28285_28210_assignment3
+**Branch:** 28285_28210_Assignment3
 
 ## Steps to Run the .sql File
 1. Open Oracle SQL Developer and connect to the XEPDB1 database as the `lecturer` user.
