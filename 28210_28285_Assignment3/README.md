@@ -1,7 +1,7 @@
-# PL/SQL Assignment 3 
+# PL/SQL Assignment 3
 
-**Student 1:** IZERE UMWALI Christa | ID: 28285
-**Student 2:** RWANGABWOBA IGIRANEZA Marie Paul | ID: 28210
+**Student 1:** IZERE UMWALI Christa | ID: 28285  
+**Student 2:** RWANGABWOBA IGIRANEZA Marie Paul | ID: 28210  
 **Branch:** 28285_28210_assignment3
 
 ## Steps to Run the .sql File
