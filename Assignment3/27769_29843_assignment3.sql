@@ -4,6 +4,7 @@ Section A: Recap of Previous Chapters
 
 
 A1: 
+
 -- ===========================================
 -- TASK A1: Student Performance Ranking
 -- Student 1: Umuhoza Chanisse | ID: 27769
@@ -133,6 +134,7 @@ Section B: Implicit Cursors
 
 
 B1:
+
 -- ===========================================
 -- TASK B1: SQL%ROWCOUNT and SQL%FOUND
 -- Student 1: Umuhoza Chanisse | ID: 27769
@@ -164,6 +166,66 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('Changes rolled back');
 END;
 /
+
+
+
+B2:
+
+-- ===========================================
+-- TASK B2: SQL%NOTFOUND
+-- Student 1: Umuhoza Chanisse | ID: 27769
+-- Student 2: CYOMORO Bruce | ID: 29843
+-- ===========================================
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_student_id ENROLLMENTS.student_id%TYPE;
+    v_course_id  ENROLLMENTS.course_id%TYPE;
+BEGIN
+    -- Test 1: Student 1050, Course 999
+    v_student_id := 1050;
+    v_course_id  := 999;
+
+    DELETE FROM enrollments
+    WHERE student_id = v_student_id
+      AND course_id = v_course_id;
+
+    IF SQL%NOTFOUND THEN
+        DBMS_OUTPUT.PUT_LINE(
+            'No enrollment found for student ' || v_student_id ||
+            ' in course ' || v_course_id
+        );
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Enrollment removed');
+    END IF;
+
+    ROLLBACK;
+
+    
+    v_student_id := 1050;
+    v_course_id  := 105;
+
+    DELETE FROM enrollments
+    WHERE student_id = v_student_id
+      AND course_id = v_course_id;
+
+    IF SQL%NOTFOUND THEN
+        DBMS_OUTPUT.PUT_LINE(
+            'No enrollment found for student ' || v_student_id ||
+            ' in course ' || v_course_id
+        );
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Enrollment removed');
+    END IF;
+
+    ROLLBACK;
+END;
+/
+
+
+
+
 
 
 
