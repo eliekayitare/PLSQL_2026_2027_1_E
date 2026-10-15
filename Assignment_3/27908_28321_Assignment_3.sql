@@ -218,4 +218,90 @@ EXCEPTION
 END;
 /
 
+-- ===================================================================
+-- TASK D1: Parameterized Cursor FOR Course Rosters
+-- Student: SINGIZWA Benitha | ID: 27908 & SEBATWARE Bonny | ID: 28321
+-- ===================================================================
+DECLARE
+  CURSOR c_roster(p_course_id courses.course_id%TYPE) IS
+    SELECT s.first_name || ' ' || s.last_name AS full_name, e.score, e.grade
+      FROM enrollments e
+      JOIN students s ON s.student_id = e.student_id
+     WHERE e.course_id = p_course_id
+     ORDER BY e.score DESC NULLS LAST, full_name;
+  v_course_name courses.course_name%TYPE;
+  v_students NUMBER;
+  v_graded NUMBER;
+  v_sum NUMBER;
+  v_found NUMBER;
+BEGIN
+  FOR course_rec IN (SELECT course_id, course_name
+                       FROM courses WHERE course_id IN (101,103,110)
+                      ORDER BY course_id) LOOP
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || 'Course: ' || course_rec.course_name ||
+                         ' (ID ' || course_rec.course_id || ')');
+    v_students := 0; v_graded := 0; v_sum := 0; v_found := 0;
+    FOR student_rec IN c_roster(course_rec.course_id) LOOP
+      v_found := v_found + 1;
+      v_students := v_students + 1;
+      IF student_rec.score IS NULL THEN
+        DBMS_OUTPUT.PUT_LINE('  ' || student_rec.full_name || ' | Not graded');
+      ELSE
+        v_graded := v_graded + 1;
+        v_sum := v_sum + student_rec.score;
+        DBMS_OUTPUT.PUT_LINE('  ' || student_rec.full_name || ' | Score: ' ||
+          student_rec.score || ' | Grade: ' || NVL(student_rec.grade, 'N/A'));
+      END IF;
+    END LOOP;
+    IF v_found = 0 THEN DBMS_OUTPUT.PUT_LINE('No students enrolled'); END IF;
+    DBMS_OUTPUT.PUT_LINE('Students: ' || v_students || ' | Graded: ' || v_graded);
+    IF v_graded > 0 THEN
+      DBMS_OUTPUT.PUT_LINE('Average graded score: ' || ROUND(v_sum/v_graded, 2));
+    ELSE
+      DBMS_OUTPUT.PUT_LINE('Average graded score: N/A');
+    END IF;
+  END LOOP;
+END;
+/
 
+-- ===================================================================
+-- TASK D2: Staff Above Their Department Average
+-- Student: SINGIZWA Benitha | ID: 27908 & SEBATWARE Bonny | ID: 28321
+-- ===================================================================
+DECLARE
+  CURSOR c_above(p_department departments.department_name%TYPE,
+                 p_min_salary employees.salary%TYPE) IS
+    SELECT employee_id, first_name, last_name, salary
+      FROM employees
+     WHERE department = p_department AND salary > p_min_salary
+     ORDER BY salary DESC;
+  v_avg_salary NUMBER;
+  v_total NUMBER := 0;
+  v_staff_in_dept NUMBER;
+BEGIN
+  FOR d IN (SELECT department_name FROM departments ORDER BY department_name) LOOP
+    SELECT AVG(salary), COUNT(*) INTO v_avg_salary, v_staff_in_dept
+      FROM employees WHERE department = d.department_name;
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || 'Department: ' || d.department_name ||
+      ' | Average salary: ' || NVL(TO_CHAR(ROUND(v_avg_salary,2)), 'N/A'));
+    IF v_staff_in_dept = 0 THEN
+      DBMS_OUTPUT.PUT_LINE('No staff in this department');
+    ELSE
+      DECLARE v_listed NUMBER := 0;
+      BEGIN
+        FOR e IN c_above(d.department_name, v_avg_salary) LOOP
+          v_listed := v_listed + 1;
+          v_total := v_total + 1;
+          DBMS_OUTPUT.PUT_LINE('  ' || e.first_name || ' ' || e.last_name ||
+            ' | Salary: ' || e.salary || ' | Above average by: ' ||
+            ROUND(e.salary - v_avg_salary, 2));
+        END LOOP;
+        IF v_listed = 0 THEN
+          DBMS_OUTPUT.PUT_LINE('No employees earn above the department average');
+        END IF;
+      END;
+    END IF;
+  END LOOP;
+  DBMS_OUTPUT.PUT_LINE('Total employees listed: ' || v_total);
+END;
+/
