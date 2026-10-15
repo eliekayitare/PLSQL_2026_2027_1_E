@@ -469,6 +469,101 @@ END;
 
 
 
+D2:
+
+
+-- ===========================================
+-- TASK D2: Staff Above Their Department Average
+-- Student 1: Umuhoza Chanisse | ID: 27769
+-- Student 2: CYOMORO Bruce | ID: 29843
+-- ===========================================
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    CURSOR staff_cursor (
+        p_department DEPARTMENTS.department_name%TYPE,
+        p_min_salary NUMBER
+    ) IS
+        SELECT employee_id, first_name, last_name, salary
+        FROM employees
+        WHERE department = p_department
+          AND salary > p_min_salary
+        ORDER BY salary DESC;
+
+    v_avg_salary       NUMBER;
+    v_total_listed     NUMBER := 0;
+    v_staff_count      NUMBER;
+    v_above_count      NUMBER;
+
+BEGIN
+    
+    FOR dept_rec IN (
+        SELECT department_id, department_name
+        FROM departments
+        ORDER BY department_id
+    ) LOOP
+
+        
+        SELECT AVG(salary), COUNT(*)
+        INTO v_avg_salary, v_staff_count
+        FROM employees
+        WHERE department = dept_rec.department_name;
+
+        DBMS_OUTPUT.PUT_LINE(' ');
+        DBMS_OUTPUT.PUT_LINE(
+            '===== Department: ' || dept_rec.department_name ||
+            ' (ID: ' || dept_rec.department_id || ') ====='
+        );
+
+        IF v_staff_count = 0 THEN
+            DBMS_OUTPUT.PUT_LINE('No staff in this department');
+        ELSE
+            v_above_count := 0;
+
+            FOR emp_rec IN staff_cursor(
+                dept_rec.department_name,
+                v_avg_salary
+            ) LOOP
+                v_above_count := v_above_count + 1;
+                v_total_listed := v_total_listed + 1;
+
+                DBMS_OUTPUT.PUT_LINE(
+                    emp_rec.first_name || ' ' || emp_rec.last_name ||
+                    ' | Salary: ' ||
+                    TO_CHAR(emp_rec.salary, 'FM999999990.00') ||
+                    ' | Above average by: ' ||
+                    TO_CHAR(
+                        emp_rec.salary - v_avg_salary,
+                        'FM999999990.00'
+                    )
+                );
+            END LOOP;
+
+            IF v_above_count = 0 THEN
+                DBMS_OUTPUT.PUT_LINE(
+                    'No employees earn above the department average'
+                );
+            END IF;
+
+            DBMS_OUTPUT.PUT_LINE(
+                'Department average salary: ' ||
+                TO_CHAR(v_avg_salary, 'FM999999990.00')
+            );
+        END IF;
+    END LOOP;
+
+    DBMS_OUTPUT.PUT_LINE(' ');
+    DBMS_OUTPUT.PUT_LINE(
+        'Total employees listed across all departments: ' ||
+        v_total_listed
+    );
+END;
+/
+
+
+
+
 
 
 
