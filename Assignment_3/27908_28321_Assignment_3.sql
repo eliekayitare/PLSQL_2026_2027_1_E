@@ -66,3 +66,72 @@ BEGIN
 END;
 /
 
+--Section B: Implicit Cursors 
+-- ================================================================================
+-- TASK B1: Implicit Cursor - SQL%FOUND and SQL%ROWCOUNT
+-- Student: SINGIZWA Benitha 27908 | ID: 27908 & SEBATWARE Bonny 28321 | ID: 28321
+-- =================================================================================
+-- One UPDATE identifies Mathematics courses by department, not hard-coded IDs.
+DECLARE
+BEGIN
+  UPDATE enrollments
+     SET status = 'Completed'
+   WHERE score IS NOT NULL
+     AND course_id IN (SELECT course_id FROM courses
+                        WHERE department = 'Mathematics');
+  IF SQL%FOUND THEN
+    DBMS_OUTPUT.PUT_LINE(SQL%ROWCOUNT || ' enrollment(s) marked as Completed');
+  ELSE
+    DBMS_OUTPUT.PUT_LINE('No enrollments updated');
+  END IF;
+  -- COMMIT would permanently save this change; ROLLBACK preserves lab data.
+  ROLLBACK;
+  DBMS_OUTPUT.PUT_LINE('Changes rolled back');
+END;
+/
+-- ===================================================================================
+-- TASK B2a: Implicit Cursor - SQL%NOTFOUND (no matching enrollment)
+-- Student: SINGIZWA Benitha 27908 | ID: 27908 & SEBATWARE Bonny 28321 | ID: 28321
+-- ===================================================================================
+SET SERVEROUTPUT ON SIZE UNLIMITED;
+SET LINESIZE 220;
+SET PAGESIZE 100;
+DECLARE
+  v_student_id enrollments.student_id%TYPE := 1050;
+  v_course_id enrollments.course_id%TYPE := 999;
+BEGIN
+  DELETE FROM enrollments
+   WHERE student_id = v_student_id AND course_id = v_course_id;
+  IF SQL%NOTFOUND THEN
+    DBMS_OUTPUT.PUT_LINE('No enrollment found for student ' || v_student_id ||
+                         ' in course ' || v_course_id);
+  ELSE
+    DBMS_OUTPUT.PUT_LINE('Enrollment removed');
+  END IF;
+  -- SQL%ISOPEN is always FALSE for an implicit cursor: Oracle manages its lifecycle.
+  -- COMMIT would make the deletion permanent; ROLLBACK restores the lab data.
+  ROLLBACK;
+END;
+/
+-- ===========================================
+-- TASK B2b: Implicit Cursor - SQL%NOTFOUND (matching enrollment)
+-- Student: SINGIZWA Benitha | ID: 27908 & SEBATWARE Bonny | ID: 28321
+-- ===========================================
+DECLARE
+  v_student_id enrollments.student_id%TYPE := 1050;
+  v_course_id enrollments.course_id%TYPE := 105;
+BEGIN
+  DELETE FROM enrollments
+   WHERE student_id = v_student_id AND course_id = v_course_id;
+  IF SQL%NOTFOUND THEN
+    DBMS_OUTPUT.PUT_LINE('No enrollment found for student ' || v_student_id ||
+                         ' in course ' || v_course_id);
+  ELSE
+    DBMS_OUTPUT.PUT_LINE('Enrollment removed');
+  END IF;
+  -- SQL%ISOPEN is always FALSE for an implicit cursor: Oracle manages its lifecycle.
+  -- COMMIT would make the deletion permanent; ROLLBACK restores the lab data.
+  ROLLBACK;
+END;
+/
+
