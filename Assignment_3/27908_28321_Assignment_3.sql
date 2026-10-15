@@ -603,3 +603,129 @@ EXCEPTION
     RAISE;
 END;
 /
+-- Section G: Combined Challenge 
+-- ==========================================================================
+-- TASK G1: Combined Challenge - Computer Science Performance Report
+-- Student: SINGIZWA Benitha | ID: 27908 & SEBATWARE Bonny | ID: 28321
+-- ==========================================================================
+
+
+DECLARE
+  CURSOR c_courses IS
+    SELECT course_id, course_code, course_name, instructor, max_students
+    FROM   courses
+    WHERE  department = 'Computer Science'
+    ORDER BY course_code;
+ 
+  CURSOR c_enroll (p_course_id enrollments.course_id%TYPE) IS
+    SELECT s.first_name || ' ' || s.last_name AS full_name,
+           e.score
+    FROM   enrollments e
+    JOIN   students s ON s.student_id = e.student_id
+    WHERE  e.course_id = p_course_id
+    ORDER BY s.last_name, s.first_name;
+ 
+  r_course     c_courses%ROWTYPE;
+ 
+  -- per-course figures (reset for every course)
+  v_enrolled   PLS_INTEGER;
+  v_graded     PLS_INTEGER;
+  v_sum        NUMBER;
+  v_min        NUMBER;
+  v_max        NUMBER;
+  v_avg        NUMBER;
+  v_label      VARCHAR2(20);
+  v_names      VARCHAR2(4000);
+  v_below      PLS_INTEGER;
+ 
+  -- figures for the final summary
+  v_courses_done PLS_INTEGER := 0;
+  v_total_below  PLS_INTEGER := 0;
+  v_best_avg     NUMBER;
+  v_best_course  VARCHAR2(200);
+BEGIN
+  OPEN c_courses;
+  LOOP
+    FETCH c_courses INTO r_course;
+    EXIT WHEN c_courses%NOTFOUND;
+ 
+    v_enrolled := 0;  v_graded := 0;  v_sum := 0;
+    v_min := NULL;    v_max := NULL;  v_avg := NULL;
+    v_names := NULL;  v_below := 0;
+ 
+    -- PASS 1: count enrolled/graded, track min, max and sum
+    FOR r IN c_enroll(r_course.course_id) LOOP
+      v_enrolled := v_enrolled + 1;
+      IF r.score IS NOT NULL THEN
+        v_graded := v_graded + 1;
+        v_sum    := v_sum + r.score;
+        IF v_min IS NULL OR r.score < v_min THEN v_min := r.score; END IF;
+        IF v_max IS NULL OR r.score > v_max THEN v_max := r.score; END IF;
+      END IF;
+    END LOOP;
+ 
+    IF v_graded > 0 THEN
+      v_avg := v_sum / v_graded;
+    END IF;
+ 
+    v_label := CASE
+                 WHEN v_graded = 0  THEN 'No results yet'
+                 WHEN v_avg >= 85   THEN 'Strong'
+                 WHEN v_avg >= 75   THEN 'Satisfactory'
+                 ELSE 'Needs Attention'
+               END;
+ 
+    -- PASS 2: students whose score is below the course average
+    IF v_graded > 0 THEN
+      FOR r IN c_enroll(r_course.course_id) LOOP
+        IF r.score IS NOT NULL AND r.score < v_avg THEN
+          v_below := v_below + 1;
+          IF v_names IS NOT NULL THEN v_names := v_names || ', '; END IF;
+          v_names := v_names || r.full_name || ' (' || TO_CHAR(r.score, 'FM990.0') || ')';
+        END IF;
+      END LOOP;
+    END IF;
+ 
+    -- Report for this course
+    DBMS_OUTPUT.PUT_LINE('=== ' || r_course.course_code || ' - ' || r_course.course_name || ' ===');
+    DBMS_OUTPUT.PUT_LINE('  Instructor : ' || r_course.instructor);
+    DBMS_OUTPUT.PUT_LINE('  Enrolled   : ' || v_enrolled || ' of ' || r_course.max_students || ' places');
+    DBMS_OUTPUT.PUT_LINE('  Graded     : ' || v_graded);
+    IF v_graded > 0 THEN
+      DBMS_OUTPUT.PUT_LINE('  Scores     : min ' || TO_CHAR(v_min, 'FM990.0')
+        || ' | max ' || TO_CHAR(v_max, 'FM990.0')
+        || ' | avg ' || TO_CHAR(v_avg, 'FM990.00'));
+    ELSE
+      DBMS_OUTPUT.PUT_LINE('  Scores     : n/a');
+    END IF;
+    DBMS_OUTPUT.PUT_LINE('  Label      : ' || v_label);
+    DBMS_OUTPUT.PUT_LINE('  Below average (' || v_below || '): '
+      || NVL(v_names, 'none'));
+    DBMS_OUTPUT.PUT_LINE(' ');
+ 
+    -- Update the summary figures
+    v_courses_done := v_courses_done + 1;
+    v_total_below  := v_total_below + v_below;
+    IF v_avg IS NOT NULL AND (v_best_avg IS NULL OR v_avg > v_best_avg) THEN
+      v_best_avg    := v_avg;
+      v_best_course := r_course.course_code || ' - ' || r_course.course_name;
+    END IF;
+  END LOOP;
+  CLOSE c_courses;
+ 
+  DBMS_OUTPUT.PUT_LINE('=========== SUMMARY ===========');
+  DBMS_OUTPUT.PUT_LINE('Courses processed        : ' || v_courses_done);
+  IF v_best_avg IS NOT NULL THEN
+    DBMS_OUTPUT.PUT_LINE('Highest average course   : ' || v_best_course
+      || ' (' || TO_CHAR(v_best_avg, 'FM990.00') || ')');
+  ELSE
+    DBMS_OUTPUT.PUT_LINE('Highest average course   : n/a (no graded scores)');
+  END IF;
+  DBMS_OUTPUT.PUT_LINE('Below-average students   : ' || v_total_below);
+EXCEPTION
+  WHEN OTHERS THEN
+    IF c_courses%ISOPEN THEN CLOSE c_courses; END IF;   -- close the outer cursor on error
+    DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
+    RAISE;
+END;
+/
