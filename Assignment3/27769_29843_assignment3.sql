@@ -661,6 +661,97 @@ END;
 
 
 
+Section F: FOR UPDATE and WHERE CURRENT OF
+
+
+
+
+F1:
+
+
+-- ===========================================
+-- TASK F1: Score Curve for Introduction to Programming
+-- Student 1: Umuhoza Chanisse | ID: 27769
+-- Student 2: CYOMORO Bruce | ID: 29843
+-- ===========================================
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    CURSOR score_cursor IS
+        SELECT student_id, score, grade
+        FROM enrollments
+        WHERE course_id = 101
+          AND score IS NOT NULL
+          AND score < 80
+        FOR UPDATE OF score, grade;
+
+    v_new_score NUMBER;
+    v_old_grade VARCHAR2(2);
+    v_new_grade VARCHAR2(2);
+    v_count     NUMBER := 0;
+
+BEGIN
+    FOR rec IN score_cursor LOOP
+
+        
+        v_old_grade :=
+            CASE
+                WHEN rec.score >= 90 THEN 'A'
+                WHEN rec.score >= 80 THEN 'B'
+                WHEN rec.score >= 70 THEN 'C'
+                WHEN rec.score >= 60 THEN 'D'
+                ELSE 'F'
+            END;
+
+        
+        v_new_score := LEAST(rec.score + 3, 100);
+
+        
+        v_new_grade :=
+            CASE
+                WHEN v_new_score >= 90 THEN 'A'
+                WHEN v_new_score >= 80 THEN 'B'
+                WHEN v_new_score >= 70 THEN 'C'
+                WHEN v_new_score >= 60 THEN 'D'
+                ELSE 'F'
+            END;
+
+        
+        UPDATE enrollments
+        SET score = v_new_score,
+            grade = v_new_grade
+        WHERE CURRENT OF score_cursor;
+
+        
+        DBMS_OUTPUT.PUT_LINE(
+            'Student ' || rec.student_id || ': ' ||
+            TO_CHAR(rec.score, 'FM990.0') ||
+            ' (' || v_old_grade || ') -> ' ||
+            TO_CHAR(v_new_score, 'FM990.0') ||
+            ' (' || v_new_grade || ')'
+        );
+
+        v_count := v_count + 1;
+    END LOOP;
+
+    
+    DBMS_OUTPUT.PUT_LINE(
+        'Total enrollments curved: ' || v_count
+    );
+
+    
+    ROLLBACK;
+
+    DBMS_OUTPUT.PUT_LINE('Changes rolled back.');
+
+END;
+/
+
+
+
+
+
 
 
 
