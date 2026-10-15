@@ -761,8 +761,8 @@ G1:
 
 -- ===========================================
 -- TASK G1: Computer Science Course Performance Report
--- Students: Umuhoza Chanisse | ID: 27769
---           CYOMORO Bruce | ID: 29843
+-- Student 1: Umuhoza Chanisse | ID: 27769
+-- Student 2: CYOMORO Bruce | ID: 29843
 -- ===========================================
 
 SET SERVEROUTPUT ON;
