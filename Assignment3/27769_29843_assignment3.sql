@@ -303,6 +303,76 @@ END;
 
 
 
+C2:
+
+
+-- ===========================================
+-- TASK C2: Cursor Attributes
+-- Student 1: Umuhoza Chanisse | ID: 27769
+-- Student 2: CYOMORO Bruce | ID: 29843
+-- ===========================================
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    CURSOR employee_cursor IS
+        SELECT employee_id, first_name, last_name, salary
+        FROM employees
+        ORDER BY salary DESC;
+
+    v_employee employee_cursor%ROWTYPE;
+
+BEGIN
+    
+    IF employee_cursor%ISOPEN THEN
+        DBMS_OUTPUT.PUT_LINE('Cursor before OPEN: OPEN');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Cursor before OPEN: CLOSED');
+    END IF;
+
+    OPEN employee_cursor;
+
+    
+    IF employee_cursor%ISOPEN THEN
+        DBMS_OUTPUT.PUT_LINE('Cursor after OPEN: OPEN');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Cursor after OPEN: CLOSED');
+    END IF;
+
+    LOOP
+        FETCH employee_cursor INTO v_employee;
+
+        EXIT WHEN employee_cursor%NOTFOUND
+              OR employee_cursor%ROWCOUNT > 5;
+
+        DBMS_OUTPUT.PUT_LINE(
+            employee_cursor%ROWCOUNT || '. ' ||
+            v_employee.first_name || ' ' ||
+            v_employee.last_name ||
+            ' | Employee ID: ' || v_employee.employee_id ||
+            ' | Salary: ' || v_employee.salary
+        );
+    END LOOP;
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Rows fetched: ' || employee_cursor%ROWCOUNT
+    );
+
+    
+    CLOSE employee_cursor;
+
+    
+    IF employee_cursor%ISOPEN THEN
+        DBMS_OUTPUT.PUT_LINE('Cursor after CLOSE: OPEN');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Cursor after CLOSE: CLOSED');
+    END IF;
+END;
+/
+
+
+
+
 
 
 
