@@ -373,6 +373,104 @@ END;
 
 
 
+Section D: Cursor FOR Loops and Cursors with Parameters
+
+
+
+
+D1:
+
+
+-- ===========================================
+-- TASK D1: Course Roster
+-- Student 1: Umuhoza Chanisse | ID: 27769
+-- Student 2: CYOMORO Bruce | ID: 29843
+-- ===========================================
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    CURSOR roster_cursor (p_course_id COURSES.course_id%TYPE) IS
+        SELECT
+            s.first_name || ' ' || s.last_name AS full_name,
+            e.score,
+            e.grade
+        FROM enrollments e
+        JOIN students s
+            ON s.student_id = e.student_id
+        WHERE e.course_id = p_course_id
+        ORDER BY e.score DESC NULLS LAST;
+
+    v_course_name COURSES.course_name%TYPE;
+    v_student_count NUMBER;
+    v_graded_count  NUMBER;
+    v_score_sum     NUMBER;
+    v_average_score NUMBER;
+
+BEGIN
+    FOR course_rec IN (
+        SELECT course_id, course_name
+        FROM courses
+        WHERE course_id IN (101, 103, 110)
+        ORDER BY course_id
+    ) LOOP
+
+        v_course_name := course_rec.course_name;
+        v_student_count := 0;
+        v_graded_count := 0;
+        v_score_sum := 0;
+
+        DBMS_OUTPUT.PUT_LINE(' ');
+        DBMS_OUTPUT.PUT_LINE(
+            '===== Course: ' || v_course_name ||
+            ' (ID: ' || course_rec.course_id || ') ====='
+        );
+
+        FOR student_rec IN roster_cursor(course_rec.course_id) LOOP
+            v_student_count := v_student_count + 1;
+
+            IF student_rec.score IS NOT NULL THEN
+                v_graded_count := v_graded_count + 1;
+                v_score_sum := v_score_sum + student_rec.score;
+            END IF;
+
+            DBMS_OUTPUT.PUT_LINE(
+                student_rec.full_name ||
+                ' | Score: ' ||
+                CASE
+                    WHEN student_rec.score IS NULL THEN 'Not graded'
+                    ELSE TO_CHAR(student_rec.score, 'FM990.0')
+                END ||
+                ' | Grade: ' ||
+                NVL(student_rec.grade, 'Not graded')
+            );
+        END LOOP;
+
+        IF v_student_count = 0 THEN
+            DBMS_OUTPUT.PUT_LINE('No students enrolled');
+        ELSE
+            DBMS_OUTPUT.PUT_LINE('Number of students: ' || v_student_count);
+            DBMS_OUTPUT.PUT_LINE('Number graded: ' || v_graded_count);
+
+            IF v_graded_count > 0 THEN
+                v_average_score := ROUND(v_score_sum / v_graded_count, 1);
+                DBMS_OUTPUT.PUT_LINE(
+                    'Average graded score: ' ||
+                    TO_CHAR(v_average_score, 'FM990.0')
+                );
+            ELSE
+                DBMS_OUTPUT.PUT_LINE('Average graded score: N/A');
+            END IF;
+        END IF;
+
+    END LOOP;
+END;
+/
+
+
+
+
+
 
 
 
