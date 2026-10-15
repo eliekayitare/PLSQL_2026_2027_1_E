@@ -550,3 +550,56 @@ EXCEPTION
     RAISE;
 END;
 /
+-- Section F: FOR UPDATE and WHERE CURRENT OF 
+-- ================================================================================
+-- TASK F1: FOR UPDATE and WHERE CURRENT OF - Score Curve
+-- Student: SINGIZWA Benitha | ID: 27908 & SEBATWARE Bonny | ID: 28321
+-- =================================================================================
+DECLARE
+  CURSOR c_curve IS
+    SELECT enrollment_id, student_id, score, grade
+    FROM   enrollments
+    WHERE  course_id = 101
+    AND    score IS NOT NULL
+    AND    score < 80
+    ORDER BY score, student_id
+    FOR UPDATE OF score, grade;
+ 
+  v_new_score enrollments.score%TYPE;
+  v_new_grade enrollments.grade%TYPE;
+  v_curved    PLS_INTEGER := 0;
+BEGIN
+  FOR r IN c_curve LOOP
+    v_new_score := LEAST(r.score + 3, 100);          -- +3 points, never above 100
+    v_new_grade := CASE                              -- scale from Assignment 2
+                     WHEN v_new_score >= 90 THEN 'A'
+                     WHEN v_new_score >= 80 THEN 'B'
+                     WHEN v_new_score >= 70 THEN 'C'
+                     WHEN v_new_score >= 60 THEN 'D'
+                     ELSE 'F'
+                   END;
+ 
+    UPDATE enrollments
+    SET    score = v_new_score,
+           grade = v_new_grade
+    WHERE CURRENT OF c_curve;                        -- the row the cursor is positioned on
+ 
+    v_curved := v_curved + 1;
+    DBMS_OUTPUT.PUT_LINE('Student ' || r.student_id || ': '
+      || TO_CHAR(r.score, 'FM990.0') || ' (' || r.grade || ') -> '
+      || TO_CHAR(v_new_score, 'FM990.0') || ' (' || v_new_grade || ')');
+  END LOOP;
+ 
+  DBMS_OUTPUT.PUT_LINE('Enrollments curved: ' || v_curved);
+ 
+  -- COMMIT would have saved the curve and released the row locks.
+  -- ROLLBACK undoes the curve (and releases the locks) so the lab data is unchanged.
+  ROLLBACK;
+  DBMS_OUTPUT.PUT_LINE('Changes rolled back');
+EXCEPTION
+  WHEN OTHERS THEN
+    ROLLBACK;                                        -- also releases the locks
+    DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
+    RAISE;
+END;
+/
