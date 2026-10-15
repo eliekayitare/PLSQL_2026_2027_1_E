@@ -217,7 +217,7 @@ EXCEPTION
     RAISE;
 END;
 /
-
+-- Section D: Cursor FOR Loops and Cursors with Parameters
 -- ===================================================================
 -- TASK D1: Parameterized Cursor FOR Course Rosters
 -- Student: SINGIZWA Benitha | ID: 27908 & SEBATWARE Bonny | ID: 28321
@@ -303,5 +303,250 @@ BEGIN
     END IF;
   END LOOP;
   DBMS_OUTPUT.PUT_LINE('Total employees listed: ' || v_total);
+END;
+/
+-- Section E: Cursor Variables 
+-- ===================================================================
+-- TASK E1a: SYS_REFCURSOR - HONOURS report
+-- Student: SINGIZWA Benitha | ID: 27908 & SEBATWARE Bonny | ID: 28321
+-- ===================================================================
+DECLARE
+  -- Record that matches the shared column list of all four queries
+  TYPE t_student_rec IS RECORD (
+    student_id      students.student_id%TYPE,
+    full_name       VARCHAR2(101),   -- first_name || ' ' || last_name has no column to anchor %TYPE on
+    gpa             students.gpa%TYPE,
+    enrollment_date students.enrollment_date%TYPE
+  );
+  v_cur    SYS_REFCURSOR;                -- the cursor variable
+  v_row    t_student_rec;                -- receives each fetched row
+  v_report VARCHAR2(20) := 'HONOURS';   -- HONOURS | PROBATION | NEW_INTAKE | anything else
+BEGIN
+  DBMS_OUTPUT.PUT_LINE('Report requested: ' || v_report);
+ 
+  -- Choose which query the cursor variable is opened for
+  IF v_report = 'HONOURS' THEN
+    OPEN v_cur FOR
+      SELECT student_id, first_name || ' ' || last_name, gpa, enrollment_date
+      FROM   students
+      WHERE  gpa >= 3.7
+      ORDER BY gpa DESC, student_id;
+  ELSIF v_report = 'PROBATION' THEN
+    OPEN v_cur FOR
+      SELECT student_id, first_name || ' ' || last_name, gpa, enrollment_date
+      FROM   students
+      WHERE  gpa < 3.0
+      ORDER BY gpa ASC, student_id;
+  ELSIF v_report = 'NEW_INTAKE' THEN
+    OPEN v_cur FOR
+      SELECT student_id, first_name || ' ' || last_name, gpa, enrollment_date
+      FROM   students
+      WHERE  enrollment_date >= DATE '2024-09-01'
+      ORDER BY enrollment_date DESC, student_id;
+  ELSE
+    DBMS_OUTPUT.PUT_LINE('Unknown report type');   -- cursor is NOT opened
+  END IF;
+ 
+  -- One common loop for all reports (skipped when the cursor was never opened)
+  IF v_cur%ISOPEN THEN
+    LOOP
+      FETCH v_cur INTO v_row;
+      EXIT WHEN v_cur%NOTFOUND;
+      DBMS_OUTPUT.PUT_LINE(v_cur%ROWCOUNT || '. ' || v_row.full_name
+        || ' (' || v_row.student_id || ') | GPA ' || TO_CHAR(v_row.gpa, 'FM0.0')
+        || ' | Enrolled ' || TO_CHAR(v_row.enrollment_date, 'YYYY-MM-DD'));
+    END LOOP;
+    -- %ROWCOUNT on the cursor variable = rows fetched so far = rows in this report
+    DBMS_OUTPUT.PUT_LINE('Rows in report: ' || v_cur%ROWCOUNT);
+    CLOSE v_cur;
+  END IF;
+EXCEPTION
+  WHEN OTHERS THEN
+    IF v_cur%ISOPEN THEN CLOSE v_cur; END IF;   -- never leave a cursor open on error
+    DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
+    RAISE;
+END;
+/
+-- ================================================================================
+-- TASK E1 (run 2 of 4): Cursor Variable (SYS_REFCURSOR) - report type 'PROBATION'
+-- Student: SINGIZWA Benitha | ID: 27908 & SEBATWARE Bonny | ID: 28321
+-- ===================================================================================
+DECLARE
+  -- Record that matches the shared column list of all four queries
+  TYPE t_student_rec IS RECORD (
+    student_id      students.student_id%TYPE,
+    full_name       VARCHAR2(101),   -- first_name || ' ' || last_name has no column to anchor %TYPE on
+    gpa             students.gpa%TYPE,
+    enrollment_date students.enrollment_date%TYPE
+  );
+  v_cur    SYS_REFCURSOR;                -- the cursor variable
+  v_row    t_student_rec;                -- receives each fetched row
+  v_report VARCHAR2(20) := 'PROBATION';   -- HONOURS | PROBATION | NEW_INTAKE | anything else
+BEGIN
+  DBMS_OUTPUT.PUT_LINE('Report requested: ' || v_report);
+ 
+  -- Choose which query the cursor variable is opened for
+  IF v_report = 'HONOURS' THEN
+    OPEN v_cur FOR
+      SELECT student_id, first_name || ' ' || last_name, gpa, enrollment_date
+      FROM   students
+      WHERE  gpa >= 3.7
+      ORDER BY gpa DESC, student_id;
+  ELSIF v_report = 'PROBATION' THEN
+    OPEN v_cur FOR
+      SELECT student_id, first_name || ' ' || last_name, gpa, enrollment_date
+      FROM   students
+      WHERE  gpa < 3.0
+      ORDER BY gpa ASC, student_id;
+  ELSIF v_report = 'NEW_INTAKE' THEN
+    OPEN v_cur FOR
+      SELECT student_id, first_name || ' ' || last_name, gpa, enrollment_date
+      FROM   students
+      WHERE  enrollment_date >= DATE '2024-09-01'
+      ORDER BY enrollment_date DESC, student_id;
+  ELSE
+    DBMS_OUTPUT.PUT_LINE('Unknown report type');   -- cursor is NOT opened
+  END IF;
+ 
+  -- One common loop for all reports (skipped when the cursor was never opened)
+  IF v_cur%ISOPEN THEN
+    LOOP
+      FETCH v_cur INTO v_row;
+      EXIT WHEN v_cur%NOTFOUND;
+      DBMS_OUTPUT.PUT_LINE(v_cur%ROWCOUNT || '. ' || v_row.full_name
+        || ' (' || v_row.student_id || ') | GPA ' || TO_CHAR(v_row.gpa, 'FM0.0')
+        || ' | Enrolled ' || TO_CHAR(v_row.enrollment_date, 'YYYY-MM-DD'));
+    END LOOP;
+    -- %ROWCOUNT on the cursor variable = rows fetched so far = rows in this report
+    DBMS_OUTPUT.PUT_LINE('Rows in report: ' || v_cur%ROWCOUNT);
+    CLOSE v_cur;
+  END IF;
+EXCEPTION
+  WHEN OTHERS THEN
+    IF v_cur%ISOPEN THEN CLOSE v_cur; END IF;   -- never leave a cursor open on error
+    DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
+    RAISE;
+END;
+/
+-- =================================================================================
+-- TASK E1 (run 3 of 4): Cursor Variable (SYS_REFCURSOR) - report type 'NEW_INTAKE'
+-- Student: SINGIZWA Benitha | ID: 27908 & SEBATWARE Bonny | ID: 28321
+-- =================================================================================
+DECLARE
+  -- Record that matches the shared column list of all four queries
+  TYPE t_student_rec IS RECORD (
+    student_id      students.student_id%TYPE,
+    full_name       VARCHAR2(101),   -- first_name || ' ' || last_name has no column to anchor %TYPE on
+    gpa             students.gpa%TYPE,
+    enrollment_date students.enrollment_date%TYPE
+  );
+  v_cur    SYS_REFCURSOR;                -- the cursor variable
+  v_row    t_student_rec;                -- receives each fetched row
+  v_report VARCHAR2(20) := 'NEW_INTAKE';   -- HONOURS | PROBATION | NEW_INTAKE | anything else
+BEGIN
+  DBMS_OUTPUT.PUT_LINE('Report requested: ' || v_report);
+ 
+  -- Choose which query the cursor variable is opened for
+  IF v_report = 'HONOURS' THEN
+    OPEN v_cur FOR
+      SELECT student_id, first_name || ' ' || last_name, gpa, enrollment_date
+      FROM   students
+      WHERE  gpa >= 3.7
+      ORDER BY gpa DESC, student_id;
+  ELSIF v_report = 'PROBATION' THEN
+    OPEN v_cur FOR
+      SELECT student_id, first_name || ' ' || last_name, gpa, enrollment_date
+      FROM   students
+      WHERE  gpa < 3.0
+      ORDER BY gpa ASC, student_id;
+  ELSIF v_report = 'NEW_INTAKE' THEN
+    OPEN v_cur FOR
+      SELECT student_id, first_name || ' ' || last_name, gpa, enrollment_date
+      FROM   students
+      WHERE  enrollment_date >= DATE '2024-09-01'
+      ORDER BY enrollment_date DESC, student_id;
+  ELSE
+    DBMS_OUTPUT.PUT_LINE('Unknown report type');   -- cursor is NOT opened
+  END IF;
+ 
+  -- One common loop for all reports (skipped when the cursor was never opened)
+  IF v_cur%ISOPEN THEN
+    LOOP
+      FETCH v_cur INTO v_row;
+      EXIT WHEN v_cur%NOTFOUND;
+      DBMS_OUTPUT.PUT_LINE(v_cur%ROWCOUNT || '. ' || v_row.full_name
+        || ' (' || v_row.student_id || ') | GPA ' || TO_CHAR(v_row.gpa, 'FM0.0')
+        || ' | Enrolled ' || TO_CHAR(v_row.enrollment_date, 'YYYY-MM-DD'));
+    END LOOP;
+    -- %ROWCOUNT on the cursor variable = rows fetched so far = rows in this report
+    DBMS_OUTPUT.PUT_LINE('Rows in report: ' || v_cur%ROWCOUNT);
+    CLOSE v_cur;
+  END IF;
+EXCEPTION
+  WHEN OTHERS THEN
+    IF v_cur%ISOPEN THEN CLOSE v_cur; END IF;   -- never leave a cursor open on error
+    DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
+    RAISE;
+END;
+/
+-- ===============================================================================
+-- TASK E1 (run 4 of 4): Cursor Variable (SYS_REFCURSOR) - report type 'UNKNOWN'
+-- Student: SINGIZWA Benitha | ID: 27908 & SEBATWARE Bonny | ID: 28321
+-- ===============================================================================
+DECLARE
+  -- Record that matches the shared column list of all four queries
+  TYPE t_student_rec IS RECORD (
+    student_id      students.student_id%TYPE,
+    full_name       VARCHAR2(101),   -- first_name || ' ' || last_name has no column to anchor %TYPE on
+    gpa             students.gpa%TYPE,
+    enrollment_date students.enrollment_date%TYPE
+  );
+  v_cur    SYS_REFCURSOR;                -- the cursor variable
+  v_row    t_student_rec;                -- receives each fetched row
+  v_report VARCHAR2(20) := 'UNKNOWN';   -- HONOURS | PROBATION | NEW_INTAKE | anything else
+BEGIN
+  DBMS_OUTPUT.PUT_LINE('Report requested: ' || v_report);
+ 
+  -- Choose which query the cursor variable is opened for
+  IF v_report = 'HONOURS' THEN
+    OPEN v_cur FOR
+      SELECT student_id, first_name || ' ' || last_name, gpa, enrollment_date
+      FROM   students
+      WHERE  gpa >= 3.7
+      ORDER BY gpa DESC, student_id;
+  ELSIF v_report = 'PROBATION' THEN
+    OPEN v_cur FOR
+      SELECT student_id, first_name || ' ' || last_name, gpa, enrollment_date
+      FROM   students
+      WHERE  gpa < 3.0
+      ORDER BY gpa ASC, student_id;
+  ELSIF v_report = 'NEW_INTAKE' THEN
+    OPEN v_cur FOR
+      SELECT student_id, first_name || ' ' || last_name, gpa, enrollment_date
+      FROM   students
+      WHERE  enrollment_date >= DATE '2024-09-01'
+      ORDER BY enrollment_date DESC, student_id;
+  ELSE
+    DBMS_OUTPUT.PUT_LINE('Unknown report type');   -- cursor is NOT opened
+  END IF;
+ 
+  -- One common loop for all reports (skipped when the cursor was never opened)
+  IF v_cur%ISOPEN THEN
+    LOOP
+      FETCH v_cur INTO v_row;
+      EXIT WHEN v_cur%NOTFOUND;
+      DBMS_OUTPUT.PUT_LINE(v_cur%ROWCOUNT || '. ' || v_row.full_name
+        || ' (' || v_row.student_id || ') | GPA ' || TO_CHAR(v_row.gpa, 'FM0.0')
+        || ' | Enrolled ' || TO_CHAR(v_row.enrollment_date, 'YYYY-MM-DD'));
+    END LOOP;
+    -- %ROWCOUNT on the cursor variable = rows fetched so far = rows in this report
+    DBMS_OUTPUT.PUT_LINE('Rows in report: ' || v_cur%ROWCOUNT);
+    CLOSE v_cur;
+  END IF;
+EXCEPTION
+  WHEN OTHERS THEN
+    IF v_cur%ISOPEN THEN CLOSE v_cur; END IF;   -- never leave a cursor open on error
+    DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
+    RAISE;
 END;
 /
