@@ -226,6 +226,85 @@ END;
 
 
 
+Section C: Explicit Cursors and Cursor Attributes
+
+
+
+
+C1:
+
+
+-- ===========================================
+-- TASK C1: OPEN, FETCH, CLOSE with %ROWTYPE
+-- Student 1: Umuhoza Chanisse | ID: 27769
+-- Student 2: CYOMORO Bruce | ID: 29843
+-- ===========================================
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    CURSOR cohort_cursor IS
+        SELECT
+            student_id,
+            first_name || ' ' || last_name AS full_name,
+            email,
+            gpa
+        FROM students
+        WHERE enrollment_date = DATE '2024-09-01'
+        ORDER BY gpa DESC;
+
+    v_student cohort_cursor%ROWTYPE;
+    v_count   NUMBER := 0;
+    v_gpa_sum NUMBER := 0;
+    v_avg_gpa NUMBER;
+
+BEGIN
+    OPEN cohort_cursor;
+
+    LOOP
+        FETCH cohort_cursor INTO v_student;
+        EXIT WHEN cohort_cursor%NOTFOUND;
+
+        v_count := v_count + 1;
+
+       
+        IF v_student.gpa IS NOT NULL THEN
+            v_gpa_sum := v_gpa_sum + v_student.gpa;
+        END IF;
+
+        DBMS_OUTPUT.PUT_LINE(
+            v_count || '. ' ||
+            v_student.full_name || ' (' ||
+            v_student.student_id || ') | ' ||
+            v_student.email || ' | GPA ' ||
+            TO_CHAR(v_student.gpa, 'FM990.0')
+        );
+    END LOOP;
+
+    CLOSE cohort_cursor;
+
+    DBMS_OUTPUT.PUT_LINE(' ');
+    DBMS_OUTPUT.PUT_LINE('Total students: ' || v_count);
+
+    IF v_count > 0 THEN
+        v_avg_gpa := ROUND(v_gpa_sum / v_count, 1);
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Cohort average GPA: ' ||
+            TO_CHAR(v_avg_gpa, 'FM990.0')
+        );
+    ELSE
+        DBMS_OUTPUT.PUT_LINE(
+            'Cohort average GPA: N/A (no students found)'
+        );
+    END IF;
+END;
+/
+
+
+
+
+
 
 
 
