@@ -224,3 +224,141 @@ BEGIN
 END;
 /
 
+
+-- =========================================================================================
+-- SECTION C: EXPLICIT CURSORS AND CURSOR ATTRIBUTES
+-- =========================================================================================
+
+-- ===========================================
+-- TASK C1: Explicit Cursor with OPEN-FETCH-CLOSE
+-- ===========================================
+/*
+ * Purpose & Logic:
+ * - Declares an explicit cursor returning student_id, full name, email, and GPA for
+ *   all students enrolled on 2024-09-01, ordered by GPA descending.
+ * - Declares a record variable using cursor_name%ROWTYPE.
+ * - Uses an explicit OPEN, basic LOOP with FETCH and EXIT WHEN cur_cohort%NOTFOUND, and CLOSE.
+ * - Computes total student count and cohort average GPA manually inside the loop (without AVG).
+ * - Includes an EXCEPTION block ensuring the cursor is closed if an unexpected error occurs.
+ */
+DECLARE
+    CURSOR cur_cohort IS
+        SELECT student_id,
+               first_name || ' ' || last_name AS full_name,
+               email,
+               gpa
+        FROM students
+        WHERE enrollment_date = DATE '2024-09-01'
+        ORDER BY gpa DESC;
+        
+    v_student_rec cur_cohort%ROWTYPE;
+    v_total_count NUMBER := 0;
+    v_sum_gpa     NUMBER := 0;
+    v_avg_gpa     NUMBER := 0;
+BEGIN
+    OPEN cur_cohort;
+    LOOP
+        FETCH cur_cohort INTO v_student_rec;
+        EXIT WHEN cur_cohort%NOTFOUND;
+        
+        v_total_count := v_total_count + 1;
+        v_sum_gpa     := v_sum_gpa + v_student_rec.gpa;
+        
+        DBMS_OUTPUT.PUT_LINE(v_total_count || '. ' || 
+                             v_student_rec.full_name || ' (' || 
+                             v_student_rec.student_id || ') | ' || 
+                             v_student_rec.email || ' | GPA ' || 
+                             TO_CHAR(v_student_rec.gpa, 'FM990.00'));
+    END LOOP;
+    CLOSE cur_cohort;
+    
+    IF v_total_count > 0 THEN
+        v_avg_gpa := ROUND(v_sum_gpa / v_total_count, 2);
+    END IF;
+    
+    DBMS_OUTPUT.PUT_LINE('------------------------------------------------------------');
+    DBMS_OUTPUT.PUT_LINE('Total Students: ' || v_total_count);
+    DBMS_OUTPUT.PUT_LINE('Cohort Average GPA: ' || TO_CHAR(v_avg_gpa, 'FM990.00'));
+EXCEPTION
+    WHEN OTHERS THEN
+        IF cur_cohort%ISOPEN THEN
+            CLOSE cur_cohort;
+        END IF;
+        RAISE;
+END;
+/
+
+
+
+-- ===========================================
+-- TASK C2: Cursor Attributes (%ISOPEN, %ROWCOUNT)
+-- ===========================================
+/*
+ * Purpose & Logic:
+ * - Declares an explicit cursor over EMPLOYEES ordered by salary descending.
+ * - Verifies %ISOPEN before opening (FALSE), opens cursor, and verifies %ISOPEN again (TRUE).
+ * - Fetches rows and stops after top 5 earners, utilizing %ROWCOUNT both to number lines
+ *   and to trigger loop exit (EXIT WHEN cur_emp%ROWCOUNT = 5).
+ * - Prints the value of %ROWCOUNT while cursor is still open after loop.
+ * - Closes cursor and prints %ISOPEN a third time (FALSE).
+ * - Exception block closes cursor safely if an error occurs.
+ *
+ * Why %ROWCOUNT After Loop Is Not the Number of Employees in Table:
+ * The %ROWCOUNT attribute reflects the cumulative count of rows fetched so far by active
+ * FETCH calls on that specific cursor, NOT the total row count of the table or query result set.
+ * Because the loop terminated after fetching 5 rows, only 5 rows were fetched, making
+ * %ROWCOUNT equal to 5 (even though the EMPLOYEES table contains 40 rows).
+ */
+DECLARE
+    CURSOR cur_emp IS
+        SELECT employee_id,
+               first_name || ' ' || last_name AS full_name,
+               job_title,
+               salary
+        FROM employees
+        ORDER BY salary DESC;
+        
+    v_emp_rec cur_emp%ROWTYPE;
+BEGIN
+    -- Check 1: Cursor state before OPEN
+    DBMS_OUTPUT.PUT_LINE('Cursor state before OPEN: %ISOPEN = ' || 
+                         CASE WHEN cur_emp%ISOPEN THEN 'TRUE' ELSE 'FALSE' END);
+                         
+    OPEN cur_emp;
+    
+    -- Check 2: Cursor state after OPEN
+    DBMS_OUTPUT.PUT_LINE('Cursor state after OPEN : %ISOPEN = ' || 
+                         CASE WHEN cur_emp%ISOPEN THEN 'TRUE' ELSE 'FALSE' END);
+    DBMS_OUTPUT.PUT_LINE('------------------------------------------------------------');
+    
+    LOOP
+        FETCH cur_emp INTO v_emp_rec;
+        EXIT WHEN cur_emp%NOTFOUND;
+        
+        DBMS_OUTPUT.PUT_LINE(cur_emp%ROWCOUNT || '. ' || 
+                             RPAD(v_emp_rec.full_name, 18) || ' | ' || 
+                             RPAD(v_emp_rec.job_title, 24) || ' | Salary: $' || 
+                             TO_CHAR(v_emp_rec.salary, 'FM999,990.00'));
+                             
+        EXIT WHEN cur_emp%ROWCOUNT = 5;
+    END LOOP;
+    
+    DBMS_OUTPUT.PUT_LINE('------------------------------------------------------------');
+    -- %ROWCOUNT printed before cursor closure
+    DBMS_OUTPUT.PUT_LINE('Value of %ROWCOUNT after loop: ' || cur_emp%ROWCOUNT);
+    
+    CLOSE cur_emp;
+    
+    -- Check 3: Cursor state after CLOSE
+    DBMS_OUTPUT.PUT_LINE('Cursor state after CLOSE: %ISOPEN = ' || 
+                         CASE WHEN cur_emp%ISOPEN THEN 'TRUE' ELSE 'FALSE' END);
+EXCEPTION
+    WHEN OTHERS THEN
+        IF cur_emp%ISOPEN THEN
+            CLOSE cur_emp;
+        END IF;
+        RAISE;
+END;
+/
+
+
