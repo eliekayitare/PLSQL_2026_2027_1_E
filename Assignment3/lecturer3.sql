@@ -162,6 +162,128 @@ begin
     rollback;
 end;
 /
+---- SECTION C: Open, Fetch, Close WITH %Rowtype
+
+-- NAME: -Iranzi Fidele 29604
+         --Manzi Dickson 29863
+
+--- C1:Declares an explicit cursor for the 2024-09-01 student cohort ordered by GPA, 
+-- uses OPEN, a basic LOOP with FETCH and %NOTFOUND, and CLOSE to print a numbered list, 
+-- total student count, and manually calculated average GPA.
+
+SET SERVEROUTPUT ON;
+
+declare
+    -- Declare explicit cursor
+    cursor c_cohort IS
+        select student_id, first_name || ' ' || last_name AS full_name, email, gpa
+        from students
+        where enrollment_date = DATE '2024-09-01'
+        order by gpa DESC;
+        
+    -- Declare record variable using %ROWTYPE
+    v_student      c_cohort%ROWTYPE;
+    
+    -- Variables for numbering, total count, and manual average calculation
+    v_counter      NUMBER := 0;
+    v_total_gpa    NUMBER := 0;
+    v_avg_gpa      NUMBER := 0;
+begin
+    -- Open the explicit cursor
+    open c_cohort;
+    
+    -- Basic loop to fetch records
+    loop
+        fetch c_cohort INTO v_student;
+        EXIT WHEN c_cohort%NOTFOUND;
+        
+        v_counter := v_counter + 1;
+        
+        -- Accumulate total GPA for manual average calculation inside the loop
+        -- Handle potential NULL GPAs by treating them as 0 or skipping if needed
+        v_total_gpa := v_total_gpa + NVL(v_student.gpa, 0);
+        
+        -- Print the numbered list line matching the required format
+        DBMS_OUTPUT.PUT_LINE(v_counter || '. ' || v_student.full_name || 
+                             ' (' || v_student.student_id || ') | ' || 
+                             v_student.email || ' | GPA ' || 
+                             TO_CHAR(v_student.gpa, '99.0'));
+    END LOOP;
+    
+    -- Close the explicit cursor
+    CLOSE c_cohort;
+    
+    -- Calculate cohort's average GPA manually (preventing division by zero if cohort is empty)
+    IF v_counter > 0 THEN
+        v_avg_gpa := v_total_gpa / v_counter;
+    ELSE
+        v_avg_gpa := 0;
+    END IF;
+    
+    -- Print total number of students and average GPA summary
+    DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+    DBMS_OUTPUT.PUT_LINE('Total Students in Cohort: ' || v_counter);
+    DBMS_OUTPUT.PUT_LINE('Cohort Average GPA: ' || TO_CHAR(v_avg_gpa, '99.0'));
+END;
+/
+-- C2 Declares an explicit cursor over employees ordered by salary, checks %ISOPEN 
+-- state before and after opening, uses %ROWCOUNT for line numbering and loop termination to print top 5 earners, 
+-- prints final %ROWCOUNT value, closes the cursor, checks %ISOPEN a third time, and explains why %ROWCOUNT 
+-- does not represent total table rows.
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    -- Declare explicit cursor over employees ordered by salary descending
+    CURSOR c_emp IS
+        SELECT first_name || ' ' || last_name AS full_name, salary
+        FROM employees
+        ORDER BY salary DESC;
+        
+    v_emp          c_emp%ROWTYPE;
+BEGIN
+    -- 1. Before opening: check and print %ISOPEN state
+    IF c_emp%ISOPEN THEN
+        DBMS_OUTPUT.PUT_LINE('Cursor State Before Open: TRUE');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Cursor State Before Open: FALSE');
+    END IF;
+    
+    -- Open the cursor
+    OPEN c_emp;
+    
+    -- 2. After opening: check and print %ISOPEN state
+    IF c_emp%ISOPEN THEN
+        DBMS_OUTPUT.PUT_LINE('Cursor State After Open: TRUE');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Cursor State After Open: FALSE');
+    END IF;
+    
+    DBMS_OUTPUT.PUT_LINE('--- Top 5 Earners ---');
+    
+    -- Loop using c_emp%ROWCOUNT to stop after 5 rows
+    LOOP
+        FETCH c_emp INTO v_emp;
+        EXIT WHEN c_emp%NOTFOUND OR c_emp%ROWCOUNT > 5;
+        
+        -- Use c_emp%ROWCOUNT to number each line
+        DBMS_OUTPUT.PUT_LINE(c_emp%ROWCOUNT || '. ' || v_emp.full_name || ' | Salary: ' || v_emp.salary);
+    END LOOP;
+    
+    -- Print the value of %ROWCOUNT after the loop
+    DBMS_OUTPUT.PUT_LINE('Value of %ROWCOUNT after loop: ' || c_emp%ROWCOUNT);
+    
+    -- Close the cursor
+    CLOSE c_emp;
+    
+    -- 3. After closing: check and print %ISOPEN state a third time
+    IF c_emp%ISOPEN THEN
+        DBMS_OUTPUT.PUT_LINE('Cursor State After Close: TRUE');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Cursor State After Close: FALSE');
+    END IF;
+END;
+/
 
 
 
