@@ -1,8 +1,10 @@
-set serveroutput on;
+-- Assignment 3: Cursors and Advanced Data Processing
+-- Group Members: Anthony Ondo & Leon Christian | IDs: 26237 & 26478
 
+SET SERVEROUTPUT ON;
 -- ===========================================
 -- TASK A1: Plain SQL Graded Student Rankings
--- Student: Anthony Ondo & Christian Waston | ID: 26237 & 26478
+-- Student: Anthony Ondo & Leon Christian | ID: 26237 & 26478
 -- ===========================================
 
 select 
@@ -21,7 +23,7 @@ order by score_rank;
 
 -- ===========================================
 -- TASK A2: PL/SQL Fundamentals Course Fill Rates (No Cursors)
--- Student: Anthony Ondo & Christian Waston | ID: 26237 & 26478
+-- Student: Anthony Ondo & Leon Christian | ID: 26237 & 26478
 -- ===========================================
 
 declare
@@ -104,7 +106,7 @@ end;
 
 -- ===========================================
 -- TASK B1: Implicit Cursor with UPDATE, SQL%FOUND, and SQL%ROWCOUNT
--- Student: Anthony Ondo & Christian Waston | ID: 26237 & 26478
+-- Student: Anthony Ondo & Leon Christian | ID: 26237 & 26478
 -- ===========================================
 
 
@@ -134,7 +136,7 @@ end;
 
 -- ===========================================
 -- TASK B2: Implicit Cursor with DELETE and SQL%NOTFOUND
--- Student: Anthony Ondo & Christian Waston | ID: 26237 & 26478
+-- Student: Anthony Ondo & Leon Christian | ID: 26237 & 26478
 -- ===========================================
 
 declare
@@ -174,7 +176,7 @@ end;
 
 -- ===========================================
 -- TASK C1: Explicit Cursor with OPEN-FETCH-CLOSE and %ROWTYPE
--- Student: Anthony Ondo & Christian Waston | ID: 26237 & 26478
+-- Student: Anthony Ondo & Leon Christian | ID: 26237 & 26478
 -- ===========================================
 
 
@@ -236,7 +238,7 @@ end;
 
 -- ===========================================
 -- TASK C2: Cursor Attributes (%ISOPEN and %ROWCOUNT)
--- Student: Anthony Ondo & Christian Waston | ID: 26237 & 26478
+-- Student: Anthony Ondo & Leon Christian | ID: 26237 & 26478
 -- ===========================================
 
 DECLARE
@@ -280,7 +282,7 @@ END;
 ---
 --===========================================
 -- TASK D1: Cursor FOR Loop with Parameters
--- Student: Anthony Ondo & Christian Waston | ID: 26237 & 26478
+-- Student: Anthony Ondo & Leon Christian | ID: 26237 & 26478
 --===========================================
 DECLARE
     -- Parameterized cursor for the roster
@@ -335,7 +337,7 @@ END;
 
 --===========================================
 -- TASK D2: Staff Above Department Average
--- Student: Anthony Ondo & Christian Waston | ID: 26237 & 26478
+-- Student: Anthony Ondo & Leon Christian | ID: 26237 & 26478
 --===========================================
 DECLARE
     CURSOR c_staff(p_dept VARCHAR2, p_min NUMBER) IS
@@ -366,7 +368,7 @@ END;
 
 --===========================================
 -- TASK E1: Cursor Variables (SYS_REFCURSOR)
--- Student: Anthony Ondo & Christian Waston | ID: 26237 & 26478
+-- Student: Anthony Ondo & Leon Christian | ID: 26237 & 26478
 --===========================================
 DECLARE
     v_cur      SYS_REFCURSOR;
@@ -411,7 +413,7 @@ END;
 
 --===========================================
 -- TASK F1: FOR UPDATE and WHERE CURRENT OF
--- Student: Anthony Ondo & Christian Waston | ID: 26237 & 26478
+-- Student: Anthony Ondo & Leon Christian | ID: 26237 & 26478
 --===========================================
 DECLARE
     CURSOR c_curve IS
@@ -451,7 +453,7 @@ END;
 
 --===========================================
 -- TASK G1: Combined Challenge (CS Performance Report)
--- Student: Anthony Ondo & Christian Waston | ID: 26237 & 26478
+-- Student: Anthony Ondo & Leon Christian | ID: 26237 & 26478
 --===========================================
 DECLARE
     -- Outer explicit cursor for CS courses
@@ -549,7 +551,7 @@ BEGIN
     CLOSE c_cs_courses;
     
     -- Final Summary
-    DBMS_OUTPUT.PUT_LINE('=========================================');
+    DBMS_OUTPUT.PUT_LINE('=========================================')
     DBMS_OUTPUT.PUT_LINE('Summary:');
     DBMS_OUTPUT.PUT_LINE('Courses processed: ' || v_count);
     IF v_count > 0 THEN
