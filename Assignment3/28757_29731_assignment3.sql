@@ -302,3 +302,138 @@ begin
   end if;
 end;
 /
+
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK D1: Course Roster
+-- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
+-- =========================================
+
+declare
+  -- outer: the three courses of interest
+  cursor c_courses is
+    select course_id, course_name
+    from courses
+    where course_id in (101, 103, 110)
+    order by course_id;
+    
+  -- inner: roster per course, ordered by score (highest first, NULLs last)
+  cursor c_roster(p_course_id courses.course_id%type) is
+    select s.first_name || ' ' || s.last_name as full_name, e.score, e.grade
+    from enrollments e
+    join students s on s.student_id = e.student_id
+    where e.course_id = p_course_id
+    order by e.score desc nulls last;
+    
+  -- counters for the current course
+  v_total number;
+  v_graded number;
+  v_avg_score number;
+begin
+  for course_rec in c_courses loop
+    dbms_output.put_line('Course: ' || course_rec.course_name || ' (' || course_rec.course_id || ')');
+
+    -- reset counters per course
+    v_total := 0;
+    v_graded := 0;
+    v_avg_score := 0;
+    
+    -- inner cursor FOR loop
+    for r in c_roster(course_rec.course_id) loop
+      v_total := v_total + 1;
+      
+      -- print each row
+      if r.score is null then
+        dbms_output.put_line('  ' || r.full_name || ' | Not graded | ' || nvl(r.grade, '-'));
+      else
+        dbms_output.put_line('  ' || r.full_name || ' | ' || r.score || ' | ' || nvl(r.grade, '-'));
+        v_graded := v_graded + 1;
+        v_avg_score := v_avg_score + r.score;
+      end if;
+    end loop;
+    
+    -- after inner loop: print summary for this course
+    if v_total = 0 then
+      dbms_output.put_line('  No students enrolled');
+    else
+      dbms_output.put_line('Total students: ' || v_total);
+      dbms_output.put_line('Graded: ' || v_graded);
+      if v_graded > 0 then
+        dbms_output.put_line('Average (graded): ' || round(v_avg_score / v_graded, 2));
+      else
+        dbms_output.put_line('Average (graded): N/A');
+      end if;
+    end if;
+  end loop;
+end;
+/
+
+
+
+
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK D2: Staff Above Their Department Average
+-- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
+-- =========================================
+
+declare
+  cursor c_departments is
+    select department_name
+    from departments
+    order by department_name;
+    
+  cursor c_above_avg(p_department varchar2, p_min_salary number) is
+    select first_name || ' ' || last_name as full_name, salary
+    from employees
+    where department = p_department
+    and salary > p_min_salary
+    order by salary desc;
+    
+  v_avg_salary number;
+  v_dept_count number;
+  v_total_count number := 0;
+begin
+  for dept in c_departments loop
+    dbms_output.put_line('Department: ' || dept.department_name);
+    
+    -- compute the department's average salary (0 if empty)
+    select nvl(round(avg(salary), 2), 0)
+    into v_avg_salary
+    from employees
+    where department = dept.department_name;
+    
+    dbms_output.put_line('Average Salary: RWF ' || v_avg_salary);
+    dbms_output.put_line('Employees above average:');
+    
+    v_dept_count := 0;
+    
+    -- inner cursor FOR loop
+    for emp in c_above_avg(dept.department_name, v_avg_salary) loop
+      v_dept_count  := v_dept_count  + 1;
+      v_total_count := v_total_count + 1;
+      dbms_output.put_line('  ' || emp.full_name || ' | RWF ' || emp.salary ||' (+' || (emp.salary - v_avg_salary) || ' above avg)');
+    end loop;
+    
+    if v_dept_count = 0 then
+      dbms_output.put_line(' No staff in this department');
+    end if;
+  end loop;
+  
+  dbms_output.put_line('Total above-average employees across all departments: ' || v_total_count);
+end;
+/
