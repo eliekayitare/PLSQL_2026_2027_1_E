@@ -515,3 +515,70 @@ begin
     close v_cursor;
 end;
 /
+
+
+
+
+
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK F1: Score Curve for Introduction to Programming
+-- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
+-- =========================================
+
+set serveroutput on;
+
+declare
+  cursor c_graded is
+    select enrollment_id, student_id, score, grade
+    from enrollments
+    where course_id = 101
+    and score is not null
+    and score < 80
+    for update of score, grade;
+    
+  v_new_score number;
+  v_new_grade varchar2(2);
+  v_count number := 0;
+begin
+  for rec in c_graded loop
+    -- compute new score (never above 100)
+    v_new_score := least(rec.score + 3, 100);
+    
+    -- compute new grade with the Assignment 2 scale
+    v_new_grade := case
+                     when v_new_score >= 90 then 'A'
+                     when v_new_score >= 80 then 'B'
+                     when v_new_score >= 70 then 'C'
+                     when v_new_score >= 60 then 'D'
+                     else 'F'
+                   end;
+                   
+    -- print the change (old → new)
+    dbms_output.put_line(
+      'Student ' || rec.student_id || ': ' || rec.score || ' (' || rec.grade || ') -> ' ||
+      v_new_score || ' (' || v_new_grade || ')'
+    );
+    
+    -- update the exact row
+    update enrollments
+    set score = v_new_score,
+        grade = v_new_grade
+    where current of c_graded;
+    
+    v_count := v_count + 1;
+  end loop;
+  
+  dbms_output.put_line('Total enrollments curved: ' || v_count);
+  
+  rollback;
+  dbms_output.put_line('Changes rolled back');
+end;
+/
