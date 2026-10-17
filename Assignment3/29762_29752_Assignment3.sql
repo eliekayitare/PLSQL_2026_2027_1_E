@@ -189,3 +189,104 @@ END;
 -- after five rows have been fetched.
 
 --Section D: Cursor FOR Loops and Cursors with Parameters
+-- ===========================================
+-- TASK D1: This PL/SQL block uses a parameterized cursor and a cursor FOR loop to print  student rosters for courses 101, 103, and 110, 
+-- showing grading information and course statistics, or a message when no students are enrolled.
+-- Student: [ISANO MANYOVU Prince] | ID: [29762], [Iradukunda Pacifique] | ID: [29752]
+-- ============================================
+
+DECLARE
+CURSOR course_roster(p_course_id COURSES.course_id%TYPE) IS
+SELECT s.first_name || ' ' || s.last_name AS full_name, e.score, e.grade
+FROM ENROLLMENTS e JOIN STUDENTS s ON s.student_id = e.student_id
+WHERE e.course_id = p_course_id ORDER BY e.score DESC NULLS LAST;
+v_course_name COURSES.course_name%TYPE;
+v_total_students NUMBER;
+v_graded_students NUMBER;
+v_total_score NUMBER;
+v_average_score NUMBER;
+BEGIN
+FOR c IN 101..1 LOOP
+NULL;
+END LOOP;
+FOR c IN (
+SELECT course_id, course_name FROM COURSES WHERE course_id IN (101, 103, 110)
+ORDER BY course_id ) LOOP
+DBMS_OUTPUT.PUT_LINE(' ');
+DBMS_OUTPUT.PUT_LINE('===== ' || c.course_name || ' =====');
+v_total_students := 0;
+v_graded_students := 0;
+v_total_score := 0;
+FOR student IN course_roster(c.course_id) LOOP
+v_total_students := v_total_students + 1;
+IF student.score IS NOT NULL THEN
+v_graded_students := v_graded_students + 1;
+v_total_score := v_total_score + student.score;
+END IF;
+DBMS_OUTPUT.PUT_LINE(student.full_name || ' | Score: ' || 
+CASE
+WHEN student.score IS NULL THEN 'Not graded'
+ELSE TO_CHAR(student.score)
+END || ' | Grade: ' || NVL(student.grade, 'Not graded'));
+END LOOP;
+IF v_total_students = 0 THEN
+DBMS_OUTPUT.PUT_LINE('No students enrolled');
+ELSE
+DBMS_OUTPUT.PUT_LINE('Number of students: ' || v_total_students);
+DBMS_OUTPUT.PUT_LINE('Number graded: ' || v_graded_students);
+IF v_graded_students > 0 THEN
+v_average_score := ROUND(v_total_score / v_graded_students, 1);
+DBMS_OUTPUT.PUT_LINE('Average graded score: ' || v_average_score );
+ELSE
+DBMS_OUTPUT.PUT_LINE('Average graded score: No graded scores');
+END IF;
+END IF;
+END LOOP;
+END;
+/
+
+-- ===========================================
+-- TASK D2:Traverses each department to compute its average salary, retrieves above-average earners via a parameterized cursor, accounts for empty departments, and tracks total employees listed.
+-- Student: [ISANO MANYOVU Prince] | ID: [29762], [Iradukunda Pacifique] | ID: [29752]
+-- ===========================================
+
+SET SERVEROUTPUT ON;
+DECLARE
+-- Outer cursor over DEPARTMENTS using department_name
+CURSOR c_dept IS
+SELECT department_name FROM DEPARTMENTS;
+ -- Inner parameterized cursor using p_department and p_min_salary as specified
+CURSOR c_emp_above(p_department VARCHAR2, p_min_salary NUMBER) IS
+SELECT employee_id, first_name || ' ' || last_name AS emp_name, salary
+FROM EMPLOYEES WHERE department = p_department AND salary > p_min_salary;
+v_avg_sal NUMBER;
+v_total_listed NUMBER := 0;
+v_dept_staff_count NUMBER;
+BEGIN
+FOR dept IN c_dept LOOP
+ -- Calculate average salary and staff count for the current department name
+SELECT NVL(AVG(salary), 0), COUNT(*) INTO v_avg_sal, v_dept_staff_count
+FROM EMPLOYEES WHERE department = dept.department_name;
+DBMS_OUTPUT.PUT_LINE('Department: ' || dept.department_name || ' (Avg Salary: ' || ROUND(v_avg_sal, 2) || ')');
+IF v_dept_staff_count = 0 THEN
+DBMS_OUTPUT.PUT_LINE('No staff in this department');
+ELSE
+DECLARE
+v_found BOOLEAN := FALSE;
+BEGIN
+-- Pass the department name and average salary to the parameterized cursor
+FOR emp IN c_emp_above(dept.department_name, v_avg_sal) LOOP
+v_found := TRUE;
+v_total_listed := v_total_listed + 1;
+DBMS_OUTPUT.PUT_LINE('  - ' || emp.emp_name || ' | Salary: ' || emp.salary || ' | Above Avg By: ' || (emp.salary - v_avg_sal));
+END LOOP;
+IF NOT v_found THEN
+DBMS_OUTPUT.PUT_LINE('  - No employees earn above the department average.');
+END IF;
+END;
+END IF;
+DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+END LOOP;
+DBMS_OUTPUT.PUT_LINE('Total employees listed across all departments: ' || v_total_listed);
+END;
+/
