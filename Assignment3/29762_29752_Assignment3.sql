@@ -1,4 +1,5 @@
 --SECTIONA: Recap of Previous Chapters
+--=============================================
 -- TASK A1:Fetches ranked  full names, graded courses counts, averages, and max scores for students with an average score of 85 or higher.
 -- Student: [ISANO MANYOVU Prince] | ID: [29762], [Iradukunda Pacifique] | ID: [29752]
 -- ===========================================
@@ -64,3 +65,53 @@ DBMS_OUTPUT.PUT_LINE('Moderate Demand Courses: ' || v_mod_count);
 DBMS_OUTPUT.PUT_LINE('High Demand Courses: ' || v_high_count);
 END;
 /
+--==========================================================================================
+--Section B: Implicit Cursors
+-- ===========================================
+-- TASK B1:Marks graded Mathematics course enrollments as 'Completed', uses implicit cursor 
+-- to output the affected row count, and reverts all updates using rollback.
+-- Student: [ISANO MANYOVU Prince] | ID: [29762], [Iradukunda Pacifique] | ID: [29752]
+-- ===========================================
+
+SET SERVEROUTPUT ON;
+DECLARE
+BEGIN
+UPDATE ENROLLMENTS SET status = 'Completed'
+WHERE score IS NOT NULL AND course_id IN (SELECT course_id FROM COURSES WHERE department = 'Mathematics');
+IF SQL%FOUND THEN
+DBMS_OUTPUT.PUT_LINE(SQL%ROWCOUNT || ' enrollment(s) marked as Completed');
+ ELSE
+DBMS_OUTPUT.PUT_LINE('No enrollments updated');
+END IF;   
+ROLLBACK;
+DBMS_OUTPUT.PUT_LINE('Changes rolled back');
+END;
+/
+
+-- ===========================================
+-- TASK B2:This block deletes an enrollment matching a student and course, reports whether a row was deleted,
+-- and rolls back the change; SQL%ISOPEN is always FALSE because an implicit SQL cursor closes automatically after its SQL statement finishes executing.
+-- Student: [ISANO MANYOVU Prince] | ID: [29762], [Iradukunda Pacifique] | ID: [29752]
+--=============================================
+
+SET SERVEROUTPUT ON;
+DECLARE
+v_student_id ENROLLMENTS.student_id%TYPE := 1050;
+v_course_id ENROLLMENTS.course_id%TYPE := 999; -- Change to 105 for the second test run
+BEGIN
+DELETE FROM ENROLLMENTS
+WHERE student_id = v_student_id AND course_id = v_course_id;    
+IF SQL%NOTFOUND THEN
+DBMS_OUTPUT.PUT_LINE('No enrollment found for student ' || v_student_id || ' in course ' || v_course_id);
+ELSE
+DBMS_OUTPUT.PUT_LINE('Enrollment removed');
+END IF;
+ROLLBACK;
+END;
+/
+--SQL%ISOPEN always returns FALSE for an implicit cursor because Oracle automatically opens and closes the cursor when executing the SQL statement,
+--so it is already closed when checked.
+
+
+
+
