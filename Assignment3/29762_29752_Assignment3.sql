@@ -290,3 +290,55 @@ END LOOP;
 DBMS_OUTPUT.PUT_LINE('Total employees listed across all departments: ' || v_total_listed);
 END;
 /
+
+--Section E: Cursor Variables
+-- ===========================================
+-- TASK E1: This PL/SQL block uses one SYS_REFCURSOR to generate HONOURS, PROBATION, or NEW_INTAKE reports, fetches and prints 
+-- results through one common loop, displays the cursor row count, and handles unknown report types without opening it.
+-- Student: [ISANO MANYOVU Prince] | ID: [29762], [Iradukunda Pacifique] | ID: [29752]
+-- ===========================================
+
+DECLARE
+    v_cursor SYS_REFCURSOR;
+    v_report VARCHAR2(20) := 'HONORS'; --change this and run
+    v_student_id STUDENTS.student_id%TYPE;
+    v_full_name VARCHAR2(200);
+    v_gpa STUDENTS.gpa%TYPE;
+    v_enrollment_date STUDENTS.enrollment_date%TYPE;
+    v_row_count NUMBER := 0;
+BEGIN
+IF v_report = 'HONOURS' THEN
+OPEN v_cursor FOR
+SELECT student_id,first_name || ' ' || last_name AS full_name,gpa,enrollment_date
+FROM STUDENTS WHERE gpa >= 3.7 ORDER BY gpa DESC;
+ELSIF v_report = 'PROBATION' THEN
+OPEN v_cursor FOR
+SELECT student_id, first_name || ' ' || last_name AS full_name, gpa,enrollment_date
+FROM STUDENTS WHERE gpa < 3.0 ORDER BY gpa ASC;
+ELSIF v_report = 'NEW_INTAKE' THEN
+OPEN v_cursor FOR
+SELECT student_id,first_name || ' ' || last_name AS full_name,gpa,enrollment_date
+FROM STUDENTS WHERE enrollment_date >= DATE '2024-09-01' ORDER BY enrollment_date DESC;
+ELSE
+DBMS_OUTPUT.PUT_LINE('Unknown report type');
+END IF;
+IF v_report IN ('HONOURS', 'PROBATION', 'NEW_INTAKE') THEN
+LOOP
+FETCH v_cursor
+INTO v_student_id, v_full_name, v_gpa, v_enrollment_date;
+EXIT WHEN v_cursor%NOTFOUND;
+DBMS_OUTPUT.PUT_LINE(v_student_id || ' | ' || v_full_name || ' | GPA ' || TO_CHAR(v_gpa, 'FM990.00') || ' | ' || TO_CHAR(v_enrollment_date, 'YYYY-MM-DD'));
+END LOOP;
+DBMS_OUTPUT.PUT_LINE('Total rows: ' || v_cursor%ROWCOUNT);
+CLOSE v_cursor;
+END IF;
+
+END;
+/
+--Section F: FOR UPDATE and WHERE CURRENT OF
+-- ===========================================
+-- TASK F1: This PL/SQL block applies a three-point curve to graded enrollments in course 101, caps scores at 100, recalculates letter grades, 
+-- and updates rows using WHERE CURRENT OF. FOR UPDATE locks the selected rows against conflicting updates by other transactions;
+-- Student: [ISANO MANYOVU Prince] | ID: [29762], [Iradukunda Pacifique] | ID: [29752]
+-- ===========================================
+
