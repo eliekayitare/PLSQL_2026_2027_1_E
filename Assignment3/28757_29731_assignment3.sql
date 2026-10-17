@@ -194,3 +194,111 @@ begin
     dbms_output.put_line('Changes rolled back');
 end;
 /
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK C1: Explicit Cursor with OPEN-FETCH-CLOSE
+-- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
+-- =========================================
+-- Declares an explicit cursor over the 2024-09-01 cohort, ordered by
+-- GPA descending. Uses OPEN, FETCH, EXIT WHEN %NOTFOUND, and CLOSE.
+-- A manual counter numbers each row. Handles the case where an error
+-- occurs by closing the cursor in the EXCEPTION block.
+
+declare
+  cursor c_students is
+    select student_id,
+           first_name || ' ' || last_name as full_name,
+           email,
+           gpa
+    from students
+    where  enrollment_date = date '2024-09-01'
+    order by gpa desc;
+    
+  v_student c_students%rowtype;
+  v_counter number := 0;
+begin
+  open c_students;
+  loop
+    fetch c_students into v_student;
+    exit when c_students%notfound;
+    
+    v_counter := v_counter + 1;
+    dbms_output.put_line(v_counter || '. ' || v_student.full_name ||' (' || v_student.student_id || ') | ' ||
+      v_student.email || ' | GPA ' || v_student.gpa);
+  end loop;
+  close c_students;
+exception
+  when others then
+    if c_students%isopen then
+      close c_students;
+    end if;
+    raise;
+end;
+/
+
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK C2: Cursor Attributes
+-- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
+-- =========================================
+
+set serveroutput on;
+
+declare
+  cursor c_employees is
+    select first_name, last_name, salary
+    from employees
+    order by salary desc;
+    
+  v_employee c_employees%rowtype;
+begin
+  -- Before OPEN
+  if c_employees%isopen then
+    dbms_output.put_line('Before OPEN, cursor is OPEN');
+  else
+    dbms_output.put_line('Before OPEN, cursor is CLOSED');
+  end if;
+  
+  open c_employees;
+  
+  -- After OPEN
+  if c_employees%isopen then
+    dbms_output.put_line('After OPEN, cursor is OPEN');
+  else
+    dbms_output.put_line('After OPEN, cursor is CLOSED');
+  end if;
+  
+  -- Fetch top 5
+  loop
+    exit when c_employees%rowcount = 5;
+    fetch c_employees into v_employee;
+    exit when c_employees%notfound;
+    dbms_output.put_line(c_employees%rowcount || '. ' || v_employee.first_name || ' ' || v_employee.last_name || ' - RWF ' || v_employee.salary);
+  end loop;
+  
+  -- After loop
+  dbms_output.put_line('%ROWCOUNT after loop = ' || c_employees%rowcount);
+  close c_employees;
+  
+  -- After CLOSE
+  if c_employees%isopen then
+    dbms_output.put_line('After CLOSE, cursor is OPEN');
+  else
+    dbms_output.put_line('After CLOSE, cursor is CLOSED');
+  end if;
+end;
+/
