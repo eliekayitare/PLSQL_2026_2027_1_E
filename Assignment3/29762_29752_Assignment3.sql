@@ -112,6 +112,80 @@ END;
 --SQL%ISOPEN always returns FALSE for an implicit cursor because Oracle automatically opens and closes the cursor when executing the SQL statement,
 --so it is already closed when checked.
 
+--Section C: Explicit Cursors and Cursor Attributes
+-- ===========================================
+-- TASK C1:Opens an explicit cursor to query students enrolled on 2024-09-01, iterates through their records to display details sorted by GPA descending, computes the running average GPA, and closes the cursor upon completion.
+-- Student: [ISANO MANYOVU Prince] | ID: [29762], [Iradukunda Pacifique] | ID: [29752]
+-- ===========================================
+DECLARE
+CURSOR student_cursor IS
+SELECT student_id, first_name || ' ' || last_name AS full_name, email, gpa
+FROM STUDENTS WHERE enrollment_date = DATE '2024-09-01' ORDER BY gpa DESC;
+v_student student_cursor%ROWTYPE;
+v_count NUMBER := 0;
+v_total_gpa NUMBER := 0;
+v_average_gpa NUMBER := 0;
+BEGIN
+OPEN student_cursor;
+LOOP
+FETCH student_cursor INTO v_student;
+EXIT WHEN student_cursor%NOTFOUND;
+v_count := v_count + 1;
+v_total_gpa := v_total_gpa + v_student.gpa;
+DBMS_OUTPUT.PUT_LINE( v_count || '. ' || v_student.full_name || ' (' || v_student.student_id || ') | ' ||
+ v_student.email || ' | GPA ' || TO_CHAR(v_student.gpa, 'FM990.0'));
+END LOOP;
+CLOSE student_cursor;
+IF v_count > 0 THEN
+v_average_gpa := v_total_gpa / v_count;
+END IF;
+DBMS_OUTPUT.PUT_LINE('Total students: ' || v_count);
+IF v_count > 0 THEN
+DBMS_OUTPUT.PUT_LINE( 'Average GPA: ' || TO_CHAR(ROUND(v_average_gpa, 2), 'FM990.00'));
+ELSE
+DBMS_OUTPUT.PUT_LINE('Average GPA: No students found');
+END IF;
+END;
+/
 
+-- ===========================================
+-- TASK C2: This PL/SQL block displays cursor states using %ISOPEN and prints the top five highest-paid employees using %ROWCOUNT. 
+-- After the loop, %ROWCOUNT is not the total number of employees because only five rows are fetched from the cursor.
+-- Student: [ISANO MANYOVU Prince] | ID: [29762], [Iradukunda Pacifique] | ID: [29752]
+-- ===========================================
 
+DECLARE
+CURSOR employee_cursor IS
+SELECT employee_id, salary FROM EMPLOYEES ORDER BY salary DESC;
+v_employee employee_cursor%ROWTYPE;
+BEGIN
+IF employee_cursor%ISOPEN THEN
+DBMS_OUTPUT.PUT_LINE('Before opening: Cursor is OPEN');
+ELSE
+DBMS_OUTPUT.PUT_LINE('Before opening: Cursor is CLOSED');
+END IF;
+OPEN employee_cursor;
+IF employee_cursor%ISOPEN THEN
+DBMS_OUTPUT.PUT_LINE('After opening: Cursor is OPEN');
+ELSE
+DBMS_OUTPUT.PUT_LINE('After opening: Cursor is CLOSED');
+END IF;
+LOOP
+FETCH employee_cursor INTO v_employee;
+EXIT WHEN employee_cursor%NOTFOUND OR employee_cursor%ROWCOUNT > 5;
+DBMS_OUTPUT.PUT_LINE(employee_cursor%ROWCOUNT || '. ' || ' | ID: ' || v_employee.employee_id || ' | Salary: ' || v_employee.salary);
+END LOOP;
+DBMS_OUTPUT.PUT_LINE('Rows fetched: ' || employee_cursor%ROWCOUNT);
+CLOSE employee_cursor;
+IF employee_cursor%ISOPEN THEN
+DBMS_OUTPUT.PUT_LINE('After closing: Cursor is OPEN');
+ELSE
+DBMS_OUTPUT.PUT_LINE('After closing: Cursor is CLOSED');
+END IF;
+END;
+/
+-- %ROWCOUNT after the loop is the number of rows fetched by this cursor,
+-- not the total number of employees in the table, because the loop stops
+-- after five rows have been fetched.
 
+--Section D: Cursor FOR Loops and Cursors with Parameters
