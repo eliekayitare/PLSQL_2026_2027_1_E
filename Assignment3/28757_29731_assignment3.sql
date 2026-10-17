@@ -1,5 +1,5 @@
 -- =========================================
--- TASK A1: SQL recap — students with graded enrollments
+-- TASK A1: SQL recap students with graded enrollments
 -- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
 -- =========================================
 -- Inner subquery aggregates each student's graded enrollments
@@ -34,7 +34,7 @@ order by score_rank;
 
 
 -- =========================================
--- TASK A2: PL/SQL basics course fill-rate report
+-- TASK A2: PL/SQL basics course fill rate report
 -- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
 -- =========================================
 -- Uses a numeric FOR loop from course_id 101 to 115 (no cursors),
@@ -46,19 +46,19 @@ set serveroutput on;
 
 declare
     -- course columns, copied from the table's types via %TYPE
-    v_course_code    courses.course_code%type;
-    v_credits        courses.credits%type;
-    v_max_students   courses.max_students%type;
+    v_course_code courses.course_code%type;
+    v_credits courses.credits%type;
+    v_max_students courses.max_students%type;
 
     -- computed values for each course
-    v_enrolled       number;
-    v_fill_rate      number;
-    v_label          varchar2(30);
+    v_enrolled number;
+    v_fill_rate number;
+    v_label varchar2(30);
 
     -- counters for each label
-    v_low_count      number := 0;
-    v_mod_count      number := 0;
-    v_high_count     number := 0;
+    v_low_count number := 0;
+    v_mod_count number := 0;
+    v_high_count number := 0;
 
 begin
     -- loop over every course id from 101 to 115
@@ -83,7 +83,7 @@ begin
         v_label := case
                      when v_fill_rate < 20 then 'Low Demand'
                      when v_fill_rate < 50 then 'Moderate Demand'
-                     else                       'High Demand'
+                     else 'High Demand'
                    end;
 
         -- IF statements to increment the correct counter
@@ -96,20 +96,101 @@ begin
         end if;
 
         -- print one line per course
-        dbms_output.put_line(
-            'Course ' || v_course_code ||
-            ' | Credits: ' || v_credits ||
-            ' | Enrolled: ' || v_enrolled || '/' || v_max_students ||
-            ' | Fill: ' || v_fill_rate || '%' ||
-            ' | ' || v_label
+        dbms_output.put_line('Course ' || v_course_code ||' | Credits: ' || v_credits ||' | Enrolled: ' || v_enrolled || '/' || v_max_students ||
+            ' | Fill: ' || v_fill_rate || '%' ||' | ' || v_label
         );
 
     end loop;
 
     -- print the three counters after the loop
-    dbms_output.put_line('----------------------------------------');
     dbms_output.put_line('Low Demand: ' || v_low_count);
     dbms_output.put_line('Moderate Demand: ' || v_mod_count);
     dbms_output.put_line('High Demand: ' || v_high_count);
+end;
+/
+
+
+
+
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK B1: SQL%ROWCOUNT and SQL%FOUND
+-- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
+-- =========================================
+-- Updates every graded enrollment in Mathematics department courses
+-- to status 'Completed', using a subquery on COURSES.department to
+-- find the course IDs (no hardcoded IDs). Then checks SQL%FOUND and
+-- SQL%ROWCOUNT to confirm what happened. Ends with ROLLBACK so the
+-- lab database stays identical COMMIT would have made the change
+-- permanent for all database users.
+
+set serveroutput on;
+
+begin
+  -- UPDATE: set status = 'Completed' for graded Mathematics enrollments
+  update enrollments
+  set status = 'Completed'
+  where score is not null
+    and course_id in (
+           select course_id
+           from courses
+           where department = 'Mathematics'
+         );
+
+  -- use SQL%FOUND and SQL%ROWCOUNT to report the outcome
+  if sql%found then
+    dbms_output.put_line(sql%rowcount || ' enrollment(s) marked as Completed');
+  else
+    dbms_output.put_line('No enrollments updated');
+  end if;
+
+  -- ROLLBACK to keep database unchanged
+  rollback;
+  dbms_output.put_line('Changes rolled back');
+end;
+/
+
+
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK B2: SQL%NOTFOUND
+-- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
+-- =========================================
+
+set serveroutput on;
+
+declare
+    v_student_id students.student_id%type := 1050;
+    v_course_id courses.course_id%type := 105;   -- Change this to 105 for the second run!
+begin
+    -- Delete the specific enrollment
+    delete from enrollments
+    where student_id = v_student_id
+      and course_id = v_course_id;
+
+    -- Use SQL%NOTFOUND to report the result
+    if sql%notfound then
+        dbms_output.put_line('No enrollment found for student ' || v_student_id || ' in course ' || v_course_id);
+    else
+        dbms_output.put_line('Enrollment removed');
+    end if;
+
+    -- Rollback so the database state is preserved
+    rollback;
+    dbms_output.put_line('Changes rolled back');
 end;
 /
