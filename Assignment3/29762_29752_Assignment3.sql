@@ -381,4 +381,130 @@ END;
 -- Student: [ISANO MANYOVU Prince] | ID: [29762], [Iradukunda Pacifique] | ID: [29752]
 -- ===========================================
 
+SET SERVEROUTPUT ON;
+DECLARE
+CURSOR course_cursor IS
+SELECT course_id,course_code,course_name,instructor,max_students
+FROM COURSES WHERE department = 'Computer Science' ORDER BY course_code;
+CURSOR enrollment_cursor(p_course_id COURSES.course_id%TYPE) IS
+SELECT s.student_id, s.first_name || ' ' || s.last_name AS full_name,
+e.score FROM ENROLLMENTS e JOIN STUDENTS s ON s.student_id = e.student_id
+WHERE e.course_id = p_course_id;
+v_course course_cursor%ROWTYPE;
+TYPE t_id_tab IS TABLE OF STUDENTS.student_id%TYPE
+INDEX BY PLS_INTEGER;
+TYPE t_name_tab IS TABLE OF VARCHAR2(200)
+INDEX BY PLS_INTEGER;
+TYPE t_score_tab IS TABLE OF ENROLLMENTS.score%TYPE
+INDEX BY PLS_INTEGER;
+    v_ids   t_id_tab;
+    v_names t_name_tab;
+    v_scores t_score_tab;
 
+    v_enrolled NUMBER;
+    v_graded NUMBER;
+    v_total_score NUMBER;
+    v_min_score ENROLLMENTS.score%TYPE;
+    v_max_score ENROLLMENTS.score%TYPE;
+    v_average NUMBER;
+    v_label VARCHAR2(30);
+
+    v_index PLS_INTEGER;
+    v_below_average NUMBER := 0;
+    v_courses_processed NUMBER := 0;
+    v_highest_average NUMBER := NULL;
+    v_best_course VARCHAR2(200) := 'No graded courses';
+
+BEGIN
+OPEN course_cursor;
+LOOP
+FETCH course_cursor INTO v_course;
+EXIT WHEN course_cursor%NOTFOUND;
+v_courses_processed := v_courses_processed + 1;
+v_enrolled := 0;
+v_graded := 0;
+v_total_score := 0;
+v_min_score := NULL;
+v_max_score := NULL;
+v_average := NULL;
+v_ids.DELETE;
+v_names.DELETE;
+v_scores.DELETE;
+FOR r IN enrollment_cursor(v_course.course_id) LOOP
+ v_enrolled := v_enrolled + 1;
+v_ids(v_enrolled) := r.student_id;
+v_names(v_enrolled) := r.full_name;
+v_scores(v_enrolled) := r.score;
+IF r.score IS NOT NULL THEN
+v_graded := v_graded + 1;
+v_total_score := v_total_score + r.score;
+IF v_min_score IS NULL OR r.score < v_min_score THEN
+v_min_score := r.score;
+END IF;
+IF v_max_score IS NULL OR r.score > v_max_score THEN
+v_max_score := r.score;
+END IF;
+END IF;
+END LOOP;
+IF v_graded > 0 THEN
+v_average := v_total_score / v_graded;
+v_label :=
+CASE
+WHEN v_average >= 85 THEN 'Strong'
+WHEN v_average >= 75 THEN 'Satisfactory'
+ELSE 'Needs Attention'
+END;
+IF v_highest_average IS NULL
+OR v_average > v_highest_average THEN
+v_highest_average := v_average;
+v_best_course := v_course.course_code
+|| ' - ' || v_course.course_name;
+END IF;
+ELSE
+v_label := 'No results yet';
+END IF;
+DBMS_OUTPUT.PUT_LINE(CHR(10) || '========================================');
+DBMS_OUTPUT.PUT_LINE( 'Course: ' || v_course.course_code || ' - ' || v_course.course_name);
+DBMS_OUTPUT.PUT_LINE('Instructor: ' || v_course.instructor);
+DBMS_OUTPUT.PUT_LINE('Enrolled: ' || v_enrolled ||' / ' || NVL(TO_CHAR(v_course.max_students), 'N/A'));
+DBMS_OUTPUT.PUT_LINE('Number graded: ' || v_graded);
+IF v_graded > 0 THEN
+DBMS_OUTPUT.PUT_LINE('Minimum score: ' || v_min_score);
+DBMS_OUTPUT.PUT_LINE('Maximum score: ' || v_max_score);
+DBMS_OUTPUT.PUT_LINE('Average score: ' || ROUND(v_average, 2));
+ELSE
+DBMS_OUTPUT.PUT_LINE('Minimum score: N/A');
+DBMS_OUTPUT.PUT_LINE('Maximum score: N/A');
+DBMS_OUTPUT.PUT_LINE('Average score: N/A');
+END IF;
+DBMS_OUTPUT.PUT_LINE('Performance: ' || v_label);
+DBMS_OUTPUT.PUT_LINE('Students below course average:');
+v_index := 1;
+WHILE v_index <= v_enrolled LOOP
+IF v_scores(v_index) IS NOT NULL
+AND v_average IS NOT NULL
+AND v_scores(v_index) < v_average THEN
+DBMS_OUTPUT.PUT_LINE('  ' || v_names(v_index) || ' (ID: ' || v_ids(v_index) || ', Score: ' || v_scores(v_index) || ')');
+v_below_average := v_below_average + 1;
+END IF;
+v_index := v_index + 1;
+END LOOP;
+IF v_graded > 0 THEN
+IF v_below_average = 0 THEN
+DBMS_OUTPUT.PUT_LINE(
+'No students below the course average.');
+END IF;
+ELSE
+DBMS_OUTPUT.PUT_LINE( 'No graded students to compare.');
+END IF;
+END LOOP;
+CLOSE course_cursor;
+DBMS_OUTPUT.PUT_LINE(CHR(10) || '========== FINAL SUMMARY ==========');
+DBMS_OUTPUT.PUT_LINE('Courses processed: ' || v_courses_processed);
+DBMS_OUTPUT.PUT_LINE('Course with highest average: ' || v_best_course );
+IF v_highest_average IS NOT NULL THEN
+DBMS_OUTPUT.PUT_LINE('Highest average score: ' || ROUND(v_highest_average, 2));
+END IF;
+DBMS_OUTPUT.PUT_LINE('Total below-average students found: ' || v_below_average);
+END;
+/
