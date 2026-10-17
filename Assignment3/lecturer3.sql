@@ -102,7 +102,67 @@ begin
     DBMS_OUTPUT.PUT_LINE('High Demand (>= 50%): ' || v_high_count);
 end;
 /     
+     --SECTION B: Implicit Cursors
+
+-- NAME: -Iranzi Fidele 29604
+         --Manzi Dickson 29863
+
      
+ -- B1 Summary: Updates the status of graded enrollments in Mathematics department courses to 'Completed' 
+-- using a subquery, checks and prints the affected row count using SQL%FOUND and SQL%ROWCOUNT, rolls back changes, and prints a confirmation message.
+
+SET SERVEROUTPUT ON;
+
+begin
+    -- Perform the single UPDATE statement using a subquery for the Mathematics department
+    update enrollments
+    set status = 'Completed'
+    where score IS NOT NULL
+      AND course_id IN (
+          select course_id 
+          from courses 
+          where department = 'Mathematics'
+      );
+    
+    -- Check results using SQL%FOUND and SQL%ROWCOUNT
+    IF SQL%FOUND THEN
+        DBMS_OUTPUT.PUT_LINE(SQL%ROWCOUNT || ' enrollment(s) marked as Completed');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('No enrollments updated');
+    end if;
+    
+    -- Rollback changes as requested
+    rollback;
+    DBMS_OUTPUT.PUT_LINE('Changes rolled back');
+end;
+/
+        
+-- B2 Summary: Deletes an enrollment matching student and course ID variables, uses SQL%NOTFOUND 
+-- to check if a row was affected and print the appropriate message, and rolls back the changes.
+
+SET SERVEROUTPUT ON;
+
+declare
+    v_student_id   enrollments.student_id%TYPE := 1050; -- Change value here for second run (e.g., 105)
+    v_course_id    enrollments.course_id%TYPE := 999;  -- Change value here for second run (e.g., 105)
+begin
+    -- Perform the DELETE statement matching both variables
+    delete from enrollments
+    where student_id = v_student_id
+      and  course_id = v_course_id;
+      
+    -- Use SQL%NOTFOUND to check if any row was affected
+    IF SQL%NOTFOUND THEN
+        DBMS_OUTPUT.PUT_LINE('No enrollment found for student ' || v_student_id || ' in course ' || v_course_id);
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Enrollment removed');
+    end if ;
+    
+    -- End run with ROLLBACK
+    rollback;
+end;
+/
+
 
 
 
