@@ -437,3 +437,81 @@ begin
   dbms_output.put_line('Total above-average employees across all departments: ' || v_total_count);
 end;
 /
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK E1: One Cursor, Three Reports
+-- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
+-- =========================================
+
+declare
+    -- The reference cursor
+    v_cursor sys_refcursor;
+    
+    -- The report type variable (CHANGE THIS VALUE FOR EACH RUN)
+    v_report varchar2(20) := 'UNKNOWN'; 
+    
+    -- Variables to fetch into (must match the SELECT columns)
+    v_student_id students.student_id%type;
+    v_full_name varchar2(200);
+    v_gpa students.gpa%type;
+    v_enrollment students.enrollment_date%type;
+
+begin
+    -- Determine which query to open based on v_report
+    if v_report = 'HONOURS' then
+        open v_cursor for
+            select student_id, first_name || ' ' || last_name, gpa, enrollment_date
+            from students
+            where gpa >= 3.7
+            order by gpa desc;
+            
+    elsif v_report = 'PROBATION' then
+        open v_cursor for
+            select student_id, first_name || ' ' || last_name, gpa, enrollment_date
+            from students
+            where gpa < 3.0
+            order by gpa asc;
+            
+    elsif v_report = 'NEW_INTAKE' then
+        open v_cursor for
+            select student_id, first_name || ' ' || last_name, gpa, enrollment_date
+            from students
+            where enrollment_date >= date '2024-09-01'
+            order by enrollment_date desc;
+            
+    else
+        -- Unknown report type: print message and exit before opening cursor
+        dbms_output.put_line('Unknown report type');
+        return; 
+    end if;
+
+    -- Print a header
+    dbms_output.put_line('Report: ' || v_report);
+
+    -- Common fetch loop for all reports
+    loop
+        fetch v_cursor into v_student_id, v_full_name, v_gpa, v_enrollment;
+        exit when v_cursor%notfound;
+        
+        dbms_output.put_line(v_student_id || ' | ' || v_full_name || ' | GPA ' || v_gpa || ' | ' || to_char(v_enrollment, 'DD-MON-YY')
+        );
+    end loop;
+
+    -- Print count and close
+    dbms_output.put_line('Row count: ' || v_cursor%rowcount);
+    close v_cursor;
+end;
+/
