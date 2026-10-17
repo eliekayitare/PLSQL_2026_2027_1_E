@@ -104,3 +104,74 @@ begin
    dbms_output.put_line('- High Demand (>= 50%): ' || v_high_count);
 end;
 /
+
+
+
+-- ===========================================
+-- TASK B1: Implicit Cursor with UPDATE, SQL%FOUND, and SQL%ROWCOUNT
+-- Student: Anthony Ondo & Christian Waston | ID: 26237 & 26478
+-- ===========================================
+
+
+declare
+begin
+
+   update enrollments
+   set status = 'Completed'
+   where score is not null
+     and course_id in (
+        select course_id 
+        from courses 
+        where department = 'Mathematics'
+     );
+
+   if sql%found then
+      dbms_output.put_line(sql%rowcount || ' enrollment(s) marked as Completed');
+   else
+      dbms_output.put_line('No enrollments updated');
+   end if;
+
+   rollback;
+   dbms_output.put_line('Changes rolled back');
+end;
+/
+
+
+-- ===========================================
+-- TASK B2: Implicit Cursor with DELETE and SQL%NOTFOUND
+-- Student: Anthony Ondo & Christian Waston | ID: 26237 & 26478
+-- ===========================================
+
+declare
+   v_student_id number := 1050; -- Change to test: 1050 for run 1, then 1050 for run 2
+   v_course_id  number := 999;  -- Change to test: 999 first (non-existent), then 105 (existent)
+begin
+
+   delete from enrollments
+   where student_id = v_student_id
+     and course_id = v_course_id;
+
+   if sql%notfound then
+      dbms_output.put_line('No enrollment found for student ' || v_student_id || ' in course ' || v_course_id);
+   else
+      dbms_output.put_line('Enrollment removed');
+   end if;
+
+   rollback;
+   dbms_output.put_line('Changes rolled back');
+end;
+/
+
+/* 
+   Explanation for SQL%ISOPEN:
+   =================================================
+   SQL%ISOPEN always returns FALSE for implicit cursors because Oracle automatically 
+   manages the entire steps (Open, Fetch, and Close) behind the scenes in a single 
+   server execution step. By the time control returns to the PL/SQL block after a DML 
+   statement (like UPDATE or DELETE), the implicit cursor has already been automatically 
+   closed by the database engine, meaning it is never left open.
+*/
+
+
+
+
