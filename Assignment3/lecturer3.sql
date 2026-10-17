@@ -503,6 +503,77 @@ BEGIN
 END;
 /
 
+--SECTION F: Score Curve For Introduction To Programming
+-- NAME: -Iranzi Fidele 29604
+         --Manzi Dickson 29863
+
+
+-- F1: Declares an explicit cursor with FOR UPDATE over course 101 enrollments with scores below 80, 
+-- applies a curve adding 3 extra points (capped at 100), recalculates letter grades based on the grading scale, 
+-- updates rows using WHERE CURRENT OF, prints each change and the total count of curved enrollments, and rolls back the changes.
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    -- Declare explicit cursor with FOR UPDATE clause locking score and grade columns
+    CURSOR c_curve IS
+        SELECT student_id, score, grade
+        FROM enrollments
+        WHERE course_id = 101
+          AND score IS NOT NULL
+          AND score < 80
+        FOR UPDATE OF score, grade;
+        
+    v_new_score    enrollments.score%TYPE;
+    v_new_grade    enrollments.grade%TYPE;
+    v_count        NUMBER := 0;
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('========================================');
+    DBMS_OUTPUT.PUT_LINE('SCORE CURVE FOR COURSE 101');
+    DBMS_OUTPUT.PUT_LINE('========================================');
+
+    -- Use a cursor FOR loop
+    FOR r IN c_curve LOOP
+        v_count := v_count + 1;
+        
+        -- Add 3 extra points, ensuring it never exceeds 100
+        v_new_score := LEAST(r.score + 3, 100);
+        
+        -- Recalculate letter grade based on the scale provided
+        IF v_new_score >= 90 THEN
+            v_new_grade := 'A';
+        ELSIF v_new_score >= 80 THEN
+            v_new_grade := 'B';
+        ELSIF v_new_score >= 70 THEN
+            v_new_grade := 'C';
+        ELSIF v_new_score >= 60 THEN
+            v_new_grade := 'D';
+        ELSE
+            v_new_grade := 'F';
+        END IF;
+        
+        -- Update using WHERE CURRENT OF cursor_name
+        UPDATE enrollments
+        SET score = v_new_score,
+            grade = v_new_grade
+        WHERE CURRENT OF c_curve;
+        
+        -- Print each change matching the requested output format
+        DBMS_OUTPUT.PUT_LINE('Student ' || r.student_id || ': ' || 
+                             r.score || ' (' || NVL(r.grade, 'N/A') || ') -> ' || 
+                             v_new_score || ' (' || v_new_grade || ')');
+    END LOOP;
+    
+    -- Print the total number of enrollments curved
+    DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+    DBMS_OUTPUT.PUT_LINE('Total enrollments curved: ' || v_count);
+    
+    -- End with ROLLBACK as requested
+    ROLLBACK;
+    DBMS_OUTPUT.PUT_LINE('Changes rolled back.');
+END;
+/
+
 
 
 
