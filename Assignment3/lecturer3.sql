@@ -286,6 +286,142 @@ END;
 /
 
 
+---SECTION D:Cursor For Loops and Cursors With Parameters
+-- NAME: -Iranzi Fidele 29604
+         --Manzi Dickson 29863
+
+-- D1 : Declares a parameterized cursor for student rosters ordered by score, uses a cursor 
+-- FOR loop across specific courses (101, 103, 110) to print course headings, individual student scores/grades, 
+-- and aggregate statistics including student count, graded count, and average graded score.
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    -- Declare parameterized cursor
+    CURSOR c_roster (p_course_id NUMBER) IS
+        SELECT s.first_name || ' ' || s.last_name AS full_name, e.score, e.grade
+        FROM enrollments e
+        JOIN students s ON e.student_id = s.student_id
+        WHERE e.course_id = p_course_id
+        ORDER BY e.score DESC NULLS LAST;
+        
+    v_course_name      courses.course_name%TYPE;
+    v_total_students   NUMBER;
+    v_graded_count     NUMBER;
+    v_sum_score        NUMBER;
+    v_avg_score        NUMBER;
+    v_has_students     BOOLEAN;
+BEGIN
+    -- Loop through the specific course IDs: 101, 103, 110
+    FOR r_course IN (SELECT course_id, course_name FROM courses WHERE course_id IN (101, 103, 110)) LOOP
+        DBMS_OUTPUT.PUT_LINE('========================================');
+        DBMS_OUTPUT.PUT_LINE('Course: ' || r_course.course_name || ' (ID: ' || r_course.course_id || ')');
+        DBMS_OUTPUT.PUT_LINE('========================================');
+        
+        v_total_students := 0;
+        v_graded_count := 0;
+        v_sum_score := 0;
+        v_has_students := FALSE;
+        
+        -- Open and iterate through cursor FOR loop with parameter
+        FOR r_student IN c_roster(r_course.course_id) LOOP
+            v_has_students := TRUE;
+            v_total_students := v_total_students + 1;
+            
+            -- Check if score is graded or NULL
+            IF r_student.score IS NOT NULL THEN
+                v_graded_count := v_graded_count + 1;
+                v_sum_score := v_sum_score + r_student.score;
+                DBMS_OUTPUT.PUT_LINE('- ' || r_student.full_name || ' | Score: ' || r_student.score || ' | Grade: ' || r_student.grade);
+            ELSE
+                DBMS_OUTPUT.PUT_LINE('- ' || r_student.full_name || ' | Score: Not graded | Grade: ' || NVL(r_student.grade, 'N/A'));
+            END IF;
+        END LOOP;
+        
+        -- Handle course with no students vs summary statistics
+        IF NOT v_has_students THEN
+            DBMS_OUTPUT.PUT_LINE('No students enrolled');
+        ELSE
+            IF v_graded_count > 0 THEN
+                v_avg_score := v_sum_score / v_graded_count;
+            ELSE
+                v_avg_score := 0;
+            END IF;
+            
+            DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+            DBMS_OUTPUT.PUT_LINE('Total Students: ' || v_total_students);
+            DBMS_OUTPUT.PUT_LINE('Number Graded: ' || v_graded_count);
+            DBMS_OUTPUT.PUT_LINE('Average Graded Score: ' || TO_CHAR(v_avg_score, '999.9'));
+        END IF;
+        DBMS_OUTPUT.PUT_LINE(CHR(10)); -- Blank line between courses
+    END LOOP;
+END;
+/
+   -- D2: Uses an outer cursor FOR loop over departments to calculate average salary, 
+-- opens a second parameterized cursor for employees earning above that average, prints employee 
+-- details and salary difference, handles empty departments, and prints the total number of employees listed.
+
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    -- Inner parameterized cursor for employees earning above department average
+    CURSOR c_emp_above_avg (p_department VARCHAR2, p_min_salary NUMBER) IS
+        SELECT first_name || ' ' || last_name AS full_name, salary
+        FROM employees
+        WHERE department = p_department
+          AND salary > p_min_salary
+        ORDER BY salary DESC;
+        
+    v_dept_avg         NUMBER;
+    v_dept_staff_count NUMBER;
+    v_total_listed     NUMBER := 0;
+    v_has_staff        BOOLEAN;
+    v_diff             NUMBER;
+BEGIN
+    -- Outer cursor FOR loop over departments
+    FOR r_dept IN (SELECT DISTINCT department_name FROM departments) LOOP
+        DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+        DBMS_OUTPUT.PUT_LINE('Department: ' || r_dept.department_name);
+        
+        -- Calculate average salary and check staff count for this department
+        SELECT NVL(AVG(salary), 0), COUNT(*)
+        INTO v_dept_avg, v_dept_staff_count
+        FROM employees
+        WHERE department = r_dept.department_name;
+        
+        IF v_dept_staff_count = 0 THEN
+            DBMS_OUTPUT.PUT_LINE('No staff in this department');
+        ELSE
+            DBMS_OUTPUT.PUT_LINE('Department Average Salary: ' || TO_CHAR(v_dept_avg, '999999.99'));
+            
+            v_has_staff := FALSE;
+            
+            -- Open second cursor passing department name and average salary as parameters
+            FOR r_emp IN c_emp_above_avg(r_dept.department_name, v_dept_avg) LOOP
+                v_has_staff := TRUE;
+                v_total_listed := v_total_listed + 1;
+                v_diff := r_emp.salary - v_dept_avg;
+                
+                DBMS_OUTPUT.PUT_LINE('  * ' || r_emp.full_name || 
+                                     ' | Salary: ' || r_emp.salary || 
+                                     ' | Above Avg by: ' || TO_CHAR(v_diff, '999999.99'));
+            END LOOP;
+            
+            IF NOT v_has_staff THEN
+                DBMS_OUTPUT.PUT_LINE('  (No staff earn above the department average)');
+            END IF;
+        END IF;
+    END LOOP;
+    
+    -- Print total number of employees listed across all departments at the end
+    DBMS_OUTPUT.PUT_LINE('========================================');
+    DBMS_OUTPUT.PUT_LINE('Total Employees Listed Across All Departments: ' || v_total_listed);
+END;
+/
+
+
+
 
 
 
