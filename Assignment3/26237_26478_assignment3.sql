@@ -169,8 +169,153 @@ end;
    manages the entire steps (Open, Fetch, and Close) behind the scenes in a single 
    server execution step. By the time control returns to the PL/SQL block after a DML 
    statement (like UPDATE or DELETE), the implicit cursor has already been automatically 
-   closed by the database engine, meaning it is never left open.
+   closed by the database engine, meaning it is never left open
 */
+
+
+
+
+
+
+-- ===========================================
+-- TASK C1: Explicit Cursor with OPEN-FETCH-CLOSE and %ROWTYPE
+-- Student: Anthony Ondo & Christian Waston | ID: 26237 & 26478
+-- ===========================================
+
+
+declare
+   cursor c_cohort_students is
+      select student_id, first_name, last_name, email, gpa
+      from students
+      where enrollment_date = date '2024-09-01'
+      order by gpa desc;
+      
+   v_student c_cohort_students%rowtype;
+   v_count number := 0;
+   v_total_gpa number := 0;
+   v_avg_gpa number := 0;
+begin
+
+   open c_cohort_students;
+   
+   loop
+      fetch c_cohort_students into v_student;
+      exit when c_cohort_students%notfound;
+      
+      v_count := v_count + 1;
+      v_total_gpa := v_total_gpa + coalesce(v_student.gpa, 0);
+      
+      dbms_output.put_line(
+         v_count || '. ' || 
+         v_student.first_name || ' ' || v_student.last_name || 
+         ' (' || v_student.student_id || ') | ' || 
+         v_student.email || ' | GPA ' || 
+         to_char(v_student.gpa, '99.9')
+      );
+   end loop;
+   
+   --close explicit cursor
+   close c_cohort_students;
+   
+   --calculate average GPA inside the code (not using SQL AVG function)
+   if v_count > 0 then
+      v_avg_gpa := round(v_total_gpa / v_count, 2);
+   else
+      v_avg_gpa := 0;
+   end if;
+   
+   dbms_output.put_line(rpad('-', 50, '-'));
+   dbms_output.put_line('Total Students in Cohort: ' || v_count);
+   dbms_output.put_line('Cohort Average GPA: ' || v_avg_gpa);
+
+exception
+   when others then
+      --safety rule: Close cursor in exception block if it remains open
+      if c_cohort_students%isopen then
+         close c_cohort_students;
+      end if;
+      raise;
+end;
+/
+
+
+-- ===========================================
+-- TASK C2: Cursor Attributes (%ISOPEN and %ROWCOUNT)
+-- Student: Anthony Ondo & Christian Waston | ID: 26237 & 26478
+-- ===========================================
+
+declare
+   cursor c_cohort_students is
+      select student_id, first_name, last_name, email, gpa
+      from students
+      where enrollment_date = date '2024-09-01'
+      order by gpa desc;
+      
+   v_student c_cohort_students%rowtype;
+   v_count number := 0;
+   v_total_gpa number := 0;
+   v_avg_gpa number := 0;
+begin
+
+   open c_cohort_students;
+   
+   loop
+      fetch c_cohort_students into v_student;
+      exit when c_cohort_students%notfound;
+      
+      v_count := v_count + 1;
+      v_total_gpa := v_total_gpa + coalesce(v_student.gpa, 0);
+      
+      dbms_output.put_line(
+         v_count || '. ' || 
+         v_student.first_name || ' ' || v_student.last_name || 
+         ' (' || v_student.student_id || ') | ' || 
+         v_student.email || ' | GPA ' || 
+         to_char(v_student.gpa, '99.9')
+      );
+   end loop;
+   
+   --close explicit cursor
+   close c_cohort_students;
+   
+   --calculate average GPA inside the code (not using SQL AVG function)
+   if v_count > 0 then
+      v_avg_gpa := round(v_total_gpa / v_count, 2);
+   else
+      v_avg_gpa := 0;
+   end if;
+   
+   dbms_output.put_line(rpad('-', 50, '-'));
+   dbms_output.put_line('Total Students in Cohort: ' || v_count);
+   dbms_output.put_line('Cohort Average GPA: ' || v_avg_gpa);
+
+exception
+   when others then
+      --safety rule: Close cursor in exception block if it remains open
+      if c_cohort_students%isopen then
+         close c_cohort_students;
+      end if;
+      raise;
+end;
+/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
