@@ -342,3 +342,43 @@ END;
 -- Student: [ISANO MANYOVU Prince] | ID: [29762], [Iradukunda Pacifique] | ID: [29752]
 -- ===========================================
 
+DECLARE
+CURSOR c_curve IS
+SELECT student_id, score, grade
+FROM ENROLLMENTS WHERE course_id = 101 AND score < 80
+FOR UPDATE OF score, grade;      
+v_curved_count NUMBER := 0;
+v_new_score NUMBER;
+v_new_grade VARCHAR2(2);
+BEGIN
+FOR r IN c_curve LOOP
+v_new_score := LEAST(r.score + 3, 100);        
+IF v_new_score >= 90 THEN v_new_grade := 'A';
+ELSIF v_new_score >= 80 THEN v_new_grade := 'B';
+ELSIF v_new_score >= 70 THEN v_new_grade := 'C';
+ELSIF v_new_score >= 60 THEN v_new_grade := 'D';
+ELSE v_new_grade := 'F';
+END IF;      
+UPDATE ENROLLMENTS SET score = v_new_score, grade = v_new_grade
+WHERE CURRENT OF c_curve;        
+DBMS_OUTPUT.PUT_LINE('Student ' || r.student_id || ': ' || r.score || ' (' || r.grade || ') -> ' || v_new_score || ' (' || v_new_grade || ')');
+v_curved_count := v_curved_count + 1;
+END LOOP;    
+DBMS_OUTPUT.PUT_LINE('Total enrollments curved: ' || v_curved_count);
+ROLLBACK;
+DBMS_OUTPUT.PUT_LINE('Changes rolled back');
+END;
+/
+-- FOR UPDATE locks the selected rows to prevent other transactions
+-- from modifying them while this transaction is working with them.
+-- The locks are released when the transaction is committed or rolled back.
+
+--Section G: Combined Challenge
+
+-- ===========================================
+-- TASK G1: This PL/SQL block generates a Computer Science course performance report using an explicit outer cursor and a parameterized inner cursor, 
+-- calculates enrollment and score statistics inside loops, identifies students below each course average, and summarizes the best-performing course.
+-- Student: [ISANO MANYOVU Prince] | ID: [29762], [Iradukunda Pacifique] | ID: [29752]
+-- ===========================================
+
+
