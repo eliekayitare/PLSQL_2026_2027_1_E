@@ -582,3 +582,142 @@ begin
   dbms_output.put_line('Changes rolled back');
 end;
 /
+
+
+
+
+
+
+
+
+
+
+
+
+
+-- =========================================
+-- TASK G1: Computer Science Course Performance Report
+-- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
+-- =========================================
+
+declare
+  -- outer cursor: all CS courses, ordered by course_code
+  cursor c_cs_courses is
+    select course_id, course_code, course_name, instructor, max_students
+    from courses
+    where department = 'Computer Science'
+    order by course_code;
+    
+  -- inner cursor: enrollments of a given course
+  cursor c_enrollments(p_course_id courses.course_id%type) is
+    select s.first_name || ' ' || s.last_name as full_name, e.score
+    from enrollments e
+    join students s on s.student_id = e.student_id
+    where e.course_id = p_course_id;
+    
+  -- outer row variable
+  v_course c_cs_courses%rowtype;
+  
+  -- per-course accumulators
+  v_total_students number;
+  v_graded_count number;
+  v_sum_score number;
+  v_min_score number;
+  v_max_score number;
+  v_avg_score number;
+  v_label varchar2(30);
+  v_below_list varchar2(500);
+  
+  -- overall accumulators
+  v_total_courses number := 0;
+  v_total_below_avg number := 0;
+  v_best_course varchar2(200);
+  v_best_avg number := 0;
+begin
+  open c_cs_courses;
+  loop
+    fetch c_cs_courses into v_course;
+    exit when c_cs_courses%notfound;
+    
+    -- reset per-course variables
+    v_total_students := 0;
+    v_graded_count := 0;
+    v_sum_score := 0;
+    v_min_score := 999;
+    v_max_score := 0;
+    v_below_list := '';
+    
+    -- PASS 1: count, sum, min, max
+    for e in c_enrollments(v_course.course_id) loop
+      v_total_students := v_total_students + 1;
+      if e.score is not null then
+        v_graded_count := v_graded_count + 1;
+        v_sum_score := v_sum_score + e.score;
+        if e.score < v_min_score then v_min_score := e.score; end if;
+        if e.score > v_max_score then v_max_score := e.score; end if;
+      end if;
+    end loop;
+    
+    -- compute average
+    if v_graded_count > 0 then
+      v_avg_score := v_sum_score / v_graded_count;
+    else
+      v_avg_score := 0;
+    end if;
+    
+    -- PASS 2: find below-average students
+    for e in c_enrollments(v_course.course_id) loop
+      if e.score is not null and e.score < v_avg_score then
+        v_below_list := v_below_list || e.full_name || ', ';
+        v_total_below_avg := v_total_below_avg + 1;
+      end if;
+    end loop;
+    
+    -- assign label with CASE (or IF)
+    if v_graded_count = 0 then
+      v_label := 'No results yet';
+    elsif v_avg_score >= 85 then
+      v_label := 'Strong';
+    elsif v_avg_score >= 75 then
+      v_label := 'Satisfactory';
+    else
+      v_label := 'Needs Attention';
+    end if;
+    
+    -- print course report
+    dbms_output.put_line('Course: ' || v_course.course_code || ' - ' || v_course.course_name);
+    dbms_output.put_line('Instructor: ' || v_course.instructor);
+    dbms_output.put_line('Enrolled: ' || v_total_students || '/' || v_course.max_students ||' | Graded: ' || v_graded_count);
+    if v_graded_count > 0 then
+      dbms_output.put_line('Min: ' || v_min_score || ' | Max: ' || v_max_score || ' | Avg: ' || round(v_avg_score, 2));
+    else
+      dbms_output.put_line('Min: N/A | Max: N/A | Avg: N/A');
+    end if;
+    dbms_output.put_line('Label: ' || v_label);
+    if v_below_list is not null and length(v_below_list) > 0 then
+      -- trim trailing comma
+      dbms_output.put_line('Below average: ' || rtrim(v_below_list, ', '));
+    else
+      dbms_output.put_line('Below average: (none)');
+    end if;
+    
+    -- track overall best course
+    v_total_courses := v_total_courses + 1;
+    if v_avg_score > v_best_avg then
+      v_best_avg := v_avg_score;
+      v_best_course := v_course.course_code || ' - ' || v_course.course_name;
+    end if;
+  end loop;
+  close c_cs_courses;
+  
+  -- overall summary
+  dbms_output.put_line('Summary:');
+  dbms_output.put_line('Total courses processed: ' || v_total_courses);
+  if v_best_avg > 0 then
+    dbms_output.put_line('Course with highest average: ' || v_best_course || ' (' || round(v_best_avg, 2) || ')');
+  else
+    dbms_output.put_line('Course with highest average: N/A (no graded results)');
+  end if;
+  dbms_output.put_line('Total below-average students: ' || v_total_below_avg);
+end;
+/
