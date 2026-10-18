@@ -12,9 +12,9 @@
 
 
 
-\*\*Group Members:\*\* ONDO ABESSOLO Diamant Anthony (ID: 26237) \& Abumukiza Leon Christian (ID: 26478)
+\*\*Group Members:\*\* ONDO ABESSOLO Diamant Anthony (ID: 26237)  
 
-
+\*\*Group Members:\*\* Abumukiza Leon Christian (ID: 26478)
 
 \---
 
