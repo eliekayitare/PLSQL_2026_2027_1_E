@@ -1,12 +1,10 @@
+
+set serveroutput on;
+
 -- =========================================
 -- TASK A1: SQL recap students with graded enrollments
 -- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
 -- =========================================
--- Inner subquery aggregates each student's graded enrollments
--- (score IS NOT NULL), then filters to only those whose average
--- score is 85 or above using HAVING.
--- Outer query ranks the surviving rows with RANK() ordered by
--- average score descending.
 
 select full_name, graded_courses, avg_score, highest_score, rank() over (order by avg_score desc) as score_rank
 from (
@@ -37,12 +35,6 @@ order by score_rank;
 -- TASK A2: PL/SQL basics course fill rate report
 -- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
 -- =========================================
--- Uses a numeric FOR loop from course_id 101 to 115 (no cursors),
--- SELECT INTO to fetch each course, %TYPE variables, a CASE to label
--- fill rate, and IF counters to tally each label. Prints one line
--- per course, then the three totals.
-
-set serveroutput on;
 
 declare
     -- course columns, copied from the table's types via %TYPE
@@ -124,14 +116,6 @@ end;
 -- TASK B1: SQL%ROWCOUNT and SQL%FOUND
 -- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
 -- =========================================
--- Updates every graded enrollment in Mathematics department courses
--- to status 'Completed', using a subquery on COURSES.department to
--- find the course IDs (no hardcoded IDs). Then checks SQL%FOUND and
--- SQL%ROWCOUNT to confirm what happened. Ends with ROLLBACK so the
--- lab database stays identical COMMIT would have made the change
--- permanent for all database users.
-
-set serveroutput on;
 
 begin
   -- UPDATE: set status = 'Completed' for graded Mathematics enrollments
@@ -171,8 +155,6 @@ end;
 -- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
 -- =========================================
 
-set serveroutput on;
-
 declare
     v_student_id students.student_id%type := 1050;
     v_course_id courses.course_id%type := 105;   -- Change this to 105 for the second run!
@@ -206,10 +188,6 @@ end;
 -- TASK C1: Explicit Cursor with OPEN-FETCH-CLOSE
 -- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
 -- =========================================
--- Declares an explicit cursor over the 2024-09-01 cohort, ordered by
--- GPA descending. Uses OPEN, FETCH, EXIT WHEN %NOTFOUND, and CLOSE.
--- A manual counter numbers each row. Handles the case where an error
--- occurs by closing the cursor in the EXCEPTION block.
 
 declare
   cursor c_students is
@@ -255,8 +233,6 @@ end;
 -- TASK C2: Cursor Attributes
 -- Students: Ikaze Regis (ID: 28757) and Linda Rabia (ID: 29731)
 -- =========================================
-
-set serveroutput on;
 
 declare
   cursor c_employees is
@@ -721,3 +697,14 @@ begin
   dbms_output.put_line('Total below-average students: ' || v_total_below_avg);
 end;
 /
+
+
+
+
+
+
+
+
+
+
+
