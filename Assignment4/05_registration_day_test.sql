@@ -1,58 +1,66 @@
 -- ============================================================================
 -- SCRIPT  : 05_registration_day_test.sql
--- PURPOSE : Registration Day Integration Test (Fulfilling Tests T1 to T15)
+-- PURPOSE : Phase 4 Registration Day Integration Test (Steps 1 - 7)
 -- AUTHOR  : Senga Samuel Beni | ID: 24002
--- RULES   : R1, R2, R3, R4, R5, R6, R7, R8, R9
+-- RULES   : Single transaction, ends with ROLLBACK for repeatable execution
 -- ============================================================================
 
-SET SERVEROUTPUT ON;
+SET SERVEROUTPUT ON SIZE UNLIMITED;
 SET DEFINE OFF;
 
-DECLARE
-    v_msg             VARCHAR2(200);
-    v_new_enroll_id   enrollments.enrollment_id%TYPE;
-    v_old_gpa         students.gpa%TYPE;
-    v_new_gpa         students.gpa%TYPE;
-    v_log_summary     VARCHAR2(500) := '';
-    v_enroll_cnt      NUMBER;
-    v_log_cnt         NUMBER;
+-- SQL*Plus bind variable to track baseline log_id
+VARIABLE v_last_log NUMBER;
 
-    -- Cursor with exact test requests (T1 to T7)
-    CURSOR c_requests IS
-        SELECT 1010 AS student_id, 103 AS course_id, 'T1' AS test_id FROM dual UNION ALL
-        SELECT 1001, 101, 'T2' FROM dual UNION ALL
-        SELECT 1016, 110, 'T3' FROM dual UNION ALL
-        SELECT 1049, 104, 'T4' FROM dual UNION ALL
-        SELECT 1020, 115, 'T5' FROM dual UNION ALL
-        SELECT 9999, 101, 'T6' FROM dual UNION ALL
-        SELECT 1030, 999, 'T7' FROM dual;
+-- Store max log_id prior to test execution
+EXEC :v_last_log := 0;
 BEGIN
-    DBMS_OUTPUT.PUT_LINE('================================================================');
-    DBMS_OUTPUT.PUT_LINE('       PHASE 4: REGISTRATION DAY INTEGRATION TEST (T1-T15)      ');
-    DBMS_OUTPUT.PUT_LINE('================================================================');
+    SELECT NVL(MAX(log_id), 0) INTO :v_last_log FROM registrar_log;
+END;
+/
 
-    -- Step 1: Test Conditions
+DECLARE
+    v_msg            VARCHAR2(200);
+    v_enrollment_id  enrollments.enrollment_id%TYPE;
+    v_old_gpa        students.gpa%TYPE;
+    v_new_gpa        students.gpa%TYPE;
+BEGIN
+    ----------------------------------------------------------------------------
+    -- Step 1: Test conditions
+    ----------------------------------------------------------------------------
+    DBMS_OUTPUT.PUT_LINE('=== Step 1: Test conditions ===');
     UPDATE students SET status = 'Suspended' WHERE student_id = 1049;
-    UPDATE courses SET max_students = 3 WHERE course_id = 115;
+    UPDATE courses  SET max_students = 3    WHERE course_id = 115;
 
-    -- Step 2: Enrollment Requests (T1 - T7)
-    DBMS_OUTPUT.PUT_LINE(CHR(10) || '--- ENROLLMENT REQUESTS (T1 - T7) ---');
-    FOR req IN c_requests LOOP
-        pr_enroll_student(req.student_id, req.course_id, v_msg);
-        DBMS_OUTPUT.PUT_LINE(req.test_id || ': ' || v_msg);
+    ----------------------------------------------------------------------------
+    -- Step 2: Enrollment requests
+    ----------------------------------------------------------------------------
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || '=== Step 2: Enrollment requests ===');
+    FOR r IN (
+        SELECT 'T1' AS test_no, 1010 AS student_id, 103 AS course_id FROM dual
+        UNION ALL SELECT 'T2', 1001, 101 FROM dual
+        UNION ALL SELECT 'T3', 1016, 110 FROM dual
+        UNION ALL SELECT 'T4', 1049, 104 FROM dual
+        UNION ALL SELECT 'T5', 1020, 115 FROM dual
+        UNION ALL SELECT 'T6', 9999, 101 FROM dual
+        UNION ALL SELECT 'T7', 1030, 999 FROM dual
+    ) LOOP
+        pr_enroll_student(r.student_id, r.course_id, v_msg);
+        DBMS_OUTPUT.PUT_LINE(r.test_no || ': ' || v_msg);
     END LOOP;
 
-    -- Step 3: Scores (T8 - T11)
-    DBMS_OUTPUT.PUT_LINE(CHR(10) || '--- RECORD SCORES (T8 - T11) ---');
+    ----------------------------------------------------------------------------
+    -- Step 3: Scores
+    ----------------------------------------------------------------------------
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || '=== Step 3: Scores ===');
     
-    BEGIN
-        SELECT enrollment_id INTO v_new_enroll_id
-          FROM enrollments
-         WHERE student_id = 1010 AND course_id = 103;
-    EXCEPTION WHEN NO_DATA_FOUND THEN v_new_enroll_id := NULL;
-    END;
+    -- Dynamically find enrollment_id for Student 1010 in Course 103
+    SELECT enrollment_id
+      INTO v_enrollment_id
+      FROM enrollments
+     WHERE student_id = 1010
+       AND course_id  = 103;
 
-    pr_record_score(v_new_enroll_id, 87.3, v_msg);
+    pr_record_score(v_enrollment_id, 87.3, v_msg);
     DBMS_OUTPUT.PUT_LINE('T8: ' || v_msg);
 
     pr_record_score(3, 91.2, v_msg);
@@ -64,28 +72,46 @@ BEGIN
     pr_record_score(9999, 80, v_msg);
     DBMS_OUTPUT.PUT_LINE('T11: ' || v_msg);
 
-    -- Step 4: GPA Recalculations (T12 - T13)
-    DBMS_OUTPUT.PUT_LINE(CHR(10) || '--- GPA RECALCULATIONS (T12 - T13) ---');
+    ----------------------------------------------------------------------------
+    -- Step 4: GPA
+    ----------------------------------------------------------------------------
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || '=== Step 4: GPA ===');
     pr_recalculate_gpa(1001, v_old_gpa, v_new_gpa);
-    DBMS_OUTPUT.PUT_LINE('T12: ' || TRIM(TO_CHAR(v_old_gpa, '0.00')) || ' -> ' || TRIM(TO_CHAR(v_new_gpa, '0.00')));
+    DBMS_OUTPUT.PUT_LINE('T12: GPA of 1001: ' || TO_CHAR(v_old_gpa, 'FM0.00') || ' -> ' || TO_CHAR(v_new_gpa, 'FM0.00'));
 
     pr_recalculate_gpa(1010, v_old_gpa, v_new_gpa);
-    DBMS_OUTPUT.PUT_LINE('T13: ' || TRIM(TO_CHAR(v_old_gpa, '0.00')) || ' -> ' || TRIM(TO_CHAR(v_new_gpa, '0.00')));
+    DBMS_OUTPUT.PUT_LINE('T13: GPA of 1010: ' || TO_CHAR(v_old_gpa, 'FM0.00') || ' -> ' || TO_CHAR(v_new_gpa, 'FM0.00'));
 
-    -- Step 6: Log Summary (T14)
-    DBMS_OUTPUT.PUT_LINE(CHR(10) || '--- LOG ROWS FOR THIS RUN (T14) ---');
-    FOR r IN (SELECT action, COUNT(*) AS cnt FROM registrar_log GROUP BY action ORDER BY action) LOOP
-        v_log_summary := v_log_summary || r.action || ' ' || r.cnt || ', ';
-    END LOOP;
-    DBMS_OUTPUT.PUT_LINE('T14: ' || RTRIM(v_log_summary, ', '));
-
-    -- Step 7: Rollback & Clean Up (T15)
-    ROLLBACK;
-
-    SELECT COUNT(*) INTO v_enroll_cnt FROM enrollments;
-    SELECT COUNT(*) INTO v_log_cnt FROM registrar_log;
-    DBMS_OUTPUT.PUT_LINE(CHR(10) || '--- AFTER ROLLBACK (T15) ---');
-    DBMS_OUTPUT.PUT_LINE('T15: ' || v_enroll_cnt || ' enrollments, ' || v_log_cnt || ' test rows in the log');
-
+    ----------------------------------------------------------------------------
+    -- Step 5: Report
+    ----------------------------------------------------------------------------
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || '=== Step 5: Report ===');
+    pr_course_report('Computer Science');
 END;
 /
+
+--------------------------------------------------------------------------------
+-- Step 6: Verification (SQL recap for T14)
+--------------------------------------------------------------------------------
+PROMPT === Step 6: Verification (T14) ===
+SELECT action, COUNT(*) AS log_rows
+  FROM registrar_log
+ WHERE log_id > :v_last_log
+ GROUP BY action
+ ORDER BY action;
+
+PROMPT Checking object validity status:
+SELECT object_name, object_type, status
+  FROM user_objects
+ WHERE object_type IN ('FUNCTION', 'PROCEDURE')
+ ORDER BY object_name;
+
+--------------------------------------------------------------------------------
+-- Step 7: Clean up (ROLLBACK for T15)
+--------------------------------------------------------------------------------
+ROLLBACK;
+
+PROMPT === Step 7: Clean up (T15) ===
+SELECT (SELECT COUNT(*) FROM enrollments) AS total_enrollments,
+       (SELECT COUNT(*) FROM registrar_log WHERE log_id > :v_last_log) AS test_logs
+  FROM dual;
