@@ -38,7 +38,7 @@ BEGIN
     FOR r IN c_active_students LOOP
         pr_recalculate_gpa(r.student_id, v_old_gpa, v_new_gpa);
         
-        -- Standard PL/SQL check for GPA change (handling NULL values)
+        -- Standard PL/SQL null-safe check for value change
         IF (v_old_gpa IS NULL AND v_new_gpa IS NOT NULL) OR
            (v_old_gpa IS NOT NULL AND v_new_gpa IS NULL) OR
            (v_old_gpa <> v_new_gpa) THEN
@@ -92,7 +92,7 @@ CREATE OR REPLACE PROCEDURE pr_course_report (
     v_avg_score       NUMBER;
 BEGIN
     DBMS_OUTPUT.PUT_LINE('================================================================================================');
-    DBMS_OUTPUT.PUT_LINE('COURSE ENROLLMENT AND ACADEMIC REPORT - DEPARTMENT: ' || NVL(p_department, 'ALL DEPARTMENTS'));
+    DBMS_OUTPUT.PUT_LINE('COURSE ENROLLMENT & ACADEMIC REPORT - DEPARTMENT: ' || NVL(p_department, 'ALL DEPARTMENTS'));
     DBMS_OUTPUT.PUT_LINE('================================================================================================');
 
     OPEN c_courses;
