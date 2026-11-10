@@ -113,3 +113,136 @@ FETCH FIRST 10 ROWS ONLY;
 
 SELECT fn_student_name(999999) AS student_name
 FROM dual;
+
+-- ===========================================
+--PHASE 1 - 1.3
+-- FUNCTION: fn_seats_left
+-- Purpose : Calculates the remaining seats in a course
+-- Params  : p_course_id IN courses.course_id%TYPE
+-- Returns : NUMBER (remaining seats), or NULL if course is missing
+-- Rules   : Counts only Active enrollments
+-- Author  : Umwali Keza Kenia | ID: 29079
+-- ===========================================
+
+CREATE OR REPLACE FUNCTION fn_seats_left (
+    p_course_id IN courses.course_id%TYPE
+)
+RETURN NUMBER
+IS
+    v_max_students NUMBER;
+    v_active_enrollments NUMBER;
+BEGIN
+    SELECT max_students
+    INTO v_max_students
+    FROM courses
+    WHERE course_id = p_course_id;
+
+    SELECT COUNT(*)
+    INTO v_active_enrollments
+    FROM enrollments
+    WHERE course_id = p_course_id
+      AND status = 'Active';
+
+    RETURN v_max_students - v_active_enrollments;
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        RETURN NULL;
+END;
+/
+
+-- ===========================================
+-- TEST 1: Test fn_seats_left using existing courses
+-- Purpose: Display course capacity and calculate
+--          the number of remaining seats.
+-- Expected: Seats left = Maximum students - Active enrollments.
+-- ===========================================
+
+SELECT
+    course_code,
+    course_name,
+    max_students,
+    fn_seats_left(course_id) AS seats_left
+FROM courses
+FETCH FIRST 10 ROWS ONLY;
+
+
+-- ===========================================
+-- TEST 2: Test fn_seats_left with an invalid course ID
+-- Purpose: Verify that the function returns NULL
+--          when the requested course does not exist.
+-- Expected: NULL (blank result).
+-- ===========================================
+
+SELECT fn_seats_left(999999) AS seats_left
+FROM dual;
+
+-- ===========================================
+-- FUNCTION: fn_student_average
+-- Purpose : Calculates a student's average graded score
+-- Params  : p_student_id IN students.student_id%TYPE
+-- Returns : NUMBER rounded to two decimal places,
+--           or NULL if the student has no graded courses
+-- Rules   : Uses only enrollments with recorded scores
+-- Author  : Umwali Keza Kenia | ID: 29079
+-- ===========================================
+
+CREATE OR REPLACE FUNCTION fn_student_average (
+    p_student_id IN students.student_id%TYPE
+)
+RETURN NUMBER
+IS
+    v_average NUMBER;
+BEGIN
+    SELECT ROUND(AVG(score), 2)
+    INTO v_average
+    FROM enrollments
+    WHERE student_id = p_student_id
+      AND score IS NOT NULL;
+
+    RETURN v_average;
+END;
+/
+
+-- ===========================================
+-- TEST 1: Test fn_student_average for students
+--          who have graded enrollments
+-- Purpose: Calculate and display the average
+--          score for students with recorded grades.
+-- Expected: Average scores rounded to 2 decimal places.
+-- ===========================================
+
+SELECT
+    student_id,
+    fn_student_name(student_id) AS student_name,
+    fn_student_average(student_id) AS average_score
+FROM students
+WHERE EXISTS (
+    SELECT 1
+    FROM enrollments
+    WHERE enrollments.student_id = students.student_id
+      AND score IS NOT NULL
+)
+FETCH FIRST 10 ROWS ONLY;
+
+
+-- ===========================================
+-- TEST 2: Test fn_student_average for students
+--          without graded enrollments
+-- Purpose: Verify that the function returns NULL
+--          when a student has no recorded scores.
+-- Expected: NULL (blank result).
+-- ===========================================
+
+SELECT
+    student_id,
+    fn_student_name(student_id) AS student_name,
+    fn_student_average(student_id) AS average_score
+FROM students
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM enrollments
+    WHERE enrollments.student_id = students.student_id
+      AND score IS NOT NULL
+)
+FETCH FIRST 10 ROWS ONLY;
