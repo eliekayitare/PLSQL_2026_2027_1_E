@@ -140,3 +140,143 @@ end fn_student_average;
 -- testing null
 select fn_student_average(9999) as average_score
 from dual;
+
+
+-- FUNCTION 5: FN_CAN_ENROLL
+-- PURPOSE: CHECK WHETHER A STUDENT CAN ENROLL IN A COURSE
+-- PARAMETERS:
+-- P_STUDENT_ID IN STUDENTS.STUDENT_ID%TYPE
+-- P_COURSE_ID IN COURSES.COURSE_ID%TYPE
+-- RETURN: VARCHAR2 ('OK' OR FIRST FAILURE REASON)
+
+
+create or replace function fn_can_enroll(
+    p_student_id in students.student_id%type,
+    p_course_id in courses.course_id%type
+)
+return varchar2
+is
+    v_status students.status%type;
+    v_gpa students.gpa%type;
+    v_course_code courses.course_code%type;
+    v_enrollment_count number;
+begin
+    -- 1. check whether student exists
+    begin
+        select status, gpa
+        into v_status, v_gpa
+        from students
+        where student_id = p_student_id;
+
+    exception
+        when no_data_found then
+            return 'STUDENT NOT FOUND';
+    end;
+
+    -- 2. check whether student is active
+    if v_status <> 'Active' then
+        return 'STUDENT NOT ACTIVE';
+    end if;
+
+    -- 3. check whether course exists
+    begin
+        select course_code
+        into v_course_code
+        from courses
+        where course_id = p_course_id;
+
+    exception
+        when no_data_found then
+            return 'COURSE NOT FOUND';
+    end;
+
+    -- 4. check for duplicate enrollment
+    select count(*)
+    into v_enrollment_count
+    from enrollments
+    where student_id = p_student_id
+      and course_id = p_course_id;
+
+    if v_enrollment_count > 0 then
+        return 'ALREADY ENROLLED';
+    end if;
+
+    -- 5. check available seats
+    if fn_seats_left(p_course_id) <= 0 then
+        return 'COURSE FULL';
+    end if;
+
+    -- 6. check GPA for 500-level courses
+    -- R4: the first digit in the numeric part of the course code must be 5
+    if regexp_substr(v_course_code, '[0-9]') = '5'
+       and nvl(v_gpa, 0) < 3.0 then
+        return 'GPA TOO LOW';
+    end if;
+
+    -- all validation checks passed
+    return 'OK';
+
+end fn_can_enroll;
+/
+-- Testing
+--===============
+-- TEST 1: STUDENT NOT FOUND
+select fn_can_enroll(9999, 101) as result
+from dual;
+
+-- EXPECTED: STUDENT NOT FOUND
+
+
+-- TEST 2: ALREADY ENROLLED
+select fn_can_enroll(1001, 101) as result
+from dual;
+
+-- EXPECTED: ALREADY ENROLLED
+
+
+-- TEST 3: SUCCESSFUL ENROLLMENT CHECK
+select fn_can_enroll(1010, 103) as result
+from dual;
+
+-- EXPECTED: OK
+
+
+-- TEST 4: COURSE NOT FOUND
+select fn_can_enroll(1030, 999) as result
+from dual;
+
+-- EXPECTED: COURSE NOT FOUND
+
+
+-- TEST 5: ADDITIONAL VALIDATION RESULTS
+select fn_can_enroll(1049, 104) as result
+from dual;
+
+-- ACTUAL: ALREADY ENROLLED
+
+
+select fn_can_enroll(1016, 110) as result
+from dual;
+
+-- ACTUAL: OK
+
+
+select fn_can_enroll(1020, 115) as result
+from dual;
+
+-- ACTUAL: OK
+
+
+-- TEST 6: VERIFY 500-LEVEL COURSE RULE
+select
+    course_id,
+    course_code,
+    regexp_substr(course_code, '[0-9]') as first_numeric_digit
+from courses
+order by course_id;
+
+-- NOTE:
+-- THE CURRENT DATABASE HAS NO 500-LEVEL COURSES.
+-- THEREFORE, GPA TOO LOW CANNOT BE TESTED USING
+-- THE CURRENT COURSE DATA.
+
