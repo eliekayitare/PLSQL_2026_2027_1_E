@@ -110,3 +110,4 @@ where exists (
       and e.score is null
 )
 order by s.student_id;
+
