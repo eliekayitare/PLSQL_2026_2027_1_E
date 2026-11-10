@@ -78,3 +78,34 @@ GROUP BY
     c.course_name,
     c.max_students
 ORDER BY c.course_id;
+
+
+-- ============================================================
+-- PHASE 0 - QUESTION 0.2.2
+-- Purpose: Identify students whose stored GPA differs from
+--          their calculated GPA by more than 0.5.
+-- ============================================================
+
+SELECT
+    s.student_id,
+    s.first_name,
+    s.last_name,
+    s.gpa AS stored_gpa,
+    ROUND(LEAST(AVG(e.score) / 25, 4), 2) AS calculated_gpa,
+    ROUND(
+        ABS(s.gpa - ROUND(LEAST(AVG(e.score) / 25, 4), 2)),
+        2
+    ) AS gpa_difference
+FROM students s
+JOIN enrollments e
+    ON s.student_id = e.student_id
+WHERE e.score IS NOT NULL
+GROUP BY
+    s.student_id,
+    s.first_name,
+    s.last_name,
+    s.gpa
+HAVING ABS(
+    s.gpa - ROUND(LEAST(AVG(e.score) / 25, 4), 2)
+) > 0.5
+ORDER BY gpa_difference DESC;
