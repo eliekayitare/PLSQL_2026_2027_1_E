@@ -36,3 +36,45 @@ CREATE TABLE registrar_log (
 CREATE SEQUENCE registrar_log_seq
 START WITH 1
 INCREMENT BY 1;
+
+
+
+-- ============================================================
+-- PHASE 0 - QUESTION 0.2.1
+-- Purpose: Display course capacity, active enrollments,
+--          available seats, and percentage of capacity used.
+-- ============================================================
+
+SELECT
+    c.course_id,
+    c.course_name,
+    c.max_students,
+    COUNT(
+        CASE
+            WHEN e.status = 'Active' THEN e.enrollment_id
+        END
+    ) AS active_enrollments,
+    GREATEST(
+        c.max_students - COUNT(
+            CASE
+                WHEN e.status = 'Active' THEN e.enrollment_id
+            END
+        ),
+        0
+    ) AS seats_left,
+    ROUND(
+        COUNT(
+            CASE
+                WHEN e.status = 'Active' THEN e.enrollment_id
+            END
+        ) / NULLIF(c.max_students, 0) * 100,
+        1
+    ) AS capacity_used_percent
+FROM courses c
+LEFT JOIN enrollments e
+    ON c.course_id = e.course_id
+GROUP BY
+    c.course_id,
+    c.course_name,
+    c.max_students
+ORDER BY c.course_id;
