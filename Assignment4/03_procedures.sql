@@ -72,3 +72,41 @@ SELECT
     logged_at
 FROM registrar_log
 WHERE details = 'Testing registrar log procedure';
+
+
+-- =====================================================
+-- PHASE 2 - 2.2
+-- Q2.2: PR_ROUND_SCORE
+-- Purpose: Rounds a score to the nearest 0.5.
+-- Parameters:
+--   p_score IN OUT - Score before and after rounding.
+-- Returns: Updated score through the IN OUT parameter.
+-- Rules: Rounds scores to the nearest 0.5.
+-- Author: Umwali Keza Kenia - 29079
+-- =====================================================
+
+CREATE OR REPLACE PROCEDURE pr_round_score (
+    p_score IN OUT NUMBER
+)
+IS
+BEGIN
+    p_score := ROUND(p_score * 2) / 2;
+END;
+/
+
+-- ===========================================
+-- TEST 1: Test PR_ROUND_SCORE
+-- Purpose: Verify rounding to the nearest 0.5.
+-- Expected: 87.3 becomes 87.5.
+-- ===========================================
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_score NUMBER := 87.3;
+BEGIN
+    pr_round_score(v_score);
+
+    DBMS_OUTPUT.PUT_LINE('Rounded score: ' || v_score);
+END;
+/
