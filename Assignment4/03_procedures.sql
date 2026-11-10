@@ -133,3 +133,117 @@ begin
     dbms_output.put_line('rounded score: ' || v_score);
 end;
 /
+
+-- ===========================================
+-- QUESTION 2.3: PR_ENROLL_STUDENT
+-- PURPOSE: ENROLL A STUDENT IN A COURSE
+-- PARAMETERS:
+-- P_STUDENT_ID IN STUDENTS.STUDENT_ID%TYPE
+-- P_COURSE_ID IN COURSES.COURSE_ID%TYPE
+-- P_MESSAGE OUT VARCHAR2
+-- RULES: R1, R2, R3, R4, R8, R9
+-- AUTHOR: ISARO RUBAGUMYA ROXANE
+-- STUDENT ID: 28762
+-- ===========================================
+
+create or replace procedure pr_enroll_student(
+    p_student_id in students.student_id%type,
+    p_course_id in courses.course_id%type,
+    p_message out varchar2
+)
+is
+    v_result varchar2(50);
+    v_student_name varchar2(200);
+    v_course_code courses.course_code%type;
+begin
+    -- CHECK WHETHER THE STUDENT CAN ENROLL
+    v_result := fn_can_enroll(p_student_id, p_course_id);
+
+    if v_result = 'OK' then
+
+        -- GET STUDENT NAME AND COURSE CODE
+        v_student_name := fn_student_name(p_student_id);
+
+        select course_code
+        into v_course_code
+        from courses
+        where course_id = p_course_id;
+
+        -- INSERT THE NEW ENROLLMENT
+        insert into enrollments (
+            enrollment_id,
+            student_id,
+            course_id,
+            enrollment_date,
+            grade,
+            status,
+            score
+        )
+        values (
+            enrollment_seq.nextval,
+            p_student_id,
+            p_course_id,
+            sysdate,
+            null,
+            'Active',
+            null
+        );
+
+        -- LOG THE SUCCESSFUL ENROLLMENT
+        pr_log_action(
+            p_action => 'ENROLL',
+            p_student_id => p_student_id,
+            p_course_id => p_course_id,
+            p_details => 'Student enrolled successfully'
+        );
+
+        -- RETURN SUCCESS MESSAGE
+        p_message := 'Enrolled: ' || v_student_name ||
+                     ' in ' || v_course_code;
+
+    else
+
+        -- LOG THE REJECTED ENROLLMENT
+        pr_log_action(
+            p_action => 'ENROLL_REJECTED',
+            p_student_id => p_student_id,
+            p_course_id => p_course_id,
+            p_details => v_result
+        );
+
+        -- RETURN REJECTION MESSAGE
+        p_message := 'Rejected: ' || v_result;
+
+    end if;
+end pr_enroll_student;
+/
+-- testing the procedure
+set serveroutput on;
+
+savepoint before_q23_test;
+
+declare
+    v_message varchar2(200);
+begin
+    pr_enroll_student(
+        p_student_id => 1010,
+        p_course_id => 103,
+        p_message => v_message
+    );
+
+    dbms_output.put_line(v_message);
+end;
+/
+-- rejection
+declare
+    v_message varchar2(200);
+begin
+    pr_enroll_student(
+        p_student_id => 1001,
+        p_course_id => 101,
+        p_message => v_message
+    );
+
+    dbms_output.put_line(v_message);
+end;
+/
