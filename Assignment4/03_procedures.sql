@@ -89,3 +89,47 @@ fetch first 2 rows only;
 
 rollback to before_q21_test;
 
+-- ===========================================
+-- QUESTION 2.2: PR_ROUND_SCORE
+-- PURPOSE: ROUND A SCORE TO THE NEAREST 0.5
+-- PARAMETERS:
+-- P_SCORE IN OUT NUMBER
+-- RULE: R5
+-- AUTHOR: ISARO RUBAGUMYA ROXANE
+-- STUDENT ID: 28762
+-- ===========================================
+
+create or replace procedure pr_round_score(
+    p_score in out number
+)
+is
+begin
+    p_score := round(p_score * 2) / 2;
+end pr_round_score;
+/
+-- Testing the procedure
+set serveroutput on;
+
+declare
+    v_score number := 87.3;
+begin
+    pr_round_score(v_score);
+    dbms_output.put_line('rounded score: ' || v_score);
+end;
+/
+
+declare
+    v_score number := 91.2;
+begin
+    pr_round_score(v_score);
+    dbms_output.put_line('rounded score: ' || v_score);
+end;
+/
+
+declare
+    v_score number := 80.8;
+begin
+    pr_round_score(v_score);
+    dbms_output.put_line('rounded score: ' || v_score);
+end;
+/
