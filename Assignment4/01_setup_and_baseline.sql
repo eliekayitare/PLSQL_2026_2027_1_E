@@ -109,3 +109,29 @@ HAVING ABS(
     s.gpa - ROUND(LEAST(AVG(e.score) / 25, 4), 2)
 ) > 0.5
 ORDER BY gpa_difference DESC;
+
+
+-- ============================================================
+-- PHASE 0 - QUESTION 0.2.3
+-- Purpose: List students who are waiting for grades and
+--          count their enrollments without recorded scores.
+-- ============================================================
+
+SELECT
+    s.student_id,
+    s.first_name,
+    s.last_name,
+    (
+        SELECT COUNT(*)
+        FROM enrollments e
+        WHERE e.student_id = s.student_id
+          AND e.score IS NULL
+    ) AS courses_waiting_for_grades
+FROM students s
+WHERE EXISTS (
+    SELECT 1
+    FROM enrollments e
+    WHERE e.student_id = s.student_id
+      AND e.score IS NULL
+)
+ORDER BY s.student_id;
