@@ -9,6 +9,7 @@
 
 
 -- ===========================================
+-- PHASE 1 - 1.1
 -- FUNCTION: fn_letter_grade
 -- Purpose : Converts a score to a letter grade
 -- Params  : p_score IN NUMBER
@@ -59,4 +60,56 @@ FETCH FIRST 10 ROWS ONLY;
 -- ===========================================
 
 SELECT fn_letter_grade(NULL) AS null_test
+FROM dual;
+
+-- ===========================================
+-- PHASE 1 - 1.2
+-- FUNCTION: fn_student_name
+-- Purpose : Returns a student's full name
+-- Params  : p_student_id IN students.student_id%TYPE
+-- Returns : VARCHAR2 (first and last name),
+--           or 'Unknown student' if not found
+-- Rules   : No data modification
+-- Author  : Umwali Keza Kenia | ID: 29079
+-- ===========================================
+
+CREATE OR REPLACE FUNCTION fn_student_name (
+    p_student_id IN students.student_id%TYPE
+)
+RETURN VARCHAR2
+IS
+    v_student_name VARCHAR2(101);
+BEGIN
+    SELECT first_name || ' ' || last_name
+    INTO v_student_name
+    FROM students
+    WHERE student_id = p_student_id;
+
+    RETURN v_student_name;
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        RETURN 'Unknown student';
+END;
+/
+
+-- ===========================================
+-- TEST: fn_student_name with existing students
+-- Purpose: Verify that the function returns
+--          students' first and last names.
+-- ===========================================
+
+SELECT
+    student_id,
+    fn_student_name(student_id) AS student_name
+FROM students
+FETCH FIRST 10 ROWS ONLY;
+
+-- ===========================================
+-- TEST: fn_student_name with unknown student
+-- Purpose: Verify that the function returns
+--          'Unknown student' for an invalid ID.
+-- ===========================================
+
+SELECT fn_student_name(999999) AS student_name
 FROM dual;
