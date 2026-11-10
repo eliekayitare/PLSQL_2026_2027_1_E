@@ -1,10 +1,11 @@
+ HEAD
 # Assignment 1: SQL Mastery - Verification & Testing Report
 
 **Student Name: Marwan Essameldin Said  
 **Student ID: 28860  
 **Course: INSY 8311 - Database Development with PL/SQL  
 
----
+
 
 ## 1. Environment Setup
 - Database Name: XEPDB1
@@ -12,7 +13,7 @@
 - Connection Host: localhost:1521
 - Schema Tables: STUDENTS, COURSES, ENROLLMENTS, EMPLOYEES, DEPARTMENTS
 
----
+
 
 ## 2. Testing & Verification Process
 All SQL queries in `28860_marwan_essameldin_said_assignment1.sql` were written and executed using Oracle SQL Developer.
@@ -47,3 +48,6 @@ All SQL queries in `28860_marwan_essameldin_said_assignment1.sql` were written a
 
 ### Section F: Bonus Task
 - Tested window function `RANK() OVER (PARTITION BY enrollment_date ORDER BY gpa DESC)` to rank students within their cohorts.
+
+# PLSQL_2026_2027_1_E 
+ 1791d6ff57a2fbb3b5d94eab251b632ee944cc5b
