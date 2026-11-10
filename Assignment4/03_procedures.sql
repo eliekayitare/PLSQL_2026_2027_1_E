@@ -406,6 +406,105 @@ FETCH FIRST 3 ROWS ONLY;
 -- UNDO THE TEST CHANGES
 ROLLBACK TO before_q24_test;
 
+-- ===========================================
+-- QUESTION 2.5: PR_RECALCULATE_GPA
+-- PURPOSE: RECALCULATE A STUDENT'S GPA
+-- PARAMETERS:
+-- P_STUDENT_ID IN STUDENTS.STUDENT_ID%TYPE
+-- P_OLD_GPA OUT STUDENTS.GPA%TYPE
+-- P_NEW_GPA OUT STUDENTS.GPA%TYPE
+-- RULES: R7, R8, R9
+-- AUTHOR: ISARO RUBAGUMYA ROXANE
+-- STUDENT ID: 28762
+-- ===========================================
+
+CREATE OR REPLACE PROCEDURE pr_recalculate_gpa(
+    p_student_id IN students.student_id%TYPE,
+    p_old_gpa OUT students.gpa%TYPE,
+    p_new_gpa OUT students.gpa%TYPE
+)
+IS
+    v_average NUMBER;
+BEGIN
+    -- GET THE CURRENT GPA
+    SELECT gpa
+    INTO p_old_gpa
+    FROM students
+    WHERE student_id = p_student_id;
+
+    -- CHECK WHETHER THE STUDENT HAS GRADED COURSES
+    v_average := fn_student_average(p_student_id);
+
+    IF v_average IS NULL THEN
+
+        -- NO GRADED COURSES: KEEP THE CURRENT GPA
+        p_new_gpa := p_old_gpa;
+
+    ELSE
+
+        -- CALCULATE THE NEW GPA
+        p_new_gpa := LEAST(ROUND(v_average / 25, 2), 4);
+
+        -- UPDATE ONLY IF THE GPA HAS CHANGED
+        IF NVL(p_new_gpa, -1) <> NVL(p_old_gpa, -1) THEN
+
+            UPDATE students
+            SET gpa = p_new_gpa
+            WHERE student_id = p_student_id;
+
+            -- RECORD THE GPA CHANGE
+            pr_log_action(
+                p_action => 'GPA_UPDATE',
+                p_student_id => p_student_id,
+                p_details => 'Old GPA: ' ||
+                    NVL(TO_CHAR(p_old_gpa), 'NULL') ||
+                    ', New GPA: ' || TO_CHAR(p_new_gpa)
+            );
+
+        END IF;
+
+    END IF;
+
+END pr_recalculate_gpa;
+/
+-- Testing the procedure
+
+SET SERVEROUTPUT ON;
+
+SAVEPOINT before_q25_test;
+
+DECLARE
+    v_old_gpa students.gpa%TYPE;
+    v_new_gpa students.gpa%TYPE;
+BEGIN
+    pr_recalculate_gpa(
+        p_student_id => 1001,
+        p_old_gpa => v_old_gpa,
+        p_new_gpa => v_new_gpa
+    );
+
+    DBMS_OUTPUT.PUT_LINE('TEST 1: GPA RECALCULATION');
+    DBMS_OUTPUT.PUT_LINE('Old GPA: ' || v_old_gpa);
+    DBMS_OUTPUT.PUT_LINE('New GPA: ' || v_new_gpa);
+END;
+/
+
+-- VERIFY THE UPDATED GPA
+SELECT student_id, gpa
+FROM students
+WHERE student_id = 1001;
+
+-- VERIFY THE GPA UPDATE LOG
+SELECT action, student_id, details
+FROM registrar_log
+WHERE action = 'GPA_UPDATE'
+ORDER BY log_id DESC
+FETCH FIRST 3 ROWS ONLY;
+
+-- RESTORE ORIGINAL DATA
+ROLLBACK TO before_q25_test;
+
+
 
 
 
