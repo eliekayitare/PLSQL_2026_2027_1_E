@@ -114,3 +114,29 @@ where course_id = 101;
 -- test a course that does not exist
 select fn_seats_left(9999) as seats_left
 from dual;
+
+-- FUNCTION 4: FN_STUDENT_AVERAGE
+-- PURPOSE: CALCULATE THE AVERAGE OF A STUDENT'S GRADED SCORES
+-- PARAMETER: P_STUDENT_ID - STUDENT ID
+-- RETURN: AVERAGE SCORE ROUNDED TO 2 DECIMAL PLACES
+--         OR NULL IF NO GRADED COURSES
+
+create or replace function fn_student_average(
+    p_student_id in students.student_id%type
+)
+return number
+is
+    v_average number;
+begin
+    select round(avg(score), 2)
+    into v_average
+    from enrollments
+    where student_id = p_student_id
+      and score is not null;
+
+    return v_average;
+end fn_student_average;
+/
+-- testing null
+select fn_student_average(9999) as average_score
+from dual;
