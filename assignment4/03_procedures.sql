@@ -45,35 +45,53 @@ END pr_round_score;
 -- ============================================================================
 
 
+-- ============================================================================
+-- R1, R2, R3, R4, R8: Student Enrollment Module (Anti-Collision Safety PK Fix)
+-- ============================================================================
+
 CREATE OR REPLACE PROCEDURE pr_enroll_student (
     p_student_id  IN NUMBER,
     p_course_id   IN VARCHAR2,
     p_status_msg  OUT VARCHAR2
 ) IS
-    v_validation VARCHAR2(200);
+    v_validation    VARCHAR2(200);
+    v_seq_val       NUMBER;
+    v_max_id        NUMBER;
+    v_enrollment_id NUMBER;
 BEGIN
     -- Evaluate the waterfall checklist function from Phase 1
     v_validation := fn_can_enroll(p_student_id, p_course_id);
     
     IF v_validation = 'OK' THEN
-        -- Perform the enrollment mutation
-        INSERT INTO enrollments (student_id, course_id, status, score, grade)
-        VALUES (p_student_id, p_course_id, 'Enrolled', NULL, NULL);
+        -- 1. Grab the next value from the sequence to advance it
+        v_seq_val := ENROLLMENT_SEQ.NEXTVAL;
+        
+        -- 2. Find the highest existing ID in the table right now
+        SELECT NVL(MAX(enrollment_id), 0) INTO v_max_id FROM enrollments;
+        
+        -- 3. Safety Check: If the sequence value is lower than the max table ID, 
+        --    manually override it to prevent unique constraint crashes.
+        IF v_seq_val <= v_max_id THEN
+            v_enrollment_id := v_max_id + 1;
+        ELSE
+            v_enrollment_id := v_seq_val;
+        END IF;
+
+        -- Perform the insertion using the safe, collision-free ID
+        INSERT INTO enrollments (enrollment_id, student_id, course_id, status, score, grade)
+        VALUES (v_enrollment_id, p_student_id, p_course_id, 'Enrolled', NULL, NULL);
         
         p_status_msg := 'SUCCESS: Student enrolled successfully.';
         
         -- Run the autonomous log tracking tool
         pr_log_action('ENROLL_SUCCESS', p_student_id, p_course_id, p_status_msg);
     ELSE
-        -- Rejection route: Assign error string back to the out parameter
+        -- Rejection route
         p_status_msg := v_validation;
-        
-        -- Log the precise reason for the rejection
         pr_log_action('ENROLL_REJECT', p_student_id, p_course_id, p_status_msg);
     END IF;
 END pr_enroll_student;
 /
-
 
 -- ============================================================================
 -- R5, R6, R8: Record and Grade Individual Student Course Scores

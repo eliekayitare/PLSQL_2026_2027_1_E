@@ -51,6 +51,7 @@ END pr_recalculate_all_gpas;
 -- Advanced Metrics Engine: Nested Parameterized Cursor Processing Layout
 -- ============================================================================
 
+
 CREATE OR REPLACE PROCEDURE pr_course_report (
     p_dept_prefix IN VARCHAR2
 ) IS
