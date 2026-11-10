@@ -247,3 +247,165 @@ begin
     dbms_output.put_line(v_message);
 end;
 /
+-- ROLLBACK TEST RECORDS
+rollback to before_q23_test;
+
+
+-- ===========================================
+-- QUESTION 2.4: PR_RECORD_SCORE
+-- PURPOSE: RECORD A STUDENT'S SCORE AND GRADE
+-- PARAMETERS:
+-- P_ENROLLMENT_ID IN ENROLLMENTS.ENROLLMENT_ID%TYPE
+-- P_SCORE IN ENROLLMENTS.SCORE%TYPE
+-- P_MESSAGE OUT VARCHAR2
+-- RULES: R5, R6, R8, R9
+-- AUTHOR: ISARO RUBAGUMYA ROXANE
+-- STUDENT ID: 28762
+-- ===========================================
+
+create or replace procedure pr_record_score(
+    p_enrollment_id in enrollments.enrollment_id%type,
+    p_score in enrollments.score%type,
+    p_message out varchar2
+)
+is
+    v_student_id enrollments.student_id%type;
+    v_course_id enrollments.course_id%type;
+    v_old_score enrollments.score%type;
+    v_new_score enrollments.score%type;
+    v_grade enrollments.grade%type;
+begin
+    -- GET THE EXISTING ENROLLMENT DETAILS
+    begin
+        select student_id, course_id, score
+        into v_student_id, v_course_id, v_old_score
+        from enrollments
+        where enrollment_id = p_enrollment_id;
+
+    exception
+        when no_data_found then
+            pr_log_action(
+                p_action => 'SCORE_REJECTED',
+                p_student_id => null,
+                p_course_id => null,
+                p_details => 'Enrollment not found: ' || p_enrollment_id
+            );
+
+            p_message := 'Rejected: Enrollment not found';
+            return;
+    end;
+
+    -- CHECK WHETHER THE SCORE IS VALID
+    if p_score is null or p_score < 0 or p_score > 100 then
+
+        pr_log_action(
+            p_action => 'SCORE_REJECTED',
+            p_student_id => v_student_id,
+            p_course_id => v_course_id,
+            p_details => 'Invalid score: ' || p_score
+        );
+
+        p_message := 'Rejected: Score must be between 0 and 100';
+
+    else
+
+        -- ROUND THE SCORE TO THE NEAREST 0.5
+        v_new_score := p_score;
+        pr_round_score(v_new_score);
+
+        -- GET THE LETTER GRADE
+        v_grade := fn_letter_grade(v_new_score);
+
+        -- UPDATE THE ENROLLMENT
+        update enrollments
+        set score = v_new_score,
+            grade = v_grade
+        where enrollment_id = p_enrollment_id;
+
+        -- CHECK WHETHER THE UPDATE WAS SUCCESSFUL
+        if sql%rowcount = 0 then
+
+            pr_log_action(
+                p_action => 'SCORE_REJECTED',
+                p_student_id => v_student_id,
+                p_course_id => v_course_id,
+                p_details => 'Enrollment not found: ' || p_enrollment_id
+            );
+
+            p_message := 'Rejected: Enrollment not found';
+
+        else
+
+            -- LOG THE OLD AND NEW SCORES
+            pr_log_action(
+                p_action => 'SCORE',
+                p_student_id => v_student_id,
+                p_course_id => v_course_id,
+                p_details => 'Old score: ' ||
+                    nvl(to_char(v_old_score), 'NULL') ||
+                    ', New score: ' || to_char(v_new_score)
+            );
+
+            -- RETURN SUCCESS MESSAGE
+            p_message := 'Score saved: ' || v_new_score ||
+                         ' (' || v_grade || ')';
+
+        end if;
+    end if;
+
+end pr_record_score;
+/
+
+-- ===========================================
+-- QUESTION 2.4: PR_RECORD_SCORE TESTING
+-- ===========================================
+SET SERVEROUTPUT ON;
+
+SAVEPOINT before_q24_test;
+
+DECLARE
+    v_message VARCHAR2(200);
+BEGIN
+    -- TEST 1: VALID SCORE
+    pr_record_score(
+        p_enrollment_id => 81,
+        p_score => 87.3,
+        p_message => v_message
+    );
+    DBMS_OUTPUT.PUT_LINE('TEST 1: ' || v_message);
+
+    -- TEST 2: INVALID SCORE
+    pr_record_score(
+        p_enrollment_id => 82,
+        p_score => 105,
+        p_message => v_message
+    );
+    DBMS_OUTPUT.PUT_LINE('TEST 2: ' || v_message);
+
+    -- TEST 3: ENROLLMENT DOES NOT EXIST
+    pr_record_score(
+        p_enrollment_id => 9999,
+        p_score => 80,
+        p_message => v_message
+    );
+    DBMS_OUTPUT.PUT_LINE('TEST 3: ' || v_message);
+END;
+/
+
+-- CHECK THE UPDATED ENROLLMENT
+SELECT enrollment_id, student_id, course_id, score, grade
+FROM enrollments
+WHERE enrollment_id IN (81, 82);
+
+-- CHECK THE LOGS
+SELECT action, student_id, course_id, details
+FROM registrar_log
+ORDER BY log_id DESC
+FETCH FIRST 3 ROWS ONLY;
+
+-- UNDO THE TEST CHANGES
+ROLLBACK TO before_q24_test;
+
+
+
+
