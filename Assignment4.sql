@@ -482,6 +482,269 @@ BEGIN
 END pr_recalculate_gpa;
 /
 
+------PHASE 3:Batch Processing and Reports with Cursors
+-- ===========================================
+-- 3.1--PROCEDURE: pr_recalculate_all_gpas
+-- Purpose: Batch recalculates GPAs for all active students with at least a minimum number of graded courses
+-- Parameters:
+--   p_min_graded IN NUMBER DEFAULT 1
+--   p_changed    OUT NUMBER
+--   p_unchanged  OUT NUMBER
+-- Returns: Count of changed and unchanged GPAs through OUT parameters
+-- Rules: R7, R8, R9
+-- ===========================================
+ SET SERVEROUTPUT ON;
+ 
+CREATE OR REPLACE PROCEDURE pr_recalculate_all_gpas (
+    p_min_graded IN NUMBER DEFAULT 1,
+    p_changed    OUT NUMBER,
+    p_unchanged  OUT NUMBER
+) IS
+    v_old_gpa    students.gpa%TYPE;
+    v_new_gpa    students.gpa%TYPE;
+    v_graded_cnt NUMBER;
+BEGIN
+    -- Initialize output counters
+    p_changed := 0;
+    p_unchanged := 0;
+
+    -- Cursor FOR loop over all Active students
+    FOR r_student IN (
+        SELECT student_id 
+        FROM students 
+        WHERE status = 'Active'
+    ) LOOP
+        -- Count how many graded courses this student has
+ SELECT COUNT(*)
+ INTO v_graded_cnt
+ FROM enrollments
+WHERE student_id = r_student.student_id
+AND score IS NOT NULL;
+
+        -- Check if student meets the minimum graded courses threshold
+ IF v_graded_cnt >= p_min_graded THEN
+            -- Recalculate GPA using pr_recalculate_gpa
+pr_recalculate_gpa(
+ p_student_id => r_student.student_id,
+ p_old_gpa    => v_old_gpa,
+ p_new_gpa    => v_new_gpa);
+            
+
+            -- Compare old and new GPA to tally results
+ IF NVL(v_old_gpa, -1) <> NVL(v_new_gpa, -1) THEN
+p_changed := p_changed + 1;
+ELSE
+ p_unchanged := p_unchanged + 1;
+ END IF;
+ END IF;
+END LOOP;
+
+END pr_recalculate_all_gpas;
+/
+
+-- ===========================================
+-- TEST THE PROCEDURE (Called twice as required)
+-- ===========================================
+
+DECLARE
+    v_chg  NUMBER;
+    v_unch NUMBER;
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('--- Test 1: Default (p_min_graded => 1) ---');
+ pr_recalculate_all_gpas(
+ p_changed   => v_chg,
+ p_unchanged => v_unch
+    );
+ DBMS_OUTPUT.PUT_LINE('Changed: ' || v_chg || ', Unchanged: ' || v_unch);
+
+DBMS_OUTPUT.PUT_LINE('--- Test 2: Named Notation (p_min_graded => 3) ---');
+pr_recalculate_all_gpas(
+p_min_graded => 3,p_changed    => v_chg,p_unchanged  => v_unch );
+        
+        
+   
+DBMS_OUTPUT.PUT_LINE('Changed: ' || v_chg || ', Unchanged: ' || v_unch);
+END;
+/
+
+-- ===========================================
+-- CHECK LOG RESULTS FOR GPA UPDATES
+-- ===========================================
+
+SELECT *
+FROM registrar_log
+WHERE action = 'GPA_UPDATE'
+ORDER BY log_id DESC;
+
+
+SET SERVEROUTPUT ON;
+SET LINESIZE 200;
+
+-- ===========================================
+--3.2 PROCEDURE: pr_course_report
+-- Purpose: Generates a course report for a specific department or all departments
+-- Parameters:
+--   p_department IN VARCHAR2 DEFAULT NULL
+-- Returns: Printed report via DBMS_OUTPUT
+-- Rules: R3, R6, R8, R9
+-- ===========================================
+
+CREATE OR REPLACE PROCEDURE pr_course_report (
+    p_department IN VARCHAR2 DEFAULT NULL
+) IS
+    -- Explicit outer cursor over courses and departments
+    CURSOR c_courses IS
+        SELECT course_id, course_code, course_name, instructor, department
+        FROM courses
+        WHERE p_department IS NULL OR department = p_department
+        ORDER BY department, course_code;
+
+    -- Inner parameterized cursor over each course's enrollments
+    CURSOR c_enrollments (cp_course_id NUMBER) IS
+        SELECT score, grade
+        FROM enrollments
+        WHERE course_id = cp_course_id;
+
+r_course             c_courses%ROWTYPE;
+ v_seats_left   NUMBER;
+v_graded_count  NUMBER;
+v_score_sum   NUMBER;
+v_avg_score NUMBER;
+v_cnt_a  NUMBER;
+v_cnt_b NUMBER;
+v_cnt_c  NUMBER;
+v_cnt_d  NUMBER;
+v_cnt_f NUMBER;
+v_dept_total_courses NUMBER;
+ v_current_dept       VARCHAR2(100) := ' ';
+BEGIN
+DBMS_OUTPUT.PUT_LINE('================================================================================');
+DBMS_OUTPUT.PUT_LINE('                              AUCA COURSE REPORT                                ');
+DBMS_OUTPUT.PUT_LINE('================================================================================');
+
+IF p_department IS NULL THEN
+
+ DBMS_OUTPUT.PUT_LINE('Department Filter: ALL DEPARTMENTS');
+ELSE
+
+DBMS_OUTPUT.PUT_LINE('Department Filter: ' || p_department);
+END IF;
+
+DBMS_OUTPUT.PUT_LINE('--------------------------------------------------------------------------------');
+
+    -- Open explicit outer cursor
+ OPEN c_courses;
+LOOP
+FETCH c_courses INTO r_course;
+EXIT WHEN c_courses%NOTFOUND;
+
+        -- Print department header if it changes
+ IF NVL(r_course.department, 'GENERAL') <> v_current_dept THEN
+IF v_current_dept <> ' ' THEN
+
+ DBMS_OUTPUT.PUT_LINE('--------------------------------------------------------------------------------');
+ DBMS_OUTPUT.PUT_LINE('Department Total Courses: ' || v_dept_total_courses);
+ DBMS_OUTPUT.PUT_LINE('--------------------------------------------------------------------------------');
+ END IF;
+v_current_dept := NVL(r_course.department, 'GENERAL');
+ v_dept_total_courses := 0;
+DBMS_OUTPUT.PUT_LINE('DEPARTMENT: ' || v_current_dept);
+DBMS_OUTPUT.PUT_LINE('--------------------------------------------------------------------------------');
+END IF;
+
+v_dept_total_courses := v_dept_total_courses + 1;
+
+        -- Initialize metrics for the current course
+v_graded_count := 0;
+v_score_sum    := 0;
+v_cnt_a   := 0;
+v_cnt_b   := 0;
+v_cnt_c   := 0;
+v_cnt_d   := 0;
+v_cnt_f  := 0;
+
+        -- Get seats left using helper function fn_seats_left
+ v_seats_left := fn_seats_left(r_course.course_id);
+
+        -- Loop through inner cursor for enrollments
+ FOR r_enr IN c_enrollments(r_course.course_id) LOOP
+ IF r_enr.score IS NOT NULL THEN
+v_graded_count := v_graded_count + 1;
+v_score_sum := v_score_sum + r_enr.score;
+
+                -- Grade distribution counted with a CASE inside the inner loop
+CASE r_enr.grade
+WHEN 'A' THEN v_cnt_a := v_cnt_a + 1;
+WHEN 'B' THEN v_cnt_b := v_cnt_b + 1;
+WHEN 'C' THEN v_cnt_c := v_cnt_c + 1;
+ WHEN 'D' THEN v_cnt_d := v_cnt_d + 1;
+ WHEN 'F' THEN v_cnt_f := v_cnt_f + 1;
+ ELSE NULL;
+END CASE;
+END IF;
+ END LOOP;
+
+        -- Calculate average score
+ IF v_graded_count > 0 THEN
+v_avg_score := ROUND(v_score_sum / v_graded_count, 2);
+ELSE
+v_avg_score := NULL;
+ END IF;
+
+        -- Print course details
+ DBMS_OUTPUT.PUT_LINE(
+ RPAD(r_course.course_code, 10) || 
+ RPAD(SUBSTR(r_course.course_name, 1, 25), 27) || 
+' | Inst: ' || RPAD(NVL(r_course.instructor, 'TBA'), 12) ||
+ ' | Seats Left: ' || RPAD(NVL(TO_CHAR(v_seats_left), 'N/A'), 4) ||
+  ' | Graded: ' || RPAD(TO_CHAR(v_graded_count), 3) ||
+ ' | Avg: ' || RPAD(NVL(TO_CHAR(v_avg_score), 'N/A'), 6)
+        );
+DBMS_OUTPUT.PUT_LINE(
+
+  '   -> Grade Distribution [A: ' || v_cnt_a || 
+  ', B: ' || v_cnt_b || 
+   ', C: ' || v_cnt_c || 
+   ', D: ' || v_cnt_d || 
+    ', F: ' || v_cnt_f || ']'
+        );
+
+    END LOOP;
+
+    -- Close explicit outer cursor
+    CLOSE c_courses;
+
+    IF v_current_dept <> ' ' THEN
+        DBMS_OUTPUT.PUT_LINE('--------------------------------------------------------------------------------');
+        DBMS_OUTPUT.PUT_LINE('Department Total Courses: ' || v_dept_total_courses);
+    END IF;
+    DBMS_OUTPUT.PUT_LINE('================================================================================');
+
+END pr_course_report;
+/
+
+-- ===========================================
+-- TEST THE PROCEDURE
+-- ===========================================
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('*** TEST 1: Computer Science (Positional Notation) ***');
+    pr_course_report('Computer Science');
+END;
+/
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || '*** TEST 2: English (Named Notation) ***');
+    pr_course_report(p_department => 'English');
+END;
+/
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || '*** TEST 3: All Departments (No Argument) ***');
+    pr_course_report();
+END;
+/
+
 
 
  
