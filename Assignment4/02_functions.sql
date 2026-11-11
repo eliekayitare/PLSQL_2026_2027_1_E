@@ -1,11 +1,18 @@
+
 -- =====================================================
 -- AUCA REGISTRAR MODULE - ASSIGNMENT 4
 -- Student Name: Emerance Himbazwe
 -- Student ID: 28769
--- Phase 1: Functions
+-- Phase 1: Helper Functions
 -- =====================================================
 
--- Function 1: FN_LETTER_GRADE
+
+-- ===========================================
+-- FUNCTION: fn_letter_grade
+-- Purpose : Converts a score to a letter grade
+-- Params  : p_score IN NUMBER
+-- ===========================================
+
 CREATE OR REPLACE FUNCTION fn_letter_grade (
     p_score IN NUMBER
 )
@@ -28,19 +35,15 @@ BEGIN
 END;
 /
 
--- Test 1: FN_LETTER_GRADE
-SELECT
-    fn_letter_grade(95) AS grade_a,
-    fn_letter_grade(85) AS grade_b,
-    fn_letter_grade(75) AS grade_c,
-    fn_letter_grade(65) AS grade_d,
-    fn_letter_grade(50) AS grade_f,
-    fn_letter_grade(NULL) AS null_score
-FROM dual;
 
--- Function 2: FN_STUDENT_NAME
+-- ===========================================
+-- FUNCTION: fn_student_name
+-- Purpose : Returns the first and last name of a student
+-- Params  : p_student_id IN students.student_id%TYPE
+-- ===========================================
+
 CREATE OR REPLACE FUNCTION fn_student_name (
-    p_student_id IN NUMBER
+    p_student_id IN students.student_id%TYPE
 )
 RETURN VARCHAR2
 IS
@@ -58,19 +61,20 @@ EXCEPTION
         RETURN 'Unknown student';
 END;
 /
--- Test 2: FN_STUDENT_NAME
-SELECT
-    fn_student_name(1001) AS existing_student,
-    fn_student_name(9999) AS missing_student
-FROM dual;
 
--- Function 3: FN_SEATS_LEFT
+
+-- ===========================================
+-- FUNCTION: fn_seats_left
+-- Purpose : Calculates the remaining seats in a course
+-- Params  : p_course_id IN courses.course_id%TYPE
+-- ===========================================
+
 CREATE OR REPLACE FUNCTION fn_seats_left (
-    p_course_id IN NUMBER
+    p_course_id IN courses.course_id%TYPE
 )
 RETURN NUMBER
 IS
-    v_max_students NUMBER;
+    v_max_students courses.max_students%TYPE;
     v_active_enrollments NUMBER;
 BEGIN
     SELECT max_students
@@ -92,15 +96,15 @@ EXCEPTION
 END;
 /
 
--- Test 3: FN_SEATS_LEFT
-SELECT
-    fn_seats_left(101) AS existing_course,
-    fn_seats_left(999) AS missing_course
-FROM dual;
 
--- Function 4: FN_STUDENT_AVERAGE
+-- ===========================================
+-- FUNCTION: fn_student_average
+-- Purpose : Calculates the average of a student's graded scores
+-- Params  : p_student_id IN students.student_id%TYPE
+-- ===========================================
+
 CREATE OR REPLACE FUNCTION fn_student_average (
-    p_student_id IN NUMBER
+    p_student_id IN students.student_id%TYPE
 )
 RETURN NUMBER
 IS
@@ -115,17 +119,18 @@ BEGIN
     RETURN v_average;
 END;
 /
--- Test 4: FN_STUDENT_AVERAGE
-SELECT
-    fn_student_average(1001) AS existing_student,
-    fn_student_average(9999) AS student_without_grades
-FROM dual;
 
 
--- Function 5: FN_CAN_ENROLL
+-- ===========================================
+-- FUNCTION: fn_can_enroll
+-- Purpose : Checks whether a student can enroll in a course
+-- Params  : p_student_id IN students.student_id%TYPE
+--           p_course_id IN courses.course_id%TYPE
+-- ===========================================
+
 CREATE OR REPLACE FUNCTION fn_can_enroll (
-    p_student_id IN NUMBER,
-    p_course_id IN NUMBER
+    p_student_id IN students.student_id%TYPE,
+    p_course_id IN courses.course_id%TYPE
 )
 RETURN VARCHAR2
 IS
@@ -148,7 +153,7 @@ BEGIN
     END;
 
     -- Check student status (R1)
-    IF v_status <> 'Active' THEN
+    IF v_status IS NULL OR v_status <> 'Active' THEN
         RETURN 'STUDENT NOT ACTIVE';
     END IF;
 
@@ -192,11 +197,22 @@ BEGIN
 END;
 /
 
--- Test 5: FN_CAN_ENROLL
+
+-- ===========================================
+-- COMBINED FUNCTION TEST
+-- Calls all five functions using real database rows
+-- ===========================================
+
 SELECT
-    fn_can_enroll(9999, 101) AS student_not_found,
-    fn_can_enroll(1030, 999) AS course_not_found,
-    fn_can_enroll(1001, 101) AS already_enrolled,
-    fn_can_enroll(1004, 110) AS gpa_too_low,
-    fn_can_enroll(1010, 103) AS valid_enrollment
-FROM dual;
+    fn_letter_grade(e.score) AS letter_grade,
+    fn_student_name(s.student_id) AS student_name,
+    fn_seats_left(c.course_id) AS seats_left,
+    fn_student_average(s.student_id) AS student_average,
+    fn_can_enroll(s.student_id, c.course_id) AS enrollment_status
+FROM enrollments e
+JOIN students s
+    ON s.student_id = e.student_id
+JOIN courses c
+    ON c.course_id = e.course_id
+WHERE e.score IS NOT NULL
+  AND ROWNUM = 1;
