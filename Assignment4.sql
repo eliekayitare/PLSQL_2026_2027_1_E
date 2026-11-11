@@ -745,6 +745,180 @@ BEGIN
 END;
 /
 
+------Phase 4: Registration Day Integration
+ ---SCRIPT: 05_registration_day_test.sql
+-- Phase 4: Registration Day Integration Test
+-- AUTHOR: IRANZI FIDELE | ID: 29604
+ 
+SET SERVEROUTPUT ON;
+SET LINESIZE 200;
+-- Run this script using F5 (Run Script) in SQL Developer.
+
+VARIABLE v_start_log_id NUMBER;
+VARIABLE v_enrollment_before NUMBER;
+
+DECLARE
+    v_msg       VARCHAR2(200);
+    v_enr_id    NUMBER;
+    v_old       NUMBER;
+    v_new       NUMBER;
+    v_count     NUMBER;
+    v_invalid   NUMBER := 0;
+    v_before    NUMBER;
+    v_log_start NUMBER;
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('============================================================');
+    DBMS_OUTPUT.PUT_LINE('       AUCA REGISTRATION DAY INTEGRATION TEST');
+    DBMS_OUTPUT.PUT_LINE('============================================================');
+
+    -- STEP 0: Save the starting values for verification
+    SELECT NVL(MAX(log_id), 0)
+    INTO v_log_start
+    FROM registrar_log;
+
+    SELECT COUNT(*)
+    INTO v_before
+    FROM enrollments;
+
+    :v_start_log_id := v_log_start;
+    :v_enrollment_before := v_before;
+
+    DBMS_OUTPUT.PUT_LINE('Starting enrollment count: ' || v_before);
+    DBMS_OUTPUT.PUT_LINE('Starting log ID: ' || v_log_start);
+
+    -- STEP 1: Prepare test conditions
+   BEGIN
+    UPDATE students SET status = 'Suspended' WHERE student_id = 1049;
+    UPDATE courses SET max_students = 3 WHERE course_id = 115;
+    DBMS_OUTPUT.PUT_LINE('STEP 1: Test conditions prepared.');
+    COMMIT;
+END; 
+/
+
+
+    -- STEP 2: Process seven enrollment requests
+   
+SET SERVEROUTPUT ON;
+DECLARE
+    v_msg VARCHAR2(200);
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('--- STEP 2: ENROLLMENT REQUESTS ---');
+    FOR r IN (
+SELECT 1010 AS student_id, 103 AS course_id FROM dual UNION ALL
+SELECT 1001, 101 FROM dual UNION ALL
+SELECT 1016, 110 FROM dual UNION ALL
+SELECT 1049, 104 FROM dual UNION ALL
+SELECT 1020, 115 FROM dual UNION ALL
+SELECT 9999, 101 FROM dual UNION ALL
+SELECT 1030, 999 FROM dual
+    )
+    LOOP
+pr_enroll_student(r.student_id, r.course_id, v_msg);
+DBMS_OUTPUT.PUT_LINE('Student ' || r.student_id || ', Course ' || r.course_id || ': ' || v_msg);
+    END LOOP;
+END;
+/
+
+    -- STEP 3: Record scores
+  SET SERVEROUTPUT ON;
+DECLARE
+v_msg    VARCHAR2(200);
+v_enr_id NUMBER;
+BEGIN
+DBMS_OUTPUT.PUT_LINE('--- STEP 3: RECORD SCORES ---');
+
+    -- T8: Score for student 1010 in course 103
+    BEGIN
+ SELECT enrollment_id
+ INTO v_enr_id
+FROM enrollments
+ WHERE student_id = 1010
+ AND course_id = 103;
+
+pr_record_score(v_enr_id, 87.3, v_msg);
+DBMS_OUTPUT.PUT_LINE('T8: ' || v_msg);
+
+EXCEPTION
+ WHEN NO_DATA_FOUND THEN
+ DBMS_OUTPUT.PUT_LINE('T8: Enrollment not found.');
+ END;
+
+    -- T9: Score for enrollment 3
+ pr_record_score(3, 91.2, v_msg);
+DBMS_OUTPUT.PUT_LINE('T9: ' || v_msg);
+
+    -- T10: Invalid score for enrollment 5
+pr_record_score(5, 105, v_msg);
+DBMS_OUTPUT.PUT_LINE('T10: ' || v_msg);
+
+    -- T11: Enrollment does not exist
+ pr_record_score(9999, 80, v_msg);
+DBMS_OUTPUT.PUT_LINE('T11: ' || v_msg);
+END;
+/
+
+    -- STEP 4: Recalculate GPA
+
+DECLARE
+v_old NUMBER;
+v_new NUMBER;
+BEGIN
+ DBMS_OUTPUT.PUT_LINE('--- STEP 4: RECALCULATE GPA ---');
+
+ pr_recalculate_gpa(1001, v_old, v_new);
+DBMS_OUTPUT.PUT_LINE('T12 Student 1001 GPA: ' || v_old || ' -> ' || v_new);
+
+pr_recalculate_gpa(1010, v_old, v_new);
+DBMS_OUTPUT.PUT_LINE('T13 Student 1010 GPA: ' || v_old || ' -> ' || v_new);
+END;
+/
+    -- STEP 5: Generate Computer Science course report
+SET SERVEROUTPUT ON;
+BEGIN
+DBMS_OUTPUT.PUT_LINE('--- STEP 5: COURSE REPORT ---');
+ pr_course_report('Computer Science');
+END;
+/
+  -- STEP 6: Verify log counts
+
+SET SERVEROUTPUT ON;
+DECLARE
+    v_log_start NUMBER := 0;
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('--- STEP 6: LOG VERIFICATION (T14) ---');
+    
+ FOR r IN (
+ SELECT action, COUNT(*) AS total
+FROM registrar_log
+GROUP BY action
+ORDER BY action
+    )
+ LOOP
+ DBMS_OUTPUT.PUT_LINE(r.action || ': ' || r.total);
+END LOOP;
+END;
+/
+    
+    -- STEP 7: Roll back all test data changes (T15)
+SET SERVEROUTPUT ON;
+DECLARE
+    v_cnt_before NUMBER;
+    v_cnt_after  NUMBER;
+BEGIN
+DBMS_OUTPUT.PUT_LINE('--- STEP 7: ROLLBACK VERIFICATION (T15) ---');
+    
+SELECT COUNT(*) INTO v_cnt_before FROM enrollments;
+
+    -- Roll back all test data changes
+ ROLLBACK;
+
+ SELECT COUNT(*) INTO v_cnt_after FROM enrollments;
+
+ DBMS_OUTPUT.PUT_LINE('Enrollments before rollback: ' || v_cnt_before);
+DBMS_OUTPUT.PUT_LINE('Enrollments after rollback: ' || v_cnt_after);
+END;
+/
+
 
 
  
