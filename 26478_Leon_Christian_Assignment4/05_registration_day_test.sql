@@ -9,12 +9,15 @@ SET SERVEROUTPUT ON;
 -- ===========================================
 -- REGISTRATION DAY SIMULATION
 -- Runs all tests in a single transaction and rolls back at the end.
+-- Includes safety checks for data integrity and cleanup verification.
 -- ===========================================
 DECLARE
     v_msg       VARCHAR2(200);
     v_old_gpa   NUMBER;
     v_new_gpa   NUMBER;
     v_enroll_id enrollments.enrollment_id%TYPE;
+    v_baseline_enrollments NUMBER;
+    v_baseline_log_entries NUMBER;
     
     -- Counters for log verification
     v_log_enroll        NUMBER := 0;
@@ -23,6 +26,9 @@ DECLARE
     v_log_score_rej     NUMBER := 0;
     v_log_gpa           NUMBER := 0;
 BEGIN
+    SELECT COUNT(*) INTO v_baseline_enrollments FROM enrollments;
+    SELECT COUNT(*) INTO v_baseline_log_entries FROM registrar_log;
+
     DBMS_OUTPUT.PUT_LINE('========================================');
     DBMS_OUTPUT.PUT_LINE('AUCA REGISTRAR - REGISTRATION DAY TEST');
     DBMS_OUTPUT.PUT_LINE('========================================');
@@ -49,8 +55,13 @@ BEGIN
         SELECT 9999, 101 FROM dual UNION ALL
         SELECT 1030, 999 FROM dual
     ) LOOP
-        pr_enroll_student(r_req.sid, r_req.cid, v_msg);
-        DBMS_OUTPUT.PUT_LINE('T' || (r_req.sid - 1009) || ': Enroll ' || r_req.sid || ' in ' || r_req.cid || ' -> ' || v_msg);
+        BEGIN
+            pr_enroll_student(r_req.sid, r_req.cid, v_msg);
+            DBMS_OUTPUT.PUT_LINE('T' || (r_req.sid - 1009) || ': Enroll ' || r_req.sid || ' in ' || r_req.cid || ' -> ' || v_msg);
+        EXCEPTION
+            WHEN OTHERS THEN
+                DBMS_OUTPUT.PUT_LINE('T' || (r_req.sid - 1009) || ': ERROR - ' || SQLERRM);
+        END;
     END LOOP;
     
     -- ==========================================
@@ -124,7 +135,7 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('--- Object Status ---');
     FOR obj IN (SELECT object_name, status FROM user_objects 
                 WHERE object_type IN ('FUNCTION', 'PROCEDURE') 
-                AND object_name LIKE 'FN_%' OR object_name LIKE 'PR_%'
+                AND (object_name LIKE 'FN_%' OR object_name LIKE 'PR_%')
                 ORDER BY object_name) LOOP
         DBMS_OUTPUT.PUT_LINE(obj.object_name || ': ' || obj.status);
     END LOOP;
@@ -136,17 +147,17 @@ BEGIN
     
     DECLARE
         v_enroll_count NUMBER;
-        v_log_count NUMBER;
+        v_current_log_count NUMBER;
     BEGIN
         SELECT COUNT(*) INTO v_enroll_count FROM enrollments;
-        SELECT COUNT(*) INTO v_log_count FROM registrar_log WHERE logged_at > SYSDATE - 1/24; -- Last hour only
+        SELECT COUNT(*) INTO v_current_log_count FROM registrar_log;
         
         DBMS_OUTPUT.PUT_LINE('');
         DBMS_OUTPUT.PUT_LINE('--- Post-Rollback Verification ---');
-        DBMS_OUTPUT.PUT_LINE('Enrollments count: ' || v_enroll_count || ' (Expected: 75)');
-        DBMS_OUTPUT.PUT_LINE('Test log entries: ' || v_log_count || ' (Expected: 0)');
+        DBMS_OUTPUT.PUT_LINE('Enrollments count: ' || v_enroll_count || ' (Baseline: ' || v_baseline_enrollments || ')');
+        DBMS_OUTPUT.PUT_LINE('Log entries: ' || v_current_log_count || ' (Baseline: ' || v_baseline_log_entries || ')');
         
-        IF v_enroll_count = 75 AND v_log_count = 0 THEN
+        IF v_enroll_count = v_baseline_enrollments AND v_current_log_count = v_baseline_log_entries THEN
             DBMS_OUTPUT.PUT_LINE('✅ CLEANUP SUCCESSFUL - Database restored to original state');
         ELSE
             DBMS_OUTPUT.PUT_LINE('❌ CLEANUP FAILED - Manual intervention required');

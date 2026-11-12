@@ -113,8 +113,6 @@ END fn_student_average;
 -- Returns: VARCHAR2 ('OK' or rejection reason)
 -- Rules  : R1, R2, R3, R4
 -- Note   : Returns VARCHAR2 because BOOLEAN cannot be used in SQL SELECT statements.
---          If this returned BOOLEAN, calling it from a query like 
---          SELECT fn_can_enroll(...) FROM dual would fail with PLS-00382.
 -- Author : Leon Christian | ID: 26478
 -- ===========================================
 CREATE OR REPLACE FUNCTION fn_can_enroll(
@@ -140,7 +138,7 @@ BEGIN
             RETURN 'STUDENT NOT FOUND';
     END;
     
-    -- Check 2: Course exists
+    -- Check 2: Course exists and extract its level
     BEGIN
         SELECT TO_NUMBER(SUBSTR(course_code, 3)) INTO v_course_num
         FROM courses WHERE course_id = p_course_id;
@@ -199,3 +197,11 @@ SELECT student_id, course_id, fn_can_enroll(student_id, course_id) AS enrollment
 FROM (SELECT 1001 AS student_id, 101 AS course_id FROM dual UNION ALL
       SELECT 9999, 101 FROM dual UNION ALL
       SELECT 1001, 999 FROM dual);
+
+-- BEGIN
+--     SELECT TO_NUMBER(SUBSTR(course_code, 3)) INTO v_course_num
+--     FROM courses WHERE course_id = p_course_id;
+-- EXCEPTION
+--     WHEN OTHERS THEN v_course_num := 0; -- Treat non-numeric codes as non-500-level
+-- END;
+-- /
