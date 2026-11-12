@@ -1,7 +1,7 @@
 -- ========================================================
 -- SCRIPT : 01_setup_and_baseline.sql
 -- PURPOSE: Setup registrar_log table, sequence, and baseline queries
--- AUTHOR : [Shema Cedric] [ID: 29545]
+-- AUTHOR : Shema Cedric | ID: 29545
 -- ========================================================
 
 SET SERVEROUTPUT ON;
