@@ -1,3 +1,10 @@
+-- =====================================================
+-- AUCA REGISTRAR MODULE - ASSIGNMENT 4
+-- Student Name: Emerance Himbazwe
+-- Student ID: 28769
+-- Phase 0:Setup and SQL Baseline
+-- =====================================================
+
 -- Q0.1: Create REGISTRAR_LOG table and sequence
 -- create registrar_log table
 create table registrar_log (
@@ -30,7 +37,7 @@ increment by 1;
 -- Q0.2 (a): Capacity Overview
 
 SELECT
-    c.course_id,
+    c.course_code,
     c.course_name,
     c.max_students,
     COUNT(e.enrollment_id) AS active_enrollments,
@@ -44,11 +51,10 @@ LEFT JOIN enrollments e
     ON c.course_id = e.course_id
     AND e.status = 'Active'
 GROUP BY
-    c.course_id,
+    c.course_code,
     c.course_name,
     c.max_students
 ORDER BY fill_rate DESC;
-
 -- Q0.2 (b): GPA Check
 
 SELECT
