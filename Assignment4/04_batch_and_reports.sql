@@ -1,38 +1,42 @@
 
 -- ============================================================
--- ASSIGNMENT 4: AUCA REGISTRAR MODULE
--- PHASE 3: BATCH PROCESSING AND REPORTS
--- QUESTION 3.1: PR_RECALCULATE_ALL_GPAS
--- AUTHOR: ISARO RUBAGUMYA ROXANE
+-- AUCA REGISTRAR MODULE - PHASE 3
+-- FILE: 04_batch_and_reports.sql
+-- AUTHOR: Isaro Roxane
 -- STUDENT ID: 28762
 -- ============================================================
 
--- PURPOSE:
--- RECALCULATE GPA FOR ACTIVE STUDENTS WHO HAVE
--- AT LEAST THE SPECIFIED NUMBER OF GRADED COURSES.
---
--- PARAMETERS:
--- P_MIN_GRADED IN NUMBER DEFAULT 1
--- P_CHANGED OUT NUMBER
--- P_UNCHANGED OUT NUMBER
---
--- RULES: R7, R8, R9
--- USES: PR_RECALCULATE_GPA
+SET SERVEROUTPUT ON;
 
-CREATE OR REPLACE PROCEDURE pr_recalculate_all_gpas(
+-- ============================================================
+-- PROCEDURE 1: PR_RECALCULATE_ALL_GPAS
+--
+-- Purpose:
+-- Recalculates GPA for active students who have at least
+-- the required number of graded courses.
+--
+-- Parameters:
+-- p_min_graded IN NUMBER DEFAULT 1
+-- p_changed OUT NUMBER
+-- p_unchanged OUT NUMBER
+--
+-- Returns:
+-- Number of students whose GPA changed and did not change.
+--
+-- Business Rules: R7, R8, R9
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE pr_recalculate_all_gpas (
     p_min_graded IN NUMBER DEFAULT 1,
-    p_changed OUT NUMBER,
-    p_unchanged OUT NUMBER
+    p_changed    OUT NUMBER,
+    p_unchanged  OUT NUMBER
 )
 IS
-    v_old_gpa students.gpa%TYPE;
-    v_new_gpa students.gpa%TYPE;
-BEGIN
-    p_changed := 0;
-    p_unchanged := 0;
+    v_old_gpa NUMBER;
+    v_new_gpa NUMBER;
 
-    -- LOOP THROUGH ALL ACTIVE STUDENTS
-    FOR stud IN (
+    -- Cursor for active students and their graded course counts.
+    CURSOR c_active_students IS
         SELECT
             s.student_id,
             (
@@ -43,19 +47,25 @@ BEGIN
             ) AS graded_count
         FROM students s
         WHERE s.status = 'Active'
-    )
-    LOOP
-        -- RECALCULATE ONLY IF THE STUDENT HAS
-        -- THE REQUIRED NUMBER OF GRADED COURSES
-        IF stud.graded_count >= p_min_graded THEN
+        ORDER BY s.student_id;
+
+BEGIN
+    p_changed := 0;
+    p_unchanged := 0;
+
+    -- Process active students.
+    FOR r_student IN c_active_students LOOP
+
+        -- Only process students with enough graded courses.
+        IF r_student.graded_count >= p_min_graded THEN
 
             pr_recalculate_gpa(
-                p_student_id => stud.student_id,
-                p_old_gpa => v_old_gpa,
-                p_new_gpa => v_new_gpa
+                r_student.student_id,
+                v_old_gpa,
+                v_new_gpa
             );
 
-            -- COUNT CHANGED AND UNCHANGED GPAS
+            -- Count students whose GPA changed.
             IF NVL(v_old_gpa, -1) <> NVL(v_new_gpa, -1) THEN
                 p_changed := p_changed + 1;
             ELSE
@@ -63,104 +73,78 @@ BEGIN
             END IF;
 
         END IF;
+
     END LOOP;
-END pr_recalculate_all_gpas;
-/
 
--- ============================================================
--- QUESTION 3.1: PR_RECALCULATE_ALL_GPAS TESTING
--- ============================================================
-
-SET SERVEROUTPUT ON;
-
-SAVEPOINT before_q31_test;
-
-DECLARE
-    v_changed NUMBER;
-    v_unchanged NUMBER;
-BEGIN
-    -- TEST 1: USE THE DEFAULT MINIMUM OF 1 GRADED COURSE
-    pr_recalculate_all_gpas(
-        p_changed => v_changed,
-        p_unchanged => v_unchanged
-    );
-
-    DBMS_OUTPUT.PUT_LINE('TEST 1: DEFAULT MINIMUM GRADED COURSES');
-    DBMS_OUTPUT.PUT_LINE('GPAS CHANGED: ' || v_changed);
-    DBMS_OUTPUT.PUT_LINE('GPAS UNCHANGED: ' || v_unchanged);
-
-    -- TEST 2: REQUIRE AT LEAST 3 GRADED COURSES
-    pr_recalculate_all_gpas(
-        p_min_graded => 3,
-        p_changed => v_changed,
-        p_unchanged => v_unchanged
-    );
-
-    DBMS_OUTPUT.PUT_LINE('TEST 2: MINIMUM 3 GRADED COURSES');
-    DBMS_OUTPUT.PUT_LINE('GPAS CHANGED: ' || v_changed);
-    DBMS_OUTPUT.PUT_LINE('GPAS UNCHANGED: ' || v_unchanged);
 END;
 /
 
--- UNDO TEST CHANGES
-ROLLBACK TO before_q31_test;
-
 -- ============================================================
--- END OF QUESTION 3.1
+-- PROCEDURE 2: PR_COURSE_REPORT
+--
+-- Purpose:
+-- Displays course information and enrollment performance.
+--
+-- Parameters:
+-- p_department IN VARCHAR2 DEFAULT NULL
+--
+-- Returns:
+-- Course reports and department totals using DBMS_OUTPUT.
+--
+-- Business Rules: R3, R6, R9
 -- ============================================================
 
-
--- ===========================================
--- QUESTION 3.2: PR_COURSE_REPORT
--- PURPOSE: DISPLAY COURSE REPORTS BY DEPARTMENT
--- PARAMETERS:
--- P_DEPARTMENT IN VARCHAR2 DEFAULT NULL
--- CURSORS:
--- EXPLICIT OUTER CURSOR FOR COURSES
--- PARAMETERIZED INNER CURSOR FOR ENROLLMENTS
--- RULES: R6, R7, R9
--- AUTHOR: ISARO RUBAGUMYA ROXANE
--- STUDENT ID: 28762
--- ===========================================
-
-CREATE OR REPLACE PROCEDURE pr_course_report(
+CREATE OR REPLACE PROCEDURE pr_course_report (
     p_department IN VARCHAR2 DEFAULT NULL
 )
 IS
-    -- EXPLICIT OUTER CURSOR
+
+    -- Outer cursor: courses.
     CURSOR c_courses IS
-        SELECT course_id,
-               course_code,
-               course_name,
-               instructor,
-               department
+        SELECT
+            course_id,
+            course_code,
+            course_name,
+            instructor,
+            department
         FROM courses
         WHERE p_department IS NULL
-           OR department = p_department
-        ORDER BY department, course_code;
+           OR UPPER(department) = UPPER(p_department)
+        ORDER BY course_code;
 
-    -- PARAMETERIZED INNER CURSOR
-    CURSOR c_enrollments(p_course_id courses.course_id%TYPE) IS
-        SELECT score, grade
+    -- Inner parameterized cursor: enrollments for one course.
+    CURSOR c_enrollments (p_course_id NUMBER) IS
+        SELECT
+            score,
+            grade
         FROM enrollments
         WHERE course_id = p_course_id
-          AND score IS NOT NULL;
+          AND status = 'Active';
 
-    v_course c_courses%ROWTYPE;
+    v_course_id courses.course_id%TYPE;
+    v_course_code courses.course_code%TYPE;
+    v_course_name courses.course_name%TYPE;
+    v_instructor courses.instructor%TYPE;
+    v_department courses.department%TYPE;
+
+    v_score enrollments.score%TYPE;
+    v_grade enrollments.grade%TYPE;
 
     v_seats_left NUMBER;
-    v_graded_count NUMBER;
-    v_score_sum NUMBER;
-    v_average_score NUMBER;
+    v_active_count NUMBER := 0;
+    v_graded_count NUMBER := 0;
+    v_score_sum NUMBER := 0;
+    v_average NUMBER;
 
-    v_a NUMBER;
-    v_b NUMBER;
-    v_c NUMBER;
-    v_d NUMBER;
-    v_f NUMBER;
+    v_a NUMBER := 0;
+    v_b NUMBER := 0;
+    v_c NUMBER := 0;
+    v_d NUMBER := 0;
+    v_f NUMBER := 0;
 
-    -- DEPARTMENT TOTALS
+    -- Department totals.
     v_total_courses NUMBER := 0;
+    v_total_active NUMBER := 0;
     v_total_graded NUMBER := 0;
     v_total_score NUMBER := 0;
 
@@ -171,23 +155,37 @@ IS
     v_total_f NUMBER := 0;
 
 BEGIN
-    DBMS_OUTPUT.PUT_LINE('==============================================');
-    DBMS_OUTPUT.PUT_LINE(
-        'COURSE REPORT: ' || NVL(p_department, 'ALL DEPARTMENTS')
-    );
-    DBMS_OUTPUT.PUT_LINE('==============================================');
 
-    -- OPEN OUTER CURSOR
+    DBMS_OUTPUT.PUT_LINE('==========================================');
+    DBMS_OUTPUT.PUT_LINE('             COURSE REPORT');
+    DBMS_OUTPUT.PUT_LINE('==========================================');
+
+    IF p_department IS NULL THEN
+        DBMS_OUTPUT.PUT_LINE('Department: ALL DEPARTMENTS');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Department: ' || p_department);
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE('==========================================');
+
+    -- Explicitly open the outer cursor.
     OPEN c_courses;
 
     LOOP
-        FETCH c_courses INTO v_course;
+        FETCH c_courses INTO
+            v_course_id,
+            v_course_code,
+            v_course_name,
+            v_instructor,
+            v_department;
+
         EXIT WHEN c_courses%NOTFOUND;
 
-        -- RESET COURSE VALUES
+        -- Reset course-level totals.
+        v_active_count := 0;
         v_graded_count := 0;
         v_score_sum := 0;
-        v_average_score := NULL;
+        v_average := NULL;
 
         v_a := 0;
         v_b := 0;
@@ -195,17 +193,40 @@ BEGIN
         v_d := 0;
         v_f := 0;
 
-        -- GET AVAILABLE SEATS
-        v_seats_left := fn_seats_left(v_course.course_id);
+        v_total_courses := v_total_courses + 1;
 
-        -- PROCESS ENROLLMENTS FOR THE CURRENT COURSE
-        FOR enr IN c_enrollments(v_course.course_id)
+        -- Get seats remaining using the required helper function.
+        v_seats_left := fn_seats_left(v_course_id);
+
+        DBMS_OUTPUT.PUT_LINE(' ');
+        DBMS_OUTPUT.PUT_LINE('Course: ' || v_course_code ||
+                             ' - ' || v_course_name);
+
+        DBMS_OUTPUT.PUT_LINE('Instructor: ' || v_instructor);
+
+        DBMS_OUTPUT.PUT_LINE('Seats left: ' || v_seats_left);
+
+        -- Explicitly open the inner parameterized cursor.
+        OPEN c_enrollments(v_course_id);
+
         LOOP
-            v_graded_count := v_graded_count + 1;
-            v_score_sum := v_score_sum + enr.score;
+            FETCH c_enrollments INTO v_score, v_grade;
 
-            -- COUNT GRADE DISTRIBUTION USING CASE
-            CASE enr.grade
+            EXIT WHEN c_enrollments%NOTFOUND;
+
+            v_active_count := v_active_count + 1;
+
+            -- Count only enrollments with a recorded score.
+            IF v_score IS NOT NULL THEN
+
+                v_graded_count := v_graded_count + 1;
+                v_score_sum := v_score_sum + v_score;
+
+            END IF;
+
+            -- Grade distribution.
+            -- ELSE handles enrollments without a grade.
+            CASE v_grade
                 WHEN 'A' THEN
                     v_a := v_a + 1;
                 WHEN 'B' THEN
@@ -219,45 +240,39 @@ BEGIN
                 ELSE
                     NULL;
             END CASE;
+
         END LOOP;
 
-        -- CALCULATE COURSE AVERAGE
+        -- Close the inner cursor.
+        CLOSE c_enrollments;
+
+        -- Calculate average score.
         IF v_graded_count > 0 THEN
-            v_average_score := ROUND(
-                v_score_sum / v_graded_count, 2
+            v_average := ROUND(
+                v_score_sum / v_graded_count,
+                2
             );
         END IF;
 
-        -- DISPLAY COURSE REPORT
-        DBMS_OUTPUT.PUT_LINE('----------------------------------------------');
-        DBMS_OUTPUT.PUT_LINE(
-            'COURSE: ' || v_course.course_code ||
-            ' - ' || v_course.course_name
-        );
+        DBMS_OUTPUT.PUT_LINE('Active enrollments: ' ||
+                             v_active_count);
+
+        DBMS_OUTPUT.PUT_LINE('Graded enrollments: ' ||
+                             v_graded_count);
+
+        DBMS_OUTPUT.PUT_LINE('Average score: ' ||
+                             NVL(TO_CHAR(v_average), 'N/A'));
 
         DBMS_OUTPUT.PUT_LINE(
-            'INSTRUCTOR: ' ||
-            NVL(v_course.instructor, 'NOT ASSIGNED')
-        );
-
-        DBMS_OUTPUT.PUT_LINE('SEATS LEFT: ' || v_seats_left);
-        DBMS_OUTPUT.PUT_LINE('GRADED ENROLLMENTS: ' || v_graded_count);
-
-        DBMS_OUTPUT.PUT_LINE(
-            'AVERAGE SCORE: ' ||
-            NVL(TO_CHAR(v_average_score), 'N/A')
-        );
-
-        DBMS_OUTPUT.PUT_LINE(
-            'GRADES: A=' || v_a ||
+            'Grades: A=' || v_a ||
             ', B=' || v_b ||
             ', C=' || v_c ||
             ', D=' || v_d ||
             ', F=' || v_f
         );
 
-        -- UPDATE DEPARTMENT TOTALS
-        v_total_courses := v_total_courses + 1;
+        -- Add course values to department totals.
+        v_total_active := v_total_active + v_active_count;
         v_total_graded := v_total_graded + v_graded_count;
         v_total_score := v_total_score + v_score_sum;
 
@@ -269,66 +284,181 @@ BEGIN
 
     END LOOP;
 
-    -- CLOSE OUTER CURSOR
+    -- Close the outer cursor.
     CLOSE c_courses;
 
-    -- DISPLAY DEPARTMENT TOTAL
-    DBMS_OUTPUT.PUT_LINE('==============================================');
-    DBMS_OUTPUT.PUT_LINE('DEPARTMENT TOTAL');
-    DBMS_OUTPUT.PUT_LINE('COURSES: ' || v_total_courses);
-    DBMS_OUTPUT.PUT_LINE('GRADED ENROLLMENTS: ' || v_total_graded);
+    -- Print department totals.
+    DBMS_OUTPUT.PUT_LINE(' ');
+    DBMS_OUTPUT.PUT_LINE('==========================================');
+    DBMS_OUTPUT.PUT_LINE('             DEPARTMENT TOTAL');
+    DBMS_OUTPUT.PUT_LINE('==========================================');
+
+    DBMS_OUTPUT.PUT_LINE('Total courses: ' || v_total_courses);
+
+    DBMS_OUTPUT.PUT_LINE('Total active enrollments: ' ||
+                         v_total_active);
+
+    DBMS_OUTPUT.PUT_LINE('Total graded enrollments: ' ||
+                         v_total_graded);
 
     IF v_total_graded > 0 THEN
         DBMS_OUTPUT.PUT_LINE(
-            'AVERAGE SCORE: ' ||
+            'Overall average score: ' ||
             ROUND(v_total_score / v_total_graded, 2)
         );
     ELSE
-        DBMS_OUTPUT.PUT_LINE('AVERAGE SCORE: N/A');
+        DBMS_OUTPUT.PUT_LINE('Overall average score: N/A');
     END IF;
 
     DBMS_OUTPUT.PUT_LINE(
-        'GRADES: A=' || v_total_a ||
+        'Total grades: A=' || v_total_a ||
         ', B=' || v_total_b ||
         ', C=' || v_total_c ||
         ', D=' || v_total_d ||
         ', F=' || v_total_f
     );
 
-    DBMS_OUTPUT.PUT_LINE('==============================================');
+    DBMS_OUTPUT.PUT_LINE('==========================================');
 
-    IF v_total_courses = 0 THEN
-        DBMS_OUTPUT.PUT_LINE('NO COURSES FOUND FOR THIS DEPARTMENT.');
-    END IF;
-
-END pr_course_report;
+END;
 /
 
--- ===========================================
--- TESTS FOR QUESTION 3.2
--- ===========================================
+-- ============================================================
+-- PHASE 3 TESTS
+-- ============================================================
 
-SET SERVEROUTPUT ON;
+-- Savepoint protects the database from test changes.
+SAVEPOINT phase3_tests;
 
--- TEST 1: POSITIONAL NOTATION
+
+-- ------------------------------------------------------------
+-- TEST 1: CHECK PROCEDURE STATUS
+-- Expected: Both procedures VALID.
+-- ------------------------------------------------------------
+
+SELECT object_name, status
+FROM user_objects
+WHERE object_type = 'PROCEDURE'
+AND object_name IN (
+    'PR_RECALCULATE_ALL_GPAS',
+    'PR_COURSE_REPORT'
+)
+ORDER BY object_name;
+
+
+-- ------------------------------------------------------------
+-- TEST 2: RECALCULATE ALL GPAs
+-- Default parameter: p_min_graded = 1.
+-- ------------------------------------------------------------
+
+DECLARE
+    v_changed NUMBER;
+    v_unchanged NUMBER;
 BEGIN
-    DBMS_OUTPUT.PUT_LINE('TEST 1: COMPUTER SCIENCE');
+
+    pr_recalculate_all_gpas(
+        p_changed   => v_changed,
+        p_unchanged => v_unchanged
+    );
+
+    DBMS_OUTPUT.PUT_LINE('GPA RECALCULATION - DEFAULT');
+
+    DBMS_OUTPUT.PUT_LINE('Students changed: ' ||
+                         v_changed);
+
+    DBMS_OUTPUT.PUT_LINE('Students unchanged: ' ||
+                         v_unchanged);
+
+END;
+/
+
+
+-- ------------------------------------------------------------
+-- TEST 3: RECALCULATE GPAs WITH AT LEAST 3 GRADED COURSES
+-- Named parameter: p_min_graded => 3.
+-- ------------------------------------------------------------
+
+DECLARE
+    v_changed NUMBER;
+    v_unchanged NUMBER;
+BEGIN
+
+    pr_recalculate_all_gpas(
+        p_min_graded => 3,
+        p_changed   => v_changed,
+        p_unchanged => v_unchanged
+    );
+
+    DBMS_OUTPUT.PUT_LINE('GPA RECALCULATION - MINIMUM 3');
+
+    DBMS_OUTPUT.PUT_LINE('Students changed: ' ||
+                         v_changed);
+
+    DBMS_OUTPUT.PUT_LINE('Students unchanged: ' ||
+                         v_unchanged);
+
+END;
+/
+
+
+-- ------------------------------------------------------------
+-- TEST 4: COURSE REPORT FOR COMPUTER SCIENCE
+-- Positional parameter.
+-- ------------------------------------------------------------
+
+BEGIN
     pr_course_report('Computer Science');
 END;
 /
 
--- TEST 2: NAMED NOTATION
+
+-- ------------------------------------------------------------
+-- TEST 5: COURSE REPORT FOR ENGLISH
+-- Named parameter.
+-- ------------------------------------------------------------
+
 BEGIN
-    DBMS_OUTPUT.PUT_LINE('TEST 2: ENGLISH');
-    pr_course_report(p_department => 'English');
+    pr_course_report(
+        p_department => 'English'
+    );
 END;
 /
 
--- TEST 3: DEFAULT PARAMETER
+
+-- ------------------------------------------------------------
+-- TEST 6: COURSE REPORT FOR ALL DEPARTMENTS
+-- No parameter.
+-- ------------------------------------------------------------
+
 BEGIN
-    DBMS_OUTPUT.PUT_LINE('TEST 3: ALL DEPARTMENTS');
     pr_course_report;
 END;
 /
 
 
+-- ------------------------------------------------------------
+-- TEST 7: FINAL PROCEDURE STATUS CHECK
+-- Expected: Both procedures VALID.
+-- ------------------------------------------------------------
+
+SELECT object_name, status
+FROM user_objects
+WHERE object_type = 'PROCEDURE'
+AND object_name IN (
+    'PR_RECALCULATE_ALL_GPAS',
+    'PR_COURSE_REPORT'
+)
+ORDER BY object_name;
+
+
+-- ============================================================
+-- RESTORE DATABASE STATE AFTER PHASE 3 TESTS
+-- ============================================================
+
+ROLLBACK TO phase3_tests;
+
+PROMPT Phase 3 tests completed. Test data changes rolled back.
+
+-- ============================================================
+-- END OF PHASE 3
+-- ============================================================

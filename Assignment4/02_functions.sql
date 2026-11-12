@@ -1,369 +1,343 @@
 
--- ===========================================
--- ASSIGNMENT 4: AUCA REGISTRAR MODULE
--- PHASE 1: HELPER FUNCTIONS
--- AUTHOR: ISARO RUBAGUMYA ROXANE
--- STUDENT ID: 28762
--- ===========================================
+-- ============================================================
+-- AUCA REGISTRAR MODULE
+-- PHASE 1: FUNCTIONS
+-- File: 02_functions.sql
+-- Author: Isaro Roxane
+-- Student ID: 28762
+-- ============================================================
 
-
--- ===========================================
+-- ============================================================
 -- FUNCTION 1: FN_LETTER_GRADE
--- PURPOSE: CONVERT A NUMERIC SCORE INTO A LETTER GRADE
--- PARAMETER:
--- P_SCORE IN NUMBER
--- RETURN: VARCHAR2 (A, B, C, D, F) OR NULL
--- RULE: R6
--- AUTHOR: ISARO RUBAGUMYA ROXANE
--- STUDENT ID: 28762
--- ===========================================
+-- Purpose: Converts a numerical score into a letter grade.
+-- Parameters:
+--   p_score IN NUMBER - Student's score.
+-- Returns: Letter grade (A, B, C, D, F) or NULL.
+-- Business Rules: R6
+-- Author: Isaro Roxane
+-- Student ID: 28762
+-- ============================================================
 
-create or replace function fn_letter_grade(
-    p_score in number
+CREATE OR REPLACE FUNCTION fn_letter_grade (
+    p_score IN NUMBER
 )
-return varchar2
-is
-begin
-    if p_score is null then
-        return null;
-    elsif p_score >= 90 then
-        return 'A';
-    elsif p_score >= 80 then
-        return 'B';
-    elsif p_score >= 70 then
-        return 'C';
-    elsif p_score >= 60 then
-        return 'D';
-    else
-        return 'F';
-    end if;
-end fn_letter_grade;
+RETURN VARCHAR2
+IS
+BEGIN
+    IF p_score IS NULL THEN
+        RETURN NULL;
+    ELSIF p_score >= 90 THEN
+        RETURN 'A';
+    ELSIF p_score >= 80 THEN
+        RETURN 'B';
+    ELSIF p_score >= 70 THEN
+        RETURN 'C';
+    ELSIF p_score >= 60 THEN
+        RETURN 'D';
+    ELSE
+        RETURN 'F';
+    END IF;
+END;
 /
 
--- ===========================================
+-- ============================================================
 -- FUNCTION 2: FN_STUDENT_NAME
--- PURPOSE: RETURN A STUDENT'S FULL NAME
--- PARAMETER:
--- P_STUDENT_ID IN STUDENTS.STUDENT_ID%TYPE
--- RETURN: VARCHAR2 (FIRST AND LAST NAME)
---         'Unknown student' IF THE ID DOES NOT EXIST
--- RULE: NONE
--- AUTHOR: ISARO RUBAGUMYA ROXANE
--- STUDENT ID: 28762
--- ===========================================
+-- Purpose: Returns the full name of a student.
+-- Parameters:
+--   p_student_id IN students.student_id%TYPE
+-- Returns: Student's first and last name, or Unknown student.
+-- Business Rules: None
+-- Author: Isaro Roxane
+-- Student ID: 28762
+-- ============================================================
 
-create or replace function fn_student_name(
-    p_student_id in students.student_id%type
+CREATE OR REPLACE FUNCTION fn_student_name (
+    p_student_id IN students.student_id%TYPE
 )
-return varchar2
-is
-    v_student_name varchar2(200);
-begin
-    select first_name || ' ' || last_name
-    into v_student_name
-    from students
-    where student_id = p_student_id;
+RETURN VARCHAR2
+IS
+    v_student_name VARCHAR2(101);
+BEGIN
+    SELECT first_name || ' ' || last_name
+    INTO v_student_name
+    FROM students
+    WHERE student_id = p_student_id;
 
-    return v_student_name;
+    RETURN v_student_name;
 
-exception
-    when no_data_found then
-        return 'Unknown student';
-end fn_student_name;
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        RETURN 'Unknown student';
+END;
 /
 
--- ===========================================
+-- ============================================================
 -- FUNCTION 3: FN_SEATS_LEFT
--- PURPOSE: CALCULATE THE NUMBER OF AVAILABLE SEATS
--- PARAMETER:
--- P_COURSE_ID IN COURSES.COURSE_ID%TYPE
--- RETURN: NUMBER (REMAINING SEATS)
---         NULL IF THE COURSE DOES NOT EXIST
--- RULE: R3
--- AUTHOR: ISARO RUBAGUMYA ROXANE
--- STUDENT ID: 28762
--- ===========================================
+-- Purpose: Calculates the number of available seats in a course.
+-- Parameters:
+--   p_course_id IN courses.course_id%TYPE
+-- Returns: Remaining seats, or NULL if the course does not exist.
+-- Business Rules: R3
+-- Author: Isaro Roxane
+-- Student ID: 28762
+-- ============================================================
 
-create or replace function fn_seats_left(
-    p_course_id in courses.course_id%type
+CREATE OR REPLACE FUNCTION fn_seats_left (
+    p_course_id IN courses.course_id%TYPE
 )
-return number
-is
-    v_seats_left number;
-begin
-    select c.max_students - count(e.enrollment_id)
-    into v_seats_left
-    from courses c
-    left join enrollments e
-        on c.course_id = e.course_id
-        and e.status = 'Active'
-    where c.course_id = p_course_id
-    group by c.max_students;
+RETURN NUMBER
+IS
+    v_seats_left NUMBER;
+BEGIN
+    SELECT c.max_students - COUNT(e.enrollment_id)
+    INTO v_seats_left
+    FROM courses c
+    LEFT JOIN enrollments e
+        ON c.course_id = e.course_id
+        AND e.status = 'Active'
+    WHERE c.course_id = p_course_id
+    GROUP BY c.max_students;
 
-    return v_seats_left;
+    RETURN v_seats_left;
 
-exception
-    when no_data_found then
-        return null;
-end fn_seats_left;
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        RETURN NULL;
+END;
 /
 
--- ===========================================
+-- ============================================================
 -- FUNCTION 4: FN_STUDENT_AVERAGE
--- PURPOSE: CALCULATE THE AVERAGE OF GRADED SCORES
--- PARAMETER:
--- P_STUDENT_ID IN STUDENTS.STUDENT_ID%TYPE
--- RETURN: NUMBER (AVERAGE ROUNDED TO 2 DECIMAL PLACES)
---         NULL IF NO GRADED COURSES EXIST
--- RULE: R7
--- AUTHOR: ISARO RUBAGUMYA ROXANE
--- STUDENT ID: 28762
--- ===========================================
+-- Purpose: Calculates a student's average graded score.
+-- Parameters:
+--   p_student_id IN students.student_id%TYPE
+-- Returns: Average score rounded to two decimal places,
+--          or NULL if the student has no graded courses.
+-- Business Rules: R7
+-- Author: Isaro Roxane
+-- Student ID: 28762
+-- ============================================================
 
-create or replace function fn_student_average(
-    p_student_id in students.student_id%type
+CREATE OR REPLACE FUNCTION fn_student_average (
+    p_student_id IN students.student_id%TYPE
 )
-return number
-is
-    v_average number;
-begin
-    select round(avg(score), 2)
-    into v_average
-    from enrollments
-    where student_id = p_student_id
-      and score is not null;
+RETURN NUMBER
+IS
+    v_average NUMBER;
+BEGIN
+    SELECT ROUND(AVG(score), 2)
+    INTO v_average
+    FROM enrollments
+    WHERE student_id = p_student_id
+      AND score IS NOT NULL;
 
-    return v_average;
-end fn_student_average;
+    RETURN v_average;
+END;
 /
 
--- ===========================================
+-- ============================================================
 -- FUNCTION 5: FN_CAN_ENROLL
--- PURPOSE: CHECK WHETHER A STUDENT CAN ENROLL
--- PARAMETERS:
--- P_STUDENT_ID IN STUDENTS.STUDENT_ID%TYPE
--- P_COURSE_ID IN COURSES.COURSE_ID%TYPE
--- RETURN: VARCHAR2 ('OK' OR FIRST FAILURE REASON)
--- RULES: R1, R2, R3, R4
--- VALIDATION ORDER:
--- 1. STUDENT NOT FOUND
--- 2. STUDENT NOT ACTIVE
--- 3. COURSE NOT FOUND
--- 4. ALREADY ENROLLED
--- 5. COURSE FULL
--- 6. GPA TOO LOW
--- AUTHOR: ISARO RUBAGUMYA ROXANE
--- STUDENT ID: 28762
--- ===========================================
+-- Purpose: Checks whether a student is allowed to enroll
+--          in a particular course.
+-- Parameters:
+--   p_student_id IN students.student_id%TYPE
+--   p_course_id  IN courses.course_id%TYPE
+-- Returns: 'OK' or the first enrollment rejection reason.
+-- Business Rules: R1, R2, R3, R4
+-- Author: Isaro Roxane
+-- Student ID: 28762
+-- ============================================================
 
-create or replace function fn_can_enroll(
-    p_student_id in students.student_id%type,
-    p_course_id in courses.course_id%type
+CREATE OR REPLACE FUNCTION fn_can_enroll (
+    p_student_id IN students.student_id%TYPE,
+    p_course_id  IN courses.course_id%TYPE
 )
-return varchar2
-is
-    v_status students.status%type;
-    v_gpa students.gpa%type;
-    v_course_code courses.course_code%type;
-    v_enrollment_count number;
-begin
-    -- 1. CHECK WHETHER THE STUDENT EXISTS
-    begin
-        select status, gpa
-        into v_status, v_gpa
-        from students
-        where student_id = p_student_id;
+RETURN VARCHAR2
+IS
+    v_student_status students.status%TYPE;
+    v_student_gpa    students.gpa%TYPE;
+    v_course_code    courses.course_code%TYPE;
+    v_seats_left     NUMBER;
+    v_count          NUMBER;
+BEGIN
 
-    exception
-        when no_data_found then
-            return 'STUDENT NOT FOUND';
-    end;
+    -- Check whether the student exists.
+    BEGIN
+        SELECT status, gpa
+        INTO v_student_status, v_student_gpa
+        FROM students
+        WHERE student_id = p_student_id;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RETURN 'STUDENT NOT FOUND';
+    END;
 
-    -- 2. CHECK WHETHER THE STUDENT IS ACTIVE
-    if v_status <> 'Active' then
-        return 'STUDENT NOT ACTIVE';
-    end if;
+    -- R1: Only Active students can enroll.
+    IF UPPER(v_student_status) <> 'ACTIVE' THEN
+        RETURN 'STUDENT NOT ACTIVE';
+    END IF;
 
-    -- 3. CHECK WHETHER THE COURSE EXISTS
-    begin
-        select course_code
-        into v_course_code
-        from courses
-        where course_id = p_course_id;
+    -- Check whether the course exists.
+    BEGIN
+        SELECT course_code
+        INTO v_course_code
+        FROM courses
+        WHERE course_id = p_course_id;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RETURN 'COURSE NOT FOUND';
+    END;
 
-    exception
-        when no_data_found then
-            return 'COURSE NOT FOUND';
-    end;
+    -- R2: A student cannot enroll in the same course twice.
+    SELECT COUNT(*)
+    INTO v_count
+    FROM enrollments
+    WHERE student_id = p_student_id
+      AND course_id = p_course_id;
 
-    -- 4. CHECK FOR DUPLICATE ENROLLMENT
-    select count(*)
-    into v_enrollment_count
-    from enrollments
-    where student_id = p_student_id
-      and course_id = p_course_id;
+    IF v_count > 0 THEN
+        RETURN 'ALREADY ENROLLED';
+    END IF;
 
-    if v_enrollment_count > 0 then
-        return 'ALREADY ENROLLED';
-    end if;
+    -- R3: Check whether the course has available seats.
+    v_seats_left := fn_seats_left(p_course_id);
 
-    -- 5. CHECK AVAILABLE SEATS
-    if fn_seats_left(p_course_id) <= 0 then
-        return 'COURSE FULL';
-    end if;
+    IF v_seats_left <= 0 THEN
+        RETURN 'COURSE FULL';
+    END IF;
 
-    -- 6. CHECK GPA FOR 500-LEVEL COURSES
-    -- THE FIRST DIGIT IN THE COURSE CODE MUST BE 5
-    if regexp_substr(v_course_code, '[0-9]') = '5'
-       and nvl(v_gpa, 0) < 3.0 then
-        return 'GPA TOO LOW';
-    end if;
+    -- R4: 500-level courses require GPA of at least 3.0.
+    IF SUBSTR(REGEXP_SUBSTR(v_course_code, '[0-9]+'), 1, 1) = '5'
+       AND NVL(v_student_gpa, 0) < 3.0
+    THEN
+        RETURN 'GPA TOO LOW';
+    END IF;
 
-    -- ALL VALIDATION CHECKS PASSED
-    return 'OK';
+    -- Student meets all enrollment requirements.
+    RETURN 'OK';
 
-end fn_can_enroll;
+END;
 /
 
--- ===========================================
--- PHASE 1: FUNCTION TESTING
--- ===========================================
+-- ============================================================
+-- PHASE 1 TESTS
+-- Run the following queries after compiling the functions.
+-- ============================================================
 
 
--- ===========================================
+-- ============================================================
 -- TEST 1: FN_LETTER_GRADE
--- TEST ACTUAL SCORES FROM ENROLLMENTS
--- ===========================================
+-- Expected: 92.5 gives grade A.
+-- ============================================================
 
-select distinct
-    score,
-    fn_letter_grade(score) as letter_grade
-from enrollments
-where score is not null
-order by score;
+SELECT
+    92.5 AS SCORE,
+    fn_letter_grade(92.5) AS LETTER_GRADE
+FROM dual;
 
 
--- TEST NULL SCORE
-select fn_letter_grade(null) as letter_grade
-from dual;
-
-
--- ===========================================
+-- ============================================================
 -- TEST 2: FN_STUDENT_NAME
--- ===========================================
+-- Expected: Alice Johnson.
+-- ============================================================
 
--- EXISTING STUDENT
-select
-    student_id,
-    fn_student_name(student_id) as student_name
-from students
-where student_id = 1001;
-
--- NON-EXISTING STUDENT
-select fn_student_name(9999) as student_name
-from dual;
+SELECT
+    1001 AS STUDENT_ID,
+    fn_student_name(1001) AS STUDENT_NAME
+FROM dual;
 
 
--- ===========================================
+-- ============================================================
 -- TEST 3: FN_SEATS_LEFT
--- ===========================================
+-- Expected: Remaining seats for all courses.
+-- ============================================================
 
--- EXISTING COURSES
-select
-    course_id,
-    course_code,
-    course_name,
-    max_students,
-    fn_seats_left(course_id) as seats_left
-from courses
-order by course_id;
-
--- NON-EXISTING COURSE
-select fn_seats_left(9999) as seats_left
-from dual;
+SELECT
+    COURSE_ID,
+    COURSE_CODE,
+    COURSE_NAME,
+    MAX_STUDENTS,
+    fn_seats_left(COURSE_ID) AS SEATS_LEFT
+FROM COURSES
+ORDER BY COURSE_ID;
 
 
--- ===========================================
+-- ============================================================
 -- TEST 4: FN_STUDENT_AVERAGE
--- ===========================================
+-- Expected: Student 1001 average = 88.5.
+-- ============================================================
 
--- STUDENTS WITH GRADED COURSES
-select
-    student_id,
-    fn_student_name(student_id) as student_name,
-    fn_student_average(student_id) as average_score
-from students
-where student_id in (1001, 1010, 1050)
-order by student_id;
-
--- STUDENT WITH NO MATCHING GRADED ENROLLMENTS
-select fn_student_average(9999) as average_score
-from dual;
+SELECT
+    1001 AS STUDENT_ID,
+    fn_student_average(1001) AS STUDENT_AVERAGE
+FROM dual;
 
 
--- ===========================================
+-- ============================================================
 -- TEST 5: FN_CAN_ENROLL
--- ===========================================
+-- Expected: ALREADY ENROLLED.
+-- ============================================================
 
--- TEST 1: STUDENT NOT FOUND
-select fn_can_enroll(9999, 101) as result
-from dual;
-
--- TEST 2: ALREADY ENROLLED
-select fn_can_enroll(1001, 101) as result
-from dual;
-
--- TEST 3: SUCCESSFUL ENROLLMENT CHECK
-select fn_can_enroll(1010, 103) as result
-from dual;
-
--- TEST 4: COURSE NOT FOUND
-select fn_can_enroll(1030, 999) as result
-from dual;
-
--- TEST 5: ANOTHER EXISTING ENROLLMENT
-select fn_can_enroll(1049, 104) as result
-from dual;
-
--- TEST 6: ANOTHER STUDENT-COURSE CHECK
-select fn_can_enroll(1016, 110) as result
-from dual;
-
--- TEST 7: ANOTHER STUDENT-COURSE CHECK
-select fn_can_enroll(1020, 115) as result
-from dual;
+SELECT
+    1001 AS STUDENT_ID,
+    101 AS COURSE_ID,
+    fn_can_enroll(1001, 101) AS ENROLLMENT_RESULT
+FROM dual;
 
 
--- VERIFY THE COURSE CODES FOR THE GPA RULE
-select
-    course_id,
-    course_code,
-    regexp_substr(course_code, '[0-9]') as first_numeric_digit
-from courses
-order by course_id;
+-- ============================================================
+-- TEST 6: FN_CAN_ENROLL VALIDATION
+-- Tests different enrollment situations.
+-- ============================================================
+
+SELECT 'T1' AS TEST,
+       fn_can_enroll(1010, 103) AS RESULT
+FROM dual
+
+UNION ALL
+
+SELECT 'T2',
+       fn_can_enroll(1001, 101)
+FROM dual
+
+UNION ALL
+
+SELECT 'T3',
+       fn_can_enroll(1016, 110)
+FROM dual
+
+UNION ALL
+
+SELECT 'T4',
+       fn_can_enroll(9999, 101)
+FROM dual
+
+UNION ALL
+
+SELECT 'T5',
+       fn_can_enroll(1030, 999)
+FROM dual;
 
 
--- ===========================================
--- PHASE 1: COMBINED FUNCTION TEST
--- PURPOSE: CALL ALL FIVE FUNCTIONS IN ONE SELECT
--- USING REAL ENROLLMENT, STUDENT AND COURSE ROWS
--- ===========================================
+-- ============================================================
+-- FINAL CHECK: CONFIRM ALL FIVE FUNCTIONS ARE VALID
+-- Expected: Five rows, all with VALID status.
+-- ============================================================
 
-select
-    e.student_id,
-    e.course_id,
-    e.score,
-    fn_letter_grade(e.score) as letter_grade,
-    fn_student_name(e.student_id) as student_name,
-    fn_seats_left(e.course_id) as seats_left,
-    fn_student_average(e.student_id) as student_average,
-    fn_can_enroll(e.student_id, e.course_id) as enrollment_check
-from enrollments e
-where e.score is not null
-order by e.student_id, e.course_id
-fetch first 10 rows only;
+SELECT
+    OBJECT_NAME,
+    STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_TYPE = 'FUNCTION'
+AND OBJECT_NAME IN (
+    'FN_LETTER_GRADE',
+    'FN_STUDENT_NAME',
+    'FN_SEATS_LEFT',
+    'FN_STUDENT_AVERAGE',
+    'FN_CAN_ENROLL'
+)
+ORDER BY OBJECT_NAME;
 
-
--- ===========================================
+-- ============================================================
 -- END OF PHASE 1
--- ===========================================
+-- ============================================================

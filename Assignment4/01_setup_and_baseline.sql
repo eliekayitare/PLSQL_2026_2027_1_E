@@ -1,113 +1,135 @@
 
--- ===========================================
+-- =====================================================
+-- ADVENTIST UNIVERSITY OF CENTRAL AFRICA (AUCA)
+-- INSY 8311 - Database Development with PL/SQL
 -- ASSIGNMENT 4: AUCA REGISTRAR MODULE
 -- PHASE 0: SETUP AND SQL BASELINE
--- QUESTION 0.1: THE LOG TABLE
--- AUTHOR: ISARO RUBAGUMYA ROXANE
--- STUDENT ID: 28762
--- ===========================================
+-- Author: Isaro Roxane
+-- Student ID: 28762
+-- =====================================================
 
--- create registrar_log table
 
-create table registrar_log (
-    log_id number primary key,
-    action varchar2(30) not null,
-    student_id number,
-    course_id number,
-    details varchar2(400),
-    logged_by varchar2(30) default user,
-    logged_at date default sysdate,
+-- =====================================================
+-- TASK 0.1: CREATE REGISTRAR_LOG TABLE
+-- =====================================================
 
-    constraint chk_registrar_log_action
-    check (
-        action in (
-            'ENROLL',
-            'ENROLL_REJECTED',
-            'SCORE',
-            'SCORE_REJECTED',
-            'GPA_UPDATE'
-        )
-    )
+CREATE TABLE registrar_log (
+    log_id NUMBER PRIMARY KEY,
+    action VARCHAR2(30) NOT NULL,
+    student_id NUMBER,
+    course_id NUMBER,
+    details VARCHAR2(400),
+    logged_by VARCHAR2(30) DEFAULT USER,
+    logged_at DATE DEFAULT SYSDATE,
+
+    CONSTRAINT chk_registrar_log_action
+    CHECK (action IN (
+        'ENROLL',
+        'ENROLL_REJECTED',
+        'SCORE',
+        'SCORE_REJECTED',
+        'GPA_UPDATE'
+    ))
 );
 
--- create registrar_log sequence
 
-create sequence registrar_log_seq
-start with 1
-increment by 1;
+-- =====================================================
+-- TASK 0.1: CREATE REGISTRAR_LOG_SEQ SEQUENCE
+-- =====================================================
 
--- ===========================================
--- QUESTION 0.2: SQL BASELINE QUERIES
--- ===========================================
+CREATE SEQUENCE registrar_log_seq
+START WITH 1
+INCREMENT BY 1;
 
--- 0.2.1 course capacity overview
 
-select
+-- =====================================================
+-- TASK 0.2.1: CAPACITY OVERVIEW
+-- Shows course capacity, active enrollments,
+-- seats left and fill rate.
+-- =====================================================
+
+SELECT
     c.course_code,
     c.course_name,
     c.max_students,
-    count(e.enrollment_id) as active_enrollments,
-    c.max_students - count(e.enrollment_id) as seats_left,
-    round(
-        count(e.enrollment_id) / nullif(c.max_students, 0) * 100,
+    COUNT(e.enrollment_id) AS active_enrollments,
+    c.max_students - COUNT(e.enrollment_id) AS seats_left,
+    ROUND(
+        COUNT(e.enrollment_id) * 100 /
+        NULLIF(c.max_students, 0),
         1
-    ) as fill_rate
-from courses c
-left join enrollments e
-    on c.course_id = e.course_id
-    and e.status = 'Active'
-group by
+    ) AS fill_rate
+FROM courses c
+LEFT JOIN enrollments e
+    ON c.course_id = e.course_id
+    AND e.status = 'Active'
+GROUP BY
     c.course_id,
     c.course_code,
     c.course_name,
     c.max_students
-order by fill_rate desc;
+ORDER BY fill_rate DESC NULLS LAST;
 
 
--- 0.2.2 gpa check
+-- =====================================================
+-- TASK 0.2.2: GPA CHECK
+-- Finds students whose stored GPA differs by
+-- more than 0.5 from their calculated GPA.
+-- =====================================================
 
-select
+SELECT
     s.student_id,
     s.first_name,
     s.last_name,
-    s.gpa as stored_gpa,
-    least(
-        4.00,
-        round(avg(e.score) / 25, 2)
-    ) as calculated_gpa
-from students s
-join enrollments e
-    on s.student_id = e.student_id
-where e.score is not null
-group by
+    s.gpa AS stored_gpa,
+    ROUND(
+        LEAST(AVG(e.score) / 25, 4),
+        2
+    ) AS calculated_gpa
+FROM students s
+JOIN enrollments e
+    ON s.student_id = e.student_id
+WHERE e.score IS NOT NULL
+GROUP BY
     s.student_id,
     s.first_name,
     s.last_name,
     s.gpa
-having abs(
-    s.gpa - least(4.00, round(avg(e.score) / 25, 2))
-) > 0.5
-order by s.student_id;
+HAVING ABS(
+    s.gpa - ROUND(
+        LEAST(AVG(e.score) / 25, 4),
+        2
+    )
+) > 0.5;
 
 
--- 0.2.3 students waiting for grades
+-- =====================================================
+-- TASK 0.2.3: WAITING FOR GRADES
+-- Finds students with at least one enrollment
+-- that does not have a score.
+-- Uses a subquery and EXISTS, not a JOIN.
+-- =====================================================
 
-select
+SELECT
     s.student_id,
     s.first_name,
     s.last_name,
     (
-        select count(*)
-        from enrollments e
-        where e.student_id = s.student_id
-          and e.score is null
-    ) as ungraded_courses
-from students s
-where exists (
-    select 1
-    from enrollments e
-    where e.student_id = s.student_id
-      and e.score is null
+        SELECT COUNT(*)
+        FROM enrollments e
+        WHERE e.student_id = s.student_id
+        AND e.score IS NULL
+    ) AS ungraded_courses
+FROM students s
+WHERE EXISTS (
+    SELECT 1
+    FROM enrollments e
+    WHERE e.student_id = s.student_id
+    AND e.score IS NULL
 )
-order by s.student_id;
+ORDER BY s.student_id;
 
+
+-- =====================================================
+-- END OF PHASE 0
+-- =====================================================
