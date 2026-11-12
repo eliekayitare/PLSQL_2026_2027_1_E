@@ -1,4 +1,3 @@
-
 -- =====================================================
 -- AUCA REGISTRAR MODULE - ASSIGNMENT 4
 -- Student Name: Emerance Himbazwe
@@ -7,11 +6,14 @@
 -- =====================================================
 
 
--- ===========================================
--- FUNCTION: fn_letter_grade
--- Purpose : Converts a score to a letter grade
--- Params  : p_score IN NUMBER
--- ===========================================
+-- =========================================================
+-- FUNCTION: FN_LETTER_GRADE
+-- Purpose: Returns the letter grade for a given score.
+-- Parameters:
+--   p_score IN NUMBER - Score to evaluate.
+-- Returns: VARCHAR2 - A, B, C, D, F, or NULL.
+-- Business Rule: R6 (Grade classification).
+-- =========================================================
 
 CREATE OR REPLACE FUNCTION fn_letter_grade (
     p_score IN NUMBER
@@ -36,12 +38,14 @@ END;
 /
 
 
--- ===========================================
--- FUNCTION: fn_student_name
--- Purpose : Returns the first and last name of a student
--- Params  : p_student_id IN students.student_id%TYPE
--- ===========================================
-
+-- =========================================================
+-- FUNCTION: FN_STUDENT_NAME
+-- Purpose: Returns the full name of a student.
+-- Parameters:
+--   p_student_id IN students.student_id%TYPE - Student ID.
+-- Returns: VARCHAR2 - Student's full name or 'Unknown student'.
+-- Business Rules: No specific R1-R9 business rule applies.
+-- =========================================================
 CREATE OR REPLACE FUNCTION fn_student_name (
     p_student_id IN students.student_id%TYPE
 )
@@ -63,11 +67,14 @@ END;
 /
 
 
--- ===========================================
--- FUNCTION: fn_seats_left
--- Purpose : Calculates the remaining seats in a course
--- Params  : p_course_id IN courses.course_id%TYPE
--- ===========================================
+-- =========================================================
+-- FUNCTION: FN_SEATS_LEFT
+-- Purpose: Calculates the remaining seats in a course.
+-- Parameters:
+--   p_course_id IN courses.course_id%TYPE - Course ID.
+-- Returns: NUMBER - Remaining seats, or NULL if course is missing.
+-- Business Rule: R3 (Active enrollments cannot exceed course capacity).
+-- =========================================================
 
 CREATE OR REPLACE FUNCTION fn_seats_left (
     p_course_id IN courses.course_id%TYPE
@@ -97,11 +104,15 @@ END;
 /
 
 
--- ===========================================
--- FUNCTION: fn_student_average
--- Purpose : Calculates the average of a student's graded scores
--- Params  : p_student_id IN students.student_id%TYPE
--- ===========================================
+-- =========================================================
+-- FUNCTION: FN_STUDENT_AVERAGE
+-- Purpose: Calculates the average of a student's graded scores.
+-- Parameters:
+--   p_student_id IN students.student_id%TYPE - Student ID.
+-- Returns: NUMBER - Average score rounded to two decimal places,
+--          or NULL when no graded courses exist.
+-- Business Rule: R7 (GPA calculation uses graded scores).
+-- =========================================================
 
 CREATE OR REPLACE FUNCTION fn_student_average (
     p_student_id IN students.student_id%TYPE
@@ -121,12 +132,19 @@ END;
 /
 
 
--- ===========================================
--- FUNCTION: fn_can_enroll
--- Purpose : Checks whether a student can enroll in a course
--- Params  : p_student_id IN students.student_id%TYPE
---           p_course_id IN courses.course_id%TYPE
--- ===========================================
+-- =========================================================
+-- FUNCTION: FN_CAN_ENROLL
+-- Purpose: Checks whether a student is eligible to enroll.
+-- Parameters:
+--   p_student_id IN students.student_id%TYPE - Student ID.
+--   p_course_id IN courses.course_id%TYPE - Course ID.
+-- Returns: VARCHAR2 - 'OK' or the first failed rule.
+-- Business Rules:
+--   R1 - Student must be Active.
+--   R2 - No duplicate student-course enrollment.
+--   R3 - Course must have available seats.
+--   R4 - 500-level courses require GPA >= 3.0.
+-- =========================================================
 
 CREATE OR REPLACE FUNCTION fn_can_enroll (
     p_student_id IN students.student_id%TYPE,
@@ -196,7 +214,6 @@ BEGIN
     RETURN 'OK';
 END;
 /
-
 
 -- ===========================================
 -- COMBINED FUNCTION TEST
