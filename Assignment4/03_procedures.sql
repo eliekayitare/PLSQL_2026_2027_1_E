@@ -8,13 +8,15 @@
 
 
 -- =========================================================
--- PROCEDURE 2.1: PR_LOG_ACTION
--- Purpose : Inserts an action into REGISTRAR_LOG.
--- Params  :
---   p_action     IN - Action being recorded
---   p_student_id IN - Student involved
---   p_course_id  IN - Course involved, optional
---   p_details    IN - Additional details, optional
+-- PROCEDURE: PR_LOG_ACTION
+-- Purpose: Records an action in REGISTRAR_LOG.
+-- Parameters:
+--   p_action IN registrar_log.action%TYPE
+--   p_student_id IN registrar_log.student_id%TYPE
+--   p_course_id IN registrar_log.course_id%TYPE DEFAULT NULL
+--   p_details IN registrar_log.details%TYPE DEFAULT NULL
+-- Returns: No return value.
+-- Business Rule: R8 (All required actions must be logged).
 -- =========================================================
 
 CREATE OR REPLACE PROCEDURE pr_log_action (
@@ -44,10 +46,12 @@ END;
 
 
 -- =========================================================
--- PROCEDURE 2.2: PR_ROUND_SCORE
--- Purpose : Rounds a score to the nearest 0.5.
--- Params  :
---   p_score IN OUT NUMBER - Score received and returned
+-- PROCEDURE: PR_ROUND_SCORE
+-- Purpose: Rounds a score to the nearest 0.5.
+-- Parameters:
+--   p_score IN OUT NUMBER - Score before and after rounding.
+-- Returns: No return value.
+-- Business Rule: R5 (Scores are rounded to the nearest 0.5).
 -- =========================================================
 
 CREATE OR REPLACE PROCEDURE pr_round_score (
@@ -61,12 +65,19 @@ END;
 
 
 -- =========================================================
--- PROCEDURE 2.3: PR_ENROLL_STUDENT
--- Purpose : Enrolls a student if all enrollment rules pass.
--- Params  :
---   p_student_id IN  - Student to enroll
---   p_course_id  IN  - Course to enroll in
---   p_message    OUT - Enrollment result message
+-- PROCEDURE: PR_ENROLL_STUDENT
+-- Purpose: Enrolls a student when all enrollment rules are satisfied.
+-- Parameters:
+--   p_student_id IN students.student_id%TYPE
+--   p_course_id IN courses.course_id%TYPE
+--   p_message OUT VARCHAR2 - Enrollment result message.
+-- Returns: No return value.
+-- Business Rules:
+--   R1 - Only Active students may enroll.
+--   R2 - No duplicate enrollment.
+--   R3 - Course capacity must not be exceeded.
+--   R4 - 500-level courses require GPA >= 3.0.
+--   R8 - Enrollment and rejected enrollment actions are logged.
 -- =========================================================
 
 CREATE OR REPLACE PROCEDURE pr_enroll_student (
@@ -135,13 +146,19 @@ END;
 /
 
 
+
 -- =========================================================
--- PROCEDURE 2.4: PR_RECORD_SCORE
--- Purpose : Records a valid score and its letter grade.
--- Params  :
---   p_enrollment_id IN  - Enrollment receiving the score
---   p_score         IN  - Score to record
---   p_message       OUT - Result message
+-- PROCEDURE: PR_RECORD_SCORE
+-- Purpose: Validates, rounds, and records an enrollment score.
+-- Parameters:
+--   p_enrollment_id IN enrollments.enrollment_id%TYPE
+--   p_score IN NUMBER - Score to record.
+--   p_message OUT VARCHAR2 - Score recording result.
+-- Returns: No return value.
+-- Business Rules:
+--   R5 - Score must be 0-100 and rounded to nearest 0.5.
+--   R6 - Grade is assigned according to the score.
+--   R8 - Score changes and rejected scores are logged.
 -- =========================================================
 
 CREATE OR REPLACE PROCEDURE pr_record_score (
@@ -156,27 +173,20 @@ IS
     v_new_score enrollments.score%TYPE;
     v_grade enrollments.grade%TYPE;
 BEGIN
-    -- Get the existing score and enrollment details.
-    -- The aggregate query returns one row even when the ID is missing.
-    SELECT
-        MAX(score),
-        MAX(student_id),
-        MAX(course_id)
-    INTO
-        v_old_score,
-        v_student_id,
-        v_course_id
+    -- Check whether the enrollment exists.
+    SELECT score, student_id, course_id
+    INTO v_old_score, v_student_id, v_course_id
     FROM enrollments
     WHERE enrollment_id = p_enrollment_id;
 
     -- Reject scores outside the permitted range.
-    IF p_score < 0 OR p_score > 100 THEN
+    IF p_score IS NULL OR p_score < 0 OR p_score > 100 THEN
 
         pr_log_action(
             'SCORE_REJECTED',
             v_student_id,
             v_course_id,
-            'Rejected score: ' || p_score ||
+            'Rejected score: ' || NVL(TO_CHAR(p_score), 'NULL') ||
             '. Score must be between 0 and 100.'
         );
 
@@ -189,7 +199,7 @@ BEGIN
         -- Round the score using the required procedure.
         pr_round_score(v_new_score);
 
-        -- Get the letter grade using the required function.
+        -- Assign the grade using the required function.
         v_grade := fn_letter_grade(v_new_score);
 
         UPDATE enrollments
@@ -197,7 +207,6 @@ BEGIN
             grade = v_grade
         WHERE enrollment_id = p_enrollment_id;
 
-        -- Check whether the enrollment ID existed.
         IF SQL%ROWCOUNT = 0 THEN
 
             pr_log_action(
@@ -225,17 +234,31 @@ BEGIN
 
         END IF;
     END IF;
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        pr_log_action(
+            'SCORE_REJECTED',
+            NULL,
+            NULL,
+            'Enrollment not found: ' || p_enrollment_id
+        );
+
+        p_message := 'Rejected: enrollment not found';
+
 END;
 /
 
-
 -- =========================================================
--- PROCEDURE 2.5: PR_RECALCULATE_GPA
--- Purpose : Recalculates a student's GPA using graded scores.
--- Params  :
---   p_student_id IN  - Student whose GPA is recalculated
---   p_old_gpa    OUT - GPA before recalculation
---   p_new_gpa    OUT - GPA after recalculation
+-- PROCEDURE: PR_RECALCULATE_GPA
+-- Purpose: Recalculates and updates a student's GPA.
+-- Parameters:
+--   p_student_id IN students.student_id%TYPE
+--   p_old_gpa OUT students.gpa%TYPE
+--   p_new_gpa OUT students.gpa%TYPE
+-- Returns: No return value.
+-- Business Rule: R7 (GPA is calculated from graded scores).
+--                R8 (GPA changes are logged).
 -- =========================================================
 
 CREATE OR REPLACE PROCEDURE pr_recalculate_gpa (
