@@ -1,0 +1,230 @@
+
+-- ============================================================
+-- PHASE 4: REGISTRATION DAY INTEGRATION TEST
+-- Course: INSY 8311 - Database Development with PL/SQL
+-- ============================================================
+
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_start_log_id       NUMBER;
+    v_enrollment_id     NUMBER;
+    v_message           VARCHAR2(4000);
+    v_old_gpa           NUMBER;
+    v_new_gpa           NUMBER;
+    v_enrollment_count  NUMBER;
+    v_test_log_count    NUMBER;
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('==============================================');
+    DBMS_OUTPUT.PUT_LINE('PHASE 4 - REGISTRATION DAY INTEGRATION TEST');
+    DBMS_OUTPUT.PUT_LINE('==============================================');
+
+    -- Record the last existing log ID to identify this test's logs.
+    SELECT NVL(MAX(log_id), 0)
+    INTO v_start_log_id
+    FROM registrar_log;
+
+    -- --------------------------------------------------------
+    -- TEST 1: Prepare the registration conditions.
+    -- Suspend student 1049 and make course 115 full.
+    -- --------------------------------------------------------
+
+    UPDATE students
+    SET status = 'Suspended'
+    WHERE student_id = 1049;
+
+    UPDATE courses
+    SET max_students = 3
+    WHERE course_id = 115;
+
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || 'TEST 1 - Registration conditions prepared');
+    DBMS_OUTPUT.PUT_LINE('Student 1049 status changed to Suspended.');
+    DBMS_OUTPUT.PUT_LINE('Course 115 maximum capacity changed to 3.');
+
+    -- --------------------------------------------------------
+    -- TEST 2: Process the seven enrollment requests.
+    -- --------------------------------------------------------
+
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || 'TEST 2 - Process enrollment requests');
+
+    FOR req IN (
+        SELECT 1 AS request_no, 1010 AS student_id, 103 AS course_id FROM dual
+        UNION ALL
+        SELECT 2, 1001, 101 FROM dual
+        UNION ALL
+        SELECT 3, 1016, 110 FROM dual
+        UNION ALL
+        SELECT 4, 1049, 104 FROM dual
+        UNION ALL
+        SELECT 5, 1020, 115 FROM dual
+        UNION ALL
+        SELECT 6, 9999, 101 FROM dual
+        UNION ALL
+        SELECT 7, 1030, 999 FROM dual
+        ORDER BY 1
+    )
+    LOOP
+        pr_enroll_student(
+            p_student_id => req.student_id,
+            p_course_id  => req.course_id,
+            p_message    => v_message
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Request ' || req.request_no || ': ' || v_message
+        );
+    END LOOP;
+
+    -- --------------------------------------------------------
+    -- TEST 3: Record the four required scores.
+    -- Find the new enrollment ID instead of hardcoding it.
+    -- --------------------------------------------------------
+
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || 'TEST 3 - Record student scores');
+
+    SELECT enrollment_id
+    INTO v_enrollment_id
+    FROM enrollments
+    WHERE student_id = 1010
+      AND course_id = 103
+      AND status = 'Active';
+
+    DBMS_OUTPUT.PUT_LINE(
+        'New enrollment ID for student 1010: ' || v_enrollment_id
+    );
+
+    -- Score for the newly enrolled student.
+    pr_record_score(v_enrollment_id, 87.3, v_message);
+    DBMS_OUTPUT.PUT_LINE('Score test 1: ' || v_message);
+
+    -- Score for enrollment 3.
+    pr_record_score(3, 91.2, v_message);
+    DBMS_OUTPUT.PUT_LINE('Score test 2: ' || v_message);
+
+    -- Invalid score above 100 for enrollment 5.
+    pr_record_score(5, 105, v_message);
+    DBMS_OUTPUT.PUT_LINE('Score test 3: ' || v_message);
+
+    -- Non-existing enrollment ID.
+    pr_record_score(9999, 80, v_message);
+    DBMS_OUTPUT.PUT_LINE('Score test 4: ' || v_message);
+
+    -- --------------------------------------------------------
+    -- TEST 4: Recalculate GPA for students 1001 and 1010.
+    -- --------------------------------------------------------
+
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || 'TEST 4 - Recalculate student GPAs');
+
+    pr_recalculate_gpa(
+        p_student_id => 1001,
+        p_old_gpa    => v_old_gpa,
+        p_new_gpa    => v_new_gpa
+    );
+
+    DBMS_OUTPUT.PUT_LINE('Student 1001 old GPA: ' || v_old_gpa);
+    DBMS_OUTPUT.PUT_LINE('Student 1001 new GPA: ' || v_new_gpa);
+
+    pr_recalculate_gpa(
+        p_student_id => 1010,
+        p_old_gpa    => v_old_gpa,
+        p_new_gpa    => v_new_gpa
+    );
+
+    DBMS_OUTPUT.PUT_LINE('Student 1010 old GPA: ' || v_old_gpa);
+    DBMS_OUTPUT.PUT_LINE('Student 1010 new GPA: ' || v_new_gpa);
+
+    -- --------------------------------------------------------
+    -- TEST 5: Generate the Computer Science course report.
+    -- --------------------------------------------------------
+
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || 'TEST 5 - Computer Science course report');
+
+    pr_course_report('Computer Science');
+
+    -- --------------------------------------------------------
+    -- TEST 6: Display log counts generated by this test.
+    -- --------------------------------------------------------
+
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || 'TEST 6 - Registrar log counts');
+
+    FOR log_row IN (
+        SELECT action, COUNT(*) AS action_count
+        FROM registrar_log
+        WHERE log_id > v_start_log_id
+        GROUP BY action
+        ORDER BY action
+    )
+    LOOP
+        DBMS_OUTPUT.PUT_LINE(
+            log_row.action || ': ' || log_row.action_count
+        );
+    END LOOP;
+
+    -- --------------------------------------------------------
+    -- TEST 7: Check validity of all required procedures
+    -- and functions.
+    -- --------------------------------------------------------
+
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || 'TEST 7 - Procedure and function validity');
+
+    FOR obj IN (
+        SELECT object_name, object_type, status
+        FROM user_objects
+        WHERE object_type IN ('PROCEDURE', 'FUNCTION')
+          AND object_name IN (
+              'FN_LETTER_GRADE',
+              'FN_STUDENT_NAME',
+              'FN_SEATS_LEFT',
+              'FN_STUDENT_AVERAGE',
+              'FN_CAN_ENROLL',
+              'PR_LOG_ACTION',
+              'PR_ROUND_SCORE',
+              'PR_ENROLL_STUDENT',
+              'PR_RECORD_SCORE',
+              'PR_RECALCULATE_GPA',
+              'PR_RECALCULATE_ALL_GPAS',
+              'PR_COURSE_REPORT'
+          )
+        ORDER BY object_type, object_name
+    )
+    LOOP
+        DBMS_OUTPUT.PUT_LINE(
+            obj.object_type || ' - ' ||
+            obj.object_name || ': ' || obj.status
+        );
+    END LOOP;
+
+    -- --------------------------------------------------------
+    -- FINAL STEP: Roll back every change made by this test.
+    -- --------------------------------------------------------
+
+    ROLLBACK;
+
+    DBMS_OUTPUT.PUT_LINE(CHR(10) || '==============================================');
+    DBMS_OUTPUT.PUT_LINE('FINAL VERIFICATION AFTER ROLLBACK');
+    DBMS_OUTPUT.PUT_LINE('==============================================');
+
+    SELECT COUNT(*)
+    INTO v_enrollment_count
+    FROM enrollments;
+
+    SELECT COUNT(*)
+    INTO v_test_log_count
+    FROM registrar_log
+    WHERE log_id > v_start_log_id;
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Enrollment rows after rollback: ' || v_enrollment_count
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Test log rows after rollback: ' || v_test_log_count
+    );
+
+    DBMS_OUTPUT.PUT_LINE('==============================================');
+    DBMS_OUTPUT.PUT_LINE('REGISTRATION DAY TEST FINISHED');
+    DBMS_OUTPUT.PUT_LINE('==============================================');
+
+END;
+/
