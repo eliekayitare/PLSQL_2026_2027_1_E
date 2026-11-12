@@ -34,9 +34,7 @@ END;
 -- Parameter: p_score IN OUT NUMBER
 -- Rule: R5
 
-CREATE OR REPLACE PROCEDURE pr_round_score (
-    p_score IN OUT NUMBER
-)
+CREATE OR REPLACE PROCEDURE pr_round_score ( p_score IN OUT NUMBER )
 IS
 BEGIN
     p_score := ROUND(p_score * 2) / 2;
@@ -86,8 +84,7 @@ BEGIN
             'Enrollment successful'
         );
 
-        p_message := 'Enrolled: ' || v_student_name ||
-                     ' in ' || v_course_code;
+        p_message := 'Enrolled: ' || v_student_name || ' in ' || v_course_code;
 
     ELSE
 
@@ -163,8 +160,7 @@ BEGIN
                 ', New score: ' || v_new_score
             );
 
-            p_message := 'Score saved: ' || v_new_score ||
-                         ' (' || fn_letter_grade(v_new_score) || ')';
+            p_message := 'Score saved: ' || v_new_score || ' (' || fn_letter_grade(v_new_score) || ')';
         END IF;
     END IF;
 END;
