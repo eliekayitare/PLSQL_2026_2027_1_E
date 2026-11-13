@@ -104,8 +104,13 @@ begin
     end if;
 
     --if all validations pass, perform enrollment and log success (Rule R8)
-    insert into enrollments (student_id, course_id, status)
-    values (p_student_id, p_course_id, 'Active');
+    insert into enrollments (enrollment_id, student_id, course_id, status)
+    values (
+        (select nvl(max(enrollment_id), 0) + 1 from enrollments),
+        p_student_id,
+        p_course_id,
+        'Active'
+    );
 
     pr_log_action('ENROLL', p_student_id, p_course_id, 'Successfully enrolled student in course ' || v_course_code);
     dbms_output.put_line('Success: Student ' || p_student_id || ' enrolled in course ' || v_course_code);
