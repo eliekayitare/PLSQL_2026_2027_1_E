@@ -1,224 +1,177 @@
 set serveroutput on;
+set define off;
 
 -- =========================================================================
 -- PHASE 2: CORE PROCEDURES (`03_procedures.sql`)
+-- Author : ONDO ABESSOLO Diamant Anthony | ID: 26237
 -- =========================================================================
 
--- =========================================================================
--- 1. PROCEDURE: pr_log_action
--- Purpose : Writes an entry to the REGISTRAR_LOG table (Rule R8)
--- Params  : p_action     IN VARCHAR2
---           p_student_id IN NUMBER
---           p_course_id  IN NUMBER
---           p_details    IN VARCHAR2
--- Rules   : R8
--- Author  : ONDO ABESSOLO Diamant Anthony | ID: 26237
--- =========================================================================
+-- -------------------------------------------------------------------------
+-- 2.1: pr_log_action
+-- -------------------------------------------------------------------------
 create or replace procedure pr_log_action (
     p_action     in varchar2,
     p_student_id in number,
-    p_course_id  in number,
-    p_details    in varchar2
+    p_course_id  in number   default null,
+    p_details    in varchar2 default null
 ) is
 begin
-    insert into registrar_log (
-        action,
-        student_id,
-        course_id,
-        details
-    ) values (
-        p_action,
+    insert into registrar_log (log_id, action, student_id, course_id, details, logged_by, logged_at)
+    values (
+        registrar_log_seq.nextval,
+        upper(p_action),
         p_student_id,
         p_course_id,
-        p_details
+        p_details,
+        user,
+        sysdate
     );
+exception
+    when others then
+        raise_application_error(-20001, 'Error logging action: ' || sqlerrm);
 end pr_log_action;
 /
 
-
--- =========================================================================
--- 2. PROCEDURE: pr_enroll_student
--- Purpose : Enrolls a student into a course following rules R1, R2, R3, R4, R8
--- Params  : p_student_id IN NUMBER
---           p_course_id  IN NUMBER
--- Rules   : R1, R2, R3, R4, R8
--- Author  : ONDO ABESSOLO Diamant Anthony | ID: 26237
--- =========================================================================
-create or replace procedure pr_enroll_student (
-    p_student_id in number,
-    p_course_id  in number
+-- -------------------------------------------------------------------------
+-- 2.2: pr_round_score
+-- -------------------------------------------------------------------------
+create or replace procedure pr_round_score (
+    p_score in out number
 ) is
-    v_status       students.status%type;
-    v_existing     number;
-    v_seats_left   number;
-    v_course_code  courses.course_code%type;
-    v_gpa          students.gpa%type;
-    v_first_digit  varchar2(1);
 begin
-    --check if student status is 'Active' (Rule R1)
-    begin
-        select status, gpa into v_status, v_gpa
-        from students
-        where student_id = p_student_id;
-    exception
-        when no_data_found then
-            pr_log_action('ENROLL_REJECTED', p_student_id, p_course_id, 'Student ID does not exist.');
-            raise_application_error(-20001, 'Error: Student does not exist.');
-    end;
-
-    if v_status != 'Active' then
-        pr_log_action('ENROLL_REJECTED', p_student_id, p_course_id, 'Enrollment rejected: Student status is not Active.');
-        raise_application_error(-20002, 'Error: Only Active students may enroll.');
+    if p_score is not null then
+        p_score := round(p_score * 2) / 2;
     end if;
+end pr_round_score;
+/
 
-    --check if student is already enrolled in the course (Rule R2)
-    select count(*) into v_existing
-    from enrollments
-    where student_id = p_student_id
-      and course_id = p_course_id;
+-- -------------------------------------------------------------------------
+-- 2.3: pr_enroll_student
+-- -------------------------------------------------------------------------
+create or replace procedure pr_enroll_student (
+    p_student_id in  number,
+    p_course_id  in  number,
+    p_message    out varchar2
+) is
+    v_check       varchar2(100);
+    v_course_code courses.course_code%type;
+    v_stu_name    varchar2(200);
+begin
+    v_check := fn_can_enroll(p_student_id, p_course_id);
 
-    if v_existing > 0 then
-        pr_log_action('ENROLL_REJECTED', p_student_id, p_course_id, 'Enrollment rejected: Student already enrolled in this course.');
-        raise_application_error(-20003, 'Error: Student cannot be enrolled twice in the same course.');
+    if v_check = 'OK' then
+        select course_code into v_course_code from courses where course_id = p_course_id;
+        v_stu_name := fn_student_name(p_student_id);
+
+        insert into enrollments (enrollment_id, student_id, course_id, status)
+        values (
+            (select nvl(max(enrollment_id), 0) + 1 from enrollments),
+            p_student_id,
+            p_course_id,
+            'Active'
+        );
+
+        pr_log_action('ENROLL', p_student_id, p_course_id, 'Enrolled in course ' || v_course_code);
+        p_message := 'Enrolled: ' || v_stu_name || ' in ' || v_course_code;
+    else
+        pr_log_action('ENROLL_REJECTED', p_student_id, p_course_id, 'Rejected: ' || v_check);
+        p_message := 'Rejected: ' || v_check;
     end if;
-
-    --check course capacity and seats left (Rule R3)
-    select course_code into v_course_code
-    from courses
-    where course_id = p_course_id;
-
-    v_seats_left := fn_seats_left(p_course_id);
-    if v_seats_left <= 0 then
-        pr_log_action('ENROLL_REJECTED', p_student_id, p_course_id, 'Enrollment rejected: Course is at full capacity.');
-        raise_application_error(-20004, 'Error: Course has exceeded its max student capacity.');
-    end if;
-
-    --check GPA requirement for 500-level courses (Rule R4)
-    v_first_digit := substr(regexp_replace(v_course_code, '[^0-9]', ''), 1, 1);
-    
-    if v_first_digit = '5' then
-        if nvl(v_gpa, 0) < 3.0 then
-            pr_log_action('ENROLL_REJECTED', p_student_id, p_course_id, 'Enrollment rejected: 500-level course requires minimum GPA of 3.0.');
-            raise_application_error(-20005, 'Error: 500-level courses require a GPA of at least 3.0.');
-        end if;
-    end if;
-
-    --if all validations pass, perform enrollment and log success (Rule R8)
-    insert into enrollments (enrollment_id, student_id, course_id, status)
-    values (
-        (select nvl(max(enrollment_id), 0) + 1 from enrollments),
-        p_student_id,
-        p_course_id,
-        'Active'
-    );
-
-    pr_log_action('ENROLL', p_student_id, p_course_id, 'Successfully enrolled student in course ' || v_course_code);
-    dbms_output.put_line('Success: Student ' || p_student_id || ' enrolled in course ' || v_course_code);
-
 exception
     when others then
-        if sqlcode between -20999 and -20000 then
-            raise;
-        else
-            pr_log_action('ENROLL_REJECTED', p_student_id, p_course_id, 'Unexpected error: ' || sqlerrm);
-            raise_application_error(-20006, 'Unexpected error during enrollment: ' || sqlerrm);
-        end if;
+        p_message := 'Error during enrollment: ' || sqlerrm;
+        raise_application_error(-20006, p_message);
 end pr_enroll_student;
 /
 
-
--- =========================================================================
--- 3. PROCEDURE: pr_update_score
--- Purpose : Updates score for an enrollment, applies rounding and logs (Rule R5, R8)
--- Params  : p_student_id IN NUMBER
---           p_course_id  IN NUMBER
---           p_score      IN NUMBER
--- Rules   : R5, R8
--- Author  : ONDO ABESSOLO Diamant Anthony | ID: 26237
--- =========================================================================
-create or replace procedure pr_update_score (
-    p_student_id in number,
-    p_course_id  in number,
-    p_score      in number
+-- -------------------------------------------------------------------------
+-- 2.4: pr_record_score
+-- -------------------------------------------------------------------------
+create or replace procedure pr_record_score (
+    p_enrollment_id in number,
+    p_score         in number,
+    p_message       out varchar2
 ) is
-    v_rounded_score number;
-    v_exists        number;
+    v_old_score   enrollments.score%type;
+    v_rounded     number := p_score;
+    v_grade       varchar2(5);
+    v_student_id  enrollments.student_id%type;
+    v_course_id   enrollments.course_id%type;
 begin
-    --validate score range between 0 and 100 of Rule R5
-    if p_score is null or p_score < 0 or p_score > 100 then
-        pr_log_action('SCORE_REJECTED', p_student_id, p_course_id, 'Score rejected: Score must be between 0 and 100.');
-        raise_application_error(-20007, 'Error: Score must be between 0 and 100.');
+    if p_score < 0 or p_score > 100 then
+        --find student and course for logging rejection if enrollment exists
+        begin
+            select student_id, course_id into v_student_id, v_course_id
+            from enrollments where enrollment_id = p_enrollment_id;
+        exception
+            when no_data_found then v_student_id := null; v_course_id := null;
+        end;
+        pr_log_action('SCORE_REJECTED', v_student_id, v_course_id, 'Score ' || p_score || ' out of range (0-100)');
+        p_message := 'Rejected, score out of range';
+        return;
     end if;
 
-    --verify enrollment exists
-    select count(*) into v_exists
+    pr_round_score(v_rounded);
+    v_grade := fn_letter_grade(v_rounded);
+
+    select student_id, course_id, score
+    into v_student_id, v_course_id, v_old_score
     from enrollments
-    where student_id = p_student_id
-      and course_id = p_course_id;
+    where enrollment_id = p_enrollment_id;
 
-    if v_exists = 0 then
-        pr_log_action('SCORE_REJECTED', p_student_id, p_course_id, 'Score rejected: Enrollment record not found.');
-        raise_application_error(-20008, 'Error: Student is not enrolled in this course.');
-    end if;
-
-    --round score to nearest 0.5 of Rule R5
-    v_rounded_score := fn_round_score(p_score);
-
-    --update enrollment score
     update enrollments
-    set score = v_rounded_score
-    where student_id = p_student_id
-      and course_id = p_course_id;
+    set score = v_rounded,
+        grade = v_grade
+    where enrollment_id = p_enrollment_id;
 
-    -- 5. Log score update (Rule R8)
-    pr_log_action('SCORE', p_student_id, p_course_id, 'Score updated to ' || v_rounded_score);
-    dbms_output.put_line('Success: Score updated to ' || v_rounded_score || ' for student ' || p_student_id);
-
-exception
-    when others then
-        if sqlcode between -20999 and -20000 then
-            raise;
-        else
-            raise_application_error(-20009, 'Unexpected error updating score: ' || sqlerrm);
-        end if;
-end pr_update_score;
-/
-
-
--- =========================================================================
--- 4. PROCEDURE: pr_refresh_gpa
--- Purpose : Recalculates student GPA using fn_calculate_gpa and updates students table (Rule R7, R8)
--- Params  : p_student_id IN NUMBER
--- Rules   : R7, R8
--- Author  : ONDO ABESSOLO Diamant Anthony | ID: 26237
--- =========================================================================
-create or replace procedure pr_refresh_gpa (
-    p_student_id in number
-) is
-    v_new_gpa   students.gpa%type;
-    v_old_gpa   students.gpa%type;
-begin
-    select gpa into v_old_gpa
-    from students
-    where student_id = p_student_id;
-
-    v_new_gpa := fn_calculate_gpa(p_student_id);
-
-    update students
-    set gpa = v_new_gpa
-    where student_id = p_student_id;
-
-    pr_log_action('GPA_UPDATE', p_student_id, null, 'GPA refreshed from ' || v_old_gpa || ' to ' || v_new_gpa);
-    dbms_output.put_line('Success: GPA refreshed for student ' || p_student_id || ' to ' || v_new_gpa);
-
+    if sql%rowcount = 0 then
+        pr_log_action('SCORE_REJECTED', null, null, 'Enrollment ID ' || p_enrollment_id || ' not found');
+        p_message := 'Rejected, enrollment not found';
+    else
+        pr_log_action('SCORE', v_student_id, v_course_id, 'Score updated from ' || nvl(to_char(v_old_score), 'NULL') || ' to ' || v_rounded);
+        p_message := 'Score saved: ' || v_rounded || ' (' || v_grade || ')';
+    end if;
 exception
     when no_data_found then
-        raise_application_error(-20010, 'Error: Student ID not found when refreshing GPA.');
+        pr_log_action('SCORE_REJECTED', null, null, 'Enrollment ID ' || p_enrollment_id || ' not found');
+        p_message := 'Rejected, enrollment not found';
     when others then
-        if sqlcode between -20999 and -20000 then
-            raise;
-        else
-            raise_application_error(-20011, 'Unexpected error refreshing GPA: ' || sqlerrm);
-        end if;
-end pr_refresh_gpa;
+        raise_application_error(-20007, 'Unexpected error recording score: ' || sqlerrm);
+end pr_record_score;
+/
+
+-- -------------------------------------------------------------------------
+-- 2.5: pr_recalculate_gpa
+-- -------------------------------------------------------------------------
+create or replace procedure pr_recalculate_gpa (
+    p_student_id in  number,
+    p_old_gpa    out number,
+    p_new_gpa    out number
+) is
+    v_calc_avg number;
+begin
+    select gpa into p_old_gpa from students where student_id = p_student_id;
+    v_calc_avg := fn_student_average(p_student_id);
+
+    if v_calc_avg is null then
+        p_new_gpa := p_old_gpa;
+        return;
+    end if;
+
+    --rule R7: GPA conversion formula (e.g., average / 25 or scale)
+    p_new_gpa := round(v_calc_avg / 25, 2);
+
+    if nvl(p_old_gpa, -1) <> p_new_gpa then
+        update students
+        set gpa = p_new_gpa
+        where student_id = p_student_id;
+
+        pr_log_action('GPA_UPDATE', p_student_id, null, 'GPA updated from ' || nvl(to_char(p_old_gpa), 'NULL') || ' to ' || p_new_gpa);
+    end if;
+exception
+    when no_data_found then
+        raise_application_error(-20008, 'Student ID ' || p_student_id || ' not found for GPA recalculation.');
+    when others then
+        raise_application_error(-20009, 'Error recalculating GPA: ' || sqlerrm);
+end pr_recalculate_gpa;
 /
