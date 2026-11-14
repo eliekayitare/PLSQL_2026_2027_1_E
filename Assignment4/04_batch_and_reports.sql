@@ -57,7 +57,12 @@ create or replace procedure pr_course_report (
     cursor c_courses is
         select course_id, course_code, course_name, instructor
         from courses
-        where (p_department is null or upper(course_name) like '%' || upper(p_department) || '%')
+        where (
+            p_department is null 
+            or upper(department) like '%' || upper(p_department) || '%'
+            or upper(course_name) like '%' || upper(p_department) || '%'
+            or upper(course_code) like '%' || upper(p_department) || '%'
+        )
         order by course_code;
 
     cursor c_enrollments (cp_course_id number) is

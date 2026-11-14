@@ -62,11 +62,11 @@ All scripts reside inside the `Assignment4/` directory and are numbered sequenti
 
 \### Why `fn\_can\_enroll` Returns `VARCHAR2` Instead of `BOOLEAN`
 
-In Oracle Database, `BOOLEAN` is a PL/SQL-only data type and is not supported by the SQL engine (prior to Oracle 23ai native SQL boolean extensions). 
+In Oracle Database, `BOOLEAN` is a PL/SQL-only data type and is not supported by the SQL engine (prior to Oracle 23ai native SQL boolean extensions).  
 
-\* \*\*What happens in SQL:\*\* Calling a `BOOLEAN`-returning function inside a `SELECT` statement (e.g., `SELECT fn\_can\_enroll(1010, 103) FROM dual`) fails immediately with `ORA-00902: invalid datatype` / `PLS-00382: expression is of wrong type`.
+\- \*\*What happens in SQL:\*\* Calling a `BOOLEAN`-returning function inside a `SELECT` statement (e.g., `SELECT fn\_can\_enroll(1010, 103) FROM dual`) fails immediately with `ORA-00902: invalid datatype` / `PLS-00382: expression is of wrong type`.
 
-\* \*\*Why `VARCHAR2` is superior here:\*\* Returning `'OK'` or the exact descriptive rule failure (`'STUDENT NOT FOUND'`, `'STUDENT NOT ACTIVE'`, `'COURSE NOT FOUND'`, `'ALREADY ENROLLED'`, `'COURSE FULL'`, `'GPA TOO LOW'`) allows `fn\_can\_enroll` to be queried directly in SQL for diagnostics while also enabling `pr\_enroll\_student` to pass the exact rejection reason straight into `pr\_log\_action` and the `p\_message` `OUT` parameter without extra conditional mapping.
+\- \*\*Why `VARCHAR2` is superior here:\*\* Returning `'OK'` or the exact descriptive rule failure (`'STUDENT NOT FOUND'`, `'STUDENT NOT ACTIVE'`, `'COURSE NOT FOUND'`, `'ALREADY ENROLLED'`, `'COURSE FULL'`, `'GPA TOO LOW'`) allows `fn\_can\_enroll` to be queried directly in SQL for diagnostics while also enabling `pr\_enroll\_student` to pass the exact rejection reason straight into `pr\_log\_action` and the `p\_message` `OUT` parameter without extra conditional mapping.
 
 
 
@@ -80,21 +80,21 @@ All functions in `02\_functions.sql` perform zero DML (`INSERT`, `UPDATE`, `DELE
 
 Rather than duplicating business rules across multiple blocks, every procedure delegates to existing objects:
 
-\* `fn\_letter\_grade` calls `fn\_round\_score` before evaluating grade thresholds (`R5` and `R6`).
+\- `fn\_letter\_grade` calls `fn\_round\_score` before evaluating grade thresholds (`R5` and `R6`).
 
-\* `fn\_can\_enroll` calls `fn\_seats\_left` to enforce course capacity (`R3`).
+\- `fn\_can\_enroll` calls `fn\_seats\_left` to enforce course capacity (`R3`).
 
-\* `pr\_enroll\_student` calls `fn\_can\_enroll`, `fn\_student\_name`, and `pr\_log\_action`.
+\- `pr\_enroll\_student` calls `fn\_can\_enroll`, `fn\_student\_name`, and `pr\_log\_action`.
 
-\* `pr\_record\_score` delegates rounding to `pr\_round\_score`, grade lookup to `fn\_letter\_grade`, and auditing to `pr\_log\_action`.
+\- `pr\_record\_score` delegates rounding to `pr\_round\_score`, grade lookup to `fn\_letter\_grade`, and auditing to `pr\_log\_action`.
 
-\* `pr\_recalculate\_all\_gpas` iterates over Active students and delegates individual updates and logging to `pr\_recalculate\_gpa`.
+\- `pr\_recalculate\_all\_gpas` iterates over Active students and delegates individual updates and logging to `pr\_recalculate\_gpa`.
 
 
 
 \### Transaction Control (`Rule R9`)
 
-No `COMMIT` or `ROLLBACK` statements exist inside any function or procedure. Transaction boundaries are controlled exclusively by the calling test harness (`05\_registration\_day\_test.sql`), which executes the entire Registration Day simulation atomically and issues a final `ROLLBACK` so baseline tables (`ENROLLMENTS` at 75 rows and `REGISTRAR\_LOG` at 0 test rows) remain completely untouched between runs.
+No `COMMIT` or `ROLLBACK` statements exist inside any function or procedure. Transaction boundaries are controlled exclusively by the calling test harness (`05\_registration\_day\_test.sql`), which executes the entire Registration Day simulation atomically and issues a final `ROLLBACK` so baseline tables (`ENROLLMENTS` at 70 rows and `REGISTRAR\_LOG` at 0 test rows) remain completely untouched between runs.
 
 
 
