@@ -38,8 +38,6 @@ END fn_letter_grade;
 -- Params  : p_student_id IN students.student_id%TYPE
 -- Returns : VARCHAR2 ('First Last'), or 'Unknown student' if the ID
 --           does not exist
--- Rules   : (none - helper used by R8 messages)
--- Author  : [Your Name] | ID: [Your ID]
 -- ===========================================
 CREATE OR REPLACE FUNCTION fn_student_name (
   p_student_id IN students.student_id%TYPE
@@ -64,9 +62,7 @@ END fn_student_name;
 -- Params  : p_course_id IN courses.course_id%TYPE
 -- Returns : NUMBER = max_students - number of Active enrollments,
 --           or NULL if the course does not exist
--- Rules   : R3
--- Author  : [Your Name] | ID: [Your ID]
--- ===========================================
+
 CREATE OR REPLACE FUNCTION fn_seats_left (
   p_course_id IN courses.course_id%TYPE
 ) RETURN NUMBER
@@ -98,8 +94,7 @@ END fn_seats_left;
 -- Params  : p_student_id IN students.student_id%TYPE
 -- Returns : NUMBER rounded to 2 decimals, or NULL if nothing is graded
 -- Rules   : R7 (input of the GPA formula)
--- Author  : [Your Name] | ID: [Your ID]
--- ===========================================
+
 CREATE OR REPLACE FUNCTION fn_student_average (
   p_student_id IN students.student_id%TYPE
 ) RETURN NUMBER
@@ -124,8 +119,7 @@ END fn_student_average;
 -- Returns : VARCHAR2: 'OK' or the first failing check, in this order:
 --           'STUDENT NOT FOUND', 'STUDENT NOT ACTIVE', 'COURSE NOT FOUND',
 --           'ALREADY ENROLLED', 'COURSE FULL', 'GPA TOO LOW'
--- Rules   : R1, R2, R3 (via fn_seats_left), R4
--- Author  : [Your Name] | ID: [Your ID]
+
 -- ===========================================
 CREATE OR REPLACE FUNCTION fn_can_enroll (
   p_student_id IN students.student_id%TYPE,
