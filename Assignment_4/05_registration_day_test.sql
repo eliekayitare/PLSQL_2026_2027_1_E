@@ -4,7 +4,7 @@
 -- Purpose : simulates a busy Registration Day in ONE transaction that ends
 --           with ROLLBACK, so the test can be repeated with the same result
 -- Run as  : lecturer user in XEPDB1, after 04_batch_and_reports.sql
--- Author  : [Your Name] | ID: [Your ID]
+-- Author  : SINGIZWA Benitha | ID: 27908
 -- =====================================================================
 SET SERVEROUTPUT ON SIZE UNLIMITED
 SET LINESIZE 200
@@ -40,7 +40,7 @@ BEGIN
               SELECT 5, 1020, 115 FROM dual UNION ALL
               SELECT 6, 9999, 101 FROM dual UNION ALL
               SELECT 7, 1030, 999 FROM dual
-              ORDER  BY req_no)
+              ORDER  BY 1)
   LOOP
     pr_enroll_student(req.student_id, req.course_id, v_msg);
     DBMS_OUTPUT.PUT_LINE('  T' || req.req_no || ': enroll ' || req.student_id ||
