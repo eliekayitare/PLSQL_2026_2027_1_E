@@ -1,4 +1,4 @@
--- ===========================================================
+
 -- Script  : 02_functions.sql   (Phase 1 - helper functions)
 -- Author  : Barahira Shimwa Organ | ID: 28993
 -- None of these functions changes data (usable inside SELECT).
