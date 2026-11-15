@@ -2,116 +2,291 @@
 -- SCRIPT  : 03_procedures.sql
 -- Purpose : PHASE 2 - Core procedures
 -- Author  : Hirwa Joshua | ID: 28324
--- Depends : 01 (registrar_log, registrar_log_seq), 02 (functions)
--- Contains: pr_log_action, pr_enroll_student, pr_record_score, pr_recalculate_gpa
+-- Depends : 01_setup_and_baseline.sql, 02_functions.sql
+-- Contains: pr_log_action, pr_round_score, pr_enroll_student,
+--           pr_record_score, pr_recalculate_gpa
 -- ============================================================================
+
 
 -- ===========================================
 -- PROCEDURE: pr_log_action
--- Purpose : Inserts an audit trail entry into registrar_log
--- Params  : p_action IN, p_student_id IN, p_course_id IN, p_details IN
--- Rules   : R9
+-- Purpose : Inserts an action into registrar_log.
+-- Params  : p_action IN, p_student_id IN,
+--           p_course_id IN DEFAULT NULL,
+--           p_details IN DEFAULT NULL
+-- Rules   : R8, R9
 -- Author  : Hirwa Joshua | ID: 28324
 -- ===========================================
+
 CREATE OR REPLACE PROCEDURE pr_log_action (
     p_action     IN registrar_log.action%TYPE,
     p_student_id IN registrar_log.student_id%TYPE,
-    p_course_id  IN registrar_log.course_id%TYPE,
-    p_details    IN registrar_log.details%TYPE
-) IS
+    p_course_id  IN registrar_log.course_id%TYPE DEFAULT NULL,
+    p_details    IN registrar_log.details%TYPE DEFAULT NULL
+)
+IS
 BEGIN
-    INSERT INTO registrar_log (log_id, action, student_id, course_id, details)
-    VALUES (registrar_log_seq.NEXTVAL, p_action, p_student_id, p_course_id, p_details);
+    INSERT INTO registrar_log (
+        log_id,
+        action,
+        student_id,
+        course_id,
+        details
+    )
+    VALUES (
+        registrar_log_seq.NEXTVAL,
+        p_action,
+        p_student_id,
+        p_course_id,
+        p_details
+    );
 END;
 /
 
+
 -- ===========================================
--- PROCEDURE: pr_enroll_student
--- Purpose : Enrolls an eligible student in a course and logs the outcome
--- Params  : p_student_id IN NUMBER, p_course_id IN NUMBER, p_message OUT VARCHAR2
--- Rules   : R1, R2, R3, R4, R5, R9
+-- PROCEDURE: pr_round_score
+-- Purpose : Rounds a score to the nearest 0.5.
+-- Params  : p_score IN OUT NUMBER
+-- Returns : The rounded score through p_score.
+-- Rules   : R5, R9
 -- Author  : Hirwa Joshua | ID: 28324
 -- ===========================================
+
+CREATE OR REPLACE PROCEDURE pr_round_score (
+    p_score IN OUT NUMBER
+)
+IS
+BEGIN
+    p_score := ROUND(p_score * 2) / 2;
+END;
+/
+
+
+-- ===========================================
+-- PROCEDURE: pr_enroll_student
+-- Purpose : Enrolls an eligible student in a course.
+-- Params  : p_student_id IN, p_course_id IN,
+--           p_message OUT VARCHAR2
+-- Returns : Enrollment confirmation or rejection message.
+-- Rules   : R1, R2, R3, R4, R8, R9
+-- Author  : Hirwa Joshua | ID: 28324
+-- ===========================================
+
 CREATE OR REPLACE PROCEDURE pr_enroll_student (
     p_student_id IN students.student_id%TYPE,
     p_course_id  IN courses.course_id%TYPE,
     p_message    OUT VARCHAR2
-) IS
+)
+IS
     v_check        VARCHAR2(100);
     v_student_name VARCHAR2(100);
     v_course_code  courses.course_code%TYPE;
 BEGIN
     v_check := fn_can_enroll(p_student_id, p_course_id);
-    
+
     IF v_check = 'OK' THEN
+
         v_student_name := fn_student_name(p_student_id);
-        SELECT course_code INTO v_course_code FROM courses WHERE course_id = p_course_id;
-        
-        INSERT INTO enrollments (enrollment_id, student_id, course_id, enrollment_date, status)
-        VALUES (enrollment_seq.NEXTVAL, p_student_id, p_course_id, SYSDATE, 'Active');
-        
-        pr_log_action('ENROLL', p_student_id, p_course_id, 'Enrolled successfully');
-        p_message := 'Enrolled: ' || v_student_name || ' in ' || v_course_code;
+
+        SELECT course_code
+        INTO v_course_code
+        FROM courses
+        WHERE course_id = p_course_id;
+
+        INSERT INTO enrollments (
+            enrollment_id,
+            student_id,
+            course_id,
+            enrollment_date,
+            status
+        )
+        VALUES (
+            enrollment_seq.NEXTVAL,
+            p_student_id,
+            p_course_id,
+            SYSDATE,
+            'Active'
+        );
+
+        pr_log_action(
+            'ENROLL',
+            p_student_id,
+            p_course_id,
+            'Enrolled successfully'
+        );
+
+        p_message := 'Enrolled: ' || v_student_name ||
+                     ' in ' || v_course_code;
+
     ELSE
-        pr_log_action('ENROLL_REJECTED', p_student_id, p_course_id, 'Reason: ' || v_check);
+
+        pr_log_action(
+            'ENROLL_REJECTED',
+            p_student_id,
+            p_course_id,
+            'Reason: ' || v_check
+        );
+
         p_message := 'Rejected: ' || v_check;
+
     END IF;
-END pr_enroll_student;
+END;
 /
+
 
 -- ===========================================
 -- PROCEDURE: pr_record_score
--- Purpose : Records a student's score in a course and logs the outcome
--- Params  : p_enrollment_id IN NUMBER, p_score IN NUMBER, p_message OUT VARCHAR2
--- Rules   : R6, R9
+-- Purpose : Records and rounds a student's score.
+-- Params  : p_enrollment_id IN, p_score IN,
+--           p_message OUT VARCHAR2
+-- Returns : Score confirmation or rejection message.
+-- Rules   : R5, R6, R8, R9
 -- Author  : Hirwa Joshua | ID: 28324
 -- ===========================================
+
 CREATE OR REPLACE PROCEDURE pr_record_score (
     p_enrollment_id IN NUMBER,
     p_score         IN NUMBER,
     p_message       OUT VARCHAR2
-) IS
-    v_sid NUMBER; v_cid NUMBER;
+)
+IS
+    v_student_id students.student_id%TYPE;
+    v_course_id courses.course_id%TYPE;
+    v_old_score enrollments.score%TYPE;
+    v_new_score NUMBER;
+    v_grade VARCHAR2(2);
 BEGIN
+
     BEGIN
-        SELECT student_id, course_id INTO v_sid, v_cid
-          FROM enrollments WHERE enrollment_id = p_enrollment_id;
-    EXCEPTION WHEN NO_DATA_FOUND THEN
-        pr_log_action('SCORE_REJECTED', NULL, NULL,
-                      'Enrollment '||p_enrollment_id||' not found');
-        p_message := 'Rejected, enrollment not found';
-        RETURN;
+        SELECT student_id, course_id, score
+        INTO v_student_id, v_course_id, v_old_score
+        FROM enrollments
+        WHERE enrollment_id = p_enrollment_id;
+
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+
+            pr_log_action(
+                'SCORE_REJECTED',
+                NULL,
+                NULL,
+                'Enrollment ' || p_enrollment_id || ' not found'
+            );
+
+            p_message := 'Rejected, enrollment not found';
+            RETURN;
     END;
-IF p_score IS NULL OR p_score < 0 OR p_score > 100 THEN
-        pr_log_action('SCORE_REJECTED', v_sid, v_cid, 'Invalid score: '||p_score);
+
+    IF p_score IS NULL OR p_score < 0 OR p_score > 100 THEN
+
+        pr_log_action(
+            'SCORE_REJECTED',
+            v_student_id,
+            v_course_id,
+            'Invalid score: ' || p_score
+        );
+
         p_message := 'Rejected, score unchanged';
         RETURN;
+
     END IF;
-    UPDATE enrollments SET score = p_score WHERE enrollment_id = p_enrollment_id;
-    pr_log_action('SCORE', v_sid, v_cid,
-                  'Score '||p_score||' ('||fn_letter_grade(p_score)||')');
-    p_message := 'Score saved: '||p_score||' ('||fn_letter_grade(p_score)||')';
+
+    v_new_score := p_score;
+
+    pr_round_score(v_new_score);
+
+    v_grade := fn_letter_grade(v_new_score);
+
+    UPDATE enrollments
+    SET score = v_new_score,
+        grade = v_grade
+    WHERE enrollment_id = p_enrollment_id;
+
+    IF SQL%ROWCOUNT = 0 THEN
+
+        pr_log_action(
+            'SCORE_REJECTED',
+            v_student_id,
+            v_course_id,
+            'Enrollment not found'
+        );
+
+        p_message := 'Rejected, enrollment not found';
+
+    ELSE
+
+        pr_log_action(
+            'SCORE',
+            v_student_id,
+            v_course_id,
+            'Old score: ' || NVL(TO_CHAR(v_old_score), 'NULL') ||
+            ', New score: ' || v_new_score
+        );
+
+        p_message := 'Score saved: ' || v_new_score ||
+                     ' (' || v_grade || ')';
+
+    END IF;
+
 END;
 /
 
+
 -- ===========================================
 -- PROCEDURE: pr_recalculate_gpa
--- Purpose : Recalculates and updates a student's GPA if changed
--- Params  : p_student_id IN NUMBER, p_old OUT NUMBER, p_new OUT NUMBER
--- Rules   : R7, R9
+-- Purpose : Recalculates and updates a student's GPA.
+-- Params  : p_student_id IN,
+--           p_old_gpa OUT, p_new_gpa OUT
+-- Returns : The old and new GPA values.
+-- Rules   : R7, R8, R9
 -- Author  : Hirwa Joshua | ID: 28324
 -- ===========================================
+
 CREATE OR REPLACE PROCEDURE pr_recalculate_gpa (
-    p_student_id IN NUMBER,
-    p_old        OUT NUMBER,
-    p_new        OUT NUMBER
-) IS
+    p_student_id IN students.student_id%TYPE,
+    p_old_gpa    OUT NUMBER,
+    p_new_gpa    OUT NUMBER
+)
+IS
+    v_average NUMBER;
 BEGIN
-    SELECT gpa INTO p_old FROM students WHERE student_id = p_student_id;
-    p_new := fn_gpa(p_student_id);
-    IF p_new IS NOT NULL AND NVL(p_old,-1) <> p_new THEN
-        UPDATE students SET gpa = p_new WHERE student_id = p_student_id;
-        pr_log_action('GPA_UPDATE', p_student_id, NULL, 'GPA '||p_old||' -> '||p_new);
+
+    SELECT gpa
+    INTO p_old_gpa
+    FROM students
+    WHERE student_id = p_student_id;
+
+    v_average := fn_student_average(p_student_id);
+
+    IF v_average IS NULL THEN
+
+        p_new_gpa := p_old_gpa;
+
+    ELSE
+
+        p_new_gpa := LEAST(
+            ROUND(v_average / 25, 2),
+            4.00
+        );
+
+        IF NVL(p_old_gpa, -1) <> p_new_gpa THEN
+
+            UPDATE students
+            SET gpa = p_new_gpa
+            WHERE student_id = p_student_id;
+
+            pr_log_action(
+                'GPA_UPDATE',
+                p_student_id,
+                NULL,
+                'GPA ' || NVL(TO_CHAR(p_old_gpa), 'NULL') ||
+                ' -> ' || p_new_gpa
+            );
+
+        END IF;
+
     END IF;
+
 END;
 /
