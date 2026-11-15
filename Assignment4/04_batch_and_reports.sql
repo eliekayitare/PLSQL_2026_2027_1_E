@@ -147,7 +147,6 @@ BEGIN
 END;
 /
 
-
 -- ==============================================================================
 -- Test Executions
 -- Author: SEBATWARE BONNY ID: 28321
@@ -184,11 +183,4 @@ END;
 /
 
 -- NOTE: I DOCUMENTED THE RESULT IN MY PDF REPORT
-
-
-
-
-
-
-
 
