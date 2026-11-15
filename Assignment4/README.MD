@@ -356,3 +356,99 @@ In developing Phase 3.2, components were strictly divided between **Functions** 
    2. Aggregations with CASE: Gained proficiency in utilizing conditional CASE statements inside inner cursor loops to compute frequency distributions dynamically.
 
    3. Modular Code Design: Appreciated the clean separation of concerns achieved by utilizing Phase 1 helper functions (fn_seats_left, fn_letter_grade) inside complex reporting procedures.
+
+
+   # AUCA Registrar Module — Phase 4: Integration Testing & Verification
+**Student Name:** Isano Manyovu Prince Julien  
+**Student ID:** 29762  
+**Course:** INSY 8311 – Database Development with PL/SQL  
+
+---
+
+## Overview
+Phase 4 represents the culmination of the AUCA Registrar Module (`05_registration_day_test.sql`), simulating a high-activity registration day. This integration script executes concurrent test scenarios (T1 through T15) spanning automated enrollment validations, score recordings, GPA recalculations, departmental reporting, and audit log verifications within a single managed transaction concluded by a rollback[cite: 3].
+
+---
+
+## 🚀 Challenges Faced During Phase 4
+
+1. **Parameter Mismatches in Procedure Calls**
+   * **Issue:** Initially, when invoking `pr_enroll_student` and `pr_record_score` inside the cursor loops and standalone test blocks, compilation errors occurred because the procedure signatures required an `OUT` parameter (`p_message`) which was omitted or misaligned in the call statements.
+   * **Resolution:** Adjusted all procedure invocation blocks to explicitly capture return messages using local variables (e.g., `p_message => v_msg`), ensuring seamless data flow between orchestration blocks and feedback messages.
+
+2. **Schema Column Name Discrepancies Across Phases**
+   * **Issue:** During Step 6 verification queries against the audit trail (`registrar_log`), code referenced `log_date`, which resulted in invalid identifier exceptions.
+   * **Resolution:** Cross-referenced the original Phase 0 table creation scripts and corrected the column name to match the schema definition (`logged_at`).
+
+3. **Dynamic Enrollment ID Resolution**
+   * **Issue:** Hardcoding enrollment IDs for score recording (Test T8) proved fragile when database states changed or baseline data was reset.
+   * **Resolution:** Implemented dynamic subqueries to look up the exact `enrollment_id` at runtime based on composite foreign keys (`student_id` and `course_id`), ensuring robustness across repeated test executions.
+
+---
+
+## 💡 Lessons Learned
+
+1. **The Power of Transactional Control & Rollbacks**
+   * Utilizing `COMMIT` strictly for baseline test setup modifications (such as suspending student `1049` or adjusting course capacities) combined with a final workspace-wide `ROLLBACK` guarantees database idempotency. Being able to run `05_registration_day_test.sql` repeatedly with identical output states is critical for reliable integration testing.
+
+2. **Comprehensive Audit Logging Architecture**
+   * Integrating transaction-bound logging (`pr_log_action`) across all validation branches (`ENROLL`, `ENROLL_REJECTED`, `SCORE`, `SCORE_REJECTED`, `GPA_UPDATE`) proved indispensable. Being able to summarize audit actions by category in Step 6 verified that business rule rejections were logged just as thoroughly as successful database mutations.
+
+3. **Defensive Exception Handling in Batch Loops**
+   * Wrapping individual loop iterations inside inner `BEGIN...EXCEPTION...END` blocks prevents a single bad record or expected business rejection from halting the entire batch queue, ensuring all test conditions (T1 through T7) evaluate completely.
+
+
+   # AUCA Registrar Module — Complete Project Documentation
+**Student Name:** Isano Manyovu Prince Julien  
+**Student ID:** 29762  
+**Course:** INSY 8311 – Database Development with PL/SQL  
+**Database Environment:** Oracle Database 21c XE (Service Name: `XEPDB1`)  
+
+---
+
+## Project Overview
+The **AUCA Registrar Module** is a robust database engineering project designed to automate student course enrollment, grade recording, GPA calculations, and administrative reporting. Built entirely using Oracle PL/SQL, the system strictly enforces academic business rules, maintains comprehensive audit trails, and handles high-volume registration scenarios safely and efficiently.
+
+---
+
+## 📁 Repository Structure & Execution Order
+
+To set up and run the module from scratch, execute the script files in the following numerical order:
+
+1. **`01_setup_and_baseline.sql`**
+   * **Purpose:** Sets up core tables (`students`, `courses`, `enrollments`, `registrar_log`), sequences (`registrar_log_seq`), constraints, and populates baseline seed data.
+   * **Phase:** Phase 0 (Baseline Setup & Initial SQL Queries).
+
+2. **`02_functions.sql`**
+   * **Purpose:** Implements required helper functions:
+     * `fn_letter_grade`: Maps numeric percentages to letter grades (Rule R6).
+     * `fn_student_name`: Retrieves full student names.
+     * `fn_seats_left`: Computes remaining capacity for courses (Rule R3).
+     * `fn_student_average`: Calculates student cumulative average scores.
+     * `fn_can_enroll`: Validates comprehensive enrollment eligibility against rules R1 through R4 (`STUDENT NOT FOUND`, `STUDENT NOT ACTIVE`, `COURSE NOT FOUND`, `ALREADY ENROLLED`, `COURSE FULL`, `GPA TOO LOW`).
+
+3. **`03_procedures.sql`**
+   * **Purpose:** Implements core transactional and logging procedures:
+     * `pr_log_action`: Records structured audit logs in `registrar_log` (Rule R8).
+     * `pr_round_score`: Rounds exam scores to the nearest 0.5 (Rule R5).
+     * `pr_enroll_student`: Orchestrates validation, insertion, and logging for student enrollments.
+     * `pr_record_score`: Validates score ranges [0-100], rounds scores, calculates letter grades, and records completion status.
+     * `pr_recalculate_gpa`: Converts average scores to 4.0 scale GPAs and updates student records (Rule R7).
+
+4. **`04_batch_and_reports.sql`**
+   * **Purpose:** Implements advanced batch operations and cursor reporting:
+     * `pr_recalculate_all_gpas`: Batch processes active students meeting minimum graded thresholds using cursor loops.
+     * `pr_course_report`: Generates departmental course reports utilizing an explicit outer cursor (`OPEN`, `FETCH`, `CLOSE`) and an inner parameterized cursor with `CASE`-based grade distribution tracking.
+
+5. **`05_registration_day_test.sql`**
+   * **Purpose:** Simulates a busy registration day integration test suite (Tests T1 through T15). Manages test setup conditions, executes batched enrollment and scoring tests, validates audit logs, verifies object validity via `USER_OBJECTS`, and concludes with a clean workspace rollback (`ROLLBACK`).
+
+---
+
+## ⚙️ Key Business Rules Enforced
+* **R1 & R2 (Enrollment Integrity):** Validates that students are active and not duplicate-enrolled in the same course.
+* **R3 (Capacity Management):** Enforces course maximum student limits utilizing live seat calculations.
+* **R4 (Advanced Prerequisites):** Restricts 500-level courses to students with a cumulative GPA $\ge 3.0$.
+* **R5 & R6 (Grading Controls):** Validates score boundaries and maps scores to standard letter grades.
+* **R7 (GPA Scale):** Standardizes GPA calculations based on percentage averages.
+* **R8 & R9 (Audit & Transaction Safety):** Comprehensive logging for all successful and rejected actions without violating transaction boundaries.
