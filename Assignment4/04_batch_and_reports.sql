@@ -6,7 +6,7 @@
 --           p_changed OUT
 --           p_unchanged OUT
 -- Rules   : R7, R8, R9
--- Author  : Ghislaine Isimbi Kabera | ID: 28036
+-- Names  : Ghislaine Isimbi Kabera | ID: 28036
 -- ===========================================
 
 CREATE OR REPLACE PROCEDURE pr_recalculate_all_gpas(

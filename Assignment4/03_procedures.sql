@@ -8,7 +8,7 @@
 --           p_details IN VARCHAR2 DEFAULT NULL
 -- Returns : None
 -- Rules   : R8, R9
--- Author  : Ghislaine Isimbi Kabera | ID: 28036
+-- Names  : Ghislaine Isimbi Kabera | ID: 28036
 -- ===========================================
 
 CREATE OR REPLACE PROCEDURE pr_log_action(
@@ -42,6 +42,8 @@ END pr_log_action;
 -- Purpose : Rounds a score to the nearest 0.5
 -- Params  : p_score IN OUT NUMBER
 -- Returns : Rounded score through p_score
+-- Rules   : R5, R9
+-- Names  : Ghislaine Isimbi Kabera | ID: 28036
 -- ===========================================
 
 CREATE OR REPLACE PROCEDURE pr_round_score(
@@ -76,6 +78,8 @@ END;
 --           p_course_id IN courses.course_id%TYPE
 --           p_message OUT VARCHAR2
 -- Returns : Enrollment or rejection message
+-- Rules   : R1, R2, R3, R4, R8, R9
+-- Names  : Ghislaine Isimbi Kabera | ID: 28036
 -- ===========================================
 
 CREATE OR REPLACE PROCEDURE pr_enroll_student(
@@ -151,6 +155,8 @@ END pr_enroll_student;
 --           p_course_id IN courses.course_id%TYPE
 --           p_message OUT VARCHAR2
 -- Returns : Enrollment or rejection message
+-- Rules   : R1, R2, R3, R4, R8, R9
+-- Names  : Ghislaine Isimbi Kabera | ID: 28036
 -- ===========================================
 
 CREATE OR REPLACE PROCEDURE pr_enroll_student(
@@ -227,6 +233,8 @@ END pr_enroll_student;
 --           p_score IN NUMBER
 --           p_message OUT VARCHAR2
 -- Returns : Success or rejection message
+-- Rules   : R5, R6, R8, R9
+-- Names  : Ghislaine Isimbi Kabera | ID: 28036
 -- ===========================================
 
 CREATE OR REPLACE PROCEDURE pr_record_score(

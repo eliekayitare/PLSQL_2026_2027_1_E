@@ -1,14 +1,12 @@
-
 -- ============================================
 -- ASSIGNMENT 4: AUCA REGISTRAR MODULE
 -- PHASE 0: SETUP AND SQL BASELINE
---ID: 28036
+-- Student ID: 28036
 -- Name: Ghislaine Isimbi Kabera
--- ============================================
-
--- 0.1: CREATE REGISTRAR LOG TABLE
+-- QUESTION 0.1: CREATE REGISTRAR LOG TABLE
 -- Purpose: Store enrollment, score and GPA actions
 -- Business Rule: R8
+-- ============================================
 
 CREATE TABLE REGISTRAR_LOG (
     log_id NUMBER PRIMARY KEY,
@@ -35,7 +33,7 @@ START WITH 1
 INCREMENT BY 1;
 
 
--- 0.2(a): CAPACITY OVERVIEW
+-- QUESTION 0.2(a): CAPACITY OVERVIEW
 
 SELECT
     c.course_code,
@@ -59,8 +57,12 @@ GROUP BY
 ORDER BY fill_rate_percent DESC;
 
 
--- 0.2(b): GPA CHECK
-
+-- ============================================
+-- QUESTION 0.2(b): GPA CHECK
+-- Purpose: Find students whose stored GPA differs
+-- by more than 0.5 from the calculated GPA
+-- Business Rule: R7
+-- ============================================
 
 SELECT
     s.student_id,
@@ -83,7 +85,11 @@ HAVING ABS(
 ) > 0.5;
 
 
--- 0.2(c): WAITING FOR GRADES
+-- ============================================
+-- QUESTION 0.2(c): WAITING FOR GRADES
+-- Purpose: Find students with ungraded courses
+-- Uses a correlated subquery instead of a JOIN
+-- ============================================
 
 SELECT
     s.student_id,
@@ -103,4 +109,5 @@ WHERE EXISTS (
       AND e.score IS NULL
 )
 ORDER BY s.student_id;
+
 

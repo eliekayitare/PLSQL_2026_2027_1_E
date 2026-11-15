@@ -41,7 +41,7 @@ END fn_letter_grade;
 -- Params  : p_student_id IN students.student_id%TYPE
 -- Returns : VARCHAR2 (full name or Unknown student)
 -- Rules   : None directly
--- Author  : Ghislaine Isimbi Kabera | ID: 28036
+-- Names : Ghislaine Isimbi Kabera | ID: 28036
 -- ===========================================
 
 CREATE OR REPLACE FUNCTION fn_student_name(
@@ -72,7 +72,7 @@ END fn_student_name;
 -- Params  : p_course_id IN courses.course_id%TYPE
 -- Returns : NUMBER (seats left or NULL)
 -- Rules   : R3
--- Author  : Ghislaine Isimbi Kabera | ID: 28036
+-- Names : Ghislaine Isimbi Kabera | ID: 28036
 -- ===========================================
 
 CREATE OR REPLACE FUNCTION fn_seats_left(
@@ -100,4 +100,31 @@ EXCEPTION
     WHEN NO_DATA_FOUND THEN
         RETURN NULL;
 END fn_seats_left;
+/
+
+
+-- ===========================================
+-- FUNCTION: fn_student_average
+-- Purpose : Calculates average graded score
+-- Params  : p_student_id IN students.student_id%TYPE
+-- Returns : NUMBER (average score or NULL)
+-- Rules   : R7
+-- Names : Ghislaine Isimbi Kabera | ID: 28036
+-- ===========================================
+
+CREATE OR REPLACE FUNCTION fn_student_average(
+    p_student_id IN students.student_id%TYPE
+)
+RETURN NUMBER
+IS
+    v_average NUMBER;
+BEGIN
+    SELECT ROUND(AVG(score), 2)
+    INTO v_average
+    FROM enrollments
+    WHERE student_id = p_student_id
+      AND score IS NOT NULL;
+
+    RETURN v_average;
+END fn_student_average;
 /
