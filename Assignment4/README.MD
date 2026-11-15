@@ -264,3 +264,95 @@ Phase 2.5 (`pr_recalculate_gpa`) calculates student GPA updates based on institu
 2. **Conditional Value Changes and Audit Trail Noise Reduction**
    * *Challenge:* Executing table updates and audit logs every time a recalculation script runs—even when the calculated GPA score remains completely identical—creates unnecessary database write overhead and clutters institutional logs.
    * *Lesson Learned:* Incorporating a rigorous comparison guard (`IF NVL(p_old_gpa, -1) <> NVL(p_new_gpa, -1)`) ensures that database updates and `'GPA_UPDATE'` audit events occur strictly when actual score modifications take place, optimizing performance and keeping audit trails precise.
+
+
+   # AUCA Database Engineering Assignment 4 - Phase 3 Documentation
+**Student Name:** Isano Manyovu Prince Julien  
+**Student ID:** 29762  
+**Course:** INSY 8311 – Database Development with PL/SQL  
+**Database Environment:** Oracle Database 21c Express Edition (XE) & Oracle SQL Developer  
+
+---
+
+## Overview of Phase 3: Batch Processing and Reports with Cursors
+Phase 3 focuses on advanced PL/SQL cursor management, batch processing algorithms, and hierarchical reporting structures. It builds directly upon the foundational functions (Phase 1) and transactional procedures (Phase 2) to handle multi-row record sets and aggregated business reporting.
+
+---
+
+## 3.1 Batch GPA Recalculation (`pr_recalculate_all_gpas`)
+
+### Description
+`pr_recalculate_all_gpas` is a batch processing procedure designed to evaluate all active students in the institution, filter them based on a minimum graded course threshold (`p_min_graded`), and update their cumulative GPAs using the Phase 2.5 procedure (`pr_recalculate_gpa`). It tracks and reports how many student GPAs were actually modified versus those that remained unchanged.
+
+### Parameters
+* `p_min_graded` (IN NUMBER, Default = `1`): The minimum number of graded enrollments required for a student to be processed.
+* `p_changed` (OUT NUMBER): Count of student records whose GPA value changed after recalculation.
+* `p_unchanged` (OUT NUMBER): Count of student records whose GPA value remained identical.
+
+### Implementation Summary
+* Utilizes an implicit cursor FOR loop over all records in the `students` table where `UPPER(status) = 'ACTIVE'`.
+* Performs a conditional check (`COUNT(*)`) on the `enrollments` table for non-null scores to enforce the `p_min_graded` threshold.
+* Leverages `NVL(v_old_gpa, -1) <> NVL(v_new_gpa, -1)` to reliably detect numerical discrepancies and increment change counters.
+
+### Test Executions
+1. **Default Parameter (Threshold = 1):**
+   ```sql
+   SET SERVEROUTPUT ON;
+   DECLARE
+       v_chg  NUMBER;
+       v_unch NUMBER;
+   BEGIN
+       pr_recalculate_all_gpas(p_changed => v_chg, p_unchanged => v_unch);
+   END;
+   /
+
+Challenge: Directly calling a procedure with OUT parameters using a simple EXEC command does not capture or display the returned counts without declaring bind or local variables.
+
+lesson learnt: Threshold Filtering: Learned how to enforce dynamic business rules (p_min_graded) inside cursor loops using auxiliary conditional aggregate checks (COUNT(*)) before triggering intensive recalculation logic.
+
+# AUCA Database Engineering Assignment 4 - Phase 3.2 Documentation
+**Student Name:** Isano Manyovu Prince Julien  
+**Student ID:** 29762  
+**Course:** INSY 8311 – Database Development with PL/SQL  
+**Database Environment:** Oracle Database 21c Express Edition (XE) & Oracle SQL Developer  
+
+---
+
+## Phase 3.2: Department Course Report (`pr_course_report`)
+
+### Description
+`pr_course_report` is an advanced reporting procedure that generates a hierarchical academic report grouped by academic departments. It retrieves course details, computes remaining classroom capacity, aggregates enrollment metrics and average scores, calculates detailed letter-grade distributions (`A`, `B`, `C`, `D`, `F`) using conditional logic, and concludes with aggregated department-level summary totals.
+
+### Parameter
+* `p_department` (IN VARCHAR2, Default = `NULL`): Filters the report by a specific department name. Passing `NULL` processes all departments across the university.
+
+---
+
+### Architectural Rationale: Why Procedures vs. Functions?
+
+In developing Phase 3.2, components were strictly divided between **Functions** and **Procedures** based on their core functional responsibilities:
+
+1. **Why `fn_seats_left` and `fn_letter_grade` were written as Functions:**
+   * **Return Requirement:** Functions are designed to compute and return a single scalar value (`RETURN NUMBER` or `RETURN VARCHAR2`). 
+   * **Reusability & Context:** `fn_seats_left` encapsulates business logic for capacity calculations and can be embedded directly into SQL queries or procedural loops. `fn_letter_grade` cleanly maps numerical scores to categorical letters. Neither function performs DML or transaction control (`COMMIT`/`ROLLBACK`), keeping them pure, side-effect-free, and reusable across multiple modules.
+
+2. **Why `pr_course_report` was written as a Procedure:**
+   * **Side Effects & Output Streaming:** Reporting procedures execute complex procedural workflows, manage multiple dependent cursor lifetimes (`OPEN`, `FETCH`, `CLOSE`), stream formatted reports via `DBMS_OUTPUT.PUT_LINE`, and handle exception logging (`pr_log_action`). Because procedures do not need to return a single scalar value to an expression, they are ideal for multi-step execution scripts and batch reporting.
+
+---
+
+### Test Executions
+1. **Positional Notation for Computer Science:**
+   ```sql
+   SET SERVEROUTPUT ON;
+   EXEC pr_course_report('Computer Science');
+
+   Challenge: Managing data dependency between the outer course cursor and the inner parameterized enrollment cursor required careful variable scoping to avoid stale data accumulation across iterations.
+
+   Challenge: Mixing anonymous test blocks (DECLARE ... BEGIN) inside procedure definition files led to SQL Developer parsing errors (Unknown Command).
+
+   Lesson learnt: 1. Parameterized Cursors: Mastered passing course IDs dynamically into inner cursors to handle master-detail (one-to-many) relationships efficiently without unnecessary querying overhead.
+   
+   2. Aggregations with CASE: Gained proficiency in utilizing conditional CASE statements inside inner cursor loops to compute frequency distributions dynamically.
+
+   3. Modular Code Design: Appreciated the clean separation of concerns achieved by utilizing Phase 1 helper functions (fn_seats_left, fn_letter_grade) inside complex reporting procedures.

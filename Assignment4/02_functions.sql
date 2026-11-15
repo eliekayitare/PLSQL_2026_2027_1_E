@@ -138,3 +138,27 @@ BEGIN
     RETURN v_avg;
 END fn_student_average;
 /
+
+
+
+CREATE OR REPLACE FUNCTION fn_seats_left (
+    p_course_id IN COURSES.course_id%TYPE
+) RETURN NUMBER 
+IS
+    v_max_cap   NUMBER;
+    v_enrolled  NUMBER;
+BEGIN
+    SELECT max_students 
+      INTO v_max_cap
+      FROM courses 
+     WHERE course_id = p_course_id;
+
+    SELECT COUNT(*) 
+      INTO v_enrolled
+      FROM enrollments 
+     WHERE course_id = p_course_id 
+       AND UPPER(status) = 'ACTIVE';
+
+    RETURN GREATEST(0, v_max_cap - v_enrolled);
+END fn_seats_left;
+/

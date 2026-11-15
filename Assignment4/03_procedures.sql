@@ -401,3 +401,124 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('Old GPA: ' || v_old || ' | New GPA: ' || v_new);
 END;
 /
+
+
+-- =========================================================================
+-- PHASE 3.2: Department Course Report Procedure
+-- Student: Isano Manyovu Prince Julien | ID: 29762
+-- =========================================================================
+
+CREATE OR REPLACE PROCEDURE pr_course_report (
+    p_department IN VARCHAR2 DEFAULT NULL
+)
+IS
+    -- Explicit Outer Cursor for Courses (filtered by department if provided)
+    CURSOR c_courses (cp_dept VARCHAR2) IS
+        SELECT course_id, course_code, course_name, instructor, department, max_students
+          FROM courses
+         WHERE (cp_dept IS NULL OR UPPER(department) = UPPER(cp_dept))
+         ORDER BY course_code;
+
+    -- Inner Parameterized Cursor for Enrollments / Scores
+    CURSOR c_enrollments (cp_course_id NUMBER) IS
+        SELECT score
+          FROM enrollments
+         WHERE course_id = cp_course_id;
+
+    -- Department Summary Counters
+    v_dept_total_courses   NUMBER := 0;
+    v_dept_total_graded    NUMBER := 0;
+    v_sum_dept_scores      NUMBER := 0;
+    v_dept_score_count     NUMBER := 0;
+    
+    -- Course Level Variables
+    v_graded_count         NUMBER;
+    v_course_score_sum     NUMBER;
+    v_course_avg           NUMBER;
+    v_seats                NUMBER;
+    v_count_a              NUMBER;
+    v_count_b              NUMBER;
+    v_count_c              NUMBER;
+    v_count_d              NUMBER;
+    v_count_f              NUMBER;
+    v_letter               VARCHAR2(1);
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('============================================================');
+    DBMS_OUTPUT.PUT_LINE('ACADEMIC COURSE REPORT - DEPARTMENT: ' || NVL(UPPER(p_department), 'ALL DEPARTMENTS'));
+    DBMS_OUTPUT.PUT_LINE('============================================================');
+
+    -- Open Outer Cursor
+    FOR r_course IN c_courses(p_department) LOOP
+        v_dept_total_courses := v_dept_total_courses + 1;
+        
+        -- Initialize course metrics
+        v_graded_count     := 0;
+        v_course_score_sum := 0;
+        v_count_a          := 0;
+        v_count_b          := 0;
+        v_count_c          := 0;
+        v_count_d          := 0;
+        v_count_f          := 0;
+
+        -- Get seats left using fn_seats_left
+        v_seats := fn_seats_left(r_course.course_id);
+
+        -- Process Inner Cursor with Parameter (p_course_id)
+        FOR r_enroll IN c_enrollments(r_course.course_id) LOOP
+            IF r_enroll.score IS NOT NULL THEN
+                v_graded_count := v_graded_count + 1;
+                v_course_score_sum := v_course_score_sum + r_enroll.score;
+                
+                -- Department aggregate tracking
+                v_sum_dept_scores := v_sum_dept_scores + r_enroll.score;
+                v_dept_score_count := v_dept_score_count + 1;
+
+                -- Grade Distribution Counter using CASE inside inner loop
+                v_letter := fn_letter_grade(r_enroll.score);
+                CASE v_letter
+                    WHEN 'A' THEN v_count_a := v_count_a + 1;
+                    WHEN 'B' THEN v_count_b := v_count_b + 1;
+                    WHEN 'C' THEN v_count_c := v_count_c + 1;
+                    WHEN 'D' THEN v_count_d := v_count_d + 1;
+                    WHEN 'F' THEN v_count_f := v_count_f + 1;
+                    ELSE NULL;
+                END CASE;
+            END IF;
+        END LOOP;
+
+        v_dept_total_graded := v_dept_total_graded + v_graded_count;
+
+        -- Calculate Average Score for the course
+        IF v_graded_count > 0 THEN
+            v_course_avg := ROUND(v_course_score_sum / v_graded_count, 2);
+        ELSE
+            v_course_avg := NULL;
+        END IF;
+
+        -- Print Course Details
+        DBMS_OUTPUT.PUT_LINE('Course: ' || r_course.course_code || ' - ' || r_course.course_name);
+        DBMS_OUTPUT.PUT_LINE('  Instructor   : ' || NVL(r_course.instructor, 'TBA'));
+        DBMS_OUTPUT.PUT_LINE('  Seats Left   : ' || v_seats);
+        DBMS_OUTPUT.PUT_LINE('  Number Graded: ' || v_graded_count);
+        DBMS_OUTPUT.PUT_LINE('  Average Score: ' || NVL(TO_CHAR(v_course_avg), 'N/A'));
+        DBMS_OUTPUT.PUT_LINE('  Distribution : [A: ' || v_count_a || ' | B: ' || v_count_b || ' | C: ' || v_count_c || ' | D: ' || v_count_d || ' | F: ' || v_count_f || ']');
+        DBMS_OUTPUT.PUT_LINE('------------------------------------------------------------');
+    END LOOP;
+
+    -- Department Total Line
+    DBMS_OUTPUT.PUT_LINE('--- DEPARTMENT SUMMARY TOTALS ---');
+    DBMS_OUTPUT.PUT_LINE('Total Courses Processed : ' || v_dept_total_courses);
+    DBMS_OUTPUT.PUT_LINE('Total Students Graded   : ' || v_dept_total_graded);
+    IF v_dept_score_count > 0 THEN
+        DBMS_OUTPUT.PUT_LINE('Overall Dept Avg Score  : ' || ROUND(v_sum_dept_scores / v_dept_score_count, 2));
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Overall Dept Avg Score  : N/A');
+    END IF;
+    DBMS_OUTPUT.PUT_LINE('============================================================');
+
+EXCEPTION
+    WHEN OTHERS THEN
+        pr_log_action('COURSE_REPORT_ERROR', NULL, NULL, SQLERRM);
+        RAISE;
+END pr_course_report;
+/
