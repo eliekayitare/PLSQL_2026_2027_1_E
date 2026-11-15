@@ -645,6 +645,43 @@ END;
 /
 
 
+-- ==============================================================================
+-- Test Executions
+-- Author: SEBATWARE BONNY ID: 28321
+-- ==============================================================================
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_changed   NUMBER;
+    v_unchanged NUMBER;
+BEGIN
+    -- 1. Call pr_recalculate_all_gpas with default notation
+    pr_recalculate_all_gpas(p_changed => v_changed, p_unchanged => v_unchanged);
+    DBMS_OUTPUT.PUT_LINE('GPA Default Run -> Changed: ' || v_changed || ', Unchanged: ' || v_unchanged);
+    
+    -- 2. Call pr_recalculate_all_gpas with named notation (p_min_graded => 3)
+    pr_recalculate_all_gpas(p_min_graded => 3, p_changed => v_changed, p_unchanged => v_unchanged);
+    DBMS_OUTPUT.PUT_LINE('GPA Threshold 3 Run -> Changed: ' || v_changed || ', Unchanged: ' || v_unchanged);
+    
+    DBMS_OUTPUT.PUT_LINE(CHR(10));
+    
+    -- 3. Call pr_course_report with positional notation
+    pr_course_report('Computer Science');
+    
+    DBMS_OUTPUT.PUT_LINE(CHR(10));
+    
+    -- 4. Call pr_course_report with named notation
+    pr_course_report(p_department => 'English');
+    
+    DBMS_OUTPUT.PUT_LINE(CHR(10));
+    
+    -- 5. Call pr_course_report with no argument
+    pr_course_report();
+END;
+/
+
+-- NOTE: I DOCUMENTED THE RESULT IN MY PDF REPORT
+
 
 
 
