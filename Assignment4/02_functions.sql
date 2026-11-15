@@ -109,36 +109,6 @@ BEGIN
     RETURN v_average;
 END fn_student_average;
 /
--- ==============================================================================
--- FUNCTION: fn_seats_left
--- Purpose: calculates remaining capacity in a course
--- Params : p_course_id IN courses.course_id%TYPE
--- Returns: NUMBER (max_students - active enrollments), or NULL if not found
--- Rules  : R3
--- Author : SEBATWARE Bonny  ID: 28321
--- ==============================================================================
-
-CREATE OR REPLACE FUNCTION fn_seats_left (p_course_id IN courses.course_id%TYPE)
-RETURN NUMBER
-IS
-    v_max_students NUMBER;
-    v_active_enrollments NUMBER;
-BEGIN
-    SELECT max_students INTO v_max_students
-    FROM courses
-    WHERE course_id = p_course_id;
-
-    SELECT COUNT(*) INTO v_active_enrollments
-    FROM enrollments
-    WHERE course_id = p_course_id AND status = 'Active';
-
-    RETURN v_max_students - v_active_enrollments;
-EXCEPTION
-    WHEN NO_DATA_FOUND THEN
-        RETURN NULL;
-END;
-/
-
 
 -- ==============================================================================
 -- FUNCTION: fn_can_enroll
