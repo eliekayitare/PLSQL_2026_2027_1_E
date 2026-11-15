@@ -1,6 +1,8 @@
 # Project 4: AUCA Registrar Module
 
-**Student:** BARAHIRA SHIMWA ORGAN | **ID:** 28993 | **Course:** INSY 8311 PL/SQL
+**Student:** BARAHIRA SHIMWA ORGAN  
+**ID:** 28993  
+**Course:** INSY 8311 PL/SQL
 **Branch:** `28993_barahira_shimwa_organ_project4`
 **Database:** Oracle XE 21c (Docker), XEPDB1, user `LECTURER`, tool: SQL Developer 24.3
 
