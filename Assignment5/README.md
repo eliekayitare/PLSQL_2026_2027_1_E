@@ -81,10 +81,49 @@ If the tuition rate changes, the value of `c_tuition_rate` must be updated in th
 
 This allows the Registrar Module to use the updated tuition rate without manually changing the value in every program that references it.
 
----
+
+## Phase 2: reg_util_pkg (Shared Functions and Overloading)
+
+### Purpose
+
+Create a package named `reg_util_pkg` containing reusable functions for grade conversion, score rounding, student names, available seats, and tuition formatting.
+
+### Implementation
+
+Created the package specification and package body containing seven functions:
+
+1. `letter_grade` – Converts numerical scores into letter grades.
+2. `round_score` – Rounds scores to the nearest 0.5.
+3. `student_name` – Retrieves a student's full name using their student ID.
+4. `student_name` – Builds a full name using first and last names.
+5. `seats_left` – Calculates available seats using course ID.
+6. `seats_left` – Calculates available seats using course code.
+7. `format_rwf` – Formats amounts in Rwandan Francs (RWF).
+
+### Testing and Verification
+
+- Tested all seven functions in Oracle SQL Developer.
+- Verified letter grade conversion, including NULL, high and low scores.
+- Tested score rounding using different decimal values.
+- Verified both overloaded `student_name` functions.
+- Verified both overloaded `seats_left` functions.
+- Tested invalid course IDs and course codes.
+- Tested RWF amount formatting.
+- Confirmed that the package specification and package body compiled successfully with VALID status.
+
+### Overloading Explanation
+
+Oracle identifies the correct overloaded function using the number, order, and datatypes of the arguments passed during a function call.
+
+For example, `student_name` accepts either one NUMBER parameter or two VARCHAR2 parameters. Similarly, `seats_left` accepts either a NUMBER course ID or a VARCHAR2 course code.
+
+Two functions with identical parameter counts and datatypes cannot be overloaded because Oracle would not be able to distinguish between them.
 
 ## Submission and Version Control
 
 The work is organized into separate SQL files according to the assignment phases.
 
 Each completed phase is committed and pushed to the GitHub repository using the designated assignment branch.
+
+---
+
