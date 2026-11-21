@@ -16,13 +16,13 @@ In this project, I reorganized my standalone Assignment 4 Registrar functions an
 
 Run the scripts in numerical order on a clean schema:
 
-1. `01_setup_and_baseline.sql` – Ensures `REGISTRAR_LOG` and `REGISTRAR_LOG_SEQ` exist and captures baseline SQL queries for tuition, Computer Science grade distribution, and existing standalone objects.
-2. `02_reg_constants_pkg.sql` – Creates the `reg_constants_pkg` specification containing all fixed business rule constants (`c_...`).
-3. `03_reg_util_pkg.sql` – Creates `reg_util_pkg` (specification and body) with read-only helper functions and overloaded lookups, plus a proof `SELECT` query.
-4. `04_registrar_pkg.sql` – Creates `registrar_pkg` (specification and body) with private helpers, enrollment and scoring procedures, session state variables, and an initialization block.
-5. `05_report_pkg.sql` – Creates `report_pkg` (specification and body) for student transcripts, course rosters, department summaries, and tuition reports.
-6. `06_integration_test.sql` – Tests enrollment overloads, score rounding/validation, GPA recalculation, session summary/reset, reports, and transaction `ROLLBACK`.
-7. `07_package_management.sql` – Checks `USER_OBJECTS` and `USER_DEPENDENCIES` and explicitly compiles package specifications and bodies in dependency order.
+1. `01_setup_and_baseline.sql`: Ensures `REGISTRAR_LOG` and `REGISTRAR_LOG_SEQ` exist and captures baseline SQL queries for tuition, Computer Science grade distribution, and existing standalone objects.
+2. `02_reg_constants_pkg.sql`: Creates the `reg_constants_pkg` specification containing all fixed business rule constants (`c_...`).
+3. `03_reg_util_pkg.sql`: Creates `reg_util_pkg` (specification and body) with read-only helper functions and overloaded lookups, plus a proof `SELECT` query.
+4. `04_registrar_pkg.sql`: Creates `registrar_pkg` (specification and body) with private helpers, enrollment and scoring procedures, session state variables, and an initialization block.
+5. `05_report_pkg.sql`: Creates `report_pkg` (specification and body) for student transcripts, course rosters, department summaries, and tuition reports.
+6. `06_integration_test.sql`: Tests enrollment overloads, score rounding/validation, GPA recalculation, session summary/reset, reports, and transaction `ROLLBACK`.
+7. `07_package_management.sql`: Checks `USER_OBJECTS` and `USER_DEPENDENCIES` and explicitly compiles package specifications and bodies in dependency order.
 
 ---
 
@@ -71,7 +71,7 @@ Run the scripts in numerical order on a clean schema:
 ### Question 2 (Phase 3 – `registrar_pkg` Initialization)
 **When does the initialization section run, and what did you observe when you called the package a second time in the same session and then again in a new session?**
 * **When it runs:** The initialization section at the bottom of the `registrar_pkg` body runs automatically **once per database session**, the very first time any element in `registrar_pkg` is referenced in that session.
-* **Second call in the same session:** When I called `registrar_pkg` a second time in the same SQL Developer session, the initialization block did **not** run again—it did not reprint `registrar_pkg loaded for Fall 2024`, and the session counters kept accumulating from the earlier calls.
+* **Second call in the same session:** When I called `registrar_pkg` a second time in the same SQL Developer session, the initialization block did **not** run again, it did not reprint `registrar_pkg loaded for Fall 2024`, and the session counters kept accumulating from the earlier calls.
 * **Call in a new session:** When I opened a fresh database session and referenced `registrar_pkg`, Oracle initialized a brand-new package state for that session, ran the initialization section again, printed `registrar_pkg loaded for Fall 2024`, recorded a new `g_start_time`, and started all counters at `0`.
 
 ### Question 3 (Phase 5 – `ROLLBACK` vs. Session State)
