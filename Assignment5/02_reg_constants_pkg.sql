@@ -6,8 +6,7 @@
 -- Public  : Grade boundaries, pass mark, score range,
 --           rounding step, GPA settings, tuition rate,
 --           status values and log action names.
--- Author  : Umuhoza Chanisse
--- Student ID: 27769
+-- Author  : Umuhoza Chanisse  | ID: 27769
 -- =========================================================
 
 CREATE OR REPLACE PACKAGE reg_constants_pkg AS
