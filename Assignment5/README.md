@@ -127,3 +127,13 @@ Each completed phase is committed and pushed to the GitHub repository using the 
 
 ---
 
+### README Question 2: Package Initialization
+
+The initialization section of `registrar_pkg` runs automatically when the package is first referenced in a database session.
+
+When I called the package a second time in the same session, the initialization section did not run again. The session start time remained unchanged, and all session counters remained at zero.
+
+When I opened a new database session and called the package again, a new session start time was recorded, and all counters started at zero again.
+
+
+**Conclusion:**  Package initialization runs once per database session. The package maintains its session variables throughout that session, and a new session creates a fresh package state.
