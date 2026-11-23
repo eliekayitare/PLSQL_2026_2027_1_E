@@ -136,4 +136,49 @@ When I called the package a second time in the same session, the initialization 
 When I opened a new database session and called the package again, a new session start time was recorded, and all counters started at zero again.
 
 
-**Conclusion:**  Package initialization runs once per database session. The package maintains its session variables throughout that session, and a new session creates a fresh package state.
+## Conclusion: 
+ Package initialization runs once per database session. The package maintains its session variables throughout that session, and a new session creates a fresh package state.
+
+## Phase 3: registrar_pkg (Registration Package)
+
+### Implementation
+- Created the registrar_pkg package specification and package body.
+- Implemented enrollment management functionality.
+- Implemented score recording and validation.
+- Implemented GPA recalculation.
+- Added private can_enroll and log_action procedures.
+- Implemented package initialization and session tracking.
+- Implemented session summary reporting.
+
+### Testing and Verification
+- Tested package initialization for the Fall 2024 session.
+- Verified enrollment operations.
+- Tested score recording and validation.
+- Tested GPA recalculation.
+- Tested session summary functionality.
+- Confirmed that the package specification and package body compiled successfully with VALID status.
+
+### Conclusion
+The registration package was successfully implemented, compiled, and tested in Oracle SQL Developer.
+
+## Phase 4: report_pkg (Reporting Package)
+
+### Implementation
+- Created the report_pkg package specification and package body.
+- Implemented tuition calculation functions.
+- Implemented the student_transcript procedure.
+- Implemented the course_report procedure.
+- Used explicit and parameterized cursors to retrieve course and enrollment information.
+
+### Testing and Verification
+- Verified that REPORT_PKG and its package body compiled successfully.
+- Confirmed that both objects had VALID status.
+- Tested tuition calculations for 10 students.
+- Generated a student transcript for Alice Johnson (Student ID: 1001).
+- Generated a course report for Computer Science.
+- Generated a course report for all departments.
+- Verified course seats left and grade distributions.
+- Confirmed successful PL/SQL procedure execution.
+
+### Conclusion
+The reporting package was successfully implemented, compiled, and tested in Oracle SQL Developer.
