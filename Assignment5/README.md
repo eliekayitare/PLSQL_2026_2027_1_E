@@ -182,3 +182,28 @@ The registration package was successfully implemented, compiled, and tested in O
 
 ### Conclusion
 The reporting package was successfully implemented, compiled, and tested in Oracle SQL Developer.
+
+## Phase 5: Integration Testing
+
+### Implementation
+- Created the integration test script (06_integration_test.sql).
+- Tested registration package functionality.
+- Tested enrollment acceptance and rejection.
+- Tested course availability.
+- Tested score recording and score validation.
+- Tested GPA recalculation.
+- Generated student transcripts and registration session summaries.
+- Tested session reset functionality.
+- Executed ROLLBACK to restore the database after testing.
+
+### Testing and Verification
+- Verified successful execution of integration tests.
+- Confirmed invalid course and score rejection.
+- Verified student enrollment and score records.
+- Confirmed GPA recalculation.
+- Verified student transcript generation.
+- Confirmed registration session counters reset successfully.
+- Verified that ENROLLMENTS returned to 75 rows after ROLLBACK.
+
+### Conclusion
+The integration tests were completed successfully, and the database was restored to its original state.
