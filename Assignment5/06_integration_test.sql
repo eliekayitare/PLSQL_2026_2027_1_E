@@ -8,7 +8,7 @@ SET SERVEROUTPUT ON;
 -- Save the original database state
 SAVEPOINT integration_test_start;
 
--- Prepare the required test records
+-- Prepare the required test conditions
 UPDATE students
 SET status = 'Suspended'
 WHERE student_id = 1049;
@@ -24,7 +24,7 @@ END;
 /
 
 -- ==========================================
--- P1 TO P13: INTEGRATION TESTS
+-- P1 TO P12: INTEGRATION TESTS
 -- ==========================================
 
 DECLARE
@@ -35,12 +35,13 @@ DECLARE
     v_seats_id      NUMBER;
     v_seats_code    NUMBER;
 BEGIN
+    -- P1: ENROLL BY COURSE ID
     DBMS_OUTPUT.PUT_LINE('========== P1: ENROLL BY COURSE ID ==========');
 
     registrar_pkg.enroll_student(1010, 103, v_message);
     DBMS_OUTPUT.PUT_LINE(v_message);
 
-    -- Get the new enrollment ID for P8
+    -- Find the enrollment ID created for P1
     SELECT MAX(enrollment_id)
     INTO v_enrollment_id
     FROM enrollments
@@ -50,36 +51,42 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('New enrollment ID: ' || v_enrollment_id);
 
 
+    -- P2: DUPLICATE ENROLLMENT
     DBMS_OUTPUT.PUT_LINE('========== P2: DUPLICATE ENROLLMENT ==========');
 
     registrar_pkg.enroll_student(1001, 'CS101', v_message);
     DBMS_OUTPUT.PUT_LINE(v_message);
 
 
+    -- P3: GPA TOO LOW
     DBMS_OUTPUT.PUT_LINE('========== P3: GPA TOO LOW ==========');
 
     registrar_pkg.enroll_student(1016, 'CS501', v_message);
     DBMS_OUTPUT.PUT_LINE(v_message);
 
 
+    -- P4: STUDENT NOT ACTIVE
     DBMS_OUTPUT.PUT_LINE('========== P4: STUDENT NOT ACTIVE ==========');
 
     registrar_pkg.enroll_student(1049, 104, v_message);
     DBMS_OUTPUT.PUT_LINE(v_message);
 
 
+    -- P5: COURSE FULL
     DBMS_OUTPUT.PUT_LINE('========== P5: COURSE FULL ==========');
 
     registrar_pkg.enroll_student(1020, 'ENG101', v_message);
     DBMS_OUTPUT.PUT_LINE(v_message);
 
 
+    -- P6: COURSE NOT FOUND
     DBMS_OUTPUT.PUT_LINE('========== P6: COURSE NOT FOUND ==========');
 
     registrar_pkg.enroll_student(1030, 'XX999', v_message);
     DBMS_OUTPUT.PUT_LINE(v_message);
 
 
+    -- P7: SEATS LEFT OVERLOADS
     DBMS_OUTPUT.PUT_LINE('========== P7: SEATS LEFT OVERLOADS ==========');
 
     v_seats_id := reg_util_pkg.seats_left(103);
@@ -89,18 +96,21 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('Seats by course code: ' || v_seats_code);
 
 
+    -- P8: SAVE VALID SCORE
     DBMS_OUTPUT.PUT_LINE('========== P8: SAVE VALID SCORE ==========');
 
     registrar_pkg.record_score(v_enrollment_id, 87.3, v_message);
     DBMS_OUTPUT.PUT_LINE(v_message);
 
 
+    -- P9: REJECT INVALID SCORE
     DBMS_OUTPUT.PUT_LINE('========== P9: REJECT INVALID SCORE ==========');
 
     registrar_pkg.record_score(5, 105, v_message);
     DBMS_OUTPUT.PUT_LINE(v_message);
 
 
+    -- P10: RECALCULATE GPA
     DBMS_OUTPUT.PUT_LINE('========== P10: RECALCULATE GPA ==========');
 
     registrar_pkg.recalculate_gpa(
@@ -113,6 +123,7 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('New GPA: ' || v_new_gpa);
 
 
+    -- P11: TUITION CALCULATIONS
     DBMS_OUTPUT.PUT_LINE('========== P11: TUITION CALCULATIONS ==========');
 
     DBMS_OUTPUT.PUT_LINE(
@@ -130,38 +141,71 @@ BEGIN
     );
 
 
+    -- P12: SESSION SUMMARY
     DBMS_OUTPUT.PUT_LINE('========== P12: SESSION SUMMARY ==========');
 
-    registrar_pkg.print_session_summary;
-
-
-    DBMS_OUTPUT.PUT_LINE('========== P13: RESET SESSION ==========');
-
-    registrar_pkg.reset_session;
     registrar_pkg.print_session_summary;
 
 END;
 /
 
 -- ==========================================
--- P14: PRIVATE PROCEDURE ACCESS TEST
+-- P14: PRIVATE ROUTINE ACCESS TEST
 -- ==========================================
 
--- Run this statement separately to demonstrate
--- that can_enroll is private and cannot be called
--- outside registrar_pkg.
+-- Run this separately to prove can_enroll is private.
+-- Do not uncomment it in this integration script.
 --
--- SELECT registrar_pkg.can_enroll(1010, 103)
--- FROM dual;
+-- DECLARE
+--     v_result VARCHAR2(20);
+-- BEGIN
+--     v_result := registrar_pkg.can_enroll(1010, 103);
+-- END;
+-- /
 --
--- Expected error: PLS-00302
--- component 'CAN_ENROLL' must be declared.
+-- Expected error:
+-- PLS-00302: component 'CAN_ENROLL' must be declared.
 
 -- ==========================================
 -- P15: ROLLBACK TEST
 -- ==========================================
 
+PROMPT ==========================================
+PROMPT ROLLBACK TRANSACTION
+PROMPT ==========================================
+
 ROLLBACK TO integration_test_start;
+
+-- ==========================================
+-- Q3: CHECK SESSION COUNTERS AFTER ROLLBACK
+-- ==========================================
+
+PROMPT ==========================================
+PROMPT SESSION SUMMARY AFTER ROLLBACK
+PROMPT ==========================================
+
+BEGIN
+    registrar_pkg.print_session_summary;
+END;
+/
+
+-- ==========================================
+-- P13: RESET SESSION COUNTERS
+-- ==========================================
+
+PROMPT ==========================================
+PROMPT P13: RESET SESSION
+PROMPT ==========================================
+
+BEGIN
+    registrar_pkg.reset_session;
+    registrar_pkg.print_session_summary;
+END;
+/
+
+-- ==========================================
+-- P15: VERIFY DATABASE RESTORATION
+-- ==========================================
 
 PROMPT ==========================================
 PROMPT DATABASE RESTORED AFTER ROLLBACK
@@ -177,5 +221,8 @@ WHERE student_id = 1049;
 SELECT course_id, course_code, max_students
 FROM courses
 WHERE course_id = 115;
+
+SELECT COUNT(*) AS test_log_rows
+FROM registrar_log;
 
 PROMPT Integration test completed.
