@@ -57,6 +57,13 @@ Assignment5/
 ```
 
 The scripts must be executed in numerical order, beginning with the setup and baseline script and ending with package management.
+During testing, the first session was initialized at `23/NOV/26 03:53:49.744000 PM`. Calling the package again in the same session did not display the initialization message again, and the session start time remained unchanged.
+
+After disconnecting and reconnecting, a new session was initialized at `24/NOV/26 10:58:41.825000 AM`. The initialization message appeared again:
+
+`registrar_pkg loaded for Fall 2024`
+
+This confirmed that package initialization runs once per database session.
 
 ---
 
@@ -163,6 +170,15 @@ REGISTRAR_PKG            REPORT_PKG
 - The registrar and reporting packages also access the required database tables and other database objects.
 
 This structure reduces duplicated logic and makes the packages easier to maintain.
+During the integration test, the session summary after rollback still showed:
+
+- Students enrolled: 1
+- Enrollments rejected: 5
+- Scores saved: 1
+- Scores rejected: 1
+- GPAs updated: 1
+
+This confirmed that the database changes were rolled back, but the PL/SQL package session counters remained unchanged. After calling `reset_session`, all five counters returned to zero.
 
 ---
 
@@ -256,21 +272,28 @@ The tests demonstrated:
 
 ### 6.4 Phase 3 – Registrar Package
 
-`REGISTRAR_PKG` and its package body compiled successfully with status VALID.
-
-The tests covered enrollment, rejection conditions, score recording, GPA recalculation, and session counters.
-
-The initialization message showed:
-
-`registrar_pkg loaded for Fall 2024`
-
 The enrollment and score tests produced the expected results.
 
-A valid score of 87.3 was rounded to 87.5 and assigned grade B. An invalid score of 105 was rejected.
+An additional Score Validation and GPA Recalculation test was performed successfully. The test produced the following actual results:
 
-The GPA recalculation test changed a student's GPA from 2.80 to 3.05.
+| Test | Actual Result |
+|---|---|
+| Enrollment | Jack Anderson enrolled in CS202. |
+| Enrollment ID | 87 |
+| Valid score | 87.3 was rounded to 87.5 and assigned grade B. |
+| Invalid score | Score 105 was rejected with the message: "Score must be between 0 and 100". |
+| Old GPA | 2.80 |
+| New GPA | 3.05 |
 
-Session counters were successfully updated and reset.
+The session summary showed:
+
+- Students enrolled: 1
+- Enrollments rejected: 0
+- Scores saved: 1
+- Scores rejected: 1
+- GPAs updated: 1
+
+The test finished with a successful rollback to restore the database records.
 
 ### 6.5 Phase 4 – Reporting Package
 
@@ -310,7 +333,7 @@ The actual results were:
 | P12 – Session Summary | PASS – Counters showed 1 enrollment, 5 rejected enrollments, 1 score saved, 1 rejected score, and 1 GPA update. |
 | P13 – Reset Session | PASS – All session counters returned to zero. |
 | P14 – Private Routine Protection | PASS – Direct access to `can_enroll` was rejected because it is private. |
-| P15 – Rollback Verification | PASS – Database restored to 75 enrollments, student 1049 Active, and course 115 capacity 35. |
+| P15 – Rollback Verification | PASS – Database restored to 75 enrollments, student 1049 Active, course 115 (ENG101) capacity 35, and test_log_rows 0. |
 
 **Note on the tuition result:** Student 1010's baseline tuition was RWF 1,050,000. During the integration test, P1 temporarily enrolled Jack in CS202, increasing his active credits and tuition to RWF 1,500,000. The integration test then rolled back its changes, restoring the original database state.
 
@@ -335,6 +358,23 @@ The old Assignment 4 standalone functions and procedures were removed after chec
 The 12 old standalone objects were no longer present.
 
 Ten unrelated standalone functions and procedures remained in the schema. They were not removed because they were outside the scope of this assignment.
+
+The following ten unrelated standalone objects remained in the schema:
+
+| Object Name | Object Type | Status |
+|---|---|---|
+| FN_COURSE_GPA | FUNCTION | INVALID |
+| FUNC_EMPLOYEE_DETAILS | FUNCTION | INVALID |
+| CATEGORIZE_STUDENTS | PROCEDURE | INVALID |
+| PROC_CALCULATOR | PROCEDURE | VALID |
+| PROC_COURSE_GPA | PROCEDURE | INVALID |
+| PROC_EMPLOYEE_DETAILS | PROCEDURE | INVALID |
+| PROC_EVEN_ODD | PROCEDURE | VALID |
+| PROC_GREETINGS | PROCEDURE | VALID |
+| PROC_SQUARE | PROCEDURE | VALID |
+| PROC_STUDENTS_BY_COURSE | PROCEDURE | INVALID |
+
+These objects were retained because they were unrelated to Assignment 5.
 
 The package dependency check returned no remaining dependencies on the removed Assignment 4 routines.
 
