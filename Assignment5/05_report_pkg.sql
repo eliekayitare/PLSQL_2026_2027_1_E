@@ -1,0 +1,488 @@
+
+-- ============================================================
+-- PACKAGE : report_pkg
+-- Purpose : Tuition calculations and academic reports.
+-- Public  : tuition_for_student, tuition_for_credits,
+--           student_transcript, course_report.
+-- Author  : [NSHIZIRUNGU SHEMA CHRISTIAN]
+-- ID      : [29684]
+-- ============================================================
+
+CREATE OR REPLACE PACKAGE report_pkg AS
+
+    FUNCTION tuition_for_student(
+        p_student_id IN NUMBER
+    ) RETURN NUMBER;
+
+
+    FUNCTION tuition_for_credits(
+        p_credits IN NUMBER
+    ) RETURN NUMBER;
+
+
+    PROCEDURE student_transcript(
+        p_student_id IN NUMBER
+    );
+
+    PROCEDURE course_report(
+        p_department IN VARCHAR2 DEFAULT NULL
+    );
+
+END report_pkg;
+/
+
+CREATE OR REPLACE PACKAGE BODY report_pkg AS
+
+
+    -- ========================================================
+    -- FUNCTION: tuition_for_credits
+    -- Purpose : Calculates tuition for a given number of credits.
+    -- Parameter:
+    --   p_credits - total number of credits.
+    -- Returns  : Tuition amount in RWF.
+    -- Rule     : R10.
+    -- ========================================================
+
+    FUNCTION tuition_for_credits(
+        p_credits IN NUMBER
+    ) RETURN NUMBER
+    IS
+    BEGIN
+
+        IF p_credits IS NULL THEN
+            RETURN NULL;
+        END IF;
+
+        RETURN p_credits *
+               reg_constants_pkg.c_tuition_per_credit;
+
+    END tuition_for_credits;
+
+
+    -- ========================================================
+    -- FUNCTION: tuition_for_student
+    -- Purpose : Calculates tuition using Active enrollments.
+    -- Parameter:
+    --   p_student_id - student's ID.
+    -- Returns  : Total tuition in RWF.
+    -- Rule     : R10.
+    -- ========================================================
+
+    FUNCTION tuition_for_student(
+        p_student_id IN NUMBER
+    ) RETURN NUMBER
+    IS
+        v_total_credits NUMBER;
+
+    BEGIN
+
+        SELECT NVL(SUM(c.credits), 0)
+        INTO v_total_credits
+
+        FROM ENROLLMENTS e
+
+        JOIN COURSES c
+            ON e.course_id = c.course_id
+
+        WHERE e.student_id = p_student_id
+          AND e.status = reg_constants_pkg.c_status_active;
+
+        RETURN tuition_for_credits(v_total_credits);
+
+    END tuition_for_student;
+
+
+    -- ========================================================
+    -- PROCEDURE: student_transcript
+    -- Purpose : Displays all courses taken by a student,
+    --           academic performance, GPA and tuition.
+    -- Parameter:
+    --   p_student_id - student's ID.
+    -- ========================================================
+
+    PROCEDURE student_transcript(
+        p_student_id IN NUMBER
+    )
+    IS
+
+        CURSOR c_transcript IS
+            SELECT
+                c.course_code,
+                c.course_name,
+                c.credits,
+                e.score,
+                e.grade,
+                e.status
+
+            FROM ENROLLMENTS e
+
+            JOIN COURSES c
+                ON e.course_id = c.course_id
+
+            WHERE e.student_id = p_student_id
+
+            ORDER BY c.course_code;
+
+
+        v_student_name VARCHAR2(200);
+        v_gpa STUDENTS.gpa%TYPE;
+        v_total_credits NUMBER := 0;
+        v_tuition NUMBER;
+
+    BEGIN
+
+        BEGIN
+
+            SELECT gpa
+            INTO v_gpa
+            FROM STUDENTS
+            WHERE student_id = p_student_id;
+
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+
+                DBMS_OUTPUT.PUT_LINE(
+                    'Student not found: ' || p_student_id
+                );
+
+                RETURN;
+
+        END;
+
+
+        v_student_name :=
+            reg_util_pkg.student_name(p_student_id);
+
+
+        DBMS_OUTPUT.PUT_LINE('==========================================');
+        DBMS_OUTPUT.PUT_LINE('           STUDENT TRANSCRIPT');
+        DBMS_OUTPUT.PUT_LINE('==========================================');
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Student ID: ' || p_student_id
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Student Name: ' || v_student_name
+        );
+
+        DBMS_OUTPUT.PUT_LINE('------------------------------------------');
+
+        DBMS_OUTPUT.PUT_LINE(
+            'COURSE CODE | COURSE NAME | CREDITS | SCORE | GRADE'
+        );
+
+        DBMS_OUTPUT.PUT_LINE('------------------------------------------');
+
+        FOR r IN c_transcript LOOP
+
+            DBMS_OUTPUT.PUT_LINE(
+                r.course_code || ' | ' ||
+                r.course_name || ' | ' ||
+                r.credits || ' | ' ||
+
+                NVL(TO_CHAR(r.score), 'Not graded') || ' | ' ||
+
+                NVL(r.grade, 'Not graded')
+            );
+
+            IF r.status = reg_constants_pkg.c_status_active THEN
+
+                v_total_credits :=
+                    v_total_credits + r.credits;
+
+            END IF;
+
+        END LOOP;
+
+        v_tuition := tuition_for_student(p_student_id);
+
+
+        DBMS_OUTPUT.PUT_LINE('------------------------------------------');
+
+        DBMS_OUTPUT.PUT_LINE(
+            'GPA: ' || NVL(TO_CHAR(v_gpa), 'Not calculated')
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Total Active Credits: ' || v_total_credits
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Total Tuition: ' ||
+            reg_util_pkg.format_rwf(v_tuition)
+        );
+
+        DBMS_OUTPUT.PUT_LINE('==========================================');
+
+    END student_transcript;
+
+
+    -- ========================================================
+    -- PROCEDURE: course_report
+    -- Purpose : Displays courses, available seats and
+    --           grade distribution for a department.
+    -- Parameter:
+    --   p_department - department name; NULL means all.
+    -- Uses    : Explicit outer cursor and parameterized
+    --           inner cursor.
+    -- ========================================================
+
+    PROCEDURE course_report(
+        p_department IN VARCHAR2 DEFAULT NULL
+    )
+    IS
+
+        CURSOR c_courses IS
+            SELECT
+                course_id,
+                course_code,
+                course_name,
+                department,
+                max_students
+
+            FROM COURSES
+
+            WHERE p_department IS NULL
+               OR UPPER(department) = UPPER(p_department)
+
+            ORDER BY course_code;
+
+        CURSOR c_enrollments(
+            p_course_id IN NUMBER
+        )
+        IS
+            SELECT score
+            FROM ENROLLMENTS
+            WHERE course_id = p_course_id;
+
+
+        v_course c_courses%ROWTYPE;
+
+        v_seats_left NUMBER;
+
+        v_grade_a NUMBER;
+        v_grade_b NUMBER;
+        v_grade_c NUMBER;
+        v_grade_d NUMBER;
+        v_grade_f NUMBER;
+        v_ungraded NUMBER;
+
+        v_letter_grade VARCHAR2(1);
+
+    BEGIN
+
+        DBMS_OUTPUT.PUT_LINE('==========================================');
+        DBMS_OUTPUT.PUT_LINE('              COURSE REPORT');
+        DBMS_OUTPUT.PUT_LINE('==========================================');
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Department: ' || NVL(p_department, 'ALL DEPARTMENTS')
+        );
+
+        OPEN c_courses;
+
+
+        LOOP
+
+            FETCH c_courses INTO v_course;
+
+            EXIT WHEN c_courses%NOTFOUND;
+
+            v_grade_a := 0;
+            v_grade_b := 0;
+            v_grade_c := 0;
+            v_grade_d := 0;
+            v_grade_f := 0;
+            v_ungraded := 0;
+
+            v_seats_left :=
+                reg_util_pkg.seats_left(v_course.course_id);
+
+
+            DBMS_OUTPUT.PUT_LINE('');
+            DBMS_OUTPUT.PUT_LINE('------------------------------------------');
+
+            DBMS_OUTPUT.PUT_LINE(
+                'Course Code: ' || v_course.course_code
+            );
+
+            DBMS_OUTPUT.PUT_LINE(
+                'Course Name: ' || v_course.course_name
+            );
+
+            DBMS_OUTPUT.PUT_LINE(
+                'Department: ' || v_course.department
+            );
+
+            DBMS_OUTPUT.PUT_LINE(
+                'Maximum Students: ' || v_course.max_students
+            );
+
+            DBMS_OUTPUT.PUT_LINE(
+                'Seats Left: ' || v_seats_left
+            );
+
+            FOR r IN c_enrollments(v_course.course_id) LOOP
+
+                IF r.score IS NULL THEN
+
+                    v_ungraded := v_ungraded + 1;
+
+                ELSE
+
+                    v_letter_grade :=
+                        reg_util_pkg.letter_grade(r.score);
+
+
+                    CASE v_letter_grade
+
+                        WHEN 'A' THEN
+                            v_grade_a := v_grade_a + 1;
+
+                        WHEN 'B' THEN
+                            v_grade_b := v_grade_b + 1;
+
+                        WHEN 'C' THEN
+                            v_grade_c := v_grade_c + 1;
+
+                        WHEN 'D' THEN
+                            v_grade_d := v_grade_d + 1;
+
+                        WHEN 'F' THEN
+                            v_grade_f := v_grade_f + 1;
+
+                    END CASE;
+
+                END IF;
+
+            END LOOP;
+
+            DBMS_OUTPUT.PUT_LINE('GRADE DISTRIBUTION');
+
+            DBMS_OUTPUT.PUT_LINE('A: ' || v_grade_a);
+            DBMS_OUTPUT.PUT_LINE('B: ' || v_grade_b);
+            DBMS_OUTPUT.PUT_LINE('C: ' || v_grade_c);
+            DBMS_OUTPUT.PUT_LINE('D: ' || v_grade_d);
+            DBMS_OUTPUT.PUT_LINE('F: ' || v_grade_f);
+
+            DBMS_OUTPUT.PUT_LINE(
+                'Ungraded: ' || v_ungraded
+            );
+
+
+        END LOOP;
+
+        CLOSE c_courses;
+
+
+        DBMS_OUTPUT.PUT_LINE('');
+        DBMS_OUTPUT.PUT_LINE('==========================================');
+        DBMS_OUTPUT.PUT_LINE('END OF COURSE REPORT');
+        DBMS_OUTPUT.PUT_LINE('==========================================');
+
+
+    EXCEPTION
+
+        WHEN OTHERS THEN
+
+            IF c_courses%ISOPEN THEN
+                CLOSE c_courses;
+            END IF;
+
+            RAISE;
+
+    END course_report;
+
+
+END report_pkg;
+/
+
+SHOW ERRORS PACKAGE report_pkg;
+
+SHOW ERRORS PACKAGE BODY report_pkg;
+
+
+-- ============================================================
+-- TEST 1: TUITION BASELINE COMPARISON
+-- Compare package tuition with original SQL calculation.
+-- Students 1001 to 1010.
+-- ============================================================
+
+SELECT
+    s.student_id,
+
+    s.first_name || ' ' || s.last_name AS full_name,
+
+    NVL(SUM(c.credits), 0) AS total_credits,
+
+    NVL(SUM(c.credits), 0) * 150000 AS baseline_tuition,
+
+    report_pkg.tuition_for_student(s.student_id)
+        AS package_tuition,
+
+    report_pkg.tuition_for_student(s.student_id)
+        - (NVL(SUM(c.credits), 0) * 150000)
+        AS difference
+
+FROM STUDENTS s
+
+LEFT JOIN ENROLLMENTS e
+    ON s.student_id = e.student_id
+    AND e.status = 'Active'
+
+LEFT JOIN COURSES c
+    ON e.course_id = c.course_id
+
+WHERE s.student_id BETWEEN 1001 AND 1010
+
+GROUP BY
+    s.student_id,
+    s.first_name,
+    s.last_name
+
+ORDER BY s.student_id;
+
+
+-- ============================================================
+-- TEST 2: TUITION FOR CREDITS
+-- ============================================================
+
+SELECT
+    10 AS credits,
+    report_pkg.tuition_for_credits(10) AS tuition_rwf
+FROM DUAL;
+
+
+-- ============================================================
+-- TEST 3: STUDENT TRANSCRIPT
+-- ============================================================
+
+BEGIN
+
+    report_pkg.student_transcript(1001);
+
+END;
+/
+
+-- ============================================================
+-- TEST 4: COMPUTER SCIENCE COURSE REPORT
+-- ============================================================
+
+BEGIN
+
+    report_pkg.course_report('Computer Science');
+
+END;
+/
+
+-- ============================================================
+-- TEST 5: ALL DEPARTMENTS
+-- ============================================================
+
+BEGIN
+
+    report_pkg.course_report;
+
+END;
+/
