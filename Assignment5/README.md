@@ -64,19 +64,6 @@ It provides:
 
 It uses the tuition constant for financial calculations and utility functions for grade calculations, available seats, and currency formatting.
 
- Dependency Diagram
-
-
-       REG_CONSTANTS_PKG
-          /          \
-         v            v
-   REG_UTIL_PKG   REGISTRAR_PKG
-         \            /
-          \          /
-           v        v
-             REPORT_PKG
-
-
 The packages are organized to avoid unnecessary repetition and make the module easier to maintain.
 
 
