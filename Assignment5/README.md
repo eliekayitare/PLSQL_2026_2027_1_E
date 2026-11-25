@@ -154,7 +154,7 @@ REG_CONSTANTS_PKG does not need a package body because it only contains constant
 
 If the tuition rate changes next year, the constant in the package specification must be updated. Since the specification is part of the package's public interface, Oracle may invalidate dependent objects that reference it.
 
-Those dependent objects must be recompiled before they can be used successfully. For example, `REPORT_PKG` depends on the tuition constant and would need to be checked and recompiled if invalidated.
+Those dependent objects must be recompiled before they can be used successfully. For example, REPORT_PKG depends on the tuition constant and would need to be checked and recompiled if invalidated.
 
  Phase 3 – Question 2
 
