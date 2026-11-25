@@ -55,12 +55,13 @@ END reg_constants_pkg;
 
 -- ===========================================
 -- VERIFICATION QUERY
--- Proves all constants are accessible via SQL.
+-- Proves public constants are accessible from PL/SQL.
 -- ===========================================
-SELECT 
-    reg_constants_pkg.c_grade_a_min AS grade_a_min,
-    reg_constants_pkg.c_gpa_divisor AS gpa_divisor,
-    reg_constants_pkg.c_tuition_per_credit AS tuition_rate,
-    reg_constants_pkg.c_status_active AS active_status,
-    reg_constants_pkg.c_action_enroll AS enroll_action
-FROM dual;
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('grade_a_min=' || reg_constants_pkg.c_grade_a_min);
+    DBMS_OUTPUT.PUT_LINE('gpa_divisor=' || reg_constants_pkg.c_gpa_divisor);
+    DBMS_OUTPUT.PUT_LINE('tuition_rate=' || reg_constants_pkg.c_tuition_per_credit);
+    DBMS_OUTPUT.PUT_LINE('active_status=' || reg_constants_pkg.c_status_active);
+    DBMS_OUTPUT.PUT_LINE('enroll_action=' || reg_constants_pkg.c_action_enroll);
+END;
+/
