@@ -1,4 +1,4 @@
-# AUCA – Database Development with PL/SQL
+﻿# AUCA – Database Development with PL/SQL
 
 ## Assignment 5: Registrar Module 2.0 – Packages
 
@@ -277,7 +277,7 @@ The following table contains the expected and actual results.
 
 | Test | Expected result | Actual result |
 |---|---|---|
-| P1 – Enroll student 1010 in course 103 | Enrolled | Successful; enrollment ID 144 |
+| P1 – Enroll student 1010 in course 103 | Enrolled | Successful; enrollment ID 161 |
 | P2 – Duplicate enrollment | Rejected: ALREADY ENROLLED | Rejected: ALREADY ENROLLED |
 | P3 – GPA eligibility | Rejected: GPA TOO LOW | Rejected: GPA TOO LOW |
 | P4 – Inactive student | Rejected: STUDENT NOT ACTIVE | Rejected: STUDENT NOT ACTIVE |
