@@ -1,5 +1,5 @@
 -- file: 03_reg_util_pkg.sql
--- phase 2: reg_util_pkg specification and body (insy 8311 - assignment 5)
+-- phase 2: reg_util_pkg specification and body (INSY 8311 - assignment 5)
 --
 -- package: reg_util_pkg
 -- purpose: shared read-only utility functions and overloaded helpers
