@@ -2,12 +2,12 @@
 
 [View Assignment 6 on GitHub](https://github.com/eliekayitare/PLSQL_2026_2027_1_E/tree/26478_Leon_Christian_Assignment6/26478_Leon_Christian_Asssignment6)
 
-| Report detail | Value |
-| --- | --- |
-| Student Name | Leon Christian |
-| Student ID | 26478 |
-| Branch | `26478_Leon_Christian_Assignment6` |
-| Course | INSY 8311 - Database Development with PL/SQL |
+| Report detail | Value                                        |
+| ------------- | -------------------------------------------- |
+| Student Name  | Leon Christian                               |
+| Student ID    | 26478                                        |
+| Branch        | `26478_Leon_Christian_Assignment6`         |
+| Course        | INSY 8311 - Database Development with PL/SQL |
 
 ---
 
@@ -89,13 +89,12 @@ evidence is required.
 ## Files Submitted
 
 1. [Assignment 6 PDF report](./26478_Leon_Christian_Asssignment6.pdf)
-2. [Assignment 6 Markdown report](./26478_Leon_Christian_Asssignment6.md)
-3. [Assignment instructions](./PLSQL-Assignment6.pdf)
-4. [Setup and baseline script](./26478_Leon_Christian_Asssignment6/01_setup_and_baseline.sql)
-5. [Support package script](./26478_Leon_Christian_Asssignment6/02_trg_support_pkg.sql)
-6. [Validation triggers script](./26478_Leon_Christian_Asssignment6/03_validation_triggers.sql)
-7. [Audit and cascade triggers script](./26478_Leon_Christian_Asssignment6/04_audit_cascade_triggers.sql)
-8. [Audit reporting package script](./26478_Leon_Christian_Asssignment6/05_report_pkg_audit.sql)
-9. [Go-Live test script](./26478_Leon_Christian_Asssignment6/06_go_live_test.sql)
-10. [Trigger management script](./26478_Leon_Christian_Asssignment6/07_trigger_management.sql)
-11. [Execution screenshots](./image/26478_Leon_Christian_Asssignment6/)
+2. [Assignment instructions](./PLSQL-Assignment6.pdf)
+3. [Setup and baseline script](./26478_Leon_Christian_Asssignment6/01_setup_and_baseline.sql)
+4. [Support package script](./26478_Leon_Christian_Asssignment6/02_trg_support_pkg.sql)
+5. [Validation triggers script](./26478_Leon_Christian_Asssignment6/03_validation_triggers.sql)
+6. [Audit and cascade triggers script](./26478_Leon_Christian_Asssignment6/04_audit_cascade_triggers.sql)
+7. [Audit reporting package script](./26478_Leon_Christian_Asssignment6/05_report_pkg_audit.sql)
+8. [Go-Live test script](./26478_Leon_Christian_Asssignment6/06_go_live_test.sql)
+9. [Trigger management script](./26478_Leon_Christian_Asssignment6/07_trigger_management.sql)
+10. [Execution screenshots](./image/26478_Leon_Christian_Asssignment6/)
