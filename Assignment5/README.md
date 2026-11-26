@@ -207,3 +207,14 @@ The reporting package was successfully implemented, compiled, and tested in Orac
 
 ### Conclusion
 The integration tests were completed successfully, and the database was restored to its original state.
+
+### README Question 4:
+ explain why changing a package body does not force the objects that call 
+the package to be recompiled, while changing its specification can. 
+
+A package body contains the implementation of the procedures and functions, while the package specification contains their public declarations.
+
+- Changing only the package body does not change the public interface, so dependent objects generally remain valid.
+- Changing the package specification can change the public interface, causing dependent objects to become invalid and require recompilation.
+
+### Conclusion

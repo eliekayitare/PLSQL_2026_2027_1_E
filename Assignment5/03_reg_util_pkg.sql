@@ -2,6 +2,7 @@
 -- Phase 2
 -- Package: reg_util_pkg
 -- Purpose: Shared functions and overloading
+-- Author: MANZI KEVIN | ID: 28242
 -- ============================================
 
 CREATE OR REPLACE PACKAGE reg_util_pkg AS

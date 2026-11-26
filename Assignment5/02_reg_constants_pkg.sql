@@ -8,6 +8,7 @@
 --           limits, rounding step, GPA rules,
 --           tuition rate, status values and
 --           log action names
+--  Author: MANZI KEVIN | ID: 28242
 -- ===========================================
 
 CREATE OR REPLACE PACKAGE reg_constants_pkg AS

@@ -3,7 +3,7 @@
 -- ASSIGNMENT 5: PHASE 0
 -- Setup and SQL Baseline
 -- Purpose: Prepare REGISTRAR_LOG and its sequence
--- Manzi Kevin | ID: 28242
+-- Author: MANZI KEVIN | ID: 28242
 -- ===========================================
 
 SET SERVEROUTPUT ON;

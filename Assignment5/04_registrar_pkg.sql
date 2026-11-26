@@ -1,10 +1,11 @@
 
--- #################################################
+-- ============================================
 -- Phase 3
 -- Package: registrar_pkg
 -- Purpose: Private routines, public procedures,
 --          session state and initialization
--- #################################################
+-- Author: MANZI KEVIN | ID: 28242
+-- =============================================
 
 CREATE OR REPLACE PACKAGE registrar_pkg AS
 
