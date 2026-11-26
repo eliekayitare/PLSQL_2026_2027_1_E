@@ -1,220 +1,188 @@
-# PL/SQL Assignment 5
-## Registrar Module
+# Assignment 5 – Registrar Module 2.0
 
-**Student:** Manzi Kevin  
+**Author:** Manzi Kevin  
 **Student ID:** 28242  
 **Branch:** `28242_manzi_kevin_assignment5`
 
----
+## 1. Introduction
 
-## Phase 0: Setup and SQL Baseline
+This assignment focuses on improving the Registrar Module developed in Assignment 4. In the previous assignment, the system used separate PL/SQL functions and procedures. Managing many standalone objects and repeating fixed values made the system more difficult to maintain.
 
-### Purpose
-Prepare the database environment and establish the initial database baseline before implementing the Registrar Module.
+In Assignment 5, related functions, procedures, and constants were organized into four PL/SQL packages. This improves code organization, encourages reuse, and separates public routines from private routines used internally.
 
-### Implementation
-- Checked the existing database tables and their structures.
-- Created the `REGISTRAR_LOG` table if it did not already exist.
-- Created the `REGISTRAR_LOG_SEQ` sequence if it did not already exist.
-- Verified the table constraints and column default values.
-- Checked the existing database objects and their validity.
-- Executed baseline queries involving students, enrollments, courses, and grade distributions.
+The project follows the registrar business rules, including student eligibility, duplicate enrollment prevention, course capacity, score validation, grade calculation, GPA updates, activity logging, and tuition calculation.
 
-### Verification
-The setup script executed successfully.
+The four packages developed are `REG_CONSTANTS_PKG`, `REG_UTIL_PKG`, `REGISTRAR_PKG`, and `REPORT_PKG`.
 
-The database checks confirmed the existence of the required logging table and sequence. The table's constraints and default values were also inspected.
+**Database and software used:** Oracle Database, Oracle SQL Developer, and PL/SQL.
 
----
+## 2. Project Structure
 
-## Phase 1: reg_constants_pkg (10 points)
+The project files are organized in the `Assignment5` folder and arranged according to the required execution order.
 
-### Purpose
-Create a package specification named `reg_constants_pkg` to store fixed values used throughout the Registrar Module.
+- `01_setup_and_baseline.sql` – prepares the database and performs baseline checks.
+- `02_reg_constants_pkg.sql` – defines shared constants used throughout the module.
+- `03_reg_util_pkg.sql` – contains reusable utility functions and overloaded functions.
+- `04_registrar_pkg.sql` – manages student enrollment, score recording, GPA recalculation, and session information.
+- `05_report_pkg.sql` – provides tuition calculation and reporting functionality.
+- `06_integration_test.sql` – tests the packages together using the required integration scenarios.
+- `07_package_management.sql` – checks package status, dependencies, recompilation, and old standalone routines.
+- `README.md` – documents the project and its implementation.
+- `28242_manzi_kevin_assignment5.pdf` – contains the assignment report, code, and testing evidence.
 
-### Implementation
-Created the package specification containing the following groups of constants:
+## 3. Package Descriptions
 
-1. **Grade boundaries**
-   - Grade A: 90
-   - Grade B: 80
-   - Grade C: 70
-   - Grade D: 60
-   - Pass mark: 60
+### 3.1 REG_CONSTANTS_PKG
 
-2. **Score rules**
-   - Minimum score: 0
-   - Maximum score: 100
-   - Rounding step: 0.5
+This package stores common constants used throughout the Registrar Module. These include grade boundaries, score limits, GPA rules, tuition fees, student and enrollment statuses, and log action names.
 
-3. **GPA rules**
-   - GPA divisor: 25
-   - Maximum GPA: 4
-   - Minimum GPA for 500-level courses: 3.0
+Keeping these values in one package avoids repeating fixed values in different parts of the code and makes future changes easier to manage.
 
-4. **Tuition**
-   - Tuition per credit: 150,000
+### 3.2 REG_UTIL_PKG
 
-5. **Status values**
-   - Student status: `Active`
-   - Enrollment status: `Active`
+This package provides reusable utility functions. It includes functions for determining letter grades, rounding scores, retrieving student names, checking available course seats, and formatting amounts in Rwandan francs.
 
-6. **Log action names**
-   - `ENROLL`
-   - `ENROLL_REJECTED`
-   - `SCORE`
-   - `SCORE_REJECTED`
-   - `GPA_UPDATE`
+It also demonstrates function overloading. Functions such as `student_name` and `seats_left` have different versions that accept different parameter types.
 
-### Testing and Verification
-- Executed the package creation script in Oracle SQL Developer.
-- Confirmed that the package specification compiled successfully.
-- No package body was created.
+### 3.3 REGISTRAR_PKG
 
-### README Question 1: Why does this package have no body?
+This package manages the main registrar operations. It contains public procedures for enrolling students, recording scores, recalculating GPA, printing session summaries, and resetting session counters.
 
-The package has no body because it contains only public constant declarations. It does not contain functions, procedures, or other executable implementations that require a package body.
+It also contains private routines that support internal operations, including checking enrollment eligibility and recording actions in the log table.
 
-### What would happen if the tuition rate changed next year?
+The package maintains session counters and uses an initialization section to record the session start time and current semester.
 
-If the tuition rate changes, the value of `c_tuition_rate` must be updated in the package specification and the package must be recompiled.
+### 3.4 REPORT_PKG
 
-This allows the Registrar Module to use the updated tuition rate without manually changing the value in every program that references it.
+This package provides reporting and tuition calculation functionality.
 
+Its functions calculate tuition based on the number of credits and the tuition rate. The `tuition_for_student` function calculates a student's tuition using the credits from their active enrollments and calls `tuition_for_credits` to apply the rate.
 
-## Phase 2: reg_util_pkg (Shared Functions and Overloading)
+## 4. Package Dependencies
 
-### Purpose
+The four packages are organized so that shared constants and utility functions can be reused by other packages.
 
-Create a package named `reg_util_pkg` containing reusable functions for grade conversion, score rounding, student names, available seats, and tuition formatting.
+- `REG_CONSTANTS_PKG` provides shared constants used by the other packages.
+- `REG_UTIL_PKG` uses constants from `REG_CONSTANTS_PKG`.
+- `REGISTRAR_PKG` uses `REG_CONSTANTS_PKG` and `REG_UTIL_PKG` for business rules and reusable operations.
+- `REPORT_PKG` uses shared tuition information and utility functionality when calculating and formatting reports.
 
-### Implementation
+The package dependencies were inspected using the Oracle `USER_DEPENDENCIES` data dictionary view. This helped verify which packages depend on the shared constants and utility packages.
 
-Created the package specification and package body containing seven functions:
+## 5. Public and Private Package Elements
 
-1. `letter_grade` – Converts numerical scores into letter grades.
-2. `round_score` – Rounds scores to the nearest 0.5.
-3. `student_name` – Retrieves a student's full name using their student ID.
-4. `student_name` – Builds a full name using first and last names.
-5. `seats_left` – Calculates available seats using course ID.
-6. `seats_left` – Calculates available seats using course code.
-7. `format_rwf` – Formats amounts in Rwandan Francs (RWF).
+Public elements are declared in a package specification. They form the interface that other database programs can access.
 
-### Testing and Verification
+Private elements are declared only inside a package body. They are used internally and cannot be called directly from outside the package.
 
-- Tested all seven functions in Oracle SQL Developer.
-- Verified letter grade conversion, including NULL, high and low scores.
-- Tested score rounding using different decimal values.
-- Verified both overloaded `student_name` functions.
-- Verified both overloaded `seats_left` functions.
-- Tested invalid course IDs and course codes.
-- Tested RWF amount formatting.
-- Confirmed that the package specification and package body compiled successfully with VALID status.
+In `REGISTRAR_PKG`, the enrollment procedures, score recording procedure, GPA recalculation procedure, session summary procedure, and session reset procedure are public.
 
-### Overloading Explanation
+The `can_enroll` function and `log_action` procedure are private because they support internal package operations and do not need to be accessed directly by other programs.
 
-Oracle identifies the correct overloaded function using the number, order, and datatypes of the arguments passed during a function call.
+The private access test confirmed that `can_enroll` could not be called directly from outside `REGISTRAR_PKG`, as required.
 
-For example, `student_name` accepts either one NUMBER parameter or two VARCHAR2 parameters. Similarly, `seats_left` accepts either a NUMBER course ID or a VARCHAR2 course code.
+## 6. Testing and Results
 
-Two functions with identical parameter counts and datatypes cannot be overloaded because Oracle would not be able to distinguish between them.
+The assignment was implemented and tested through the required project phases.
 
-## Submission and Version Control
+### Phase 0 – Setup and SQL Baseline
 
-The work is organized into separate SQL files according to the assignment phases.
+The database setup was checked, including the `REGISTRAR_LOG` table and `REGISTRAR_LOG_SEQ` sequence. Baseline queries were executed to inspect tuition, grade distribution, and existing database objects.
 
-Each completed phase is committed and pushed to the GitHub repository using the designated assignment branch.
+### Phase 1 – REG_CONSTANTS_PKG
 
----
+The constants package was created and checked to confirm that its specification was valid and contained the shared values required by the module.
 
-### README Question 2: Package Initialization
+### Phase 2 – REG_UTIL_PKG
 
-The initialization section of `registrar_pkg` runs automatically when the package is first referenced in a database session.
+The utility package was tested using queries and function calls. The tests covered letter grades, score rounding, student names, available course seats, invalid inputs, and Rwandan franc formatting. Both overloaded function versions were tested.
 
-When I called the package a second time in the same session, the initialization section did not run again. The session start time remained unchanged, and all session counters remained at zero.
+### Phase 3 – REGISTRAR_PKG
 
-When I opened a new database session and called the package again, a new session start time was recorded, and all counters started at zero again.
+The registrar package was tested for successful and rejected enrollment requests, score recording, score validation, GPA recalculation, session initialization, session summaries, and resetting counters.
 
+### Phase 4 – REPORT_PKG
 
-## Conclusion: 
- Package initialization runs once per database session. The package maintains its session variables throughout that session, and a new session creates a fresh package state.
+The reporting package was tested by calculating student tuition using active enrollment credits and the defined tuition rate. The tuition results were checked against the baseline and integration test requirements.
 
-## Phase 3: registrar_pkg (Registration Package)
+### Phase 5 – Integration Test and Package Management
 
-### Implementation
-- Created the registrar_pkg package specification and package body.
-- Implemented enrollment management functionality.
-- Implemented score recording and validation.
-- Implemented GPA recalculation.
-- Added private can_enroll and log_action procedures.
-- Implemented package initialization and session tracking.
-- Implemented session summary reporting.
+The integration tests checked successful enrollment, duplicate enrollment rejection, student eligibility, course capacity, course existence, score validation, GPA recalculation, tuition calculations, and session counters.
 
-### Testing and Verification
-- Tested package initialization for the Fall 2024 session.
-- Verified enrollment operations.
-- Tested score recording and validation.
-- Tested GPA recalculation.
-- Tested session summary functionality.
-- Confirmed that the package specification and package body compiled successfully with VALID status.
+The transaction was rolled back, and the database was checked to confirm that the enrollment count returned to 75 and the test records were removed from `REGISTRAR_LOG`.
 
-### Conclusion
-The registration package was successfully implemented, compiled, and tested in Oracle SQL Developer.
+The package management script checked package status and source information, inspected dependencies, recompiled the `REGISTRAR_PKG` body, and checked the old standalone Assignment 4 routines.
 
-## Phase 4: report_pkg (Reporting Package)
+The final object listing showed that all four Assignment 5 packages and their package bodies were `VALID`.
 
-### Implementation
-- Created the report_pkg package specification and package body.
-- Implemented tuition calculation functions.
-- Implemented the student_transcript procedure.
-- Implemented the course_report procedure.
-- Used explicit and parameterized cursors to retrieve course and enrollment information.
+## 7. Lessons Learned
 
-### Testing and Verification
-- Verified that REPORT_PKG and its package body compiled successfully.
-- Confirmed that both objects had VALID status.
-- Tested tuition calculations for 10 students.
-- Generated a student transcript for Alice Johnson (Student ID: 1001).
-- Generated a course report for Computer Science.
-- Generated a course report for all departments.
-- Verified course seats left and grade distributions.
-- Confirmed successful PL/SQL procedure execution.
+Through this assignment, I learned how to organize PL/SQL functions and procedures into packages and how package specifications and bodies work together.
 
-### Conclusion
-The reporting package was successfully implemented, compiled, and tested in Oracle SQL Developer.
+I also learned how to use constants packages, function overloading, public and private routines, package initialization sections, and session variables.
 
-## Phase 5: Integration Testing
+Another important lesson was understanding package dependencies and how to inspect them using Oracle data dictionary views.
 
-### Implementation
-- Created the integration test script (06_integration_test.sql).
-- Tested registration package functionality.
-- Tested enrollment acceptance and rejection.
-- Tested course availability.
-- Tested score recording and score validation.
-- Tested GPA recalculation.
-- Generated student transcripts and registration session summaries.
-- Tested session reset functionality.
-- Executed ROLLBACK to restore the database after testing.
+The integration tests also helped me understand transaction management, especially the difference between rolling back database changes and resetting package variables stored in a session.
 
-### Testing and Verification
-- Verified successful execution of integration tests.
-- Confirmed invalid course and score rejection.
-- Verified student enrollment and score records.
-- Confirmed GPA recalculation.
-- Verified student transcript generation.
-- Confirmed registration session counters reset successfully.
-- Verified that ENROLLMENTS returned to 75 rows after ROLLBACK.
+## 8. Challenges Faced
 
-### Conclusion
-The integration tests were completed successfully, and the database was restored to its original state.
+Some challenges included organizing functions and procedures into the correct packages and understanding how package specifications and package bodies work together.
 
-### README Question 4:
- explain why changing a package body does not force the objects that call 
-the package to be recompiled, while changing its specification can. 
+Testing overloaded functions required checking that Oracle selected the correct version based on the parameter types.
 
-A package body contains the implementation of the procedures and functions, while the package specification contains their public declarations.
+Another challenge was understanding why private routines could not be accessed directly from outside their package.
 
-- Changing only the package body does not change the public interface, so dependent objects generally remain valid.
-- Changing the package specification can change the public interface, causing dependent objects to become invalid and require recompilation.
+During integration testing, checking the expected results after rollback and understanding why session counters remained unchanged required careful verification.
 
-### Conclusion
+Package management also required checking dependencies before attempting to retire old standalone routines.
+
+## 9. Conclusion
+
+Assignment 5 provided practical experience in developing and managing PL/SQL packages. The four packages organized the Registrar Module into separate responsibilities, making the code more reusable and easier to maintain.
+
+The testing process helped verify the package functionality, business rules, dependencies, session behavior, and rollback requirements.
+
+Overall, the assignment improved my understanding of PL/SQL package development, package management, and database transaction handling.
+
+## 10. Answers to the Required README Questions
+
+### Question 1 – Phase 1: REG_CONSTANTS_PKG
+
+**Why does this package have no body, and what would have to be recompiled if the tuition rate changed next year?**
+
+`REG_CONSTANTS_PKG` has no package body because it only contains public constant declarations. It does not need additional procedures or functions to implement.
+
+If the tuition rate changes, the constant in the package specification must be updated and the specification recompiled. Since the specification is the public interface, dependent packages may become invalid and need recompilation. These include packages that reference the changed specification, such as the utility, registrar, and reporting packages where applicable.
+
+### Question 2 – Phase 3: Package Initialization
+
+**When does the initialization section run, and what happens when the package is called again in the same session and then in a new session?**
+
+The initialization section runs automatically the first time a package is referenced in a database session.
+
+It initializes the package variables, records the session start time, reads the current semester, and prints the package loading message.
+
+When the package is called again in the same session, the initialization section does not run again because the package has already been initialized in that session.
+
+When a new database session starts and the package is referenced, the initialization section runs again and creates new session-specific package state.
+
+### Question 3 – Phase 5.1: Session Counters and ROLLBACK
+
+**After the ROLLBACK, why did the counters or not go back to their earlier values?**
+
+The `ROLLBACK` statement reverses database changes made during the transaction, such as enrollment records and log entries.
+
+However, the session counters are package variables stored in memory for the current database session. They are not database table records, so a database rollback does not automatically reset them.
+
+The counters therefore retain their values after rollback until `reset_session` is called or the session ends. The post-rollback summary and reset tests demonstrated this behavior.
+
+### Question 4 – Phase 5.2: Package Body and Specification
+
+**Why does changing a package body not force dependent objects to be recompiled, while changing its specification can?**
+
+The package specification defines the public interface, including the declarations that other database programs use.
+
+The package body contains the implementation of those declarations. When only the body changes and the public interface remains the same, dependent objects can continue using the same declarations.
+
+However, changing the package specification can change the public interface. Dependent objects may then need recompilation because the declarations they rely on may have changed.

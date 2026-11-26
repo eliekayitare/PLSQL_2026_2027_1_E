@@ -1,3 +1,4 @@
+
 -- =====================================================
 -- ASSIGNMENT 5: PHASE 5
 -- File: 06_integration_test.sql
@@ -7,9 +8,21 @@
 
 SET SERVEROUTPUT ON;
 
--- 5.1 Prepare Test Conditions
+-- =====================================================
+-- 5.1 PREPARE TEST CONDITIONS
+-- =====================================================
 
--- Start transaction
+-- Record the original number of log records
+-- so that rollback can be verified accurately.
+
+VARIABLE v_log_before NUMBER;
+
+BEGIN
+    SELECT COUNT(*)
+    INTO :v_log_before
+    FROM REGISTRAR_LOG;
+END;
+/
 
 -- Suspend student 1049
 UPDATE STUDENTS
@@ -30,7 +43,11 @@ WHERE STUDENT_ID = 1049;
 SELECT COURSE_ID, COURSE_CODE, MAX_STUDENTS
 FROM COURSES
 WHERE COURSE_ID = 115;
--- P1: Successful Enrollment
+
+
+-- =====================================================
+-- P1: SUCCESSFUL ENROLLMENT
+-- =====================================================
 
 DECLARE
     v_message VARCHAR2(4000);
@@ -44,7 +61,11 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('P1 RESULT: ' || v_message);
 END;
 /
--- P2: Reject Already Enrolled Student
+
+
+-- =====================================================
+-- P2: REJECT ALREADY ENROLLED STUDENT
+-- =====================================================
 
 DECLARE
     v_message VARCHAR2(4000);
@@ -58,7 +79,12 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('P2 RESULT: ' || v_message);
 END;
 /
--- P3: Reject Low GPA
+
+
+-- =====================================================
+-- P3: REJECT LOW GPA
+-- =====================================================
+
 DECLARE
     v_message VARCHAR2(4000);
 BEGIN
@@ -71,7 +97,11 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('P3 RESULT: ' || v_message);
 END;
 /
--- P4: Reject Inactive Student
+
+
+-- =====================================================
+-- P4: REJECT INACTIVE STUDENT
+-- =====================================================
 
 DECLARE
     v_message VARCHAR2(4000);
@@ -85,7 +115,11 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('P4 RESULT: ' || v_message);
 END;
 /
--- P5: Reject Enrollment When Course Is Full
+
+
+-- =====================================================
+-- P5: REJECT ENROLLMENT WHEN COURSE IS FULL
+-- =====================================================
 
 DECLARE
     v_message VARCHAR2(4000);
@@ -99,7 +133,11 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('P5 RESULT: ' || v_message);
 END;
 /
--- P6: Reject Unknown Course
+
+
+-- =====================================================
+-- P6: REJECT UNKNOWN COURSE
+-- =====================================================
 
 DECLARE
     v_message VARCHAR2(4000);
@@ -113,23 +151,44 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('P6 RESULT: ' || v_message);
 END;
 /
--- P7: Check Available Course Seats
+
+
+-- =====================================================
+-- P7: CHECK AVAILABLE COURSE SEATS
+-- USING BOTH OVERLOADED FUNCTIONS
+-- =====================================================
 
 BEGIN
     DBMS_OUTPUT.PUT_LINE(
-        'P7 RESULT: ' ||
+        'P7 ID VERSION: ' ||
+        reg_util_pkg.seats_left(103)
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'P7 CODE VERSION: ' ||
         reg_util_pkg.seats_left('CS202')
     );
 END;
 /
 
--- P8: Record Student Score
+
+-- =====================================================
+-- P8: RECORD STUDENT SCORE
+-- Use the enrollment created in P1
+-- =====================================================
 
 DECLARE
-    v_message VARCHAR2(4000);
+    v_enrollment_id ENROLLMENTS.ENROLLMENT_ID%TYPE;
+    v_message       VARCHAR2(4000);
 BEGIN
+    SELECT ENROLLMENT_ID
+    INTO v_enrollment_id
+    FROM ENROLLMENTS
+    WHERE STUDENT_ID = 1010
+      AND COURSE_ID = 103;
+
     registrar_pkg.record_score(
-        101,
+        v_enrollment_id,
         87.3,
         v_message
     );
@@ -138,7 +197,10 @@ BEGIN
 END;
 /
 
--- P9: Reject Invalid Score
+
+-- =====================================================
+-- P9: REJECT INVALID SCORE
+-- =====================================================
 
 DECLARE
     v_message VARCHAR2(4000);
@@ -153,7 +215,10 @@ BEGIN
 END;
 /
 
--- P10: Recalculate Student GPA
+
+-- =====================================================
+-- P10: RECALCULATE STUDENT GPA
+-- =====================================================
 
 DECLARE
     v_old_gpa NUMBER;
@@ -170,17 +235,37 @@ BEGIN
     );
 END;
 /
--- P11: Student Transcript Reports
 
+-- =====================================================
+-- P11: TEST TUITION REPORT
+-- Test both students within the integration transaction.
+-- P1 enrollment for student 1010 must still exist.
+-- =====================================================
+
+DECLARE
+    v_tuition_1001 NUMBER;
+    v_tuition_1010 NUMBER;
 BEGIN
-    DBMS_OUTPUT.PUT_LINE('P11: STUDENT 1001');
-    report_pkg.student_transcript(1001);
+    v_tuition_1001 := report_pkg.tuition_for_student(1001);
+    v_tuition_1010 := report_pkg.tuition_for_student(1010);
 
-    DBMS_OUTPUT.PUT_LINE('P11: STUDENT 1010');
-    report_pkg.student_transcript(1010);
+    DBMS_OUTPUT.PUT_LINE('P11: TUITION REPORT');
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Student 1001 Tuition: RWF ' ||
+        TO_CHAR(v_tuition_1001, 'FM999,999,999')
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Student 1010 Tuition: RWF ' ||
+        TO_CHAR(v_tuition_1010, 'FM999,999,999')
+    );
 END;
 /
--- P12: Print Session Summary
+
+-- =====================================================
+-- P12: PRINT SESSION SUMMARY
+-- =====================================================
 
 BEGIN
     DBMS_OUTPUT.PUT_LINE('P12: REGISTRATION SESSION SUMMARY');
@@ -188,7 +273,92 @@ BEGIN
     registrar_pkg.print_session_summary;
 END;
 /
--- P13: Reset Session and Print Summary
+
+
+-- =====================================================
+-- P14: TEST PRIVATE PACKAGE ACCESS
+-- This call is expected to produce a compilation error
+-- because CAN_ENROLL is private to REGISTRAR_PKG.
+-- =====================================================
+
+DECLARE
+    v_result VARCHAR2(4000);
+BEGIN
+    v_result := registrar_pkg.can_enroll(1010, 103);
+
+    DBMS_OUTPUT.PUT_LINE('P14 RESULT: ' || v_result);
+END;
+/
+
+-- =====================================================
+-- P15: ROLLBACK TRANSACTION AND VERIFY
+
+ROLLBACK;
+
+DECLARE
+    v_enrollments       NUMBER;
+    v_log_rows          NUMBER;
+    v_p1_enrollment     NUMBER;
+BEGIN
+    -- Check total enrollment records
+    SELECT COUNT(*)
+    INTO v_enrollments
+    FROM enrollments;
+
+    -- Check total registrar log records
+    SELECT COUNT(*)
+    INTO v_log_rows
+    FROM registrar_log;
+
+    -- Confirm the P1 enrollment was removed
+    SELECT COUNT(*)
+    INTO v_p1_enrollment
+    FROM enrollments
+    WHERE student_id = 1010
+      AND course_id = 103;
+
+    DBMS_OUTPUT.PUT_LINE('P15: ROLLBACK VERIFICATION');
+    DBMS_OUTPUT.PUT_LINE('--------------------------------');
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Enrollments remaining: ' || v_enrollments
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Registrar log rows remaining: ' || v_log_rows
+    );
+
+    DBMS_OUTPUT.PUT_LINE(
+        'P1 enrollment records remaining: ' || v_p1_enrollment
+    );
+
+    IF v_enrollments = 75
+       AND v_log_rows = :v_log_before
+       AND v_p1_enrollment = 0
+    THEN
+        DBMS_OUTPUT.PUT_LINE(
+            'P15 RESULT: SUCCESS - Rollback restored the database.'
+        );
+    ELSE
+        DBMS_OUTPUT.PUT_LINE(
+            'P15 RESULT: CHECK REQUIRED.'
+        );
+    END IF;
+END;
+/
+-- P16: SESSION SUMMARY AFTER ROLLBACK
+-- Verify that package counters are not rolled back.
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE(
+        'P16: SESSION SUMMARY AFTER ROLLBACK'
+    );
+
+    registrar_pkg.print_session_summary;
+END;
+/
+-- P13: RESET SESSION AND VERIFY COUNTERS
+-- Run AFTER the post-rollback session summary.
 
 BEGIN
     DBMS_OUTPUT.PUT_LINE('P13: RESET REGISTRATION SESSION');
@@ -200,39 +370,4 @@ BEGIN
     registrar_pkg.print_session_summary;
 END;
 /
--- P14: Test Private Package Access
-DECLARE
-    v_result VARCHAR2(4000);
-BEGIN
-    v_result := registrar_pkg.can_enroll(1010, 103);
 
-    DBMS_OUTPUT.PUT_LINE('P14 RESULT: ' || v_result);
-END;
-/
-
--- P15: Rollback Transaction and Verify
-ROLLBACK;
-
-DECLARE
-    v_enrollments NUMBER;
-BEGIN
-    SELECT COUNT(*)
-    INTO v_enrollments
-    FROM ENROLLMENTS;
-
-    DBMS_OUTPUT.PUT_LINE('P15: ROLLBACK VERIFICATION');
-    DBMS_OUTPUT.PUT_LINE(
-        'Enrollments remaining: ' || v_enrollments
-    );
-
-    IF v_enrollments = 75 THEN
-        DBMS_OUTPUT.PUT_LINE(
-            'P15 RESULT: SUCCESS - Enrollment count restored.'
-        );
-    ELSE
-        DBMS_OUTPUT.PUT_LINE(
-            'P15 RESULT: CHECK REQUIRED.'
-        );
-    END IF;
-END;
-/
