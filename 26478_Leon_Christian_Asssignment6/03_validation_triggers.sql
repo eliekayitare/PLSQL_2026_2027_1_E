@@ -1,0 +1,27 @@
+-- Assignment 6 - Phase 2: BEFORE row-level validation triggers
+-- Student: Leon Christian | ID: 26478
+-- Prerequisite: Phase 1 package and Assignment 5 REG_UTIL_PKG are valid.
+--
+-- TODO: Implement each required trigger below. Every trigger needs the
+-- assignment-mandated purpose/table/timing/level/events/rules/author header.
+--
+-- TRG_STUDENTS_VALIDATE
+--   STUDENTS; BEFORE EACH ROW; INSERT OR UPDATE; R1.
+--   Normalize names and email through :NEW; default status; reject invalid
+--   email/status through TRG_SUPPORT_PKG.RAISE_ERROR.
+--
+-- TRG_ENROLLMENTS_BEFORE_INSERT
+--   ENROLLMENTS; BEFORE EACH ROW; INSERT; R2, R3, R11.
+--   Default date/status; read student status/GPA and course code; enforce
+--   active-student and 500-level GPA rules. Do not query ENROLLMENTS here.
+--
+-- TRG_ENROLLMENTS_SCORE
+--   ENROLLMENTS; BEFORE EACH ROW; INSERT OR UPDATE OF score, grade; R5, R6.
+--   Use INSERTING and UPDATING predicates; enforce score range, use
+--   REG_UTIL_PKG.ROUND_SCORE and REG_UTIL_PKG.LETTER_GRADE, and reject
+--   grade-only changes through the support package.
+--
+-- TRG_COURSES_PROTECT
+--   COURSES; BEFORE EACH ROW; DELETE OR UPDATE OF max_students; R9.
+--   Use DELETING and UPDATING predicates; reject deleting courses with any
+--   enrollment and reject capacity below active enrollment count.

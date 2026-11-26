@@ -1,0 +1,13 @@
+-- Assignment 6 - Phase 4: Audit report package extension
+-- Student: Leon Christian | ID: 26478
+-- Prerequisite: Assignment 5 REPORT_PKG and Phase 0 ENROLLMENT_AUDIT.
+--
+-- TODO: Re-create REPORT_PKG specification and body, preserving all existing
+-- public routines and adding AUDIT_REPORT(p_since IN TIMESTAMP DEFAULT
+-- TRUNC(SYSTIMESTAMP)).
+-- Implement the required explicit outer cursor (OPEN/FETCH/CLOSE) over
+-- distinct audited enrollments since p_since. For each enrollment, process
+-- ordered audit rows with a parameterized inner cursor FOR loop. Print student,
+-- course, changes, user/time, and INSERT/UPDATE/DELETE totals counted with CASE
+-- inside the loop.
+-- Verify existing report_pkg behavior as well as the new audit report.

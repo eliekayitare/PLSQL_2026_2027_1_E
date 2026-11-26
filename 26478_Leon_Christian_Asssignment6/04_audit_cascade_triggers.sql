@@ -1,0 +1,29 @@
+-- Assignment 6 - Phase 3: Audit, cascade, and statement-level triggers
+-- Student: Leon Christian | ID: 26478
+-- Prerequisite: Phase 0 audit table and Phase 1 support package.
+--
+-- TODO: Implement each trigger with the exact header fields required by the
+-- assignment. Route trigger errors through TRG_SUPPORT_PKG.RAISE_ERROR.
+--
+-- TRG_ENROLLMENTS_AUDIT
+--   ENROLLMENTS; AFTER EACH ROW; INSERT OR UPDATE OR DELETE; R7.
+--   Insert one audit row and populate :OLD/:NEW values according to the event.
+--
+-- TRG_STUDENTS_STATUS_CASCADE
+--   STUDENTS; AFTER EACH ROW; UPDATE OF status; R8.
+--   Use a WHEN clause for Active -> non-Active; set Active enrollments to
+--   Dropped and report SQL%ROWCOUNT. These updates fire enrollment triggers.
+--
+-- TRG_ENROLLMENTS_CAPACITY
+--   ENROLLMENTS; AFTER STATEMENT; INSERT OR UPDATE OF status; R4.
+--   Check all courses using one GROUP BY/HAVING query after the DML statement;
+--   raise the standard course-full error if any course is over capacity.
+--
+-- README question 1 evidence is your own: test the row-trigger capacity check
+-- attempt with INSERT ... SELECT, capture the mutating-table error, and explain
+-- why the statement-level check avoids querying the mutating table per row.
+--
+-- TRG_ENROLLMENTS_MAINTENANCE
+--   ENROLLMENTS; BEFORE STATEMENT; INSERT OR UPDATE OR DELETE; R10.
+--   Check the package's private maintenance-mode API. Explain in a code
+--   comment why statement level is appropriate for this rule.

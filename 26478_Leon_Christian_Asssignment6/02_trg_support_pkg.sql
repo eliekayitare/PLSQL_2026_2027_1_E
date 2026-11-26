@@ -1,0 +1,14 @@
+-- Assignment 6 - Phase 1: Trigger support package
+-- Student: Leon Christian | ID: 26478
+--
+-- TODO: Create TRG_SUPPORT_PKG specification and body.
+-- The public specification must expose the nine exact error-code constants
+-- and the raise_error, set_maintenance_mode, and is_maintenance_mode APIs from
+-- PLSQL-Assignment6.pdf.
+-- Keep the maintenance flag private in the body and initialize it to FALSE.
+-- Build standard messages through a private body function. Trigger code must
+-- call raise_error rather than hardcoding application error numbers.
+--
+-- TODO: Test two error codes in separate inner blocks. Compare SQLCODE with the
+-- matching package constant and print SQLCODE and SQLERRM. Also verify the
+-- Assignment 5 reg_util_pkg letter_grade and round_score functions.

@@ -1,0 +1,15 @@
+-- Assignment 6 - Phase 0: Setup and SQL baseline
+-- Student: Leon Christian | ID: 26478
+-- Complete and run this phase before creating any triggers.
+--
+-- TODO 0.1: Create ENROLLMENT_AUDIT with the exact column names and data types
+-- required by PLSQL-Assignment6.pdf. Derive status, score, and grade types from
+-- ENROLLMENTS. Add the action check constraint, primary key, and
+-- ENROLLMENT_AUDIT_SEQ. Make setup rerunnable without hiding unexpected errors.
+--
+-- TODO 0.2: Capture these three plain-SQL baselines before any trigger exists:
+--   1. Graded enrollment grade mismatches, with expected grade from CASE.
+--   2. Courses over capacity, grouped by course and filtered with HAVING.
+--   3. Students whose names or email need formatting.
+-- Record the row count for each query in your own Assignment6/README.md.
+-- Save the actual query output for your report.

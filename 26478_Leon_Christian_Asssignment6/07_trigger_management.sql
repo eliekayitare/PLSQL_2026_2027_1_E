@@ -1,0 +1,17 @@
+-- Assignment 6 - Phase 5: Trigger management
+-- Student: Leon Christian | ID: 26478
+-- Run after the Go-Live test, as a separate script/session.
+--
+-- TODO:
+--   1. List this project's triggers from USER_TRIGGERS with table, type,
+--      triggering event, and status.
+--   2. Disable TRG_ENROLLMENTS_AUDIT; update ENROLLMENTS row enrollment_id=1
+--      with score=score; query to show no audit row was written; roll back;
+--      enable the trigger again.
+--   3. Verify all assignment triggers are VALID and ENABLED and the support
+--      package is VALID. Re-run the three Phase 0 baseline queries.
+--
+-- ALTER TRIGGER is DDL and can implicitly commit the session's pending work.
+-- Do not run this management script in the Go-Live transaction.
+-- Document your observed behavior and answer README question 3 in your own
+-- words after checking the Assignment 5 registrar_pkg implementation.

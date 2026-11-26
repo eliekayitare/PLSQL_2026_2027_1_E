@@ -1,0 +1,16 @@
+-- Assignment 6 - Phase 5: Go-Live tests
+-- Student: Leon Christian | ID: 26478
+-- Prerequisite: Phases 0-4 complete; run in the lecturer schema.
+--
+-- TODO: Implement G1-G18 from PLSQL-Assignment6.pdf using plain SQL DML, not
+-- REGISTRAR_PKG calls. Put every test in its own inner PL/SQL block. For tests
+-- expecting errors, compare SQLCODE with the matching TRG_SUPPORT_PKG constant
+-- and print PASS/FAIL with useful details.
+-- Find generated IDs with SQL rather than hardcoding them. Run all tests in one
+-- transaction, run REPORT_PKG.AUDIT_REPORT before the final rollback, then
+-- verify the original enrollment/student/course/audit state with SQL.
+--
+-- IMPORTANT: Do not include ALTER TRIGGER or other trigger-management DDL here;
+-- that belongs in 07_trigger_management.sql.
+--
+-- Record actual results only after running the tests against your database.
