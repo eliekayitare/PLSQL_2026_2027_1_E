@@ -103,5 +103,3 @@ When `STUDENTS.STATUS` changes from `'Active'` to `'Inactive'`, `'Suspended'`, o
 2. **Non-Identity Primary Keys in Test Inserts:** `STUDENTS.STUDENT_ID` and `ENROLLMENTS.ENROLLMENT_ID` do not auto-generate IDs via sequences or `IDENTITY` clauses in the base schema. Supplying explicit `NVL(MAX(id), 0) + 1` keys in `06_go_live_test.sql` resolved `ORA-01400` during `G2`, `G5`, and `G10`.
 3. **Baseline 1 Persistence After `ROLLBACK`:** Because `G18` executes a full `ROLLBACK` at the end of `06_go_live_test.sql` to preserve the clean lab state, re-running Baseline 1 in `07_trigger_management.sql` still displays the original 12 un-remediated rows—confirming both that `G1` remediated them in-transaction and that `G18` cleanly restored the database.
 ```
-
-You can now copy this into your local `README.md`, export your final PDF report with your terminal/SQL Developer screenshots, and push everything to branch `29637_muhire_daddy_assignment6`. Let me know if you need any final adjustments!
