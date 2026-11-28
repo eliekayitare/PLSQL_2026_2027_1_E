@@ -141,9 +141,8 @@ ORDER BY c.course_code;
 -- Purpose: Identify students whose first name or last name
 -- is not in proper case, or whose email is not
 -- stored in lowercase.
--- Rule: R1 - Student names must be trimmed and stored
---      in proper case (INITCAP).
---      Email addresses must be stored in lowercase.
+-- Rule: R1 - Student names must be trimmed and stored in proper case (INITCAP).
+-- Email addresses must be stored in lowercase.
 -- Author     : Umuhoza Chanisse  |  ID : 27769
 -- =========================================================
 
