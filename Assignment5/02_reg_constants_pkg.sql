@@ -38,4 +38,8 @@ c_log_score_rejected  CONSTANT VARCHAR2(30) := 'SCORE_REJECTED';
 END reg_constants_pkg;
 /
 
+-- TO CHECK THE PACKAGE TYPE AND STATUS
+SELECT object_name, object_type, status
+FROM user_objects
+WHERE object_name = 'REG_CONSTANTS_PKG';
 
