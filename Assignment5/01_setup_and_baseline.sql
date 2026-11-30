@@ -101,22 +101,6 @@ SELECT object_name,
  WHERE object_type IN ('FUNCTION', 'PROCEDURE')
  ORDER BY object_type, object_name;
 
--- ===========================================
--- PACKAGE : reg_constants_pkg
--- Purpose : Central constants for grade thresholds,
---           score rounding, GPA rules, tuition rate,
---           status values, and log actions (R1-R10)
--- Public  : c_grade_a_min, c_grade_b_min,
---           c_grade_c_min, c_grade_d_min,
---           c_pass_mark, c_score_min, c_score_max,
---           c_score_round_step, c_gpa_divisor,
---           c_gpa_max, c_min_gpa_500_level,
---           c_tuition_per_credit, c_status_active,
---           c_log_enroll, c_log_enroll_rejected,
---           c_log_score, c_log_score_rejected,
---           c_log_gpa_update
--- Author  : SEBATWARE Bonny | ID: 28321
--- ===========================================
 
 
 
