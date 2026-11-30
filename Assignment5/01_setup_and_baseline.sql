@@ -93,6 +93,15 @@ SELECT c.course_code,
  WHERE UPPER(c.department) IN ('COMPUTER SCIENCE', 'CS')
  GROUP BY c.course_code
  ORDER BY c.course_code;
+-- To get the Queries for the existing standalone objects we can use the below query
+SELECT object_name,
+       object_type,
+       status
+  FROM user_objects
+ WHERE object_type IN ('FUNCTION', 'PROCEDURE')
+ ORDER BY object_type, object_name;
 
  
+
+
 
