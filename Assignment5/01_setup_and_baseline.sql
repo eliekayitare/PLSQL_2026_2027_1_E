@@ -62,7 +62,7 @@ END;
 -- ============================================================================
 -- PHASE 0.2: SQL Baseline Queries
 -- ============================================================================
-
+-- Tuition Calculation Baseline Query
 SELECT s.student_id,
        s.first_name || ' ' || s.last_name AS full_name,
        COUNT(e.enrollment_id)             AS active_enrollments,
@@ -78,5 +78,21 @@ SELECT s.student_id,
  GROUP BY s.student_id, s.first_name, s.last_name
  ORDER BY s.student_id;
 
+-- Grade Distribution Baseline Query
+SELECT c.course_code,
+       COUNT(CASE WHEN e.score >= 90                 THEN 1 END) AS grade_a,
+       COUNT(CASE WHEN e.score >= 80 AND e.score < 90 THEN 1 END) AS grade_b,
+       COUNT(CASE WHEN e.score >= 70 AND e.score < 80 THEN 1 END) AS grade_c,
+       COUNT(CASE WHEN e.score >= 60 AND e.score < 70 THEN 1 END) AS grade_d,
+       COUNT(CASE WHEN e.score < 60                  THEN 1 END) AS grade_f,
+       COUNT(CASE WHEN e.enrollment_id IS NOT NULL
+                   AND e.score IS NULL               THEN 1 END) AS ungraded
+  FROM courses c
+  LEFT JOIN enrollments e
+    ON c.course_id = e.course_id
+ WHERE UPPER(c.department) IN ('COMPUTER SCIENCE', 'CS')
+ GROUP BY c.course_code
+ ORDER BY c.course_code;
 
+ 
 
