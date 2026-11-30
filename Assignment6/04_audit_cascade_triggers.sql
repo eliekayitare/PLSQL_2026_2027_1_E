@@ -215,6 +215,37 @@ END;
 INSERT INTO enrollments (enrollment_id, student_id, course_id,enrollment_date,status)
 VALUES ((SELECT NVL(MAX(enrollment_id), 0) + 1 FROM enrollments),1002,115,
     SYSDATE, 'Active');
+
+-- ===========================================
+-- TRIGGER : trg_test_mutating_capacity
+-- Table : ENROLLMENTS
+-- Timing : BEFORE | Level: ROW
+-- Events : INSERT
+-- Rule : R4 (Test Only)
+-- Purpose : Demonstrate ORA-04091 mutating-table error
+-- Author : [IRADUKUNDA Pacifique] | ID : [29752]
+-- ===========================================
+CREATE OR REPLACE TRIGGER trg_test_mutating_capacity
+BEFORE INSERT ON enrollments
+FOR EACH ROW
+DECLARE
+    v_active_count NUMBER;
+BEGIN
+    SELECT COUNT(*)
+    INTO v_active_count
+    FROM enrollments
+    WHERE course_id = :NEW.course_id
+      AND status = 'Active';
+END;
+/
+
+
+INSERT INTO enrollments (enrollment_id, student_id, course_id)
+SELECT (SELECT NVL(MAX(enrollment_id), 0) + 1
+        FROM enrollments),
+       1020,
+       103
+FROM dual;
     
 -- ===========================================
 -- TRIGGER : trg_enrollments_maintenance
