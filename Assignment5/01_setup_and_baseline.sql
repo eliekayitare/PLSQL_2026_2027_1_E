@@ -59,5 +59,24 @@ BEGIN
 END;
 /
 
+-- ============================================================================
+-- PHASE 0.2: SQL Baseline Queries
+-- ============================================================================
+
+SELECT s.student_id,
+       s.first_name || ' ' || s.last_name AS full_name,
+       COUNT(e.enrollment_id)             AS active_enrollments,
+       NVL(SUM(c.credits), 0)             AS total_credits,
+       NVL(SUM(c.credits), 0) * 150000    AS tuition_rwf
+  FROM students s
+  LEFT JOIN enrollments e
+    ON s.student_id = e.student_id
+   AND e.status = 'Active'
+  LEFT JOIN courses c
+    ON e.course_id = c.course_id
+ WHERE s.student_id BETWEEN 1001 AND 1010
+ GROUP BY s.student_id, s.first_name, s.last_name
+ ORDER BY s.student_id;
+
 
 
