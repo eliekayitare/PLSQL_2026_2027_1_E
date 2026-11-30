@@ -8,6 +8,7 @@ CREATE OR REPLACE PACKAGE afritour_core_pkg AS
 
     e_user_not_found      EXCEPTION;
     PRAGMA EXCEPTION_INIT(e_user_not_found, -20001);
+    
 
     e_user_inactive       EXCEPTION;
     PRAGMA EXCEPTION_INIT(e_user_inactive, -20002);
@@ -54,6 +55,12 @@ CREATE OR REPLACE PACKAGE afritour_core_pkg AS
         p_caller_id IN users.user_id%TYPE,
         p_limit     IN NUMBER DEFAULT 15
     );
+    
+        PROCEDURE generate_tourism_forecasts(
+        p_caller_id   IN users.user_id%TYPE,
+        p_target_year IN NUMBER DEFAULT 2025
+    );
+
 
 END afritour_core_pkg;
 /
@@ -319,6 +326,83 @@ NVL(rec.changed_by, 'SYSTEM')
 END LOOP;
 DBMS_OUTPUT.PUT_LINE('===========================================================================');
 END view_audit_log;
+
+PROCEDURE generate_tourism_forecasts(
+        p_caller_id   IN users.user_id%TYPE,
+        p_target_year IN NUMBER DEFAULT 2025
+    ) IS
+        v_min_growth NUMBER;
+        v_mov_avg    NUMBER;
+        v_regr       NUMBER;
+        v_err_mov    NUMBER;
+        v_err_regr   NUMBER;
+        v_chosen     VARCHAR2(30);
+        v_final      NUMBER;
+        v_growth     NUMBER;
+    BEGIN
+        -- Enforce Role-Based Security (Only Officer or Admin can regenerate forecasts)
+        verify_user_access(p_caller_id, 'Officer,Admin');
+
+        SELECT min_growth_pct INTO v_min_growth FROM alert_thresholds WHERE threshold_id = 1;
+
+        DELETE FROM tourism_forecasts WHERE target_year = p_target_year;
+
+        FOR rec IN (
+            SELECT c.country_id,
+                   AVG(CASE WHEN ts.record_year >= (SELECT MAX(record_year) - 2 FROM tourism_stats)
+                            THEN ts.tourist_arrivals END) AS mov_avg_pred,
+                   (REGR_SLOPE(ts.tourist_arrivals, ts.record_year) * p_target_year +
+                    REGR_INTERCEPT(ts.tourist_arrivals, ts.record_year)) AS regr_pred,
+                   MAX(CASE WHEN ts.record_year = (SELECT MAX(record_year) FROM tourism_stats)
+                            THEN ts.tourist_arrivals END) AS latest_actual
+              FROM countries c
+              JOIN tourism_stats ts ON c.country_id = ts.country_id
+             GROUP BY c.country_id
+            HAVING COUNT(ts.tourist_arrivals) >= 5
+        ) LOOP
+            v_mov_avg  := GREATEST(NVL(rec.mov_avg_pred, 0), 0);
+            v_regr     := GREATEST(NVL(rec.regr_pred, 0), 0);
+            v_err_mov  := ABS(v_mov_avg - NVL(rec.latest_actual, 0));
+            v_err_regr := ABS(v_regr - NVL(rec.latest_actual, 0));
+
+            IF v_err_regr <= v_err_mov THEN
+                v_chosen := 'Oracle Linear Regression';
+                v_final  := ROUND(v_regr);
+            ELSE
+                v_chosen := '3-Year Moving Average';
+                v_final  := ROUND(v_mov_avg);
+            END IF;
+
+            INSERT INTO tourism_forecasts (
+                forecast_id, country_id, target_year, moving_avg_pred,
+                regression_pred, selected_model, predicted_arrivals
+            ) VALUES (
+                (SELECT NVL(MAX(forecast_id), 0) + 1 FROM tourism_forecasts),
+                rec.country_id, p_target_year, ROUND(v_mov_avg),
+                ROUND(v_regr), v_chosen, v_final
+            );
+
+            IF NVL(rec.latest_actual, 0) > 0 THEN
+                v_growth := ((v_final - rec.latest_actual) / rec.latest_actual) * 100;
+                IF v_growth < v_min_growth THEN
+                    INSERT INTO country_alerts (
+                        alert_id, country_id, alert_type, alert_message, created_at, status
+                    ) VALUES (
+                        (SELECT NVL(MAX(alert_id), 0) + 1 FROM country_alerts),
+                        rec.country_id,
+                        'Stagnant Growth',
+                        'Projected growth (' || ROUND(v_growth, 2) || '%) is below threshold (' || v_min_growth || '%).',
+                        SYSTIMESTAMP,
+                        'Open'
+                    );
+                END IF;
+            END IF;
+        END LOOP;
+
+        COMMIT;
+        DBMS_OUTPUT.PUT_LINE('SUCCESS: Forecasts and stagnation alerts generated for year ' || p_target_year || '.');
+    END generate_tourism_forecasts;
+
 END afritour_core_pkg;
 /
 
