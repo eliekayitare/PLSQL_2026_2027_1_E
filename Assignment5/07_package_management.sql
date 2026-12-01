@@ -62,4 +62,10 @@ SELECT object_name,
        )
    AND referenced_owner = USER
  ORDER BY referenced_name, dependent_name;
- 
+
+SELECT object_name,
+       object_type,
+       status
+  FROM user_objects
+ WHERE object_type IN ('FUNCTION', 'PROCEDURE')
+ ORDER BY object_type, object_name;
