@@ -3,14 +3,24 @@ SELECT trigger_name, table_name, status
 FROM user_triggers
 WHERE trigger_name IN (
     'TRG_AUDIT_FINANCIAL_CHANGES',
+    'TRG_AUDIT_HARVEST_CHANGES',
+    'TRG_AUDIT_MARKET_PRICE_BENCHMARKS',
     'TRG_AUDIT_REPAYMENT_CHANGES',
+    'TRG_AUTH_HARVESTS',
+    'TRG_AUTH_LOANS',
+    'TRG_AUTH_MARKET_PRICE_BENCHMARKS',
+    'TRG_AUTH_PRICE_DEVIATION_ALERTS',
+    'TRG_AUTH_REPAYMENTS',
+    'TRG_AUTH_SYSTEM_CONFIG',
+    'TRG_AUTH_USER_ACCOUNTS',
     'TRG_CHECK_FARMER_ACTIVE',
     'TRG_CHECK_FARMER_ACTIVE_LOANS',
     'TRG_ENFORCE_LOAN_LIMIT',
     'TRG_SET_INTEREST_RATE',
     'TRG_UPDATE_CREDIT_SCORE',
     'TRG_UPDATE_CREDIT_SCORE_ON_DEFAULT',
-    'TRG_VALIDATE_HARVEST_PRICE'
+    'TRG_VALIDATE_HARVEST_PRICE',
+    'TRG_LOG_PRICE_DEVIATION'
 )
 ORDER BY trigger_name;
 
@@ -19,14 +29,24 @@ FROM user_source
 WHERE type = 'TRIGGER'
   AND name IN (
       'TRG_AUDIT_FINANCIAL_CHANGES',
+      'TRG_AUDIT_HARVEST_CHANGES',
+      'TRG_AUDIT_MARKET_PRICE_BENCHMARKS',
       'TRG_AUDIT_REPAYMENT_CHANGES',
+      'TRG_AUTH_HARVESTS',
+      'TRG_AUTH_LOANS',
+      'TRG_AUTH_MARKET_PRICE_BENCHMARKS',
+      'TRG_AUTH_PRICE_DEVIATION_ALERTS',
+      'TRG_AUTH_REPAYMENTS',
+      'TRG_AUTH_SYSTEM_CONFIG',
+      'TRG_AUTH_USER_ACCOUNTS',
       'TRG_CHECK_FARMER_ACTIVE',
       'TRG_CHECK_FARMER_ACTIVE_LOANS',
       'TRG_ENFORCE_LOAN_LIMIT',
       'TRG_SET_INTEREST_RATE',
       'TRG_UPDATE_CREDIT_SCORE',
       'TRG_UPDATE_CREDIT_SCORE_ON_DEFAULT',
-      'TRG_VALIDATE_HARVEST_PRICE'
+      'TRG_VALIDATE_HARVEST_PRICE',
+      'TRG_LOG_PRICE_DEVIATION'
   )
   AND TRIM(text) NOT LIKE '--%'
   AND (UPPER(text) LIKE '%COMMIT%' OR UPPER(text) LIKE '%ROLLBACK%')
@@ -45,18 +65,22 @@ DECLARE
     v_market_id       markets.market_id%TYPE;
     v_commodity_id    commodities.commodity_id%TYPE;
     v_benchmark_avg   clean_wfp_prices.price_rwf%TYPE;
-    v_has_benchmark   BOOLEAN := FALSE;
     v_test_price      harvests.price_per_kg%TYPE;
+    v_harvest_status  harvests.status%TYPE;
     v_active_farmer   farmers.farmer_id%TYPE;
     v_inactive_farmer farmers.farmer_id%TYPE;
     v_inactive_harvest_id harvests.harvest_id%TYPE;
     v_harvest_id      harvests.harvest_id%TYPE;
+    v_deviation_harvest_id harvests.harvest_id%TYPE;
     v_loan_id         loans.loan_id%TYPE;
     v_repayment_id    repayments.repayment_id%TYPE;
     v_max_loan        NUMBER;
     v_expected_max_loan NUMBER;
     v_actual_rate     loans.interest_rate%TYPE;
     v_expected_rate   NUMBER;
+    v_base_rate       NUMBER;
+    v_completed_loans PLS_INTEGER;
+    v_defaulted_loans PLS_INTEGER;
     v_row_count       PLS_INTEGER;
     v_score           farmers.credit_score%TYPE;
 
@@ -86,44 +110,60 @@ DECLARE
 BEGIN
     SAVEPOINT trigger_test_start;
 
-    BEGIN
-        SELECT market_id, commodity_id, avg_price
-        INTO v_market_id, v_commodity_id, v_benchmark_avg
-        FROM (
-            SELECT m.market_id,
-                   c.commodity_id,
-                   AVG(p.price_rwf) AS avg_price,
-                   MAX(p.price_date) AS latest_price
-            FROM markets m
-            JOIN clean_wfp_prices p
-              ON p.market_id = m.wfp_market_id
-            JOIN commodities c
-              ON UPPER(TRIM(c.name)) = UPPER(TRIM(p.commodity))
-            WHERE p.price_date >= ADD_MONTHS(TRUNC(SYSDATE), -3)
-            GROUP BY m.market_id, c.commodity_id
-            ORDER BY latest_price DESC
-        )
-        WHERE ROWNUM = 1;
+    MERGE INTO user_accounts target
+    USING (
+        SELECT SYS_CONTEXT('USERENV', 'SESSION_USER') AS username,
+               role_id
+        FROM user_roles
+        WHERE role_name = 'SYSTEM_ADMIN'
+    ) source
+    ON (target.username = source.username)
+    WHEN MATCHED THEN
+        UPDATE SET target.role_id = source.role_id,
+                   target.linked_farmer_id = NULL,
+                   target.is_active = 'Y'
+    WHEN NOT MATCHED THEN
+        INSERT (username, role_id, linked_farmer_id, is_active)
+        VALUES (source.username, source.role_id, NULL, 'Y');
 
-        v_has_benchmark := TRUE;
-        v_test_price := ROUND(v_benchmark_avg, 2);
-    EXCEPTION
-        WHEN NO_DATA_FOUND THEN
-            SELECT market_id
-            INTO v_market_id
-            FROM markets
-            WHERE ROWNUM = 1;
+    SELECT market_id
+    INTO v_market_id
+    FROM markets
+    WHERE ROWNUM = 1;
 
-            SELECT commodity_id
-            INTO v_commodity_id
-            FROM commodities
-            WHERE ROWNUM = 1;
+    SELECT commodity_id
+    INTO v_commodity_id
+    FROM commodities
+    WHERE ROWNUM = 1;
 
-            v_test_price := c_test_price;
-            DBMS_OUTPUT.PUT_LINE(
-                'BR2 SKIPPED: no mapped prices exist in the last three months.'
-            );
-    END;
+    MERGE INTO market_price_benchmarks target
+    USING (
+        SELECT v_market_id AS market_id,
+               v_commodity_id AS commodity_id,
+               TRUNC(SYSDATE) AS benchmark_date
+        FROM dual
+    ) source
+    ON (
+        target.market_id = source.market_id
+        AND target.commodity_id = source.commodity_id
+        AND target.benchmark_date = source.benchmark_date
+    )
+    WHEN MATCHED THEN
+        UPDATE SET target.price_rwf = c_test_price
+    WHEN NOT MATCHED THEN
+        INSERT (market_id, commodity_id, benchmark_date, price_rwf, recorded_by)
+        VALUES (source.market_id, source.commodity_id, source.benchmark_date,
+                c_test_price, SYS_CONTEXT('USERENV', 'SESSION_USER'));
+
+    v_benchmark_avg := agrifin_validation_fns.fn_get_benchmark_price(
+        v_market_id,
+        v_commodity_id
+    );
+    v_test_price := c_test_price;
+    assert_true(
+        v_benchmark_avg = c_test_price,
+        'BR2 did not prioritize the current daily benchmark.'
+    );
 
     SELECT COUNT(*)
     INTO v_row_count
@@ -131,16 +171,26 @@ BEGIN
     WHERE status = 'ENABLED'
       AND trigger_name IN (
           'TRG_AUDIT_FINANCIAL_CHANGES',
+          'TRG_AUDIT_HARVEST_CHANGES',
+          'TRG_AUDIT_MARKET_PRICE_BENCHMARKS',
           'TRG_AUDIT_REPAYMENT_CHANGES',
+          'TRG_AUTH_HARVESTS',
+          'TRG_AUTH_LOANS',
+          'TRG_AUTH_MARKET_PRICE_BENCHMARKS',
+          'TRG_AUTH_PRICE_DEVIATION_ALERTS',
+          'TRG_AUTH_REPAYMENTS',
+          'TRG_AUTH_SYSTEM_CONFIG',
+          'TRG_AUTH_USER_ACCOUNTS',
           'TRG_CHECK_FARMER_ACTIVE',
           'TRG_CHECK_FARMER_ACTIVE_LOANS',
           'TRG_ENFORCE_LOAN_LIMIT',
           'TRG_SET_INTEREST_RATE',
           'TRG_UPDATE_CREDIT_SCORE',
           'TRG_UPDATE_CREDIT_SCORE_ON_DEFAULT',
-          'TRG_VALIDATE_HARVEST_PRICE'
+          'TRG_VALIDATE_HARVEST_PRICE',
+          'TRG_LOG_PRICE_DEVIATION'
       );
-    assert_true(v_row_count = 9, 'Expected all nine AgriFin triggers to be enabled.');
+    assert_true(v_row_count = 19, 'Expected all nineteen AgriFin triggers to be enabled.');
 
     INSERT INTO farmers (
         national_id, full_name, phone, district, status, credit_score
@@ -180,6 +230,15 @@ BEGIN
 
     insert_harvest(v_active_farmer, v_test_price, v_harvest_id);
     DBMS_OUTPUT.PUT_LINE('BR1 PASS: active farmer harvest accepted.');
+    SELECT COUNT(*)
+    INTO v_row_count
+    FROM transaction_audit
+    WHERE table_name = 'HARVESTS'
+      AND record_id = v_harvest_id
+      AND action = 'INSERT';
+    assert_true(v_row_count = 1, 'BR5 did not audit the harvest insert.');
+    DBMS_OUTPUT.PUT_LINE('BR5 PASS: harvest insert recorded in the audit table.');
+
     insert_harvest(v_active_farmer, v_test_price, v_harvest_id);
     insert_harvest(v_active_farmer, v_test_price, v_harvest_id);
     insert_harvest(
@@ -188,24 +247,6 @@ BEGIN
         v_harvest_id,
         EXTRACT(YEAR FROM SYSDATE) - 1
     );
-
-    IF v_has_benchmark THEN
-        BEGIN
-            insert_harvest(
-                v_active_farmer,
-                ROUND(v_benchmark_avg * 1.5, 2),
-                v_harvest_id
-            );
-            RAISE_APPLICATION_ERROR(-20993, 'BR2 accepted a price outside the threshold.');
-        EXCEPTION
-            WHEN OTHERS THEN
-                IF SQLCODE = -20002 THEN
-                    DBMS_OUTPUT.PUT_LINE('BR2 PASS: out-of-range price rejected.');
-                ELSE
-                    RAISE;
-                END IF;
-        END;
-    END IF;
 
     BEGIN
         INSERT INTO loans (
@@ -234,6 +275,11 @@ BEGIN
     );
     DBMS_OUTPUT.PUT_LINE('BR3 PASS: harvest totals are aggregated by season.');
 
+    SELECT TO_NUMBER(param_value)
+    INTO v_base_rate
+    FROM system_config
+    WHERE param_name = 'BASE_INTEREST_RATE';
+
     BEGIN
         INSERT INTO loans (
             farmer_id, harvest_id, amount_requested, interest_rate, term_months
@@ -257,17 +303,45 @@ BEGIN
     )
     RETURNING loan_id INTO v_loan_id;
 
+    insert_harvest(
+        v_active_farmer,
+        ROUND(v_benchmark_avg * 1.5, 2),
+        v_deviation_harvest_id
+    );
+
+    SELECT status
+    INTO v_harvest_status
+    FROM harvests
+    WHERE harvest_id = v_deviation_harvest_id;
+    assert_true(
+        v_harvest_status = 'PENDING',
+        'BR2 did not hold the out-of-range harvest for officer review.'
+    );
+
+    SELECT COUNT(*)
+    INTO v_row_count
+    FROM price_deviation_alerts
+    WHERE harvest_id = v_deviation_harvest_id
+      AND resolution = 'PENDING'
+      AND benchmark_price = v_benchmark_avg
+      AND ABS(deviation_pct - 50) < 0.01;
+    assert_true(
+        v_row_count = 1,
+        'BR2 did not create one review alert with the correct deviation.'
+    );
+    DBMS_OUTPUT.PUT_LINE('BR2 PASS: outlier held pending and logged for officer review.');
+
     SELECT interest_rate
     INTO v_actual_rate
     FROM loans
     WHERE loan_id = v_loan_id;
 
-    v_expected_rate := agrifin_validation_fns.fn_calc_interest_rate(c_test_score);
+    v_expected_rate := v_base_rate;
     assert_true(
         ABS(v_actual_rate - v_expected_rate) < 0.00005,
-        'BR4 did not set the expected dynamic interest rate.'
+        'BR4 did not use the configured base rate for a farmer with no completed loans.'
     );
-    DBMS_OUTPUT.PUT_LINE('BR4 PASS: dynamic interest rate set correctly.');
+    DBMS_OUTPUT.PUT_LINE('BR4 PASS: no-history rate uses the configured base rate.');
 
     SELECT COUNT(*)
     INTO v_row_count
@@ -434,6 +508,37 @@ BEGIN
       AND event_id = v_loan_id;
     assert_true(v_row_count = 1, 'BR6 applied a default penalty more than once.');
     DBMS_OUTPUT.PUT_LINE('BR6 PASS: default penalty applied and logged once.');
+
+    SELECT COUNT(*),
+           COUNT(CASE WHEN status = 'DEFAULTED' THEN 1 END)
+    INTO v_completed_loans, v_defaulted_loans
+    FROM loans
+    WHERE farmer_id = v_active_farmer
+      AND status IN ('CLOSED', 'DEFAULTED');
+
+    v_expected_rate := LEAST(
+        v_base_rate +
+            (agrifin_constants_pkg.c_max_interest_rate - v_base_rate) *
+            v_defaulted_loans / v_completed_loans,
+        agrifin_constants_pkg.c_max_interest_rate
+    );
+
+    INSERT INTO loans (
+        farmer_id, harvest_id, amount_requested, interest_rate, term_months
+    ) VALUES (
+        v_active_farmer, v_harvest_id, c_loan_amount, 0, 6
+    )
+    RETURNING loan_id INTO v_loan_id;
+
+    SELECT interest_rate
+    INTO v_actual_rate
+    FROM loans
+    WHERE loan_id = v_loan_id;
+    assert_true(
+        ABS(v_actual_rate - v_expected_rate) < 0.00005,
+        'BR4 did not price the loan from completed and defaulted loan history.'
+    );
+    DBMS_OUTPUT.PUT_LINE('BR4 PASS: prior default history increased the rate.');
 
     ROLLBACK TO trigger_test_start;
     DBMS_OUTPUT.PUT_LINE('All trigger behavior tests passed; fixture data was rolled back.');

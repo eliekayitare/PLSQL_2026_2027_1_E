@@ -35,47 +35,63 @@ BEGIN
 END trg_check_farmer_active_loans;
 /
 
--- BR2: Harvest price ±20% of WFP market avg
+-- BR2: Out-of-range harvests remain pending for officer review.
 CREATE OR REPLACE TRIGGER trg_validate_harvest_price
 BEFORE INSERT ON harvests
 FOR EACH ROW
 DECLARE
-    v_wfp_market_id markets.wfp_market_id%TYPE;
-    v_commodity_name commodities.name%TYPE;
-    v_wfp_avg clean_wfp_prices.price_rwf%TYPE;
-    v_deviation_pct NUMBER(5,2);
+    v_benchmark_price clean_wfp_prices.price_rwf%TYPE;
+    v_deviation_pct   NUMBER(5,2);
 BEGIN
-    SELECT wfp_market_id INTO v_wfp_market_id
-    FROM markets
-    WHERE market_id = :NEW.market_id;
-
-    SELECT name INTO v_commodity_name
-    FROM commodities
-    WHERE commodity_id = :NEW.commodity_id;
-
-    -- Get WFP average price for this mapped market/commodity (last 3 months)
-    v_wfp_avg := agrifin_validation_fns.fn_get_wfp_avg_price(
-        v_wfp_market_id,
-        v_commodity_name
+    v_benchmark_price := agrifin_validation_fns.fn_get_benchmark_price(
+        :NEW.market_id,
+        :NEW.commodity_id
     );
-    
-    -- Skip validation if no WFP data exists
-    IF v_wfp_avg IS NULL OR v_wfp_avg = 0 THEN
-        RETURN;
-    END IF;
-    
-    -- Calculate deviation percentage
-    v_deviation_pct := ABS((:NEW.price_per_kg - v_wfp_avg) / v_wfp_avg) * 100;
-    
-    -- Enforce ±20% threshold from constants
-    IF v_deviation_pct > (agrifin_constants_pkg.c_price_deviation_pct * 100) THEN
-        agrifin_exceptions_pkg.raise_price_deviation(
-            :NEW.harvest_id, 
-            :NEW.price_per_kg, 
-            v_wfp_avg
-        );
+
+    IF v_benchmark_price > 0 THEN
+        v_deviation_pct :=
+            ABS((:NEW.price_per_kg - v_benchmark_price) / v_benchmark_price) * 100;
+
+        IF v_deviation_pct >
+           (agrifin_constants_pkg.c_price_deviation_pct * 100) THEN
+            :NEW.status := 'PENDING';
+        END IF;
     END IF;
 END trg_validate_harvest_price;
+/
+
+CREATE OR REPLACE TRIGGER trg_log_price_deviation
+AFTER INSERT ON harvests
+FOR EACH ROW
+DECLARE
+    v_benchmark_price clean_wfp_prices.price_rwf%TYPE;
+    v_deviation_pct   NUMBER(5,2);
+BEGIN
+    v_benchmark_price := agrifin_validation_fns.fn_get_benchmark_price(
+        :NEW.market_id,
+        :NEW.commodity_id
+    );
+
+    IF v_benchmark_price > 0 THEN
+        v_deviation_pct :=
+            ABS((:NEW.price_per_kg - v_benchmark_price) / v_benchmark_price) * 100;
+
+        IF v_deviation_pct >
+           (agrifin_constants_pkg.c_price_deviation_pct * 100) THEN
+            INSERT INTO price_deviation_alerts (
+                harvest_id,
+                submitted_price,
+                benchmark_price,
+                deviation_pct
+            ) VALUES (
+                :NEW.harvest_id,
+                :NEW.price_per_kg,
+                v_benchmark_price,
+                v_deviation_pct
+            );
+        END IF;
+    END IF;
+END trg_log_price_deviation;
 /
 
 -- BR3: Loan ≤ 50% of last 2 seasons' harvest value
@@ -102,16 +118,9 @@ END trg_enforce_loan_limit;
 CREATE OR REPLACE TRIGGER trg_set_interest_rate
 BEFORE INSERT ON loans
 FOR EACH ROW
-DECLARE
-    v_farmer_score farmers.credit_score%TYPE;
 BEGIN
-    -- Get farmer's current credit score
-    SELECT credit_score INTO v_farmer_score
-    FROM farmers
-    WHERE farmer_id = :NEW.farmer_id;
-    
-    -- Calculate and set interest rate using validated function
-    :NEW.interest_rate := agrifin_validation_fns.fn_calc_interest_rate(v_farmer_score);
+    :NEW.interest_rate :=
+        agrifin_validation_fns.fn_calc_interest_rate(:NEW.farmer_id);
 END trg_set_interest_rate;
 /
 
@@ -215,6 +224,134 @@ BEGIN
         SYSTIMESTAMP
     );
 END trg_audit_repayment_changes;
+/
+
+CREATE OR REPLACE TRIGGER trg_audit_harvest_changes
+AFTER INSERT OR UPDATE OR DELETE ON harvests
+FOR EACH ROW
+DECLARE
+    v_action    transaction_audit.action%TYPE;
+    v_record_id transaction_audit.record_id%TYPE;
+    v_old_vals  CLOB;
+    v_new_vals  CLOB;
+BEGIN
+    IF INSERTING THEN
+        v_action := 'INSERT';
+    ELSIF UPDATING THEN
+        v_action := 'UPDATE';
+    ELSE
+        v_action := 'DELETE';
+    END IF;
+
+    IF UPDATING OR DELETING THEN
+        SELECT JSON_OBJECT(
+                   'harvest_id' VALUE :OLD.harvest_id,
+                   'farmer_id' VALUE :OLD.farmer_id,
+                   'market_id' VALUE :OLD.market_id,
+                   'commodity_id' VALUE :OLD.commodity_id,
+                   'quantity_kg' VALUE :OLD.quantity_kg,
+                   'price_per_kg' VALUE :OLD.price_per_kg,
+                   'harvest_date' VALUE TO_CHAR(:OLD.harvest_date, 'YYYY-MM-DD'),
+                   'season_year' VALUE :OLD.season_year,
+                   'status' VALUE :OLD.status
+                   RETURNING CLOB
+               )
+        INTO v_old_vals
+        FROM dual;
+    END IF;
+
+    IF INSERTING OR UPDATING THEN
+        SELECT JSON_OBJECT(
+                   'harvest_id' VALUE :NEW.harvest_id,
+                   'farmer_id' VALUE :NEW.farmer_id,
+                   'market_id' VALUE :NEW.market_id,
+                   'commodity_id' VALUE :NEW.commodity_id,
+                   'quantity_kg' VALUE :NEW.quantity_kg,
+                   'price_per_kg' VALUE :NEW.price_per_kg,
+                   'harvest_date' VALUE TO_CHAR(:NEW.harvest_date, 'YYYY-MM-DD'),
+                   'season_year' VALUE :NEW.season_year,
+                   'status' VALUE :NEW.status
+                   RETURNING CLOB
+               )
+        INTO v_new_vals
+        FROM dual;
+    END IF;
+
+    v_record_id := COALESCE(:NEW.harvest_id, :OLD.harvest_id);
+
+    INSERT INTO transaction_audit (
+        table_name, record_id, action, old_values, new_values, changed_by, changed_at
+    ) VALUES (
+        'HARVESTS',
+        v_record_id,
+        v_action,
+        v_old_vals,
+        v_new_vals,
+        SYS_CONTEXT('USERENV', 'SESSION_USER'),
+        SYSTIMESTAMP
+    );
+END trg_audit_harvest_changes;
+/
+
+CREATE OR REPLACE TRIGGER trg_audit_market_price_benchmarks
+AFTER INSERT OR UPDATE OR DELETE ON market_price_benchmarks
+FOR EACH ROW
+DECLARE
+    v_action    transaction_audit.action%TYPE;
+    v_record_id transaction_audit.record_id%TYPE;
+    v_old_vals  CLOB;
+    v_new_vals  CLOB;
+BEGIN
+    IF INSERTING THEN
+        v_action := 'INSERT';
+    ELSIF UPDATING THEN
+        v_action := 'UPDATE';
+    ELSE
+        v_action := 'DELETE';
+    END IF;
+
+    IF UPDATING OR DELETING THEN
+        SELECT JSON_OBJECT(
+                   'benchmark_id' VALUE :OLD.benchmark_id,
+                   'market_id' VALUE :OLD.market_id,
+                   'commodity_id' VALUE :OLD.commodity_id,
+                   'benchmark_date' VALUE TO_CHAR(:OLD.benchmark_date, 'YYYY-MM-DD'),
+                   'price_rwf' VALUE :OLD.price_rwf,
+                   'recorded_by' VALUE :OLD.recorded_by
+                   RETURNING CLOB
+               )
+        INTO v_old_vals
+        FROM dual;
+    END IF;
+
+    IF INSERTING OR UPDATING THEN
+        SELECT JSON_OBJECT(
+                   'benchmark_id' VALUE :NEW.benchmark_id,
+                   'market_id' VALUE :NEW.market_id,
+                   'commodity_id' VALUE :NEW.commodity_id,
+                   'benchmark_date' VALUE TO_CHAR(:NEW.benchmark_date, 'YYYY-MM-DD'),
+                   'price_rwf' VALUE :NEW.price_rwf,
+                   'recorded_by' VALUE :NEW.recorded_by
+                   RETURNING CLOB
+               )
+        INTO v_new_vals
+        FROM dual;
+    END IF;
+
+    v_record_id := COALESCE(:NEW.benchmark_id, :OLD.benchmark_id);
+
+    INSERT INTO transaction_audit (
+        table_name, record_id, action, old_values, new_values, changed_by, changed_at
+    ) VALUES (
+        'MARKET_PRICE_BENCHMARKS',
+        v_record_id,
+        v_action,
+        v_old_vals,
+        v_new_vals,
+        SYS_CONTEXT('USERENV', 'SESSION_USER'),
+        SYSTIMESTAMP
+    );
+END trg_audit_market_price_benchmarks;
 /
 
 -- BR6: Award repayment points once, only after the closed loan is fully repaid.

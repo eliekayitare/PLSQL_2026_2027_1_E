@@ -30,6 +30,22 @@ CREATE TABLE commodities (
     CONSTRAINT pk_commodities PRIMARY KEY (commodity_id)
 );
 
+-- Daily reference prices maintained by authorized market officers.
+CREATE TABLE market_price_benchmarks (
+    benchmark_id    NUMBER GENERATED ALWAYS AS IDENTITY,
+    market_id       NUMBER NOT NULL,
+    commodity_id    NUMBER NOT NULL,
+    benchmark_date  DATE NOT NULL,
+    price_rwf       NUMBER(10,2) NOT NULL CHECK (price_rwf > 0),
+    recorded_by     VARCHAR2(50) NOT NULL,
+    created_at      TIMESTAMP DEFAULT SYSTIMESTAMP,
+    CONSTRAINT pk_market_price_benchmarks PRIMARY KEY (benchmark_id),
+    CONSTRAINT uq_market_daily_benchmark
+        UNIQUE (market_id, commodity_id, benchmark_date),
+    CONSTRAINT fk_benchmark_market FOREIGN KEY (market_id) REFERENCES markets(market_id),
+    CONSTRAINT fk_benchmark_commodity FOREIGN KEY (commodity_id) REFERENCES commodities(commodity_id)
+);
+
 -- 3. FARMERS (Core user entity with credit tracking)
 CREATE TABLE farmers (
     farmer_id       NUMBER GENERATED ALWAYS AS IDENTITY,
@@ -55,7 +71,7 @@ CREATE TABLE harvests (
     price_per_kg    NUMBER(10,2) NOT NULL CHECK (price_per_kg > 0),
     harvest_date    DATE NOT NULL,
     season_year     NUMBER(4) NOT NULL CHECK (season_year >= 2020),
-    status          VARCHAR2(20) DEFAULT 'VERIFIED' 
+    status          VARCHAR2(20) DEFAULT 'PENDING' NOT NULL
                     CHECK (status IN ('PENDING','VERIFIED','REJECTED')),
     created_at      TIMESTAMP DEFAULT SYSTIMESTAMP,
     CONSTRAINT pk_harvests PRIMARY KEY (harvest_id),
@@ -73,13 +89,15 @@ CREATE TABLE loans (
     amount_approved NUMBER(12,2),
     interest_rate   NUMBER(5,4) NOT NULL CHECK (interest_rate BETWEEN 0 AND 0.15),
     term_months     NUMBER(3) NOT NULL CHECK (term_months BETWEEN 1 AND 24),
-    status          VARCHAR2(20) DEFAULT 'APPLICATION' 
-                    CHECK (status IN ('APPLICATION','APPROVED','DISBURSED','REPAYING','CLOSED','DEFAULTED')),
+    status          VARCHAR2(20) DEFAULT 'APPLICATION' NOT NULL,
     applied_at      TIMESTAMP DEFAULT SYSTIMESTAMP,
     approved_at     TIMESTAMP,
     disbursed_at    TIMESTAMP,
     closed_at       TIMESTAMP,
     CONSTRAINT pk_loans PRIMARY KEY (loan_id),
+    CONSTRAINT ck_loans_status CHECK (
+        status IN ('APPLICATION','APPROVED','REJECTED','DISBURSED','REPAYING','CLOSED','DEFAULTED')
+    ),
     CONSTRAINT fk_loan_farmer FOREIGN KEY (farmer_id) REFERENCES farmers(farmer_id),
     CONSTRAINT fk_loan_harvest FOREIGN KEY (harvest_id) REFERENCES harvests(harvest_id)
 );
@@ -131,7 +149,7 @@ CREATE TABLE price_deviation_alerts (
     alert_id        NUMBER GENERATED ALWAYS AS IDENTITY,
     harvest_id      NUMBER NOT NULL,
     submitted_price NUMBER(10,2) NOT NULL,
-    wfp_avg_price   NUMBER(10,2) NOT NULL,
+    benchmark_price NUMBER(10,2) NOT NULL,
     deviation_pct   NUMBER(5,2) NOT NULL,           -- e.g., 25.5 for 25.5%
     resolution      VARCHAR2(30) DEFAULT 'PENDING' 
                     CHECK (resolution IN ('PENDING','APPROVED_EXCEPTION','REJECTED')),

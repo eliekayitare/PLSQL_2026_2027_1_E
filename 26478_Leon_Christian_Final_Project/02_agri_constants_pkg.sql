@@ -14,7 +14,7 @@ CREATE OR REPLACE PACKAGE agrifin_constants_pkg IS
     
     -- Error codes
     e_inactive_farmer           CONSTANT PLS_INTEGER := -20001;
-    e_price_deviation           CONSTANT PLS_INTEGER := -20002;
     e_loan_exceeds_limit        CONSTANT PLS_INTEGER := -20003;
+    e_unauthorized_action       CONSTANT PLS_INTEGER := -20004;
 END agrifin_constants_pkg;
 /
