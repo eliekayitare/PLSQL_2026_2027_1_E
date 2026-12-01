@@ -11,7 +11,7 @@ CREATE OR REPLACE PACKAGE agrifin_validation_fns IS
 
     -- BR2: Get WFP average price for market/commodity
     FUNCTION fn_get_wfp_avg_price(
-        p_market_id  IN markets.market_id%TYPE,
+        p_wfp_market_id IN clean_wfp_prices.market_id%TYPE,
         p_commodity  IN commodities.name%TYPE
     ) RETURN clean_wfp_prices.price_rwf%TYPE;
 
@@ -42,21 +42,18 @@ CREATE OR REPLACE PACKAGE BODY agrifin_validation_fns IS
     END fn_is_active_farmer;
 
     FUNCTION fn_get_wfp_avg_price(
-        p_market_id  IN markets.market_id%TYPE,
+        p_wfp_market_id IN clean_wfp_prices.market_id%TYPE,
         p_commodity  IN commodities.name%TYPE
     ) RETURN clean_wfp_prices.price_rwf%TYPE IS
         v_avg_price clean_wfp_prices.price_rwf%TYPE;
     BEGIN
         SELECT AVG(price_rwf) INTO v_avg_price
         FROM clean_wfp_prices cwp
-        JOIN markets m ON cwp.market_id = m.market_id
-        WHERE m.market_id = p_market_id
+        WHERE cwp.market_id = p_wfp_market_id
           AND UPPER(TRIM(cwp.commodity)) = UPPER(TRIM(p_commodity))
           AND cwp.price_date >= ADD_MONTHS(SYSDATE, -3); -- Last 3 months
         
         RETURN NVL(v_avg_price, 0);
-    EXCEPTION
-        WHEN OTHERS THEN RETURN 0;
     END fn_get_wfp_avg_price;
 
     FUNCTION fn_calc_max_loan(p_farmer_id IN farmers.farmer_id%TYPE)

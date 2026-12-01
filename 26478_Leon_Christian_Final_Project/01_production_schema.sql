@@ -2,12 +2,13 @@
 -- PHASE 1: AgriFin Production Schema (12+ Tables)
 -- Student: Abumukiza Leon Christian | ID: 26478
 -- Branch: 26478_Abumukiza_Leon_Christian_project
--- NOTE: Phase 2 price tables are separate; dimension mapping is not defined here.
+-- NOTE: MARKETS.WFP_MARKET_ID maps production markets to Phase 2 WFP source IDs.
 -- ============================================================================
 
 -- 1. MARKETS (Geospatial reference for price validation)
 CREATE TABLE markets (
     market_id       NUMBER GENERATED ALWAYS AS IDENTITY,
+    wfp_market_id   NUMBER,
     name            VARCHAR2(100) NOT NULL UNIQUE,
     district        VARCHAR2(50) NOT NULL,      -- admin2 from WFP
     province        VARCHAR2(50) NOT NULL,      -- admin1 from WFP
@@ -17,6 +18,8 @@ CREATE TABLE markets (
     created_at      TIMESTAMP DEFAULT SYSTIMESTAMP,
     CONSTRAINT pk_markets PRIMARY KEY (market_id)
 );
+
+CREATE UNIQUE INDEX idx_markets_wfp_id ON markets(wfp_market_id);
 
 -- 2. COMMODITIES (Standardized crop/product list)
 CREATE TABLE commodities (

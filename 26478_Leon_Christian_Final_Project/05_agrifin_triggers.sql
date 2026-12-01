@@ -40,13 +40,23 @@ CREATE OR REPLACE TRIGGER trg_validate_harvest_price
 BEFORE INSERT ON harvests
 FOR EACH ROW
 DECLARE
+    v_wfp_market_id markets.wfp_market_id%TYPE;
+    v_commodity_name commodities.name%TYPE;
     v_wfp_avg clean_wfp_prices.price_rwf%TYPE;
     v_deviation_pct NUMBER(5,2);
 BEGIN
-    -- Get WFP average price for this market/commodity (last 3 months)
+    SELECT wfp_market_id INTO v_wfp_market_id
+    FROM markets
+    WHERE market_id = :NEW.market_id;
+
+    SELECT name INTO v_commodity_name
+    FROM commodities
+    WHERE commodity_id = :NEW.commodity_id;
+
+    -- Get WFP average price for this mapped market/commodity (last 3 months)
     v_wfp_avg := agrifin_validation_fns.fn_get_wfp_avg_price(
-        :NEW.market_id, 
-        :NEW.commodity_id  -- Note: Adjust if fn expects name vs ID
+        v_wfp_market_id,
+        v_commodity_name
     );
     
     -- Skip validation if no WFP data exists
