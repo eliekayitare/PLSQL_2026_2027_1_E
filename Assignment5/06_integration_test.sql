@@ -123,4 +123,21 @@ BEGIN
     v_test := registrar_pkg.can_enroll(1010, 103);
 END;
 /
+-- ============================================================================
+-- P15 
+-- ============================================================================
+ROLLBACK;
+
+SELECT COUNT(*) AS enrollments_after_rollback
+  FROM enrollments;
+
+SELECT COUNT(*) AS registrar_log_rows_after_rollback
+  FROM registrar_log;
+
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Post-ROLLBACK session summary:');
+    registrar_pkg.print_session_summary;
+END;
+/
 
