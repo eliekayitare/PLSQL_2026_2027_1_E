@@ -5,3 +5,20 @@
 --           of standalone Assignment 4 routines
 -- Author  : SEBATWARE Bonny | ID: 28321
 -- ===========================================
+SET SERVEROUTPUT ON;
+SET PAGESIZE 100;
+SET LINESIZE 140;
+
+SELECT o.object_name,
+       o.object_type,
+       o.status,
+       COUNT(s.line) AS source_lines
+  FROM user_objects o
+  LEFT JOIN user_source s
+    ON s.name = o.object_name
+   AND s.type = o.object_type
+ WHERE o.object_name IN ('REG_CONSTANTS_PKG', 'REG_UTIL_PKG', 'REGISTRAR_PKG', 'REPORT_PKG')
+   AND o.object_type IN ('PACKAGE', 'PACKAGE BODY')
+ GROUP BY o.object_name, o.object_type, o.status
+ ORDER BY o.object_name, o.object_type;
+ 
