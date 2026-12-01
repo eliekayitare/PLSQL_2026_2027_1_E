@@ -1,0 +1,6 @@
+-- ===========================================
+-- SCRIPT  : 06_integration_test.sql
+-- Purpose : Phase 5.1 end-to-end integration test
+--           for Registrar Module 2.0 (P1-P15)
+-- Author  : SEBATWARE Bonny | ID: 28321
+-- ===========================================
