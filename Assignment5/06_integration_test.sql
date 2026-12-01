@@ -114,4 +114,13 @@ BEGIN
     registrar_pkg.print_session_summary;
 END;
 /
+-- ============================================================================
+-- P14: Attempt to call private function can_enroll from outside registrar_pkg
+-- ============================================================================
+DECLARE
+    v_test VARCHAR2(50);
+BEGIN
+    v_test := registrar_pkg.can_enroll(1010, 103);
+END;
+/
 
