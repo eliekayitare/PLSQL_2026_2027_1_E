@@ -3,7 +3,7 @@
 -- Student: Abumukiza Leon Christian | ID: 26478
 -- Branch: 26478_Abumukiza_Leon_Christian_project
 -- NOTE: Calls agrifin_validation_fns + agrifin_exceptions_pkg
---       ZERO magic numbers; ZERO DML in triggers; ZERO COMMIT/ROLLBACK
+--       No COMMIT/ROLLBACK in triggers; DML is limited to audit and score history.
 -- ============================================================================
 
 -- BR1: Only ACTIVE farmers can apply for loans or list harvests
@@ -156,48 +156,87 @@ BEGIN
 END trg_audit_financial_changes;
 /
 
--- BR6: Auto credit score update on repayment
+-- BR6: Award repayment points once, only after the closed loan is fully repaid.
 CREATE OR REPLACE TRIGGER trg_update_credit_score
-AFTER INSERT ON repayments
-FOR EACH ROW
-DECLARE
-    v_farmer_id farmers.farmer_id%TYPE;
-    v_current_score farmers.credit_score%TYPE;
-    v_new_score NUMBER(3,0);
-    v_loan_status loans.status%TYPE;
-    v_change_reason credit_scores.change_reason%TYPE;
-BEGIN
-    -- Get farmer ID and current score via loan
-    SELECT l.farmer_id, f.credit_score, l.status
-    INTO v_farmer_id, v_current_score, v_loan_status
-    FROM loans l
-    JOIN farmers f ON l.farmer_id = f.farmer_id
-    WHERE l.loan_id = :NEW.loan_id;
-    
-    -- Only update score on FULL repayment (balance = 0)
-    -- Note: Add balance check logic here if needed
-    IF v_loan_status = 'CLOSED' THEN
-        v_new_score := LEAST(v_current_score + agrifin_constants_pkg.c_credit_score_increase, 100);
-        v_change_reason := 'Full repayment +' ||
-                           agrifin_constants_pkg.c_credit_score_increase || 'pts';
-        
-        -- Update farmer's credit score
-        UPDATE farmers 
-        SET credit_score = v_new_score
-        WHERE farmer_id = v_farmer_id;
-        
-        -- Log score change in CREDIT_SCORES table
-        INSERT INTO credit_scores (
-            farmer_id, previous_score, new_score, change_reason, event_type, event_id, scored_at
-        ) VALUES (
-            v_farmer_id,
-            v_current_score,
-            v_new_score,
-            v_change_reason,
-            'REPAYMENT',
-            :NEW.repayment_id,
-            SYSTIMESTAMP
-        );
-    END IF;
+FOR INSERT ON repayments
+COMPOUND TRIGGER
+    TYPE t_loan_ids IS TABLE OF loans.loan_id%TYPE INDEX BY PLS_INTEGER;
+    g_loan_ids t_loan_ids;
+    g_count    PLS_INTEGER := 0;
+
+    AFTER EACH ROW IS
+    BEGIN
+        g_count := g_count + 1;
+        g_loan_ids(g_count) := :NEW.loan_id;
+    END AFTER EACH ROW;
+
+    AFTER STATEMENT IS
+        v_farmer_id       farmers.farmer_id%TYPE;
+        v_current_score   farmers.credit_score%TYPE;
+        v_previous_score  farmers.credit_score%TYPE;
+        v_new_score       farmers.credit_score%TYPE;
+        v_loan_status     loans.status%TYPE;
+        v_amount_approved loans.amount_approved%TYPE;
+        v_total_repaid    NUMBER;
+        v_existing_scores PLS_INTEGER;
+        v_event_id        repayments.repayment_id%TYPE;
+    BEGIN
+        FOR i IN 1..g_count LOOP
+            SELECT l.farmer_id,
+                   f.credit_score,
+                   l.status,
+                   l.amount_approved
+            INTO v_farmer_id,
+                 v_current_score,
+                 v_loan_status,
+                 v_amount_approved
+            FROM loans l
+            JOIN farmers f ON f.farmer_id = l.farmer_id
+            WHERE l.loan_id = g_loan_ids(i)
+            FOR UPDATE OF l.status;
+
+            IF v_loan_status = 'CLOSED' AND v_amount_approved IS NOT NULL THEN
+                SELECT NVL(SUM(r.amount), 0), MAX(r.repayment_id)
+                INTO v_total_repaid, v_event_id
+                FROM repayments r
+                WHERE r.loan_id = g_loan_ids(i);
+
+                IF v_total_repaid >= v_amount_approved THEN
+                    SELECT COUNT(*)
+                    INTO v_existing_scores
+                    FROM credit_scores cs
+                    JOIN repayments r ON r.repayment_id = cs.event_id
+                    WHERE cs.event_type = 'REPAYMENT'
+                      AND r.loan_id = g_loan_ids(i);
+
+                    IF v_existing_scores = 0 THEN
+                        v_previous_score := NVL(v_current_score, 50);
+                        v_new_score := LEAST(
+                            v_previous_score + agrifin_constants_pkg.c_credit_score_increase,
+                            100
+                        );
+
+                        UPDATE farmers
+                        SET credit_score = v_new_score
+                        WHERE farmer_id = v_farmer_id;
+
+                        INSERT INTO credit_scores (
+                            farmer_id, previous_score, new_score, change_reason,
+                            event_type, event_id, scored_at
+                        ) VALUES (
+                            v_farmer_id,
+                            v_previous_score,
+                            v_new_score,
+                            'Full repayment +' ||
+                                agrifin_constants_pkg.c_credit_score_increase || 'pts',
+                            'REPAYMENT',
+                            v_event_id,
+                            SYSTIMESTAMP
+                        );
+                    END IF;
+                END IF;
+            END IF;
+        END LOOP;
+    END AFTER STATEMENT;
 END trg_update_credit_score;
 /

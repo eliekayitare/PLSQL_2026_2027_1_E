@@ -38,7 +38,6 @@ CREATE OR REPLACE PACKAGE BODY agrifin_validation_fns IS
         RETURN (v_status = 'ACTIVE');
     EXCEPTION
         WHEN NO_DATA_FOUND THEN RETURN FALSE;
-        WHEN OTHERS THEN RETURN FALSE;
     END fn_is_active_farmer;
 
     FUNCTION fn_get_wfp_avg_price(
@@ -63,18 +62,17 @@ CREATE OR REPLACE PACKAGE BODY agrifin_validation_fns IS
         SELECT SUM(harvest_value) * agrifin_constants_pkg.c_max_loan_to_harvest_pct
         INTO v_max_loan
         FROM (
-            SELECT h.quantity_kg * h.price_per_kg AS harvest_value
+            SELECT season_year,
+                   SUM(h.quantity_kg * h.price_per_kg) AS harvest_value
             FROM harvests h
             WHERE h.farmer_id = p_farmer_id
               AND h.season_year >= EXTRACT(YEAR FROM SYSDATE) - 2
+            GROUP BY season_year
             ORDER BY h.season_year DESC
             FETCH FIRST 2 ROWS ONLY
         );
         
         RETURN NVL(v_max_loan, 0);
-    EXCEPTION
-        WHEN NO_DATA_FOUND THEN RETURN 0;
-        WHEN OTHERS THEN RETURN 0;
     END fn_calc_max_loan;
 
     FUNCTION fn_calc_interest_rate(p_risk_score IN farmers.credit_score%TYPE)
