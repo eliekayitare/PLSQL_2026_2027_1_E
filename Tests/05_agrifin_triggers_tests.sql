@@ -3,11 +3,13 @@ SELECT trigger_name, table_name, status
 FROM user_triggers
 WHERE trigger_name IN (
     'TRG_AUDIT_FINANCIAL_CHANGES',
+    'TRG_AUDIT_REPAYMENT_CHANGES',
     'TRG_CHECK_FARMER_ACTIVE',
     'TRG_CHECK_FARMER_ACTIVE_LOANS',
     'TRG_ENFORCE_LOAN_LIMIT',
     'TRG_SET_INTEREST_RATE',
     'TRG_UPDATE_CREDIT_SCORE',
+    'TRG_UPDATE_CREDIT_SCORE_ON_DEFAULT',
     'TRG_VALIDATE_HARVEST_PRICE'
 )
 ORDER BY trigger_name;
@@ -17,11 +19,13 @@ FROM user_source
 WHERE type = 'TRIGGER'
   AND name IN (
       'TRG_AUDIT_FINANCIAL_CHANGES',
+      'TRG_AUDIT_REPAYMENT_CHANGES',
       'TRG_CHECK_FARMER_ACTIVE',
       'TRG_CHECK_FARMER_ACTIVE_LOANS',
       'TRG_ENFORCE_LOAN_LIMIT',
       'TRG_SET_INTEREST_RATE',
       'TRG_UPDATE_CREDIT_SCORE',
+      'TRG_UPDATE_CREDIT_SCORE_ON_DEFAULT',
       'TRG_VALIDATE_HARVEST_PRICE'
   )
   AND TRIM(text) NOT LIKE '--%'
@@ -48,6 +52,7 @@ DECLARE
     v_inactive_harvest_id harvests.harvest_id%TYPE;
     v_harvest_id      harvests.harvest_id%TYPE;
     v_loan_id         loans.loan_id%TYPE;
+    v_repayment_id    repayments.repayment_id%TYPE;
     v_max_loan        NUMBER;
     v_expected_max_loan NUMBER;
     v_actual_rate     loans.interest_rate%TYPE;
@@ -126,14 +131,16 @@ BEGIN
     WHERE status = 'ENABLED'
       AND trigger_name IN (
           'TRG_AUDIT_FINANCIAL_CHANGES',
+          'TRG_AUDIT_REPAYMENT_CHANGES',
           'TRG_CHECK_FARMER_ACTIVE',
           'TRG_CHECK_FARMER_ACTIVE_LOANS',
           'TRG_ENFORCE_LOAN_LIMIT',
           'TRG_SET_INTEREST_RATE',
           'TRG_UPDATE_CREDIT_SCORE',
+          'TRG_UPDATE_CREDIT_SCORE_ON_DEFAULT',
           'TRG_VALIDATE_HARVEST_PRICE'
       );
-    assert_true(v_row_count = 7, 'Expected all seven AgriFin triggers to be enabled.');
+    assert_true(v_row_count = 9, 'Expected all nine AgriFin triggers to be enabled.');
 
     INSERT INTO farmers (
         national_id, full_name, phone, district, status, credit_score
@@ -308,7 +315,28 @@ BEGIN
         loan_id, amount, payment_date, payment_method, recorded_by
     ) VALUES (
         v_loan_id, 400, TRUNC(SYSDATE), 'CASH', 'TRIGGER_TEST'
-    );
+    )
+    RETURNING repayment_id INTO v_repayment_id;
+
+    SELECT COUNT(*)
+    INTO v_row_count
+    FROM transaction_audit
+    WHERE table_name = 'REPAYMENTS'
+      AND record_id = v_repayment_id
+      AND action = 'INSERT';
+    assert_true(v_row_count = 1, 'BR5 did not audit the repayment insert.');
+
+    UPDATE repayments
+    SET recorded_by = 'TRIGGER_TEST_EDITED'
+    WHERE repayment_id = v_repayment_id;
+
+    SELECT COUNT(*)
+    INTO v_row_count
+    FROM transaction_audit
+    WHERE table_name = 'REPAYMENTS'
+      AND record_id = v_repayment_id
+      AND action = 'UPDATE';
+    assert_true(v_row_count = 1, 'BR5 did not audit the repayment update.');
 
     SELECT COUNT(*)
     INTO v_row_count
@@ -336,7 +364,8 @@ BEGIN
         loan_id, amount, payment_date, payment_method, recorded_by
     ) VALUES (
         v_loan_id, 10, TRUNC(SYSDATE), 'CASH', 'TRIGGER_TEST'
-    );
+    )
+    RETURNING repayment_id INTO v_repayment_id;
 
     SELECT COUNT(*)
     INTO v_row_count
@@ -346,12 +375,65 @@ BEGIN
       AND r.loan_id = v_loan_id;
     assert_true(v_row_count = 1, 'BR6 awarded repayment points more than once for a loan.');
 
+    DELETE FROM repayments
+    WHERE repayment_id = v_repayment_id;
+
+    SELECT COUNT(*)
+    INTO v_row_count
+    FROM transaction_audit
+    WHERE table_name = 'REPAYMENTS'
+      AND record_id = v_repayment_id
+      AND action = 'DELETE';
+    assert_true(v_row_count = 1, 'BR5 did not audit the repayment deletion.');
+
     SELECT credit_score
     INTO v_score
     FROM farmers
     WHERE farmer_id = v_active_farmer;
     assert_true(v_score = c_test_score + 10, 'BR6 updated the farmer score incorrectly.');
     DBMS_OUTPUT.PUT_LINE('BR6 PASS: points awarded once after the loan was fully repaid.');
+
+    INSERT INTO loans (
+        farmer_id, harvest_id, amount_requested, amount_approved,
+        interest_rate, term_months
+    ) VALUES (
+        v_active_farmer, v_harvest_id, c_loan_amount, c_loan_amount,
+        0, 6
+    )
+    RETURNING loan_id INTO v_loan_id;
+
+    UPDATE loans
+    SET status = 'DEFAULTED'
+    WHERE loan_id = v_loan_id;
+
+    SELECT credit_score
+    INTO v_score
+    FROM farmers
+    WHERE farmer_id = v_active_farmer;
+    assert_true(
+        v_score = c_test_score + agrifin_constants_pkg.c_credit_score_increase
+                 - agrifin_constants_pkg.c_credit_score_decrease,
+        'BR6 did not subtract the default penalty.'
+    );
+
+    SELECT COUNT(*)
+    INTO v_row_count
+    FROM credit_scores
+    WHERE event_type = 'DEFAULT'
+      AND event_id = v_loan_id;
+    assert_true(v_row_count = 1, 'BR6 did not log the default score event.');
+
+    UPDATE loans
+    SET status = 'DEFAULTED'
+    WHERE loan_id = v_loan_id;
+
+    SELECT COUNT(*)
+    INTO v_row_count
+    FROM credit_scores
+    WHERE event_type = 'DEFAULT'
+      AND event_id = v_loan_id;
+    assert_true(v_row_count = 1, 'BR6 applied a default penalty more than once.');
+    DBMS_OUTPUT.PUT_LINE('BR6 PASS: default penalty applied and logged once.');
 
     ROLLBACK TO trigger_test_start;
     DBMS_OUTPUT.PUT_LINE('All trigger behavior tests passed; fixture data was rolled back.');

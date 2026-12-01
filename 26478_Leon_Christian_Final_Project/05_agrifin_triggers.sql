@@ -156,6 +156,67 @@ BEGIN
 END trg_audit_financial_changes;
 /
 
+CREATE OR REPLACE TRIGGER trg_audit_repayment_changes
+AFTER INSERT OR UPDATE OR DELETE ON repayments
+FOR EACH ROW
+DECLARE
+    v_action    transaction_audit.action%TYPE;
+    v_record_id transaction_audit.record_id%TYPE;
+    v_old_vals  CLOB;
+    v_new_vals  CLOB;
+BEGIN
+    IF INSERTING THEN
+        v_action := 'INSERT';
+    ELSIF UPDATING THEN
+        v_action := 'UPDATE';
+    ELSE
+        v_action := 'DELETE';
+    END IF;
+
+    IF UPDATING OR DELETING THEN
+        SELECT JSON_OBJECT(
+                   'repayment_id' VALUE :OLD.repayment_id,
+                   'loan_id' VALUE :OLD.loan_id,
+                   'amount' VALUE :OLD.amount,
+                   'payment_date' VALUE TO_CHAR(:OLD.payment_date, 'YYYY-MM-DD"T"HH24:MI:SS'),
+                   'payment_method' VALUE :OLD.payment_method,
+                   'recorded_by' VALUE :OLD.recorded_by
+                   RETURNING CLOB
+               )
+        INTO v_old_vals
+        FROM dual;
+    END IF;
+
+    IF INSERTING OR UPDATING THEN
+        SELECT JSON_OBJECT(
+                   'repayment_id' VALUE :NEW.repayment_id,
+                   'loan_id' VALUE :NEW.loan_id,
+                   'amount' VALUE :NEW.amount,
+                   'payment_date' VALUE TO_CHAR(:NEW.payment_date, 'YYYY-MM-DD"T"HH24:MI:SS'),
+                   'payment_method' VALUE :NEW.payment_method,
+                   'recorded_by' VALUE :NEW.recorded_by
+                   RETURNING CLOB
+               )
+        INTO v_new_vals
+        FROM dual;
+    END IF;
+
+    v_record_id := COALESCE(:NEW.repayment_id, :OLD.repayment_id);
+
+    INSERT INTO transaction_audit (
+        table_name, record_id, action, old_values, new_values, changed_by, changed_at
+    ) VALUES (
+        'REPAYMENTS',
+        v_record_id,
+        v_action,
+        v_old_vals,
+        v_new_vals,
+        SYS_CONTEXT('USERENV', 'SESSION_USER'),
+        SYSTIMESTAMP
+    );
+END trg_audit_repayment_changes;
+/
+
 -- BR6: Award repayment points once, only after the closed loan is fully repaid.
 CREATE OR REPLACE TRIGGER trg_update_credit_score
 FOR INSERT ON repayments
@@ -239,4 +300,54 @@ COMPOUND TRIGGER
         END LOOP;
     END AFTER STATEMENT;
 END trg_update_credit_score;
+/
+
+CREATE OR REPLACE TRIGGER trg_update_credit_score_on_default
+AFTER UPDATE OF status ON loans
+FOR EACH ROW
+DECLARE
+    v_previous_score farmers.credit_score%TYPE;
+    v_new_score      farmers.credit_score%TYPE;
+    v_existing_score PLS_INTEGER;
+BEGIN
+    IF :NEW.status = 'DEFAULTED'
+       AND NVL(:OLD.status, 'APPLICATION') <> 'DEFAULTED' THEN
+        SELECT NVL(credit_score, 50)
+        INTO v_previous_score
+        FROM farmers
+        WHERE farmer_id = :NEW.farmer_id
+        FOR UPDATE;
+
+        SELECT COUNT(*)
+        INTO v_existing_score
+        FROM credit_scores
+        WHERE event_type = 'DEFAULT'
+          AND event_id = :NEW.loan_id;
+
+        IF v_existing_score = 0 THEN
+            v_new_score := GREATEST(
+                v_previous_score - agrifin_constants_pkg.c_credit_score_decrease,
+                0
+            );
+
+            UPDATE farmers
+            SET credit_score = v_new_score
+            WHERE farmer_id = :NEW.farmer_id;
+
+            INSERT INTO credit_scores (
+                farmer_id, previous_score, new_score, change_reason,
+                event_type, event_id, scored_at
+            ) VALUES (
+                :NEW.farmer_id,
+                v_previous_score,
+                v_new_score,
+                'Loan default -' ||
+                    agrifin_constants_pkg.c_credit_score_decrease || 'pts',
+                'DEFAULT',
+                :NEW.loan_id,
+                SYSTIMESTAMP
+            );
+        END IF;
+    END IF;
+END trg_update_credit_score_on_default;
 /

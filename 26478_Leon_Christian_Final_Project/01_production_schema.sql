@@ -120,7 +120,7 @@ CREATE TABLE credit_scores (
     change_reason   VARCHAR2(200) NOT NULL,         -- e.g., 'Full repayment +10pts'
     event_type      VARCHAR2(30) NOT NULL 
                     CHECK (event_type IN ('REPAYMENT','DEFAULT','HARVEST_VERIFICATION')),
-    event_id        NUMBER,                         -- Links to repayment/harvest ID
+    event_id        NUMBER,                         -- Links to the repayment, loan, or harvest event
     scored_at       TIMESTAMP DEFAULT SYSTIMESTAMP,
     CONSTRAINT pk_credit_scores PRIMARY KEY (score_id),
     CONSTRAINT fk_score_farmer FOREIGN KEY (farmer_id) REFERENCES farmers(farmer_id)
