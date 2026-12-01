@@ -41,4 +41,25 @@ SELECT object_name,
  WHERE object_name = 'REGISTRAR_PKG'
  ORDER BY object_type;
 
+ SELECT referenced_name,
+       referenced_type,
+       name            AS dependent_name,
+       type            AS dependent_type
+  FROM user_dependencies
+ WHERE referenced_name IN (
+           'FN_CAN_ENROLL',
+           'FN_LETTER_GRADE',
+           'FN_SEATS_LEFT',
+           'FN_STUDENT_AVERAGE',
+           'FN_STUDENT_NAME',
+           'PR_COURSE_REPORT',
+           'PR_ENROLL_STUDENT',
+           'PR_LOG_ACTION',
+           'PR_RECALCULATE_ALL_GPAS',
+           'PR_RECALCULATE_GPA',
+           'PR_RECORD_SCORE',
+           'PR_ROUND_SCORE'
+       )
+   AND referenced_owner = USER
+ ORDER BY referenced_name, dependent_name;
  
