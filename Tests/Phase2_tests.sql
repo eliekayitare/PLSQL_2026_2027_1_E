@@ -25,3 +25,8 @@ SELECT 'EXTERNAL' AS layer, COUNT(*) AS cnt FROM ext_wfp_prices
 UNION ALL SELECT 'RAW', COUNT(*) FROM raw_wfp_prices
 UNION ALL SELECT 'STAGING', COUNT(*) FROM stg_wfp_prices
 UNION ALL SELECT 'CLEAN', COUNT(*) FROM clean_wfp_prices;
+
+SELECT object_type, status 
+FROM user_objects 
+WHERE object_name = 'AGRIFIN_VALIDATION_FNS' 
+ORDER BY object_type;
