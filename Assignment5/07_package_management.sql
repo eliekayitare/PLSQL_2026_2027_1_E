@@ -1,0 +1,7 @@
+-- ===========================================
+-- SCRIPT  : 07_package_management.sql
+-- Purpose : Phase 5.2 DBA inspection, dependency
+--           checks, body recompilation, and cleanup
+--           of standalone Assignment 4 routines
+-- Author  : SEBATWARE Bonny | ID: 28321
+-- ===========================================
