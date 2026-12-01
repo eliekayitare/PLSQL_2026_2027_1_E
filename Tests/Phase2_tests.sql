@@ -19,3 +19,9 @@ FROM stg_wfp_prices
 GROUP BY load_status
 ORDER BY load_status;
 SELECT COUNT(*) AS clean_rows FROM clean_wfp_prices;
+
+-- Verify Baseline:quick check to ensure nothing broke during the load:
+SELECT 'EXTERNAL' AS layer, COUNT(*) AS cnt FROM ext_wfp_prices
+UNION ALL SELECT 'RAW', COUNT(*) FROM raw_wfp_prices
+UNION ALL SELECT 'STAGING', COUNT(*) FROM stg_wfp_prices
+UNION ALL SELECT 'CLEAN', COUNT(*) FROM clean_wfp_prices;
