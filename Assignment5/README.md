@@ -1,114 +1,395 @@
-# AUCA Registrar Module 2.0 — Assignment 5
+# AUCA Registrar Module 2.0 --- Assignment 5
 
-**Course:** INSY 8311 — Database Development with PL/SQL  
-**Student:** Mugabe Alexis  
-**Student ID:** 20251SEN154  
-**Database:** Oracle XEPDB1  
-**Branch:** `20251SEN154_mugabe_alexis_assignment5`
+## Student and course information
 
-## Project files and execution order
+  Field        Details
+  ------------ ------------------------------------------------
+  Course       INSY 8311 --- Database Development with PL/SQL
+  Student      Mugabe Alexis
+  Student ID   20251SEN154
+  Database     Oracle XEPDB1
+  Git branch   `20251SEN154_mugabe_alexis_assignment5`
 
-1. `01_setup_and_baseline.sql` — idempotently creates the audit table/sequence when absent and captures the required SQL baselines.
-2. `02_reg_constants_pkg.sql` — specification-only package centralising module constants.
-3. `03_reg_util_pkg.sql` — read-only SQL-callable helpers and overloads.
-4. `04_registrar_pkg.sql` — enrollment, scoring, GPA, private validation/logging and session state.
-5. `05_report_pkg.sql` — tuition functions, transcript and course report.
-6. `06_integration_test.sql` — P1–P15 transactional integration test and rollback verification.
-7. `07_package_management.sql` — package status/dependency checks, body recompilation and guarded legacy-object retirement.
+## 1. Project overview
 
-Run each script in order as the lecturer/schema owner connected to `XEPDB1`. Use SQL Developer with DBMS Output enabled or SQL*Plus. Do not run Phase 5 management until all package objects compile and the dependency query has been reviewed.
+This project implements Registrar Module 2.0 using Oracle PL/SQL
+packages. The solution separates shared constants, reusable utility
+functions, registrar operations, reporting routines, integration tests,
+and package-management checks.
 
-## Existing Assignment 4 schema used
+## 2. Project files and execution order
 
-The uploaded Assignment 4 project documents these columns:
+Run these scripts in order:
 
-- `STUDENTS`: `STUDENT_ID`, `FIRST_NAME`, `LAST_NAME`, `STATUS`, `GPA`
-- `COURSES`: `COURSE_ID`, `COURSE_CODE`, `COURSE_NAME`, `MAX_STUDENTS`, `INSTRUCTOR`, `DEPARTMENT`
-- `ENROLLMENTS`: `ENROLLMENT_ID`, `STUDENT_ID`, `COURSE_ID`, `ENROLLMENT_DATE`, `STATUS`, `SCORE`, `GRADE`
-- Sequences: `ENROLLMENT_SEQ`; Assignment 4 also created `REGISTRAR_LOG_SEQ`.
+1.  `01_setup_and_baseline.sql` --- creates the audit table and sequence
+    only when absent, then runs the required baseline queries.
+2.  `02_reg_constants_pkg.sql` --- creates the specification-only
+    package containing shared constants.
+3.  `03_reg_util_pkg.sql` --- creates read-only SQL-callable helper
+    functions and overloaded routines.
+4.  `04_registrar_pkg.sql` --- creates enrollment, score-recording,
+    GPA-recalculation, validation, audit-logging, and session-state
+    routines.
+5.  `05_report_pkg.sql` --- creates tuition functions, the student
+    transcript procedure, and the course-report procedure.
+6.  `06_integration_test.sql` --- runs the P1--P15 integration tests and
+    performs rollback verification.
+7.  `07_package_management.sql` --- checks package status and
+    dependencies, recompiles the registrar package body, and performs
+    guarded legacy-object retirement.
 
-**Schema checks required before execution:** Assignment 5 adds a dependency on `COURSES.CREDITS` for tuition and `COURSES.SEMESTER` for the package initialization message. These two columns are not listed in the Assignment 4 README, so confirm them with `DESC COURSES`. If either is named differently or absent, ask the lecturer/inspect the official schema and adjust consistently before running. Do not silently assume a substitute column. Also verify the `REGISTRAR_LOG` table's existing definition if it already exists.
+Connect to the correct schema in Oracle XEPDB1 before running the
+scripts. Enable DBMS Output when executing PL/SQL blocks that print
+messages. Do not run package management until the packages compile
+successfully and dependency checks have been reviewed.
 
-## Package dependency design
+## 3. Existing Assignment 4 schema
 
-- `REG_CONSTANTS_PKG` is the root constants package. It has a specification and no body because it contains only public constants and no executable implementation.
-- `REG_UTIL_PKG` depends on `REG_CONSTANTS_PKG`. Its public functions are read-only and suitable for SQL; the course-code `seats_left` overload delegates to the course-ID overload.
-- `REGISTRAR_PKG` depends on both constants and utility packages. Its public specification exposes only the required registrar operations. `can_enroll`, `log_action`, counters, start timestamp and semester are private implementation details.
-- `REPORT_PKG` depends on constants and utilities. It exposes tuition functions and report procedures; cursor variables and report processing remain private in the body.
+The Assignment 4 project documentation identifies these columns:
 
-Overloaded routines are resolved by argument count and datatype. `student_name(NUMBER)` differs from `student_name(VARCHAR2, VARCHAR2)`; `seats_left(NUMBER)` differs from `seats_left(VARCHAR2)`. Two one-argument overloads both accepting NUMBER would be ambiguous and are not a valid overload distinction.
+**STUDENTS:** `STUDENT_ID`, `FIRST_NAME`, `LAST_NAME`, `STATUS`, `GPA`
 
-## Private elements and rationale
+**COURSES:** `COURSE_ID`, `COURSE_CODE`, `COURSE_NAME`, `MAX_STUDENTS`,
+`INSTRUCTOR`, `DEPARTMENT`
 
-- `can_enroll`: internal ordered business-rule validation; callers should use `enroll_student` rather than bypassing the operation.
-- `log_action`: centralises audit inserts and prevents callers from creating arbitrary audit events through the package interface.
-- Session counters and timestamp: maintain per-session operational statistics without adding database rows.
-- Current semester variable: loaded once during package initialization and reused in enrollment messages.
-- Cursor declarations and local working variables in `REPORT_PKG`: implementation-only report mechanics.
+**ENROLLMENTS:** `ENROLLMENT_ID`, `STUDENT_ID`, `COURSE_ID`,
+`ENROLLMENT_DATE`, `STATUS`, `SCORE`, `GRADE`
 
-## README questions — concepts to personalise after testing
+**Sequences:** `ENROLLMENT_SEQ`; `REGISTRAR_LOG_SEQ` (created in
+Assignment 4, if present).
 
-### Q1. Why does `reg_constants_pkg` have no body, and what recompiles if tuition changes?
+### Required schema verification
 
-It contains only specification-level constants and no executable subprogram implementation, so a package body is unnecessary. Changing the tuition constant changes the package specification; dependent PL/SQL units may become invalid and need recompilation because their compiled references depend on the specification.
+Assignment 5 also uses `COURSES.CREDITS` to calculate tuition and
+`COURSES.SEMESTER` for the package initialization message. These columns
+are not listed in the Assignment 4 schema summary. Before compiling,
+verify the actual table definition:
+
+``` sql
+DESC COURSES;
+```
+
+If either column is missing or has a different name, confirm the
+official schema with the lecturer before changing the scripts. Do not
+silently substitute another column.
+
+Inspect the existing audit table before running the setup script:
+
+``` sql
+DESC REGISTRAR_LOG;
+```
+
+If `REGISTRAR_LOG` already exists, confirm that its columns and
+constraints are compatible with Assignment 5. An existing table name
+alone does not prove that its structure is correct.
+
+## 4. Package architecture and dependencies
+
+  -----------------------------------------------------------------------
+  Package                 Responsibility          Dependencies
+  ----------------------- ----------------------- -----------------------
+  `REG_CONSTANTS_PKG`     Shared grade            None
+                          thresholds, score       
+                          limits, GPA rules,      
+                          tuition rate, statuses, 
+                          and audit-action        
+                          constants               
+
+  `REG_UTIL_PKG`          Read-only helper        `REG_CONSTANTS_PKG`
+                          functions and           
+                          overloaded utility      
+                          routines                
+
+  `REGISTRAR_PKG`         Enrollment, score       `REG_CONSTANTS_PKG`,
+                          recording, GPA          `REG_UTIL_PKG`
+                          recalculation,          
+                          validation, audit       
+                          logging, and session    
+                          counters                
+
+  `REPORT_PKG`            Tuition calculations,   `REG_CONSTANTS_PKG`,
+                          student transcripts,    `REG_UTIL_PKG`
+                          and course reports      
+  -----------------------------------------------------------------------
+
+`REG_CONSTANTS_PKG` contains only public constants and no executable
+subprograms, so it does not require a package body.
+
+`REG_UTIL_PKG` provides SQL-callable, read-only functions. The
+course-code version of `SEATS_LEFT` delegates to the course-ID version.
+
+`REGISTRAR_PKG` exposes the required registrar operations through its
+specification. Internal validation, audit logging, counters, timestamps,
+and the current-semester variable remain private in the package body.
+
+`REPORT_PKG` exposes tuition functions and report procedures. Cursor
+declarations and report-processing variables remain private
+implementation details.
+
+### Overloading
+
+Overloaded routines must have distinguishable parameter lists:
+
+-   `STUDENT_NAME(NUMBER)` differs from
+    `STUDENT_NAME(VARCHAR2, VARCHAR2)`.
+-   `SEATS_LEFT(NUMBER)` differs from `SEATS_LEFT(VARCHAR2)`.
+
+Two one-parameter overloads that both accept `NUMBER` cannot be
+distinguished by Oracle and should not be declared as separate
+overloads.
+
+## 5. Private package elements
+
+The following implementation details remain private in the relevant
+package body:
+
+-   **`CAN_ENROLL`** --- performs ordered enrollment eligibility checks.
+    Callers should use `ENROLL_STUDENT` rather than bypassing the
+    enrollment operation.
+-   **`LOG_ACTION`** --- centralizes audit inserts and keeps audit
+    implementation details out of the public interface.
+-   **Session counters and start timestamp** --- maintain per-session
+    operational statistics in package memory.
+-   **Current-semester variable** --- stores the semester value loaded
+    during package initialization, as required by the assignment.
+-   **Report cursors and local variables** --- support report processing
+    without exposing internal implementation details.
+
+## 6. README questions
+
+### Q1. Why does `REG_CONSTANTS_PKG` have no body, and what happens if the tuition constant changes?
+
+The package contains only public constant declarations and no executable
+subprogram implementation, so a package body is not required.
+
+Changing a constant declared in the package specification changes the
+public package specification. Oracle may invalidate dependent PL/SQL
+units; check their status and recompile them as needed.
 
 ### Q2. When does package initialization run?
 
-A package initialization section runs the first time that package is referenced in a database session. Package state then remains in that session. A second call in the same session does not rerun initialization; a new database session gets fresh package state and runs initialization again. **Add your own observed SQL Developer/SQL*Plus output here**, including the exact message and whether the timestamp/counters reset.
+A package initialization section runs the first time the package is
+referenced in a database session. Package state is then maintained for
+that session. A later reference in the same session does not rerun
+initialization. A new database session receives fresh package state and
+runs initialization when the package is first referenced.
 
-### Q3. Why do counters not roll back?
+Record the actual initialization message produced by your database. Do
+not report output that you have not observed.
 
-The counters are package variables held in session memory, not transactional table rows. SQL `ROLLBACK` reverses transactional database changes such as enrollment and audit inserts, but it does not restore ordinary PL/SQL package-variable values. Record your own before/after counter output here.
+### Q3. Why do package counters not roll back?
 
-### Q4. Why does changing a body differ from changing a specification?
+Package counters are PL/SQL variables stored in session memory, not
+transactional table rows. A SQL `ROLLBACK` reverses transactional
+database changes, such as enrollment and audit-table inserts, but does
+not automatically restore ordinary package-variable values.
 
-Callers compile against the package specification (the public contract). A body-only change that preserves the specification does not change that contract, so callers generally do not need recompilation. A specification change can alter public declarations and invalidate dependent units.
+Use the package reset procedure when the assignment requires session
+counters to be cleared. Record the actual before-and-after output from
+your test run.
 
-## Integration-test evidence — MUST BE COMPLETED BY STUDENT
+### Q4. How does changing a package body differ from changing its specification?
 
-The expected outcomes are specified in the assignment. Do not fill the Actual result column until the script has been run against your own XEPDB1 database. Paste the exact DBMS Output and SQL verification results, and insert screenshots for every test in the PDF report.
+The package specification defines the public interface used by callers.
+Changing the body while preserving the specification does not change
+that interface, so dependent callers generally do not need recompilation
+solely because of a body-only change.
 
-| Test | Expected result | Actual result (fill from your run) |
-|---|---|---|
-| P1 | Enrolled | PENDING — run test |
-| P2 | Rejected: ALREADY ENROLLED | PENDING — run test |
-| P3 | Rejected: GPA TOO LOW | PENDING — run test |
-| P4 | Rejected: STUDENT NOT ACTIVE | PENDING — run test |
-| P5 | Rejected: COURSE FULL | PENDING — run test |
-| P6 | Rejected: COURSE NOT FOUND | PENDING — run test |
-| P7 | Both seats_left calls return 14 | PENDING — run test |
-| P8 | Score saved: 87.5 (B) | PENDING — run test |
-| P9 | Rejected; score unchanged | PENDING — run test |
-| P10 | GPA 2.80 → 3.05 | PENDING — run test |
-| P11 | Tuition values match assignment baseline | PENDING — run test |
-| P12 | Enrolled 1, Rejected 5, Scores saved 1, Scores rejected 1, GPA updates 1 | PENDING — run test |
-| P13 | All counters 0 after reset | PENDING — run test |
-| P14 | Private `can_enroll` call fails with PLS-00302 | PENDING — capture compiler proof |
-| P15 | 75 enrollments and no test log rows after rollback | PENDING — run test |
+Changing the specification can affect dependent objects and may
+invalidate them. Check `USER_OBJECTS` and `USER_ERRORS` after package
+changes.
 
-**Important test-data caveat:** P1–P15 assume the lecturer's baseline dataset and the exact IDs/codes supplied in the assignment. If your current data differs, stop and restore/confirm the official baseline rather than changing expected results.
+## 7. Integration test checklist (P1--P15)
 
-## Lessons and challenges — write from your own experience
+Run `06_integration_test.sql` against the official Assignment 5 baseline
+dataset. The expected outcomes below are the assignment's stated
+expectations. Record actual output from your own database run; do not
+mark a test as passed without verifying it.
 
-After testing, add specific examples of what you learned about `IN`, `OUT`, and `IN OUT`; cursor processing; `SQL%ROWCOUNT`; exception handling; SQL-callable functions; caller-controlled transactions; and audit logging. List actual compile/runtime errors, their causes, and the fixes you made. Do not claim a challenge or successful test that you did not personally encounter/verify.
+  -----------------------------------------------------------------------
+  Test                    Expected result         Actual result
+  ----------------------- ----------------------- -----------------------
+  P1                      Student is enrolled     Record observed output
 
-## Git submission workflow
+  P2                      Rejected:               Record observed output
+                          `ALREADY ENROLLED`      
 
-The lecturer requires work on the class repository only, in a dedicated branch (not `main`), with incremental commits and a push. Do not create a separate repository, push to `main`, or open a PR into `main`.
+  P3                      Rejected: `GPA TOO LOW` Record observed output
 
-```bash
+  P4                      Rejected:               Record observed output
+                          `STUDENT NOT ACTIVE`    
+
+  P5                      Rejected: `COURSE FULL` Record observed output
+
+  P6                      Rejected:               Record observed output
+                          `COURSE NOT FOUND`      
+
+  P7                      Both `SEATS_LEFT`       Record both returned
+                          overload calls return   values
+                          `14`                    
+
+  P8                      Score saved as `87.5`,  Record observed output
+                          grade `B`               
+
+  P9                      Invalid score rejected; Record observed output
+                          existing score remains  
+                          unchanged               
+
+  P10                     GPA changes from `2.80` Record actual old and
+                          to `3.05`               new GPA
+
+  P11                     Tuition values match    Record actual tuition
+                          the assignment baseline values
+
+  P12                     Enrolled `1`, rejected  Record actual counter
+                          `5`, scores saved `1`,  values
+                          scores rejected `1`,    
+                          GPA updates `1`         
+
+  P13                     All session counters    Record actual counter
+                          are `0` after reset     values
+
+  P14                     External call to        Record the exact
+                          private `CAN_ENROLL`    compiler error
+                          fails with `PLS-00302`  
+
+  P15                     After rollback, there   Record both query
+                          are `75` enrollment     results
+                          rows and no test log    
+                          rows                    
+  -----------------------------------------------------------------------
+
+### Test-data requirement
+
+The expected results assume the lecturer's specified baseline data and
+the exact student IDs and course IDs/codes used by the assignment. If
+your database does not match that baseline, stop and confirm or restore
+the official test data with the lecturer. Do not change expected results
+to make a test appear successful.
+
+After the integration test completes its rollback, verify the row
+counts:
+
+``` sql
+SELECT COUNT(*) AS enrollment_count
+FROM enrollments;
+
+SELECT COUNT(*) AS registrar_log_count
+FROM registrar_log;
+```
+
+## 8. Lessons learned and challenges
+
+Complete this section using your actual implementation and test
+experience. Include specific examples where applicable:
+
+-   How `IN`, `OUT`, and `IN OUT` parameters were used.
+-   How explicit and parameterized cursors were processed.
+-   How `SQL%ROWCOUNT` was used to verify DML operations.
+-   How exceptions were handled and reported.
+-   How SQL-callable functions differ from procedures.
+-   How caller-controlled transactions and `ROLLBACK` affect table
+    changes.
+-   Why package variables do not roll back with database transactions.
+-   How audit logging records registrar operations.
+-   Any compile-time or runtime errors encountered, their causes, and
+    the fixes applied.
+
+Do not claim that you encountered an error, solved a problem, or passed
+a test unless that is true for your own run.
+
+## 9. Package-management checks
+
+Before retiring any Assignment 4 standalone routines:
+
+1.  Confirm all Assignment 5 package specifications and bodies compile
+    successfully.
+2.  Review the dependency query in `07_package_management.sql`.
+3.  Confirm no required object still depends on a legacy routine.
+4.  Review the exact legacy-object names and the complete guarded
+    retirement statements.
+5.  Run the retirement section only when it is safe and authorized by
+    the assignment instructions.
+
+After recompilation, inspect invalid objects and compilation errors:
+
+``` sql
+SELECT object_name, object_type, status
+FROM user_objects
+WHERE object_type IN ('PACKAGE', 'PACKAGE BODY')
+ORDER BY object_name, object_type;
+
+SELECT name, type, line, position, text
+FROM user_errors
+ORDER BY name, sequence;
+```
+
+Do not run an incomplete or unreviewed `DROP` block.
+
+## 10. Git submission workflow
+
+Submit the work to the official class repository on the required
+assignment branch. Do not push Assignment 5 to `main`, create a separate
+repository, or open a pull request into `main` unless the lecturer
+explicitly instructs you to do so.
+
+``` bash
 git clone <official-class-repository-url>
 cd <class-repository-folder>
+
 git switch -c 20251SEN154_mugabe_alexis_assignment5
-# Copy this Assignment5 folder into the class repository root.
+
+# Copy the completed Assignment5 folder into the repository root.
+git status
+git branch --show-current
+
 git add Assignment5
 git commit -m "Assignment 5 phase 0: setup and SQL baseline"
-git commit -am "Assignment 5: implement constants and utility packages"
+
+# After implementing the constants and utility packages:
+git add Assignment5
+git commit -m "Assignment 5: implement constants and utility packages"
+
+# After implementing the registrar and reporting packages:
 git add Assignment5
 git commit -m "Assignment 5: implement registrar and reporting packages"
+
+# After adding and checking integration tests and package management:
 git add Assignment5
 git commit -m "Assignment 5: add integration tests and package management"
+
 git push -u origin 20251SEN154_mugabe_alexis_assignment5
 ```
 
-Replace the placeholder repository URL with the lecturer-provided class repository URL. Review `git status` and `git branch --show-current` before pushing.
+Replace `<official-class-repository-url>` and
+`<class-repository-folder>` with the repository URL and folder name
+provided by the lecturer.
+
+Before pushing, verify the branch and remote:
+
+``` bash
+git branch --show-current
+git status
+git remote -v
+```
+
+The branch name must be `20251SEN154_mugabe_alexis_assignment5`, and the
+remote must be the official class repository.
+
+If Git reports that your author identity is unknown, configure the name
+and email associated with your GitHub account:
+
+``` bash
+git config --global user.name "Your GitHub Name"
+git config --global user.email "Your GitHub Email"
+```
+
+Then retry the commit. If Git reports
+`src refspec ... does not match any`, check that the branch exists
+locally and that at least one commit has been created:
+
+``` bash
+git branch
+git log -1 --oneline
+```
+
