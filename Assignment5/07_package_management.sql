@@ -32,3 +32,13 @@ SELECT o.object_name,
    AND referenced_owner = USER
  ORDER BY referenced_name, dependent_type, dependent_name;
 
+ALTER PACKAGE registrar_pkg COMPILE BODY;
+
+SELECT object_name,
+       object_type,
+       status
+  FROM user_objects
+ WHERE object_name = 'REGISTRAR_PKG'
+ ORDER BY object_type;
+
+ 
