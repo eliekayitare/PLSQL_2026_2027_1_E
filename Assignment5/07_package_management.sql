@@ -21,4 +21,14 @@ SELECT o.object_name,
    AND o.object_type IN ('PACKAGE', 'PACKAGE BODY')
  GROUP BY o.object_name, o.object_type, o.status
  ORDER BY o.object_name, o.object_type;
- 
+
+ SELECT referenced_name,
+       referenced_type,
+       name            AS dependent_name,
+       type            AS dependent_type,
+       dependency_type
+  FROM user_dependencies
+ WHERE referenced_name IN ('REG_CONSTANTS_PKG', 'REG_UTIL_PKG')
+   AND referenced_owner = USER
+ ORDER BY referenced_name, dependent_type, dependent_name;
+
