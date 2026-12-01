@@ -2,8 +2,8 @@
 Assignment 5: Registrar Module 2.0 – Packages                                   |
 Course: Database Development with PL/SQL                                        |
 Institution: Adventist University of Central Africa (AUCA)                      |
-Author: [Charles IRADUKUNDA] |                                                  | 
-Student ID: [20252SEN115]                                                       |
+Author:  Charles IRADUKUNDA                                                     | 
+Student ID:  20252SEN115                                                        |
                                                                                 |
 --------------------------------------------------------------------------------+
 
@@ -122,7 +122,7 @@ SQL "ROLLBACK" undoes uncommitted DML changes on database tables ("ENROLLMENTS",
  6. Lessons Learned & Challenges Faced
 
 	Lessons Learned
-> Follow strict dependency order when deploying layered packages ('constants' → 'util' → 'registrar' & 'report' and keep setup scripts idempotent.
+> Follow strict dependency order when deploying layered packages ('constants' → 'util' → 'registrar' & 'report' and keep setup scripts idempotent. 
 
 > Enforce Rule `R9` strictly by omitting 'COMMIT' and 'ROLLBACK' inside packages so callers control transaction boundaries.
 
