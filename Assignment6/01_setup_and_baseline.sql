@@ -21,7 +21,7 @@ CREATE TABLE enrollment_audit (
     changed_at     TIMESTAMP DEFAULT SYSTIMESTAMP
 );
 
-PROMPT Phase 0.1 - Create the enrollment audit sequence
+--PROMPT Phase 0.1 - Create the enrollment audit sequence
 
 CREATE SEQUENCE enrollment_audit_seq
     START WITH 1
