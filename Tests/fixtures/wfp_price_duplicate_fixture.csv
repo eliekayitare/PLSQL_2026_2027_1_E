@@ -1,0 +1,7 @@
+date,admin1,admin2,market,market_id,latitude,longitude,category,commodity,commodity_id,unit,priceflag,pricetype,currency,price,usdprice
+2026-01-01,Test Province,Test District,Duplicate Market,9001,-1.95,30.06,cereals and tubers,Maize,51,KG,actual,Wholesale,RWF,200,0.60
+2026-01-01,Test Province,Test District,Duplicate Market,9001,-1.95,30.06,cereals and tubers,Maize,51,KG,actual,Wholesale,RWF,200,0.60
+2026-01-02,Test Province,Test District,Conflict Market,9002,-1.95,30.06,cereals and tubers,Maize,51,KG,actual,Wholesale,RWF,300,0.90
+2026-01-02,Test Province,Test District,Conflict Market,9002,-1.95,30.06,cereals and tubers,Maize,51,KG,actual,Wholesale,RWF,310,0.93
+2026-01-03,Test Province,Test District,Price Type Market,9003,-1.95,30.06,cereals and tubers,Maize,51,KG,actual,Wholesale,RWF,180,0.54
+2026-01-03,Test Province,Test District,Price Type Market,9003,-1.95,30.06,cereals and tubers,Maize,51,KG,actual,Retail,RWF,220,0.66

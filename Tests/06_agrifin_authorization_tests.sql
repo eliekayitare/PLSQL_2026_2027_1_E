@@ -329,6 +329,20 @@ BEGIN
         RAISE_APPLICATION_ERROR(-20971, 'Alert review identity was not recorded.');
     END IF;
 
+    SELECT COUNT(*)
+    INTO v_row_count
+    FROM transaction_audit
+    WHERE table_name = 'PRICE_DEVIATION_ALERTS'
+      AND record_id = v_alert_id
+      AND action = 'UPDATE'
+      AND changed_by = SYS_CONTEXT('USERENV', 'SESSION_USER')
+      AND old_values IS NOT NULL
+      AND new_values IS NOT NULL
+      AND DBMS_LOB.INSTR(new_values, 'APPROVED_EXCEPTION') > 0;
+    IF v_row_count <> 1 THEN
+        RAISE_APPLICATION_ERROR(-20979, 'Alert resolution was not recorded in the audit trail.');
+    END IF;
+
     UPDATE harvests
     SET status = 'VERIFIED'
     WHERE harvest_id = v_harvest_id;

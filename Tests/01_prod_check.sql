@@ -1,10 +1,11 @@
--- 1. Confirm exactly 12 AgriFin tables exist (excluding legacy/assignment tables)
+-- 1. Confirm all 13 core AgriFin tables exist (excluding ETL/legacy tables)
 SELECT COUNT(*) AS agrifin_table_count 
 FROM user_tables 
-WHERE table_name IN ('MARKETS','COMMODITIES','FARMERS','HARVESTS','LOANS',
+WHERE table_name IN ('MARKETS','COMMODITIES','MARKET_PRICE_BENCHMARKS',
+                     'FARMERS','HARVESTS','LOANS',
                      'REPAYMENTS','TRANSACTION_AUDIT','CREDIT_SCORES',
                      'PRICE_DEVIATION_ALERTS','SYSTEM_CONFIG','USER_ROLES','USER_ACCOUNTS');
--- Expected: 12
+-- Expected: 13
 
 -- 2. Verify ZERO KIVU_FLAG columns exist anywhere (Anti-AI Trap Check)
 SELECT table_name, column_name 

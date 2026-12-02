@@ -354,6 +354,75 @@ BEGIN
 END trg_audit_market_price_benchmarks;
 /
 
+CREATE OR REPLACE TRIGGER trg_audit_price_deviation_alerts
+AFTER INSERT OR UPDATE OR DELETE ON price_deviation_alerts
+FOR EACH ROW
+DECLARE
+    v_action    transaction_audit.action%TYPE;
+    v_record_id transaction_audit.record_id%TYPE;
+    v_old_vals  CLOB;
+    v_new_vals  CLOB;
+BEGIN
+    IF INSERTING THEN
+        v_action := 'INSERT';
+    ELSIF UPDATING THEN
+        v_action := 'UPDATE';
+    ELSE
+        v_action := 'DELETE';
+    END IF;
+
+    IF UPDATING OR DELETING THEN
+        SELECT JSON_OBJECT(
+                   'alert_id' VALUE :OLD.alert_id,
+                   'harvest_id' VALUE :OLD.harvest_id,
+                   'submitted_price' VALUE :OLD.submitted_price,
+                   'benchmark_price' VALUE :OLD.benchmark_price,
+                   'deviation_pct' VALUE :OLD.deviation_pct,
+                   'resolution' VALUE :OLD.resolution,
+                   'reviewed_by' VALUE :OLD.reviewed_by,
+                   'reviewed_at' VALUE TO_CHAR(
+                       :OLD.reviewed_at, 'YYYY-MM-DD"T"HH24:MI:SS'
+                   )
+                   RETURNING CLOB
+               )
+        INTO v_old_vals
+        FROM dual;
+    END IF;
+
+    IF INSERTING OR UPDATING THEN
+        SELECT JSON_OBJECT(
+                   'alert_id' VALUE :NEW.alert_id,
+                   'harvest_id' VALUE :NEW.harvest_id,
+                   'submitted_price' VALUE :NEW.submitted_price,
+                   'benchmark_price' VALUE :NEW.benchmark_price,
+                   'deviation_pct' VALUE :NEW.deviation_pct,
+                   'resolution' VALUE :NEW.resolution,
+                   'reviewed_by' VALUE :NEW.reviewed_by,
+                   'reviewed_at' VALUE TO_CHAR(
+                       :NEW.reviewed_at, 'YYYY-MM-DD"T"HH24:MI:SS'
+                   )
+                   RETURNING CLOB
+               )
+        INTO v_new_vals
+        FROM dual;
+    END IF;
+
+    v_record_id := COALESCE(:NEW.alert_id, :OLD.alert_id);
+
+    INSERT INTO transaction_audit (
+        table_name, record_id, action, old_values, new_values, changed_by, changed_at
+    ) VALUES (
+        'PRICE_DEVIATION_ALERTS',
+        v_record_id,
+        v_action,
+        v_old_vals,
+        v_new_vals,
+        SYS_CONTEXT('USERENV', 'SESSION_USER'),
+        SYSTIMESTAMP
+    );
+END trg_audit_price_deviation_alerts;
+/
+
 -- BR6: Award repayment points once, only after the closed loan is fully repaid.
 CREATE OR REPLACE TRIGGER trg_update_credit_score
 FOR INSERT ON repayments

@@ -5,6 +5,7 @@ WHERE trigger_name IN (
     'TRG_AUDIT_FINANCIAL_CHANGES',
     'TRG_AUDIT_HARVEST_CHANGES',
     'TRG_AUDIT_MARKET_PRICE_BENCHMARKS',
+    'TRG_AUDIT_PRICE_DEVIATION_ALERTS',
     'TRG_AUDIT_REPAYMENT_CHANGES',
     'TRG_AUTH_HARVESTS',
     'TRG_AUTH_LOANS',
@@ -31,6 +32,7 @@ WHERE type = 'TRIGGER'
       'TRG_AUDIT_FINANCIAL_CHANGES',
       'TRG_AUDIT_HARVEST_CHANGES',
       'TRG_AUDIT_MARKET_PRICE_BENCHMARKS',
+      'TRG_AUDIT_PRICE_DEVIATION_ALERTS',
       'TRG_AUDIT_REPAYMENT_CHANGES',
       'TRG_AUTH_HARVESTS',
       'TRG_AUTH_LOANS',
@@ -173,6 +175,7 @@ BEGIN
           'TRG_AUDIT_FINANCIAL_CHANGES',
           'TRG_AUDIT_HARVEST_CHANGES',
           'TRG_AUDIT_MARKET_PRICE_BENCHMARKS',
+          'TRG_AUDIT_PRICE_DEVIATION_ALERTS',
           'TRG_AUDIT_REPAYMENT_CHANGES',
           'TRG_AUTH_HARVESTS',
           'TRG_AUTH_LOANS',
@@ -190,7 +193,7 @@ BEGIN
           'TRG_VALIDATE_HARVEST_PRICE',
           'TRG_LOG_PRICE_DEVIATION'
       );
-    assert_true(v_row_count = 19, 'Expected all nineteen AgriFin triggers to be enabled.');
+    assert_true(v_row_count = 20, 'Expected all twenty AgriFin triggers to be enabled.');
 
     INSERT INTO farmers (
         national_id, full_name, phone, district, status, credit_score
