@@ -7,7 +7,7 @@ Assignment 5: Registrar Module
 
 01. Project description 
 
-This project organize the Registrar Module into PL/SQL packages. This makes the code easier to manageble, update, and secure. 
+This project organize the Registrar Module into pl/sql packages. This makes the code easier to manageble, update, and secure. 
 It use constants, private procedures, overloading, and error handling.
 
 
@@ -35,16 +35,14 @@ Exception handling manages errors, while transactions help protect database chan
 
 05. Lessons gained 
 
-- Constants: Keep common values in one place.
-- Packages: Organize code and make it easier to maintain.
-- Overloading: Use the same procedure name for different types of inputs.
-- Encapsulation: Hide internal code from outside users.
-- Exception handling: Manage errors properly.
-- Transactions: Use `COMMIT` to save changes and `ROLLBACK` to cancel them.
-- Session state: Package variables keep their values during a session, even after a rollback.
+Constants: Keep common values in one place.
+Packages: Organize code and make it easier to maintain.
+Overloading: Use the same procedure name for different types of inputs.
+Exception handling: Manage errors properly.
+Transactions: Use COMMIT & ROLLBACK used to save changes and  to cancel them.
 06. InConclusion
 
-The project shows how PL/SQL packages make the Registrar Module easier to manage, more secure, and more organized. They help automate student registration, calculate grades, manage fees, and handle errors.
+The project shows how packages make the Registrar Module easier to manage, more secure, and more organized. They help automate student registration, calculate grades, manage fees, and handle errors.
 
 
 
