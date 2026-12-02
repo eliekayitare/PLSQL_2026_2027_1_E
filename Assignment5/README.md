@@ -2,6 +2,28 @@
 -- SEBATWARE BONNY 28321
 -- ================================================================================
 
+## Files in this folder
+
+| File | What it does |
+|------|--------------|
+| `01_setup_and_baseline.sql` | Creates the REGISTRAR_LOG table and its sequence (only if they do not exist yet) and runs the baseline queries (tuition per student, CS grades, old Assignment 4 objects). |
+| `02_reg_constants_pkg.sql` | Package with all fixed values: grade limits, GPA rules, tuition rate, status names. Specification only, no body. |
+| `03_reg_util_pkg.sql` | Package of small helper functions: letter grade, rounding, RWF format, student name and seats left (both overloaded). |
+| `04_registrar_pkg.sql` | Main package: enroll a student (by course ID or course code), record a score, recalculate GPA and keep session counters. |
+| `05_report_pkg.sql` | Report package: tuition calculation, student transcript and course report. |
+| `06_integration_test.sql` | Full test (P1 to P15) of all packages together, ending with ROLLBACK so the data is not changed. |
+| `07_package_management.sql` | Checks package status and dependencies, recompiles the registrar_pkg body and lists the old standalone functions and procedures. |
+| `28321_Bonny_Sebatware_Assignment5.pdf` | Report with the code, screenshots and test results. |
+
+## How to run
+
+1. Connect to the database in VS Code (Oracle Developer Tools) or SQL Developer. The STUDENTS, COURSES and ENROLLMENTS tables must already exist.
+2. Open the files **in order, 01 to 07**. The order matters: 04 and 05 use the packages from 02 and 03.
+3. In each file press **F5** (Run Script) and read the results in the **Script Output** tab. To run one query only, click inside it and press **Ctrl + Enter**.
+4. Make sure `SET SERVEROUTPUT ON` has run, otherwise the DBMS_OUTPUT messages will not appear.
+5. File 06 ends with ROLLBACK, so you can run it again. If you add a COMMIT, the next run will show different results (for example "ALREADY ENROLLED").
+
+## README Questions
 
 Question 1 (Phase 1): Why does reg_constants_pkg have no package body?
 reg_constants_pkg only declares constants, and each one gets its value directly in the specification, for example c_tuition_per_credit CONSTANT NUMBER(10) := 150000. The package declares no procedure or function, so there is nothing to implement. A body is only needed for subprogram code, private declarations or an initialization section, and this package needs none of them. That is why I compiled only the specification. In USER_OBJECTS, REG_CONSTANTS_PKG appears once, as a PACKAGE that is VALID, with no PACKAGE BODY row.
