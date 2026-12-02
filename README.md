@@ -1,260 +1,155 @@
-# Registrar Module 2.0
+# Oracle PL/SQL Trigger and Audit Project
+
+* **Student:** MUTIMURA DANNY
+* **Student ID:** 29643
+* **Database Schema:** LECTURER
 
 ## 1. Project Overview
-Registrar Module 2.0 is a database system developed using Oracle PL/SQL to manage student course registration, academic scores, GPA calculations and tuition reporting.
 
-The project reorganizes the original Registrar Module from Assignment 4 into four packages. The main purpose is to make the system easier to maintain, reduce repeated code, protect internal routines and provide a clear interface for other university departments, including the Finance Office.
+This project uses Oracle PL/SQL packages and database triggers to protect student registration data. It validates student information, controls enrollment rules, checks course capacity, calculates grades, records changes in an audit table, and produces reports.
 
-The system follows the existing business rules while improving the organization of its database programming.
+The main purpose is to make sure that the business rules are enforced even when someone changes the database using direct SQL instead of using the registrar package.
 
-## 2. Problems the System Solves
-The system addresses the following problems:
-1. **Repeated fixed values:** Grade boundaries, tuition rates and other fixed values were previously difficult to maintain in different routines.
-2. **Unprotected internal routines:** Some routines were accessible outside the procedures that needed them.
-3. **Limited enrollment methods:** Staff needed to register students using either a course ID or a course code.
-4. **Lack of session monitoring:** The Registrar needed a summary of enrollment activities, rejected operations, saved scores and GPA updates.
-5. **Difficult reporting:** Calculating tuition and preparing student transcripts required reusable reporting functions.
+## 2. Project Files and Phases
 
-## 3. System Objectives
-- Store fixed business values in one package.
-- Provide reusable functions for grades, student names, available seats and currency formatting.
-- Manage student enrollment and prevent invalid registrations.
-- Record and validate academic scores.
-- Calculate and update student GPA.
-- Track activities during a working session.
-- Calculate student tuition based on Active course enrollments.
-- Generate student transcripts and course reports.
-- Maintain database integrity through transaction management.
+| File | Purpose | 
+| ----- | ----- | 
+| `01_setup_and_baseline.sql` | Creates the `ENROLLMENT_AUDIT` table and its sequence, then runs the three baseline queries. | 
+| `02_trg_support_pkg.sql` | Defines standard error codes and maintenance-mode methods in `trg_support_pkg`. | 
+| `03_validation_triggers.sql` | Validates student details, enrollment eligibility, scores, grades, and course deletion/capacity changes. | 
+| `04_audit_cascade_triggers.sql` | Audits enrollment changes, drops a student's active enrollments when their status changes, checks course capacity, and blocks enrollment changes during maintenance mode. | 
+| `05_report_pkg_audit.sql` | Extends `report_pkg` with the `audit_report` procedure. | 
+| `06_go_live_test.sql` | Tests the business rules using direct SQL and rolls back the test data. | 
+| `07_trigger_management.sql` | Allows the DBA to inspect, disable, test, and re-enable triggers and verify database objects. | 
 
-## 4. Package Architecture
-The project contains four PL/SQL packages.
+## 3. Phase 0: Audit Table and Baseline Queries
 
-### 4.1 REG_CONSTANTS_PKG
-**Purpose:**
-Stores all fixed values used by the Registrar Module.
-Examples include:
-- Letter grade boundaries.
-- Minimum passing score.
-- Score range.
-- Score rounding step.
-- GPA divisor and maximum.
-- Minimum GPA for 500-level courses.
-- Tuition per credit.
-- Student and enrollment status.
-- Logging action names.
+### 3.1 Audit Table
 
-**Public elements:**
-All constants declared in the package specification.
+The `ENROLLMENT_AUDIT` table stores a history of changes made to enrollments. It records the enrollment, student, course, action (`I`, `U`, or `D`), old and new status, score and grade, the database user, and the time of the change.
 
-**Private elements:**
-None.
+The sequence `ENROLLMENT_AUDIT_SEQ` generates audit IDs.
 
-**Reason:**
-This package contains only constants. A package body is unnecessary because the package does not contain executable functions or procedures.
+### 3.2 Baseline Query Results
 
-### 4.2 REG_UTIL_PKG
-**Purpose:**
-Provides reusable functions shared by other packages.
+The three baseline queries check the data before the triggers are used.
 
-**Public functions:**
-- `letter_grade(p_score)`
-- `round_score(p_score)`
-- `student_name(p_student_id)`
-- `student_name(p_first_name, p_last_name)`
-- `seats_left(p_course_id)`
-- `seats_left(p_course_code)`
-- `format_rwf(p_amount)`
+| Baseline Query | What It Checks | Number of Rows Returned | 
+| ----- | ----- | ----- | 
+| Query 1 | Enrollments where the stored grade does not match the grade calculated from the score. | 13 | 
+| Query 2 | Courses whose number of Active enrollments is greater than their capacity. | \[Enter Query 2 row count\] | 
+| Query 3 | Students whose first name, last name, or email is not in the required format. | \[Enter Query 3 row count\] | 
 
-**Private elements:**
-Any implementation-specific helper functions declared only inside the package body.
+> **Note:** Replace the remaining bracketed placeholders with the exact row counts returned when you executed Queries 2 and 3 in Oracle SQL Developer.
 
-**Reason:**
-The public functions are needed by other packages and SQL queries. Internal implementation details do not need to be exposed.
+### 3.3 README Question 1: Mutating-Table Error and the Capacity Trigger
 
-### 4.3 REGISTRAR_PKG
-**Purpose:**
-Manages student enrollment, academic scores, GPA calculations and session activity.
+I first tried to put the course-capacity check inside `trg_enrollments_before_insert`, which is a row-level trigger. The trigger queried the `ENROLLMENTS` table while Oracle was still inserting a row into that same table.
 
-**Public procedures:**
-- `enroll_student(p_student_id, p_course_id, p_message)`
-- `enroll_student(p_student_id, p_course_code, p_message)`
-- `record_score(p_enrollment_id, p_score, p_message)`
-- `recalculate_gpa(p_student_id, p_old_gpa, p_new_gpa)`
-- `print_session_summary`
-- `reset_session`
+When I tested it with an `INSERT ... SELECT` statement, Oracle raised a mutating-table error (`ORA-04091`). This means that the trigger tried to read a table that was currently being changed by the statement. Oracle prevents this because the table may be in an incomplete state while the statement is running.
 
-**Private elements:**
-- `can_enroll`
-- `log_action`
-- Session counters.
-- Session start time.
-- Current semester variable.
+*Screenshot of the `ORA-04091` error is included in the project PDF report.*
 
-**Reason:**
-The eligibility check and logging routine are only needed internally. Hiding them prevents external programs from calling them directly.
-The session variables are private because other programs should access session information through the public summary and reset procedures.
+I solved this by moving the capacity check to `trg_enrollments_capacity`, an `AFTER STATEMENT` trigger. It runs after the `INSERT` or status `UPDATE` statement has finished processing its rows. At that point, the trigger can query `ENROLLMENTS` to count Active enrollments without querying a mutating table.
 
-### 4.4 REPORT_PKG
-**Purpose:**
-Provides financial and academic reports.
+The statement-level trigger therefore checks the final result of the whole statement and raises the course-full error if any course exceeds its capacity.
 
-**Public functions and procedures:**
-- `tuition_for_student(p_student_id)`
-- `tuition_for_credits(p_credits)`
-- `student_transcript(p_student_id)`
-- `course_report(p_department)`
+## 4. Phase 1: Trigger Support Package
 
-**Private elements:**
-Any helper routines used only within the package body.
+The `trg_support_pkg` package provides shared application error constants and methods.
 
-**Reason:**
-Reporting routines are exposed to programs that need financial and academic information, while internal implementation details remain hidden.
+It defines errors from `-20101` to `-20109`, a `raise_error` procedure, and methods to switch maintenance mode `ON` or `OFF` and check its status. The triggers use this package to return consistent errors.
 
-## 5. Package Dependencies
-The packages depend on one another as follows:
-1. `REG_CONSTANTS_PKG` provides the fixed values used by the other packages.
-2. `REG_UTIL_PKG` uses `REG_CONSTANTS_PKG` and provides shared functions.
-3. `REGISTRAR_PKG` uses `REG_CONSTANTS_PKG` and `REG_UTIL_PKG` for enrollment, scores and GPA.
-4. `REPORT_PKG` uses `REG_CONSTANTS_PKG` and `REG_UTIL_PKG` for tuition calculations and reporting.
+## 5. Phase 2: Row-Level Validation Triggers
 
-The constants package is the foundation because the other packages depend on its values.
+The Phase 2 triggers validate individual rows:
 
-## 6. Business Rules
-The system implements the following business rules:
+* `trg_students_validate` formats student names and email addresses, sets the default status, and validates student information.
 
-| Rule | Description |
-| :--- | :--- |
-| **R1** | Only Active students can enroll. |
-| **R2** | A student cannot enroll twice in the same course. |
-| **R3** | Active enrollments cannot exceed course capacity. |
-| **R4** | 500-level courses require a GPA of at least 3.0. |
-| **R5** | Scores must be between 0 and 100 and rounded to the nearest 0.5. |
-| **R6** | Scores are converted into letter grades using the defined boundaries. |
-| **R7** | GPA is calculated from graded scores, divided by 25, rounded to two decimals and capped at 4.00. |
-| **R8** | Enrollment activities, rejected enrollments, score changes and GPA changes are logged. |
-| **R9** | Packages do not COMMIT or ROLLBACK; transaction control belongs to the caller. |
-| **R10** | Tuition is RWF 150,000 per credit over Active enrollments. |
+* `trg_enrollments_before_insert` supplies default enrollment date and status, checks that the student is Active, and checks the GPA requirement for 500-level CS courses.
 
-## 7. Testing and Verification
+* `trg_enrollments_score` validates scores, rounds scores to the nearest `0.5`, calculates the grade, and prevents independent grade changes.
 
-### Phase 0: Setup and SQL Baseline
-The first phase checks the database setup and prepares the original SQL results for comparison.
-Three queries were used:
-1. Tuition baseline for students 1001 to 1010.
-2. Grade distribution for Computer Science courses.
-3. Existing standalone functions and procedures in the database.
+* `trg_courses_protect` prevents deleting a course that has enrollments and prevents reducing capacity below the number of Active enrollments.
 
-The `REGISTRAR_LOG` table and its sequence were also checked or created when missing.
+## 6. Phase 3: Audit, Capacity, Cascade, and Maintenance Triggers
 
-### Phase 1: REG_CONSTANTS_PKG
-The constants package was created to centralize the fixed values used throughout the system.
-This avoids defining the same value in multiple packages.
+* `trg_enrollments_audit` records `INSERT`, `UPDATE`, and `DELETE` operations in `ENROLLMENT_AUDIT`.
 
-### Phase 2: REG_UTIL_PKG
-The utility package was created to provide reusable functions.
-The functions were tested using SQL `SELECT` statements to confirm that they can be called directly from SQL.
-Function overloading was also tested for `student_name` and `seats_left`.
+* `trg_students_status_cascade` changes a student's Active enrollments to Dropped when the student changes from Active to a non-Active status.
 
-### Phase 3: REGISTRAR_PKG
-The registrar package was implemented to handle enrollment, score recording, GPA recalculation and session monitoring.
-Private routines were used for eligibility checking and database logging.
-The package initialization section was used to record the session start time, obtain the current semester and print the package loading message.
+* `trg_enrollments_capacity` checks course capacity after an `INSERT` or status `UPDATE` statement.
 
-### Phase 4: REPORT_PKG
-The reporting package was created to calculate tuition, prepare student transcripts and generate course reports.
-The tuition results were compared with the Phase 0 SQL baseline.
-The course report was also compared with the original Computer Science grade distribution query.
-During verification, `c_courses` was aligned with the `COURSES.department` column and the tuition constant reference was updated to match `reg_constants_pkg.c_tuition_per_cr`.
+* `trg_enrollments_maintenance` blocks enrollment `INSERT`, `UPDATE`, and `DELETE` statements while maintenance mode is `ON`.
 
-### Phase 5: Integration Test and Package Management
-The integration test checked the interaction of all four packages.
-The tests covered successful enrollment, duplicate enrollment, GPA restrictions, inactive students, full courses, invalid course codes, seat availability, score validation, GPA recalculation, tuition and session summaries.
-A rollback was performed to restore the database to its original state.
-The package management script checked package validity, source lines, dependencies and recompilation. It also identified and removed the old standalone Assignment 4 objects after checking their dependencies.
+## 7. Phase 4: Audit Report
 
-## 8. README Questions and Answers
+The `report_pkg.audit_report` procedure displays enrollment audit history from the requested timestamp. It uses an explicit outer cursor to find enrollments with audit records and a parameterized inner cursor to display their changes in chronological order.
 
-### Question 1: Why does REG_CONSTANTS_PKG have no body, and what would have to be recompiled if the tuition rate changed next year?
-`REG_CONSTANTS_PKG` has no body because it only stores constants. Constants are declared in the package specification, and there are no functions or procedures that require implementation.
+It prints the student name, course code, action, old and new score, old and new grade, database user, and change time. It also reports the total number of inserts, updates, and deletes.
 
-If the tuition rate changes next year, I would update the tuition constant in the package specification.
-Since the specification has changed, Oracle may invalidate dependent packages. I would therefore check and recompile the affected packages, especially `REG_UTIL_PKG`, `REGISTRAR_PKG` and `REPORT_PKG` where applicable.
+## 8. Phase 5: Go-Live Test and Trigger Management
 
-This approach makes it easier to maintain fixed values because the tuition rate is defined in one place.
+### 8.1 File 6 — `06_go_live_test.sql`
 
-### Question 2: When does the package initialization section run, and what happens when the package is called again in the same session and in a new session?
-The initialization section runs automatically the first time a package is referenced in a database session.
-In `REGISTRAR_PKG`, initialization records the session start time, reads the current semester from the `COURSES` table and displays the package loading message.
+* **Purpose:** To test whether the database triggers enforce the business rules using direct SQL statements. It tests valid and invalid operations, checks the audit records, calls the audit report, and rolls back the test changes to restore the original data.
 
-When the package is called again in the same session, the initialization section does not execute again. The existing package variables and session counters retain their values unless `reset_session` is called.
+The tests are labelled `G1` to `G18`. Tests that expect an application error compare `SQLCODE` with the corresponding `trg_support_pkg` error constant. In the `LECTURER` schema dataset, `G1` updates `66` graded enrollments and `G17` records `I=1`, `U=68` (`66` from `G1` + `1` cascade drop from `G7` + `1` score update from `G12`), and `D=0` prior to rollback.
 
-When a new database session starts, the package gets a new session state. Its initialization section executes again, the counters start from zero and the session start time is recorded again.
+### 8.2 File 7 — `07_trigger_management.sql`
 
-### Question 3: After ROLLBACK, why do the session counters or database records go back or remain unchanged?
-`ROLLBACK` reverses database changes made during the current transaction. This includes enrollment records, score changes, GPA changes and log records.
+* **Purpose:** To help the database administrator inspect and manage triggers. It lists triggers, disables the audit trigger for a test, checks that no audit record is written by that test, rolls back the test update, enables the trigger again, verifies object status, and runs the three baseline queries.
 
-However, the session counters are package variables stored in memory. They are not database records, so `ROLLBACK` does not automatically reverse their values.
+### 8.3 README Question 2: What Does It Mean That `ALTER TRIGGER` Is DDL?
 
-If `reset_session` is called before `ROLLBACK`, the counters remain zero because they were already reset.
-If `reset_session` is not called, the counters retain the values they had before `ROLLBACK`.
+`ALTER TRIGGER` is a DDL statement because it changes a database object. Oracle implicitly commits pending changes when DDL runs. Therefore, trigger management is kept in a separate file from the Go-Live test, so the test's data changes can be rolled back safely.
 
-This demonstrates the difference between database transactions and PL/SQL package session state.
+### 8.4 README Question 3: Which Assignment 5 Checks Are Now Redundant?
 
-**My actual observation:** [Record what your session summary displayed after rollback, explaining whether `reset_session` had already been called.]
+The checks inside `registrar_pkg` for `R3`, `R4`, and `R11` overlap with the database triggers:
 
-### Question 4: Why does changing a package body not normally require dependent objects to be recompiled, while changing its specification can?
-The package specification defines the public interface that other programs use. It contains public functions, procedures, parameters and other exposed elements.
+* `R3`: Checking that a student is Active before enrollment.
 
-The package body contains the actual implementation and private routines.
+* `R4`: Checking that a course has available capacity.
 
-When only the package body changes, the public interface remains the same. Therefore, dependent programs normally do not need to be recompiled.
+* `R11`: Checking the minimum GPA requirement for the course.
 
-However, when the package specification changes, the public interface may change. Other programs that depend on it may no longer be compatible, so Oracle can invalidate those dependent objects and require recompilation.
+These checks are redundant as the only way to enforce the rules because the triggers now enforce them at database level, including when someone uses direct SQL.
 
-This is why keeping the package specification stable is important.
+I would keep the checks in `registrar_pkg` as well. They provide early validation and clearer feedback to application users. The triggers remain the final protection at database level, so users cannot bypass the rules by avoiding the package.
 
-## 9. Challenges Faced
-During development, the following challenges were encountered or investigated:
-1. **Package organization:** Separating public and private routines while maintaining the required interfaces.
-2. **Function overloading:** Creating different versions of functions that Oracle can distinguish using their parameter types.
-3. **Database dependencies:** Understanding how package specifications and bodies depend on one another.
-4. **Enrollment ID generation:** Resolving `ORA-01400` caused by inserting an enrollment without an ID. The existing `ENROLLMENT_SEQ.NEXTVAL` was used to generate the ID.
-5. **Column identification:** Checking the actual database table structure to resolve invalid column references.
-6. **Transaction management:** Understanding that database rollback does not reverse package session variables.
-7. **Package compilation:** Checking compiler errors and ensuring the specifications and bodies are valid.
+## 9. Final Verification
 
-## 10. Lessons Learned
-Through this project, I learned:
-- How to organize PL/SQL programs using packages.
-- How package specifications and bodies work.
-- How to use constants to avoid repeating fixed values.
-- How to create public and private routines.
-- How to implement overloaded functions.
-- How to use explicit cursors, parameterized cursors and cursor FOR loops.
-- How to use package variables to maintain session information.
-- How to calculate grades, GPA and tuition.
-- How to check database dependencies.
-- How to manage transactions using `COMMIT` and `ROLLBACK`.
-- How to test database packages using integration tests.
+After running the scripts, verify the following:
 
-## 11. Conclusion
-Registrar Module 2.0 reorganizes the original student registration system into four packages with clear responsibilities.
+* All project triggers are `ENABLED`.
 
-The new structure improves code reuse, protects internal routines, centralizes fixed values and supports academic and financial reporting.
+* The project packages and package bodies are `VALID`.
 
-The integration tests are used to verify that the packages work together and continue to follow the original business rules.
+* The three Phase 0 baseline queries have been run again.
 
-The final package management process ensures that the new package structure replaces the old standalone routines.
+* The Go-Live test has been rolled back.
 
-## 12. Execution Order
-Run the scripts in the following order on a freshly installed lab database:
-1. `00_setup_and_baseline.sql`
-2. `01_reg_constants_pkg.sql`
-3. `02_reg_util_pkg.sql`
-4. `03_test_reg_util_pkg.sql`
-5. `04_registrar_pkg.sql`
-6. `05_report_pkg.sql`
-7. `06_integration_test.sql`
-8. `07_package_management.sql`
+* The expected original data is restored: `75` enrollments, `50` students, and course `115` capacity of `35`.
 
-All scripts should be executed using the correct Oracle schema and with the required database tables and sequences available.
+* The audit table has no rows after rollback, if it was empty before the Go-Live test.
+
+## 10. Execution Order
+
+Run the project scripts in this order:
+
+1. `01_setup_and_baseline.sql`
+
+2. `02_trg_support_pkg.sql`
+
+3. `03_validation_triggers.sql`
+
+4. `04_audit_cascade_triggers.sql`
+
+5. `05_report_pkg_audit.sql`
+
+6. `06_go_live_test.sql`
+
+7. `07_trigger_management.sql`
+
+Run the Go-Live test before trigger management. Do not put `ALTER TRIGGER` statements inside the Go-Live transaction because DDL causes implicit commits.
