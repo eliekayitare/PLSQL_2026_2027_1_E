@@ -12,7 +12,6 @@ The database contains approximately:
 6 Departments
 
 STUDENTS
-
 Contains student information such as:
 
 Student ID
@@ -24,7 +23,6 @@ Enrollment date
 Advisor 
 
 COURSES
-
 Contains course information such as:
 
 Course ID
@@ -35,7 +33,6 @@ Department
 Instructor
 
 ENROLLMENTS
-
 Stores student-course enrollment information including:
 
 Enrollment ID
@@ -45,7 +42,6 @@ Grade
 Score
 
 EMPLOYEES
-
 Contains employee information including:
 
 Employee ID
@@ -56,7 +52,6 @@ Department
 Manager ID
 
 DEPARTMENTS
-
 Contains department information including:
 
 Department ID

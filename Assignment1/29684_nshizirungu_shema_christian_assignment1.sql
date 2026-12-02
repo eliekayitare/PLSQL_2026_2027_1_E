@@ -1,4 +1,5 @@
 --Section A
+
 --A1. All student with gpa of 3.5 or higher and ordered from high to low 
 select first_name as Firstname, last_name as Lastname, email as Email from students where gpa >= 3.5 order by gpa desc;
 
@@ -17,6 +18,7 @@ select first_name ||' '|| last_name as Fullname, enrollment_date as EnrollDate f
 and enrollment_date > date'2024-01-01' order by enrollment_date asc; 
 
 --Section B
+
 --B1. Display avg salary of employees in each department and rounding by 2 to decimal place 
 select d.department_name as department, round(avg(e.salary),2) as AVGsalary from departments d 
 inner join employees e on d.department_name = e.department group by d.department_name order by avg(e.salary) desc;
@@ -37,6 +39,7 @@ enrollments e on s.student_id = e.student_id where e.score is not null group by 
 select max(gpa) as Highest, min(gpa) as Lowest, round(avg(gpa),2)as AVG_GPA from students;
 
 --Section C
+
 --C1. using inner join to select in student ,enrollment and course tables
 select s.first_name ||' '|| s.last_name as Fullname, c.course_name as COurseName, e.grade as grade from students s inner join 
 enrollments e on s.student_id = e.student_id inner join courses c on e.course_id = c.course_id;
@@ -62,6 +65,7 @@ LEFT JOIN employees e on e.department = d.department_name GROUP BY d.department_
 m.last_name ORDER BY d.department_name;
 
 --Section D
+
 --D1.To list students enrolled in PL/SQL Programming (CS202) using subqueries
 SELECT first_name as FirstName, last_name as LastName FROM students WHERE student_id IN (
 SELECT student_id FROM enrollments WHERE course_id = ( SELECT course_id FROM courses WHERE course_code = 'CS202'));
@@ -78,6 +82,7 @@ WHERE e.salary = ( SELECT MAX(e2.salary) FROM employees e2  WHERE e2.department 
 SELECT course_name as CourseName FROM courses WHERE course_id NOT IN (SELECT course_id FROM enrollments);
 
 --Section E
+
 --E1.Add a new column advisor_id NUMBER to the STUDENTS table
 ALTER TABLE students add (advisor_id number, CONSTRAINT fk_students_advisor FOREIGN KEY (advisor_id)
 REFERENCES employees(employee_id));
@@ -95,6 +100,7 @@ FROM students WHERE gpa >= 3.7 ORDER BY gpa DESC;
 SELECT * FROM honor_roll;
 
 --Section F
+
 --F1. Using RANK function to ranking student gpa based on enrollemnt date and gpa
 SELECT first_name ||' '|| last_name as fullname, gpa as gpa, enrollment_date as EnrolDate,
 RANK() OVER ( PARTITION BY enrollment_date ORDER BY GPA DESC) as gpa_rank FROM students ORDER BY enrollment_date, gpa_rank desc;
