@@ -10,10 +10,11 @@
 --           c_err_gpa_too_low,
 --           raise_error, set_maintenance_mode,
 --           is_maintenance_mode
--- Private : error_text (standard text per code),
+-- Private : error_text,
 --           g_maintenance_mode (flag, starts FALSE)
 -- Author  : SEBATWARE Bonny | ID: 28321
 -- ===========================================
+
 SET SERVEROUTPUT ON;
 SET PAGESIZE 100;
 SET LINESIZE 160;
