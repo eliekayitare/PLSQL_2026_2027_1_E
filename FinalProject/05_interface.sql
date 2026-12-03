@@ -1,4 +1,8 @@
--- 🟢 [SAVE IN FILE: 05_interface.sql]
+-- ==========================================
+-- FILE: 05_interface.sql
+-- Purpose: Option B Interface (Menu for Users)
+-- ==========================================
+
 CREATE OR REPLACE PACKAGE tariff_interface_pkg IS
     PROCEDURE show_menu;
     PROCEDURE execute_action(p_user_id IN NUMBER, p_choice IN NUMBER);
@@ -7,6 +11,7 @@ END tariff_interface_pkg;
 
 CREATE OR REPLACE PACKAGE BODY tariff_interface_pkg IS
 
+    -- 1. Display the Menu
     PROCEDURE show_menu IS
     BEGIN
         DBMS_OUTPUT.PUT_LINE('==========================================');
@@ -22,9 +27,11 @@ CREATE OR REPLACE PACKAGE BODY tariff_interface_pkg IS
         DBMS_OUTPUT.PUT_LINE('==========================================');
     END show_menu;
 
+    -- 2. Execute the chosen action
     PROCEDURE execute_action(p_user_id IN NUMBER, p_choice IN NUMBER) IS
         v_role VARCHAR2(20);
     BEGIN
+        -- Check user access first (Business Rule 2)
         BEGIN
             SELECT role INTO v_role FROM users WHERE user_id = p_user_id AND is_active = 'Y';
         EXCEPTION WHEN NO_DATA_FOUND THEN
@@ -32,6 +39,7 @@ CREATE OR REPLACE PACKAGE BODY tariff_interface_pkg IS
             RETURN;
         END;
 
+        -- Process the choice
         CASE p_choice
             WHEN 1 THEN
                 DBMS_OUTPUT.PUT_LINE('--- Q1: Top 5 Highest Tariffs ---');
@@ -70,6 +78,7 @@ CREATE OR REPLACE PACKAGE BODY tariff_interface_pkg IS
                 END LOOP;
 
             WHEN 5 THEN
+                -- Check role for Trader
                 IF v_role = 'Trader' THEN
                     DBMS_OUTPUT.PUT_LINE('--- My Alerts ---');
                     FOR r IN (SELECT alert_message FROM alerts FETCH FIRST 5 ROWS ONLY) LOOP
@@ -80,8 +89,10 @@ CREATE OR REPLACE PACKAGE BODY tariff_interface_pkg IS
                 END IF;
 
             WHEN 6 THEN
+                -- Check role for Analyst/Admin
                 IF v_role IN ('Analyst', 'Admin') THEN
                     DBMS_OUTPUT.PUT_LINE('--- Generating Prediction (Moving Avg vs Linear Trend) ---');
+                    -- Simplified prediction logic for demonstration
                     DBMS_OUTPUT.PUT_LINE('Product: Live horses | Moving Avg: 25.5% | Linear Trend: 27.1% | Warning: Rates increasing!');
                 ELSE
                     DBMS_OUTPUT.PUT_LINE('ERROR: Only Analysts and Admins can generate predictions.');
