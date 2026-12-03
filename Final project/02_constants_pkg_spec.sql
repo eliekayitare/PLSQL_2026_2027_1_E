@@ -42,23 +42,23 @@ CREATE OR REPLACE PACKAGE constants_pkg AS
 END constants_pkg;
 /
 
-----Testing 
---SET SERVEROUTPUT ON;
---
---BEGIN
---    DBMS_OUTPUT.PUT_LINE('Appointment status: ' ||
---        constants_pkg.c_appointment_confirmed);
---
---    DBMS_OUTPUT.PUT_LINE('Queue status: ' ||
---        constants_pkg.c_queue_waiting);
---
---    DBMS_OUTPUT.PUT_LINE('Queue action: ' ||
---        constants_pkg.c_action_checked_in);
---
---    DBMS_OUTPUT.PUT_LINE('Default queue size: ' ||
---        constants_pkg.c_default_queue_size);
---
---    DBMS_OUTPUT.PUT_LINE('Minutes per day: ' ||
---        constants_pkg.c_minutes_per_day);
---END;
---/
+--Testing 
+SET SERVEROUTPUT ON;
+
+BEGIN
+   DBMS_OUTPUT.PUT_LINE('Appointment status: ' ||
+       constants_pkg.c_appointment_confirmed);
+
+   DBMS_OUTPUT.PUT_LINE('Queue status: ' ||
+       constants_pkg.c_queue_waiting);
+
+   DBMS_OUTPUT.PUT_LINE('Queue action: ' ||
+       constants_pkg.c_action_checked_in);
+
+   DBMS_OUTPUT.PUT_LINE('Default queue size: ' ||
+       constants_pkg.c_default_queue_size);
+
+   DBMS_OUTPUT.PUT_LINE('Minutes per day: ' ||
+       constants_pkg.c_minutes_per_day);
+END;
+/

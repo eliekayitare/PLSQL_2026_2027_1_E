@@ -70,16 +70,16 @@ VALUES
 (4, 104, 4, 'manager01', 'HASH_PLACEHOLDER_4');
 
 COMMIT;
-
---SELECT
---    u.user_id,
---    u.username,
---    r.role_name,
---    u.account_status
---FROM system_users u
---JOIN roles r
---    ON u.role_id = r.role_id
---ORDER BY u.user_id;
+-- Testing
+SELECT
+   u.user_id,
+   u.username,
+   r.role_name,
+   u.account_status
+FROM system_users u
+JOIN roles r
+   ON u.role_id = r.role_id
+ORDER BY u.user_id;
 
 -- Patients table
 CREATE TABLE patients (
@@ -310,22 +310,22 @@ VALUES
 
 COMMIT;
 --
---
---SELECT
---    a.appointment_id,
---    p.first_name || ' ' || p.last_name AS patient_name,
---    s.first_name || ' ' || s.last_name AS doctor_name,
---    d.department_name,
---    a.appointment_date,
---    a.appointment_status
---FROM appointments a
---JOIN patients p
---    ON a.patient_id = p.patient_id
---JOIN staff s
---    ON a.staff_id = s.staff_id
---JOIN departments d
---    ON a.department_id = d.department_id
---ORDER BY a.appointment_date;
+--Testing
+SELECT
+   a.appointment_id,
+   p.first_name || ' ' || p.last_name AS patient_name,
+   s.first_name || ' ' || s.last_name AS doctor_name,
+   d.department_name,
+   a.appointment_date,
+   a.appointment_status
+FROM appointments a
+JOIN patients p
+   ON a.patient_id = p.patient_id
+JOIN staff s
+   ON a.staff_id = s.staff_id
+JOIN departments d
+   ON a.department_id = d.department_id
+ORDER BY a.appointment_date;
 
 --Queue_tickets table
 
@@ -388,23 +388,23 @@ VALUES
 
 COMMIT;
 
-
---SELECT
---    q.queue_id,
---    q.appointment_id,
---    p.first_name || ' ' || p.last_name AS patient_name,
---    d.department_name,
---    q.queue_number,
---    q.check_in_time,
---    q.queue_status
---FROM queue_tickets q
---JOIN appointments a
---    ON q.appointment_id = a.appointment_id
---JOIN patients p
---    ON a.patient_id = p.patient_id
---JOIN departments d
---    ON a.department_id = d.department_id
---ORDER BY q.queue_date, q.queue_number;
+--Testing
+SELECT
+   q.queue_id,
+   q.appointment_id,
+   p.first_name || ' ' || p.last_name AS patient_name,
+   d.department_name,
+   q.queue_number,
+   q.check_in_time,
+   q.queue_status
+FROM queue_tickets q
+JOIN appointments a
+   ON q.appointment_id = a.appointment_id
+JOIN patients p
+   ON a.patient_id = p.patient_id
+JOIN departments d
+   ON a.department_id = d.department_id
+ORDER BY q.queue_date, q.queue_number;
 
 --Services tables 
 CREATE TABLE SERVICES (
@@ -631,54 +631,54 @@ VALUES
 
 COMMIT;
 
---
---SELECT
---    h.history_id,
---    h.queue_id,
---    p.first_name || ' ' || p.last_name AS patient_name,
---    s.first_name || ' ' || s.last_name AS action_by,
---    h.action_type,
---    h.action_time,
---    h.remarks
---FROM queue_history h
---JOIN queue_tickets q
---    ON h.queue_id = q.queue_id
---JOIN appointments a
---    ON q.appointment_id = a.appointment_id
---JOIN patients p
---    ON a.patient_id = p.patient_id
---JOIN staff s
---    ON h.staff_id = s.staff_id
---ORDER BY h.action_time;
+--Testing
+SELECT
+   h.history_id,
+   h.queue_id,
+   p.first_name || ' ' || p.last_name AS patient_name,
+   s.first_name || ' ' || s.last_name AS action_by,
+   h.action_type,
+   h.action_time,
+   h.remarks
+FROM queue_history h
+JOIN queue_tickets q
+   ON h.queue_id = q.queue_id
+JOIN appointments a
+   ON q.appointment_id = a.appointment_id
+JOIN patients p
+   ON a.patient_id = p.patient_id
+JOIN staff s
+   ON h.staff_id = s.staff_id
+ORDER BY h.action_time;
 
+--Testing
+SELECT
+   q.queue_id,
+   p.first_name || ' ' || p.last_name AS patient_name,
 
---SELECT
---    q.queue_id,
---    p.first_name || ' ' || p.last_name AS patient_name,
---
---    ROUND(
---        (CAST(c.action_time AS DATE) -
---         CAST(ci.action_time AS DATE)) * 1440,
---        2
---    ) AS waiting_time_minutes
---
---FROM queue_tickets q
---
---JOIN appointments a
---    ON q.appointment_id = a.appointment_id
---
---JOIN patients p
---    ON a.patient_id = p.patient_id
---
---JOIN queue_history ci
---    ON q.queue_id = ci.queue_id
---    AND ci.action_type = 'CHECKED_IN'
---
---JOIN queue_history c
---    ON q.queue_id = c.queue_id
---    AND c.action_type = 'CALLED'
---
---ORDER BY q.queue_id;
+   ROUND(
+       (CAST(c.action_time AS DATE) -
+        CAST(ci.action_time AS DATE)) * 1440,
+       2
+   ) AS waiting_time_minutes
+
+FROM queue_tickets q
+
+JOIN appointments a
+   ON q.appointment_id = a.appointment_id
+
+JOIN patients p
+   ON a.patient_id = p.patient_id
+
+JOIN queue_history ci
+   ON q.queue_id = ci.queue_id
+   AND ci.action_type = 'CHECKED_IN'
+
+JOIN queue_history c
+   ON q.queue_id = c.queue_id
+   AND c.action_type = 'CALLED'
+
+ORDER BY q.queue_id;
 
 -- Generate unique queue ticket IDs
 CREATE SEQUENCE queue_tickets_seq
