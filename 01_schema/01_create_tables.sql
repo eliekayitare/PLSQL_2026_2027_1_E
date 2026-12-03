@@ -4,7 +4,6 @@
 -- Part 1: Database Schema Creation
 -- File: 01_create_tables.sql
 -- Creates the 10 core application tables.
--- Run while connected to the NANNYCONNECT schema.
 -- ============================================================
 
 
