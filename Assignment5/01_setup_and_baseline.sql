@@ -4,10 +4,8 @@
 -- AUTHOR  : Dufitimana Arsene Johnkelly | ID: 20251SEN009
 -- ============================================================================
 
-SET DEFINE OFF;
-SET SERVEROUTPUT ON SIZE UNLIMITED;
-SET LINESIZE 200;
-SET PAGESIZE 100;
+SET SERVEROUTPUT ON
+
 
 -- ----------------------------------------------------------------------------
 -- 0.1 Log Table and Sequence (Rule R8)

@@ -4,9 +4,7 @@
 -- AUTHOR  : Dufitimana Arsene Johnkelly | ID: 20251SEN009
 -- ============================================================================
 
-SET DEFINE OFF;
-SET SERVEROUTPUT ON SIZE UNLIMITED;
-SET LINESIZE 200;
+SET SERVEROUTPUT ON
 
 -- ===========================================
 -- PACKAGE : reg_constants_pkg

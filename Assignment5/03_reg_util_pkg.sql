@@ -4,10 +4,9 @@
 -- AUTHOR  : Dufitimana Arsene Johnkelly | ID: 20251SEN009
 -- ============================================================================
 
-SET DEFINE OFF;
-SET SERVEROUTPUT ON SIZE UNLIMITED;
-SET LINESIZE 200;
-SET PAGESIZE 100;
+
+SET SERVEROUTPUT ON 
+
 
 -- ===========================================
 -- PACKAGE : reg_util_pkg
@@ -210,10 +209,6 @@ END reg_util_pkg;
 SHOW ERRORS PACKAGE BODY reg_util_pkg;
 
 -- Verification: Call every public function (including all overloads) in one SELECT on real rows
-COLUMN name_by_id       FORMAT A18
-COLUMN name_by_parts    FORMAT A18
-COLUMN computed_grade   FORMAT A6
-COLUMN formatted_amount FORMAT A15
 
 SELECT e.enrollment_id,
        reg_util_pkg.student_name(s.student_id)                   AS name_by_id,

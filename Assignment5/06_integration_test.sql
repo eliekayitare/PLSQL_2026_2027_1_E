@@ -3,11 +3,7 @@
 -- PURPOSE : Phase 5.1 - End-to-End Integration Test for Registrar Module 2.0
 -- AUTHOR  : Dufitimana Arsene Johnkelly | ID: 20251SEN009
 -- ============================================================================
-
-SET DEFINE OFF;
-SET SERVEROUTPUT ON SIZE UNLIMITED;
-SET LINESIZE 200;
-SET PAGESIZE 100;
+SET SERVEROUTPUT ON
 
 DECLARE
     v_msg         VARCHAR2(200);

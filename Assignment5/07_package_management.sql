@@ -3,19 +3,8 @@
 -- PURPOSE : Phase 5.2 - Package Inventory, Dependencies, Recompilation, and Cleanup
 -- AUTHOR  : Dufitimana Arsene Johnkelly | ID: 20251SEN009
 -- ============================================================================
+SET SERVEROUTPUT ON
 
-SET DEFINE OFF;
-SET SERVEROUTPUT ON SIZE UNLIMITED;
-SET LINESIZE 200;
-SET PAGESIZE 100;
-
-COLUMN object_name      FORMAT A28
-COLUMN object_type      FORMAT A15
-COLUMN dependent_object FORMAT A20
-COLUMN dependent_type   FORMAT A15
-COLUMN referenced_name  FORMAT A20
-COLUMN referenced_type  FORMAT A15
-COLUMN dependency_type  FORMAT A10
 
 -- ----------------------------------------------------------------------------
 -- 1. List the four packages from USER_OBJECTS (spec and body) with status

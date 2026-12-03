@@ -4,10 +4,7 @@
 -- AUTHOR  : Dufitimana Arsene Johnkelly | ID: 20251SEN009
 -- ============================================================================
 
-SET DEFINE OFF;
-SET SERVEROUTPUT ON SIZE UNLIMITED;
-SET LINESIZE 200;
-SET PAGESIZE 100;
+SET SERVEROUTPUT ON
 
 -- ===========================================
 -- PACKAGE : report_pkg
@@ -215,8 +212,6 @@ SHOW ERRORS PACKAGE BODY report_pkg;
 -- ----------------------------------------------------------------------------
 
 -- 4.1 Tuition via report_pkg for students 1001 to 1010 (compare with Phase 0 baseline)
-COLUMN student_name      FORMAT A20
-COLUMN formatted_tuition FORMAT A18
 
 SELECT s.student_id,
        reg_util_pkg.student_name(s.student_id)                       AS student_name,
