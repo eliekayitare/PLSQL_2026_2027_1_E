@@ -182,3 +182,4 @@ select max_students from courses  where course_id  = 115;
 select trigger_name, table_name, trigger_type, triggering_event, status
 from   user_triggers
 order by table_name, trigger_name;
+
