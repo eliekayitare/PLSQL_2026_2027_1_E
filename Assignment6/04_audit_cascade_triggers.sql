@@ -1,5 +1,5 @@
 ----==========================================================
-----FILE   : 04_audit_cascade_triggers.sql
+----file   : 04_audit_cascade_triggers.sql
 ----Phase  : 3 (Change tracking, cascade protection and statement-level controls)
 ----Author : MUGABE Alexis | ID: 20251SEN154
 ----Run    : after 01, 02 and 03

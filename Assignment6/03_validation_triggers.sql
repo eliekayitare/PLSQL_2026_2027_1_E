@@ -1,5 +1,5 @@
 ----==========================================================
-----FILE   : 03_validation_triggers.sql
+----file  : 03_validation_triggers.sql
 ----Phase  : 2 (Data integrity enforcement through row-level BEFORE triggers)
 ----Author : MUGABE Alexis | ID: 20251SEN154
 ----Run    : after 01_setup_and_baseline.sql and 02_trg_support_pkg.sql
