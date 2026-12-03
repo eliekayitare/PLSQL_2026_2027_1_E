@@ -342,7 +342,3 @@ The validation triggers help protect student, course and enrollment data. The au
 The implementation is designed to work with the existing registration schema and supporting objects from the earlier assignment. Successful completion should therefore be demonstrated by running the scripts in order and retaining the actual Oracle execution output as evidence.
 
 
-**NAMES:MUGABE Alexis**
-**ID:20251SEN154**
-**COURSE:DATABASE DEVELOPMENT WITH SQL/PL**
-
