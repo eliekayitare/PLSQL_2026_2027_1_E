@@ -1,5 +1,5 @@
 --============================================================
------FILE   : 01_setup_and_baseline.sql
+-----file   : 01_setup_and_baseline.sql
 -----Phase  : 0 (Database preparation and baseline verification)
 ----Author : MUGABE Alexis | ID: 20251SEN154
 ------============================================================

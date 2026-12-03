@@ -1,5 +1,5 @@
 -- ==========================================================
--- FILE   : 02_trg_support_pkg.sql
+-- file   : 02_trg_support_pkg.sql
 -- Phase  : 1 (Centralized trigger support, rule errors and maintenance control)
 -- Author : MUGABE Alexis | ID: 20251SEN154
 -- ==========================================================
