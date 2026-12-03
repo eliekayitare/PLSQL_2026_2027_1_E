@@ -1,4 +1,3 @@
-# Secrets and big or generated files stay out of Git
 .env
 .venv/
 __pycache__/
