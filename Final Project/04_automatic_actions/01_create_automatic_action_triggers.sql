@@ -1,0 +1,131 @@
+
+SET SERVEROUTPUT ON;
+
+-- =========================================================
+-- REQUIREMENT 5: AUTOMATIC ACTIONS USING DATABASE TRIGGERS
+-- NannyConnect Rwanda
+-- =========================================================
+
+
+-- ACTION 1:
+-- When an application becomes ACCEPTED,
+-- automatically mark its OPEN vacancy as FILLED.
+
+CREATE OR REPLACE TRIGGER TRG_APPLICATION_ACCEPTED
+AFTER UPDATE OF APPLICATION_STATUS ON APPLICATIONS
+FOR EACH ROW
+WHEN (
+    NEW.APPLICATION_STATUS = 'ACCEPTED'
+    AND OLD.APPLICATION_STATUS <> 'ACCEPTED'
+)
+BEGIN
+    UPDATE JOB_POSTINGS
+    SET JOB_STATUS = 'FILLED'
+    WHERE JOB_ID = :NEW.JOB_ID
+      AND JOB_STATUS = 'OPEN';
+END;
+/
+
+
+-- ACTION 2:
+-- When an OPEN vacancy becomes CLOSED or CANCELLED,
+-- automatically reject its remaining PENDING applications.
+
+CREATE OR REPLACE TRIGGER TRG_VACANCY_CLOSED
+AFTER UPDATE OF JOB_STATUS ON JOB_POSTINGS
+FOR EACH ROW
+WHEN (
+    OLD.JOB_STATUS = 'OPEN'
+    AND NEW.JOB_STATUS IN ('CLOSED', 'CANCELLED')
+)
+BEGIN
+    UPDATE APPLICATIONS
+    SET APPLICATION_STATUS = 'REJECTED'
+    WHERE JOB_ID = :NEW.JOB_ID
+      AND APPLICATION_STATUS = 'PENDING';
+END;
+/
+
+
+-- ACTION 3:
+-- When a contract becomes COMPLETED or TERMINATED,
+-- automatically populate END_DATE if it is missing.
+
+CREATE OR REPLACE TRIGGER TRG_CONTRACT_END_DATE
+BEFORE INSERT OR UPDATE OF CONTRACT_STATUS, END_DATE
+ON EMPLOYMENT_CONTRACTS
+FOR EACH ROW
+BEGIN
+    IF :NEW.CONTRACT_STATUS IN ('COMPLETED', 'TERMINATED')
+       AND :NEW.END_DATE IS NULL
+    THEN
+        IF :NEW.START_DATE > TRUNC(SYSDATE) THEN
+            RAISE_APPLICATION_ERROR(
+                -20021,
+                'A contract cannot be completed or terminated before its start date.'
+            );
+        END IF;
+
+        :NEW.END_DATE := TRUNC(SYSDATE);
+    END IF;
+END;
+/
+
+
+-- ACTION 4:
+-- When a nanny's user account becomes INACTIVE,
+-- automatically mark the nanny as UNAVAILABLE.
+
+CREATE OR REPLACE TRIGGER TRG_INACTIVE_NANNY
+AFTER UPDATE OF ACCOUNT_STATUS ON USERS
+FOR EACH ROW
+WHEN (
+    OLD.ACCOUNT_STATUS <> 'INACTIVE'
+    AND NEW.ACCOUNT_STATUS = 'INACTIVE'
+)
+BEGIN
+    UPDATE NANNIES
+    SET AVAILABILITY_STATUS = 'UNAVAILABLE'
+    WHERE USER_ID = :NEW.USER_ID;
+END;
+/
+
+
+-- =========================================================
+-- VERIFY TRIGGER COMPILATION AND STATUS
+-- =========================================================
+
+SELECT
+    TRIGGER_NAME,
+    TABLE_NAME,
+    STATUS,
+    TRIGGERING_EVENT,
+    TRIGGER_TYPE
+FROM USER_TRIGGERS
+WHERE TRIGGER_NAME IN (
+    'TRG_APPLICATION_ACCEPTED',
+    'TRG_VACANCY_CLOSED',
+    'TRG_CONTRACT_END_DATE',
+    'TRG_INACTIVE_NANNY'
+)
+ORDER BY TRIGGER_NAME;
+
+
+-- =========================================================
+-- CHECK FOR COMPILATION ERRORS
+-- =========================================================
+
+SELECT
+    NAME,
+    TYPE,
+    LINE,
+    POSITION,
+    TEXT
+FROM USER_ERRORS
+WHERE NAME IN (
+    'TRG_APPLICATION_ACCEPTED',
+    'TRG_VACANCY_CLOSED',
+    'TRG_CONTRACT_END_DATE',
+    'TRG_INACTIVE_NANNY'
+)
+ORDER BY NAME, SEQUENCE;
