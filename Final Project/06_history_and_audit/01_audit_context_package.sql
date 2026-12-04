@@ -1,0 +1,40 @@
+
+CREATE OR REPLACE PACKAGE NANNY_AUDIT_CONTEXT AS
+
+    PROCEDURE SET_ACTOR(
+        p_user_id IN NUMBER
+    );
+
+    PROCEDURE CLEAR_ACTOR;
+
+    FUNCTION GET_ACTOR
+        RETURN NUMBER;
+
+END NANNY_AUDIT_CONTEXT;
+/
+
+CREATE OR REPLACE PACKAGE BODY NANNY_AUDIT_CONTEXT AS
+
+    g_actor_user_id NUMBER := NULL;
+
+    PROCEDURE SET_ACTOR(
+        p_user_id IN NUMBER
+    ) IS
+    BEGIN
+        g_actor_user_id := p_user_id;
+    END SET_ACTOR;
+
+    PROCEDURE CLEAR_ACTOR IS
+    BEGIN
+        g_actor_user_id := NULL;
+    END CLEAR_ACTOR;
+
+    FUNCTION GET_ACTOR
+        RETURN NUMBER
+    IS
+    BEGIN
+        RETURN g_actor_user_id;
+    END GET_ACTOR;
+
+END NANNY_AUDIT_CONTEXT;
+/
