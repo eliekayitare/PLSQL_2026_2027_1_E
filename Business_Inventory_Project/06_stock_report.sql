@@ -1,0 +1,14 @@
+-- STOCK STATUS REPORT
+-- Shows products that are available, low in stock, or out of stock.
+
+SELECT
+    PRODUCT_ID,
+    PRODUCT_NAME,
+    QUANTITY,
+    CASE
+        WHEN QUANTITY = 0 THEN 'OUT OF STOCK'
+        WHEN QUANTITY BETWEEN 1 AND 5 THEN 'LOW STOCK'
+        ELSE 'AVAILABLE'
+    END AS STOCK_STATUS
+FROM PRODUCTS
+ORDER BY QUANTITY ASC;

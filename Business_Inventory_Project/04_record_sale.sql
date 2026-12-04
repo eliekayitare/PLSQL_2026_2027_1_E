@@ -1,0 +1,84 @@
+-- Business SALES AND INVENTORY MANAGEMENT SYSTEM
+
+CREATE OR REPLACE PROCEDURE RECORD_SALE (
+    P_PRODUCT_ID IN NUMBER,
+    P_QUANTITY IN NUMBER
+)
+AS
+    V_PRICE NUMBER(10,2);
+    V_STOCK NUMBER;
+    V_SALE_ID NUMBER;
+BEGIN
+    IF P_QUANTITY <= 0 THEN
+        RAISE_APPLICATION_ERROR(
+            -20001,
+            'Quantity must be greater than zero.'
+        );
+    END IF;
+
+    SELECT PRICE, QUANTITY
+    INTO V_PRICE, V_STOCK
+    FROM PRODUCTS
+    WHERE PRODUCT_ID = P_PRODUCT_ID
+    FOR UPDATE;
+
+    IF V_STOCK < P_QUANTITY THEN
+        RAISE_APPLICATION_ERROR(
+            -20002,
+            'Not enough stock available.'
+        );
+    END IF;
+
+    V_SALE_ID := SALE_SEQ.NEXTVAL;
+
+    INSERT INTO SALES (
+        SALE_ID, SALE_DATE, TOTAL_AMOUNT
+    )
+    VALUES (
+        V_SALE_ID, SYSDATE, V_PRICE * P_QUANTITY
+    );
+
+    INSERT INTO SALE_DETAILS (
+        DETAIL_ID, SALE_ID, PRODUCT_ID,
+        QUANTITY_SOLD, UNIT_PRICE
+    )
+    VALUES (
+        SALE_DETAIL_SEQ.NEXTVAL,
+        V_SALE_ID,
+        P_PRODUCT_ID,
+        P_QUANTITY,
+        V_PRICE
+    );
+
+    UPDATE PRODUCTS
+    SET QUANTITY = QUANTITY - P_QUANTITY
+    WHERE PRODUCT_ID = P_PRODUCT_ID;
+
+    INSERT INTO STOCK_HISTORY (
+        HISTORY_ID, PRODUCT_ID,
+        CHANGE_TYPE, QUANTITY_CHANGED
+    )
+    VALUES (
+        STOCK_HISTORY_SEQ.NEXTVAL,
+        P_PRODUCT_ID,
+        'SALE',
+        P_QUANTITY
+    );
+
+    COMMIT;
+
+    DBMS_OUTPUT.PUT_LINE('Sale recorded successfully.');
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        ROLLBACK;
+        RAISE_APPLICATION_ERROR(
+            -20003,
+            'Product ID does not exist.'
+        );
+
+    WHEN OTHERS THEN
+        ROLLBACK;
+        RAISE;
+END;
+/
