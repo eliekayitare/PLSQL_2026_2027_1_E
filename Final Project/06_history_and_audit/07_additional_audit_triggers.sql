@@ -3,26 +3,17 @@
 -- NANNYCONNECT RWANDA
 -- REQUIREMENT 6: HISTORY AND AUDIT
 -- FILE: 07_additional_audit_triggers.sql
---
--- Creates six additional audit triggers for:
--- 1. NANNIES
--- 2. PARENTS
--- 3. CHILDREN
--- 4. NANNY_SERVICES
--- 5. SERVICES
--- 6. REVIEWS
---
--- All triggers record INSERT, UPDATE and DELETE actions.
+-- PURPOSE: Audit six additional application tables.
 -- ============================================================
 
 
 -- ============================================================
 -- 1. NANNIES AUDIT TRIGGER
+-- Excludes national ID, date of birth and gender.
 -- ============================================================
 
 CREATE OR REPLACE TRIGGER TRG_AUDIT_NANNIES
-AFTER INSERT OR UPDATE OR DELETE
-ON NANNIES
+AFTER INSERT OR UPDATE OR DELETE ON NANNIES
 FOR EACH ROW
 DECLARE
     v_old_values CLOB;
@@ -33,75 +24,47 @@ BEGIN
     IF INSERTING THEN
         v_action := 'INSERT';
         v_record_id := :NEW.NANNY_ID;
-
-        v_new_values :=
-            'USER_ID=' || :NEW.USER_ID ||
-            '; YEARS_EXPERIENCE=' || :NEW.YEARS_EXPERIENCE ||
-            '; EDUCATION_LEVEL=' || :NEW.EDUCATION_LEVEL ||
-            '; BIOGRAPHY=' || :NEW.BIOGRAPHY ||
-            '; EXPECTED_SALARY=' || :NEW.EXPECTED_SALARY ||
-            '; DISTRICT=' || :NEW.DISTRICT ||
-            '; PROVINCE=' || :NEW.PROVINCE ||
-            '; PROFILE_STATUS=' || :NEW.PROFILE_STATUS ||
-            '; AVAILABILITY_STATUS=' || :NEW.AVAILABILITY_STATUS;
-
     ELSIF UPDATING THEN
         v_action := 'UPDATE';
         v_record_id := :NEW.NANNY_ID;
-
-        v_old_values :=
-            'USER_ID=' || :OLD.USER_ID ||
-            '; YEARS_EXPERIENCE=' || :OLD.YEARS_EXPERIENCE ||
-            '; EDUCATION_LEVEL=' || :OLD.EDUCATION_LEVEL ||
-            '; BIOGRAPHY=' || :OLD.BIOGRAPHY ||
-            '; EXPECTED_SALARY=' || :OLD.EXPECTED_SALARY ||
-            '; DISTRICT=' || :OLD.DISTRICT ||
-            '; PROVINCE=' || :OLD.PROVINCE ||
-            '; PROFILE_STATUS=' || :OLD.PROFILE_STATUS ||
-            '; AVAILABILITY_STATUS=' || :OLD.AVAILABILITY_STATUS;
-
-        v_new_values :=
-            'USER_ID=' || :NEW.USER_ID ||
-            '; YEARS_EXPERIENCE=' || :NEW.YEARS_EXPERIENCE ||
-            '; EDUCATION_LEVEL=' || :NEW.EDUCATION_LEVEL ||
-            '; BIOGRAPHY=' || :NEW.BIOGRAPHY ||
-            '; EXPECTED_SALARY=' || :NEW.EXPECTED_SALARY ||
-            '; DISTRICT=' || :NEW.DISTRICT ||
-            '; PROVINCE=' || :NEW.PROVINCE ||
-            '; PROFILE_STATUS=' || :NEW.PROFILE_STATUS ||
-            '; AVAILABILITY_STATUS=' || :NEW.AVAILABILITY_STATUS;
-
-    ELSIF DELETING THEN
+    ELSE
         v_action := 'DELETE';
         v_record_id := :OLD.NANNY_ID;
+    END IF;
 
+    IF NOT INSERTING THEN
         v_old_values :=
-            'USER_ID=' || :OLD.USER_ID ||
-            '; YEARS_EXPERIENCE=' || :OLD.YEARS_EXPERIENCE ||
-            '; EDUCATION_LEVEL=' || :OLD.EDUCATION_LEVEL ||
-            '; BIOGRAPHY=' || :OLD.BIOGRAPHY ||
-            '; EXPECTED_SALARY=' || :OLD.EXPECTED_SALARY ||
-            '; DISTRICT=' || :OLD.DISTRICT ||
-            '; PROVINCE=' || :OLD.PROVINCE ||
-            '; PROFILE_STATUS=' || :OLD.PROFILE_STATUS ||
-            '; AVAILABILITY_STATUS=' || :OLD.AVAILABILITY_STATUS;
+            'USER_ID=' || NVL(TO_CHAR(:OLD.USER_ID), 'NULL') ||
+            '; YEARS_EXPERIENCE=' || NVL(TO_CHAR(:OLD.YEARS_EXPERIENCE), 'NULL') ||
+            '; EDUCATION_LEVEL=' || NVL(:OLD.EDUCATION_LEVEL, 'NULL') ||
+            '; BIOGRAPHY=' || NVL(:OLD.BIOGRAPHY, 'NULL') ||
+            '; EXPECTED_SALARY=' || NVL(TO_CHAR(:OLD.EXPECTED_SALARY), 'NULL') ||
+            '; DISTRICT=' || NVL(:OLD.DISTRICT, 'NULL') ||
+            '; PROVINCE=' || NVL(:OLD.PROVINCE, 'NULL') ||
+            '; PROFILE_STATUS=' || NVL(:OLD.PROFILE_STATUS, 'NULL') ||
+            '; AVAILABILITY_STATUS=' || NVL(:OLD.AVAILABILITY_STATUS, 'NULL');
+    END IF;
+
+    IF NOT DELETING THEN
+        v_new_values :=
+            'USER_ID=' || NVL(TO_CHAR(:NEW.USER_ID), 'NULL') ||
+            '; YEARS_EXPERIENCE=' || NVL(TO_CHAR(:NEW.YEARS_EXPERIENCE), 'NULL') ||
+            '; EDUCATION_LEVEL=' || NVL(:NEW.EDUCATION_LEVEL, 'NULL') ||
+            '; BIOGRAPHY=' || NVL(:NEW.BIOGRAPHY, 'NULL') ||
+            '; EXPECTED_SALARY=' || NVL(TO_CHAR(:NEW.EXPECTED_SALARY), 'NULL') ||
+            '; DISTRICT=' || NVL(:NEW.DISTRICT, 'NULL') ||
+            '; PROVINCE=' || NVL(:NEW.PROVINCE, 'NULL') ||
+            '; PROFILE_STATUS=' || NVL(:NEW.PROFILE_STATUS, 'NULL') ||
+            '; AVAILABILITY_STATUS=' || NVL(:NEW.AVAILABILITY_STATUS, 'NULL');
     END IF;
 
     INSERT INTO NANNY_HISTORY_AUDIT (
-        TABLE_NAME,
-        RECORD_ID,
-        ACTION_TYPE,
-        OLD_VALUES,
-        NEW_VALUES,
-        ACTOR_USER_ID,
-        DB_SESSION_USER
+        TABLE_NAME, RECORD_ID, ACTION_TYPE,
+        OLD_VALUES, NEW_VALUES, ACTOR_USER_ID, DB_SESSION_USER
     )
     VALUES (
-        'NANNIES',
-        v_record_id,
-        v_action,
-        v_old_values,
-        v_new_values,
+        'NANNIES', v_record_id, v_action,
+        v_old_values, v_new_values,
         NANNY_AUDIT_CONTEXT.GET_ACTOR,
         SYS_CONTEXT('USERENV', 'SESSION_USER')
     );
@@ -111,11 +74,11 @@ END;
 
 -- ============================================================
 -- 2. PARENTS AUDIT TRIGGER
+-- Excludes address and other unnecessary personal details.
 -- ============================================================
 
 CREATE OR REPLACE TRIGGER TRG_AUDIT_PARENTS
-AFTER INSERT OR UPDATE OR DELETE
-ON PARENTS
+AFTER INSERT OR UPDATE OR DELETE ON PARENTS
 FOR EACH ROW
 DECLARE
     v_old_values CLOB;
@@ -126,59 +89,35 @@ BEGIN
     IF INSERTING THEN
         v_action := 'INSERT';
         v_record_id := :NEW.PARENT_ID;
-
-        v_new_values :=
-            'USER_ID=' || :NEW.USER_ID ||
-            '; ADDRESS=' || :NEW.ADDRESS ||
-            '; DISTRICT=' || :NEW.DISTRICT ||
-            '; PROVINCE=' || :NEW.PROVINCE ||
-            '; OCCUPATION=' || :NEW.OCCUPATION;
-
     ELSIF UPDATING THEN
         v_action := 'UPDATE';
         v_record_id := :NEW.PARENT_ID;
-
-        v_old_values :=
-            'USER_ID=' || :OLD.USER_ID ||
-            '; ADDRESS=' || :OLD.ADDRESS ||
-            '; DISTRICT=' || :OLD.DISTRICT ||
-            '; PROVINCE=' || :OLD.PROVINCE ||
-            '; OCCUPATION=' || :OLD.OCCUPATION;
-
-        v_new_values :=
-            'USER_ID=' || :NEW.USER_ID ||
-            '; ADDRESS=' || :NEW.ADDRESS ||
-            '; DISTRICT=' || :NEW.DISTRICT ||
-            '; PROVINCE=' || :NEW.PROVINCE ||
-            '; OCCUPATION=' || :NEW.OCCUPATION;
-
-    ELSIF DELETING THEN
+    ELSE
         v_action := 'DELETE';
         v_record_id := :OLD.PARENT_ID;
+    END IF;
 
+    IF NOT INSERTING THEN
         v_old_values :=
-            'USER_ID=' || :OLD.USER_ID ||
-            '; ADDRESS=' || :OLD.ADDRESS ||
-            '; DISTRICT=' || :OLD.DISTRICT ||
-            '; PROVINCE=' || :OLD.PROVINCE ||
-            '; OCCUPATION=' || :OLD.OCCUPATION;
+            'USER_ID=' || NVL(TO_CHAR(:OLD.USER_ID), 'NULL') ||
+            '; DISTRICT=' || NVL(:OLD.DISTRICT, 'NULL') ||
+            '; PROVINCE=' || NVL(:OLD.PROVINCE, 'NULL');
+    END IF;
+
+    IF NOT DELETING THEN
+        v_new_values :=
+            'USER_ID=' || NVL(TO_CHAR(:NEW.USER_ID), 'NULL') ||
+            '; DISTRICT=' || NVL(:NEW.DISTRICT, 'NULL') ||
+            '; PROVINCE=' || NVL(:NEW.PROVINCE, 'NULL');
     END IF;
 
     INSERT INTO NANNY_HISTORY_AUDIT (
-        TABLE_NAME,
-        RECORD_ID,
-        ACTION_TYPE,
-        OLD_VALUES,
-        NEW_VALUES,
-        ACTOR_USER_ID,
-        DB_SESSION_USER
+        TABLE_NAME, RECORD_ID, ACTION_TYPE,
+        OLD_VALUES, NEW_VALUES, ACTOR_USER_ID, DB_SESSION_USER
     )
     VALUES (
-        'PARENTS',
-        v_record_id,
-        v_action,
-        v_old_values,
-        v_new_values,
+        'PARENTS', v_record_id, v_action,
+        v_old_values, v_new_values,
         NANNY_AUDIT_CONTEXT.GET_ACTOR,
         SYS_CONTEXT('USERENV', 'SESSION_USER')
     );
@@ -188,14 +127,12 @@ END;
 
 -- ============================================================
 -- 3. CHILDREN AUDIT TRIGGER
--- Privacy-conscious version:
--- Does not copy children's names, birth dates, gender,
--- or special-care notes into the audit history.
+-- Does not store children's names, birth dates, gender,
+-- or special-care notes.
 -- ============================================================
 
 CREATE OR REPLACE TRIGGER TRG_AUDIT_CHILDREN
-AFTER INSERT OR UPDATE OR DELETE
-ON CHILDREN
+AFTER INSERT OR UPDATE OR DELETE ON CHILDREN
 FOR EACH ROW
 DECLARE
     v_old_values CLOB;
@@ -206,43 +143,31 @@ BEGIN
     IF INSERTING THEN
         v_action := 'INSERT';
         v_record_id := :NEW.CHILD_ID;
-
-        v_new_values :=
-            'PARENT_ID=' || :NEW.PARENT_ID;
-
     ELSIF UPDATING THEN
         v_action := 'UPDATE';
         v_record_id := :NEW.CHILD_ID;
-
-        v_old_values :=
-            'PARENT_ID=' || :OLD.PARENT_ID;
-
-        v_new_values :=
-            'PARENT_ID=' || :NEW.PARENT_ID;
-
-    ELSIF DELETING THEN
+    ELSE
         v_action := 'DELETE';
         v_record_id := :OLD.CHILD_ID;
+    END IF;
 
+    IF NOT INSERTING THEN
         v_old_values :=
-            'PARENT_ID=' || :OLD.PARENT_ID;
+            'PARENT_ID=' || NVL(TO_CHAR(:OLD.PARENT_ID), 'NULL');
+    END IF;
+
+    IF NOT DELETING THEN
+        v_new_values :=
+            'PARENT_ID=' || NVL(TO_CHAR(:NEW.PARENT_ID), 'NULL');
     END IF;
 
     INSERT INTO NANNY_HISTORY_AUDIT (
-        TABLE_NAME,
-        RECORD_ID,
-        ACTION_TYPE,
-        OLD_VALUES,
-        NEW_VALUES,
-        ACTOR_USER_ID,
-        DB_SESSION_USER
+        TABLE_NAME, RECORD_ID, ACTION_TYPE,
+        OLD_VALUES, NEW_VALUES, ACTOR_USER_ID, DB_SESSION_USER
     )
     VALUES (
-        'CHILDREN',
-        v_record_id,
-        v_action,
-        v_old_values,
-        v_new_values,
+        'CHILDREN', v_record_id, v_action,
+        v_old_values, v_new_values,
         NANNY_AUDIT_CONTEXT.GET_ACTOR,
         SYS_CONTEXT('USERENV', 'SESSION_USER')
     );
@@ -255,8 +180,7 @@ END;
 -- ============================================================
 
 CREATE OR REPLACE TRIGGER TRG_AUDIT_NANNY_SERVICES
-AFTER INSERT OR UPDATE OR DELETE
-ON NANNY_SERVICES
+AFTER INSERT OR UPDATE OR DELETE ON NANNY_SERVICES
 FOR EACH ROW
 DECLARE
     v_old_values CLOB;
@@ -267,55 +191,37 @@ BEGIN
     IF INSERTING THEN
         v_action := 'INSERT';
         v_record_id := :NEW.NANNY_SERVICE_ID;
-
-        v_new_values :=
-            'NANNY_ID=' || :NEW.NANNY_ID ||
-            '; SERVICE_ID=' || :NEW.SERVICE_ID ||
-            '; YEARS_EXPERIENCE=' || :NEW.YEARS_EXPERIENCE ||
-            '; SERVICE_DESCRIPTION=' || :NEW.SERVICE_DESCRIPTION;
-
     ELSIF UPDATING THEN
         v_action := 'UPDATE';
         v_record_id := :NEW.NANNY_SERVICE_ID;
-
-        v_old_values :=
-            'NANNY_ID=' || :OLD.NANNY_ID ||
-            '; SERVICE_ID=' || :OLD.SERVICE_ID ||
-            '; YEARS_EXPERIENCE=' || :OLD.YEARS_EXPERIENCE ||
-            '; SERVICE_DESCRIPTION=' || :OLD.SERVICE_DESCRIPTION;
-
-        v_new_values :=
-            'NANNY_ID=' || :NEW.NANNY_ID ||
-            '; SERVICE_ID=' || :NEW.SERVICE_ID ||
-            '; YEARS_EXPERIENCE=' || :NEW.YEARS_EXPERIENCE ||
-            '; SERVICE_DESCRIPTION=' || :NEW.SERVICE_DESCRIPTION;
-
-    ELSIF DELETING THEN
+    ELSE
         v_action := 'DELETE';
         v_record_id := :OLD.NANNY_SERVICE_ID;
+    END IF;
 
+    IF NOT INSERTING THEN
         v_old_values :=
-            'NANNY_ID=' || :OLD.NANNY_ID ||
-            '; SERVICE_ID=' || :OLD.SERVICE_ID ||
-            '; YEARS_EXPERIENCE=' || :OLD.YEARS_EXPERIENCE ||
-            '; SERVICE_DESCRIPTION=' || :OLD.SERVICE_DESCRIPTION;
+            'NANNY_ID=' || NVL(TO_CHAR(:OLD.NANNY_ID), 'NULL') ||
+            '; SERVICE_ID=' || NVL(TO_CHAR(:OLD.SERVICE_ID), 'NULL') ||
+            '; YEARS_EXPERIENCE=' || NVL(TO_CHAR(:OLD.YEARS_EXPERIENCE), 'NULL') ||
+            '; SERVICE_DESCRIPTION=' || NVL(:OLD.SERVICE_DESCRIPTION, 'NULL');
+    END IF;
+
+    IF NOT DELETING THEN
+        v_new_values :=
+            'NANNY_ID=' || NVL(TO_CHAR(:NEW.NANNY_ID), 'NULL') ||
+            '; SERVICE_ID=' || NVL(TO_CHAR(:NEW.SERVICE_ID), 'NULL') ||
+            '; YEARS_EXPERIENCE=' || NVL(TO_CHAR(:NEW.YEARS_EXPERIENCE), 'NULL') ||
+            '; SERVICE_DESCRIPTION=' || NVL(:NEW.SERVICE_DESCRIPTION, 'NULL');
     END IF;
 
     INSERT INTO NANNY_HISTORY_AUDIT (
-        TABLE_NAME,
-        RECORD_ID,
-        ACTION_TYPE,
-        OLD_VALUES,
-        NEW_VALUES,
-        ACTOR_USER_ID,
-        DB_SESSION_USER
+        TABLE_NAME, RECORD_ID, ACTION_TYPE,
+        OLD_VALUES, NEW_VALUES, ACTOR_USER_ID, DB_SESSION_USER
     )
     VALUES (
-        'NANNY_SERVICES',
-        v_record_id,
-        v_action,
-        v_old_values,
-        v_new_values,
+        'NANNY_SERVICES', v_record_id, v_action,
+        v_old_values, v_new_values,
         NANNY_AUDIT_CONTEXT.GET_ACTOR,
         SYS_CONTEXT('USERENV', 'SESSION_USER')
     );
@@ -328,8 +234,7 @@ END;
 -- ============================================================
 
 CREATE OR REPLACE TRIGGER TRG_AUDIT_SERVICES
-AFTER INSERT OR UPDATE OR DELETE
-ON SERVICES
+AFTER INSERT OR UPDATE OR DELETE ON SERVICES
 FOR EACH ROW
 DECLARE
     v_old_values CLOB;
@@ -340,51 +245,35 @@ BEGIN
     IF INSERTING THEN
         v_action := 'INSERT';
         v_record_id := :NEW.SERVICE_ID;
-
-        v_new_values :=
-            'SERVICE_NAME=' || :NEW.SERVICE_NAME ||
-            '; SERVICE_DESCRIPTION=' || :NEW.SERVICE_DESCRIPTION ||
-            '; SERVICE_STATUS=' || :NEW.SERVICE_STATUS;
-
     ELSIF UPDATING THEN
         v_action := 'UPDATE';
         v_record_id := :NEW.SERVICE_ID;
-
-        v_old_values :=
-            'SERVICE_NAME=' || :OLD.SERVICE_NAME ||
-            '; SERVICE_DESCRIPTION=' || :OLD.SERVICE_DESCRIPTION ||
-            '; SERVICE_STATUS=' || :OLD.SERVICE_STATUS;
-
-        v_new_values :=
-            'SERVICE_NAME=' || :NEW.SERVICE_NAME ||
-            '; SERVICE_DESCRIPTION=' || :NEW.SERVICE_DESCRIPTION ||
-            '; SERVICE_STATUS=' || :NEW.SERVICE_STATUS;
-
-    ELSIF DELETING THEN
+    ELSE
         v_action := 'DELETE';
         v_record_id := :OLD.SERVICE_ID;
+    END IF;
 
+    IF NOT INSERTING THEN
         v_old_values :=
-            'SERVICE_NAME=' || :OLD.SERVICE_NAME ||
-            '; SERVICE_DESCRIPTION=' || :OLD.SERVICE_DESCRIPTION ||
-            '; SERVICE_STATUS=' || :OLD.SERVICE_STATUS;
+            'SERVICE_NAME=' || NVL(:OLD.SERVICE_NAME, 'NULL') ||
+            '; SERVICE_DESCRIPTION=' || NVL(:OLD.SERVICE_DESCRIPTION, 'NULL') ||
+            '; SERVICE_STATUS=' || NVL(:OLD.SERVICE_STATUS, 'NULL');
+    END IF;
+
+    IF NOT DELETING THEN
+        v_new_values :=
+            'SERVICE_NAME=' || NVL(:NEW.SERVICE_NAME, 'NULL') ||
+            '; SERVICE_DESCRIPTION=' || NVL(:NEW.SERVICE_DESCRIPTION, 'NULL') ||
+            '; SERVICE_STATUS=' || NVL(:NEW.SERVICE_STATUS, 'NULL');
     END IF;
 
     INSERT INTO NANNY_HISTORY_AUDIT (
-        TABLE_NAME,
-        RECORD_ID,
-        ACTION_TYPE,
-        OLD_VALUES,
-        NEW_VALUES,
-        ACTOR_USER_ID,
-        DB_SESSION_USER
+        TABLE_NAME, RECORD_ID, ACTION_TYPE,
+        OLD_VALUES, NEW_VALUES, ACTOR_USER_ID, DB_SESSION_USER
     )
     VALUES (
-        'SERVICES',
-        v_record_id,
-        v_action,
-        v_old_values,
-        v_new_values,
+        'SERVICES', v_record_id, v_action,
+        v_old_values, v_new_values,
         NANNY_AUDIT_CONTEXT.GET_ACTOR,
         SYS_CONTEXT('USERENV', 'SESSION_USER')
     );
@@ -394,11 +283,11 @@ END;
 
 -- ============================================================
 -- 6. REVIEWS AUDIT TRIGGER
+-- Excludes free-text review comments to reduce personal data.
 -- ============================================================
 
 CREATE OR REPLACE TRIGGER TRG_AUDIT_REVIEWS
-AFTER INSERT OR UPDATE OR DELETE
-ON REVIEWS
+AFTER INSERT OR UPDATE OR DELETE ON REVIEWS
 FOR EACH ROW
 DECLARE
     v_old_values CLOB;
@@ -409,59 +298,37 @@ BEGIN
     IF INSERTING THEN
         v_action := 'INSERT';
         v_record_id := :NEW.REVIEW_ID;
-
-        v_new_values :=
-            'CONTRACT_ID=' || :NEW.CONTRACT_ID ||
-            '; PARENT_ID=' || :NEW.PARENT_ID ||
-            '; NANNY_ID=' || :NEW.NANNY_ID ||
-            '; RATING=' || :NEW.RATING ||
-            '; REVIEW_COMMENT=' || :NEW.REVIEW_COMMENT;
-
     ELSIF UPDATING THEN
         v_action := 'UPDATE';
         v_record_id := :NEW.REVIEW_ID;
-
-        v_old_values :=
-            'CONTRACT_ID=' || :OLD.CONTRACT_ID ||
-            '; PARENT_ID=' || :OLD.PARENT_ID ||
-            '; NANNY_ID=' || :OLD.NANNY_ID ||
-            '; RATING=' || :OLD.RATING ||
-            '; REVIEW_COMMENT=' || :OLD.REVIEW_COMMENT;
-
-        v_new_values :=
-            'CONTRACT_ID=' || :NEW.CONTRACT_ID ||
-            '; PARENT_ID=' || :NEW.PARENT_ID ||
-            '; NANNY_ID=' || :NEW.NANNY_ID ||
-            '; RATING=' || :NEW.RATING ||
-            '; REVIEW_COMMENT=' || :NEW.REVIEW_COMMENT;
-
-    ELSIF DELETING THEN
+    ELSE
         v_action := 'DELETE';
         v_record_id := :OLD.REVIEW_ID;
+    END IF;
 
+    IF NOT INSERTING THEN
         v_old_values :=
-            'CONTRACT_ID=' || :OLD.CONTRACT_ID ||
-            '; PARENT_ID=' || :OLD.PARENT_ID ||
-            '; NANNY_ID=' || :OLD.NANNY_ID ||
-            '; RATING=' || :OLD.RATING ||
-            '; REVIEW_COMMENT=' || :OLD.REVIEW_COMMENT;
+            'CONTRACT_ID=' || NVL(TO_CHAR(:OLD.CONTRACT_ID), 'NULL') ||
+            '; PARENT_ID=' || NVL(TO_CHAR(:OLD.PARENT_ID), 'NULL') ||
+            '; NANNY_ID=' || NVL(TO_CHAR(:OLD.NANNY_ID), 'NULL') ||
+            '; RATING=' || NVL(TO_CHAR(:OLD.RATING), 'NULL');
+    END IF;
+
+    IF NOT DELETING THEN
+        v_new_values :=
+            'CONTRACT_ID=' || NVL(TO_CHAR(:NEW.CONTRACT_ID), 'NULL') ||
+            '; PARENT_ID=' || NVL(TO_CHAR(:NEW.PARENT_ID), 'NULL') ||
+            '; NANNY_ID=' || NVL(TO_CHAR(:NEW.NANNY_ID), 'NULL') ||
+            '; RATING=' || NVL(TO_CHAR(:NEW.RATING), 'NULL');
     END IF;
 
     INSERT INTO NANNY_HISTORY_AUDIT (
-        TABLE_NAME,
-        RECORD_ID,
-        ACTION_TYPE,
-        OLD_VALUES,
-        NEW_VALUES,
-        ACTOR_USER_ID,
-        DB_SESSION_USER
+        TABLE_NAME, RECORD_ID, ACTION_TYPE,
+        OLD_VALUES, NEW_VALUES, ACTOR_USER_ID, DB_SESSION_USER
     )
     VALUES (
-        'REVIEWS',
-        v_record_id,
-        v_action,
-        v_old_values,
-        v_new_values,
+        'REVIEWS', v_record_id, v_action,
+        v_old_values, v_new_values,
         NANNY_AUDIT_CONTEXT.GET_ACTOR,
         SYS_CONTEXT('USERENV', 'SESSION_USER')
     );
@@ -471,12 +338,14 @@ END;
 
 -- ============================================================
 -- VERIFICATION 1: CHECK ALL SIX TRIGGERS
+-- Expected: six rows, all ENABLED.
 -- ============================================================
 
 SELECT
     TRIGGER_NAME,
     TABLE_NAME,
-    STATUS
+    STATUS,
+    TRIGGERING_EVENT
 FROM USER_TRIGGERS
 WHERE TRIGGER_NAME IN (
     'TRG_AUDIT_NANNIES',
@@ -491,7 +360,7 @@ ORDER BY TRIGGER_NAME;
 
 -- ============================================================
 -- VERIFICATION 2: CHECK COMPILATION ERRORS
--- Expected: NO ROWS SELECTED
+-- Expected: no rows selected.
 -- ============================================================
 
 SELECT
