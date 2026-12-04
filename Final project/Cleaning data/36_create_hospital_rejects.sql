@@ -1,0 +1,583 @@
+--CREATE TABLE HOSPITAL_DATA_REJECTS (
+--    REJECT_ID NUMBER GENERATED ALWAYS AS IDENTITY
+--        PRIMARY KEY,
+--
+--    RECORD_NO NUMBER NOT NULL,
+--
+--    REJECTION_REASON VARCHAR2(1000) NOT NULL,
+--
+--    REJECTED_AT TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+--
+--    SOURCE_TABLE VARCHAR2(50) DEFAULT 'STG_HOSPITAL_OPD'
+--        NOT NULL
+--);
+
+CREATE TABLE HOSPITAL_IMPORT_LOG (
+    IMPORT_ID NUMBER GENERATED ALWAYS AS IDENTITY
+        PRIMARY KEY,
+
+    SOURCE_TABLE VARCHAR2(50) NOT NULL,
+
+    TOTAL_RECORDS NUMBER DEFAULT 0 NOT NULL,
+
+    ACCEPTED_RECORDS NUMBER DEFAULT 0 NOT NULL,
+
+    REJECTED_RECORDS NUMBER DEFAULT 0 NOT NULL,
+
+    IMPORT_STATUS VARCHAR2(20) NOT NULL,
+
+    IMPORT_STARTED_AT TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+
+    IMPORT_FINISHED_AT TIMESTAMP,
+
+    IMPORT_REMARKS VARCHAR2(1000),
+
+    CONSTRAINT CHK_HOSPITAL_IMPORT_STATUS
+        CHECK (
+            IMPORT_STATUS IN (
+                'STARTED',
+                'COMPLETED',
+                'FAILED'
+            )
+        )
+);
+
+--verify_import_tables 
+SELECT
+    TABLE_NAME,
+    COLUMN_NAME,
+    DATA_TYPE,
+    NULLABLE
+FROM USER_TAB_COLUMNS
+WHERE TABLE_NAME IN (
+    'HOSPITAL_DATA_REJECTS',
+    'HOSPITAL_IMPORT_LOG'
+)
+ORDER BY TABLE_NAME, COLUMN_ID;
+
+--check_basic_rejections
+SELECT
+    COUNT(*) AS TOTAL_RECORDS,
+
+    SUM(
+        CASE WHEN PATIENT_ID IS NULL
+             THEN 1 ELSE 0 END
+    ) AS MISSING_PATIENT_ID,
+
+    SUM(
+        CASE WHEN APPOINTMENT_ID IS NULL
+             THEN 1 ELSE 0 END
+    ) AS MISSING_APPOINTMENT_ID,
+
+    SUM(
+        CASE
+            WHEN APPOINTMENT_START_DATETIME IS NULL
+              OR VALIDATE_CONVERSION(
+                    APPOINTMENT_START_DATETIME
+                    AS TIMESTAMP,
+                    'MM/DD/YYYY HH24:MI'
+                 ) = 0
+            THEN 1 ELSE 0
+        END
+    ) AS INVALID_APPOINTMENT_DATE
+
+FROM STG_HOSPITAL_OPD;
+--check_prescription_dates
+SELECT
+    COUNT(*) AS TOTAL_RECORDS,
+
+    SUM(
+        CASE
+            WHEN PRESCRIPTION_START_DATETIME IS NULL
+            THEN 1 ELSE 0
+        END
+    ) AS MISSING_PRESCRIPTION_START,
+
+    SUM(
+        CASE
+            WHEN PRESCRIPTION_START_DATETIME IS NOT NULL
+             AND VALIDATE_CONVERSION(
+                    PRESCRIPTION_START_DATETIME
+                    AS TIMESTAMP,
+                    'MM/DD/YYYY HH24:MI'
+                 ) = 0
+            THEN 1 ELSE 0
+        END
+    ) AS INVALID_PRESCRIPTION_START,
+
+    SUM(
+        CASE
+            WHEN PRESCRIPTION_END_DATETIME IS NULL
+            THEN 1 ELSE 0
+        END
+    ) AS MISSING_PRESCRIPTION_END,
+
+    SUM(
+        CASE
+            WHEN PRESCRIPTION_END_DATETIME IS NOT NULL
+             AND VALIDATE_CONVERSION(
+                    PRESCRIPTION_END_DATETIME
+                    AS TIMESTAMP,
+                    'MM/DD/YYYY HH24:MI'
+                 ) = 0
+            THEN 1 ELSE 0
+        END
+    ) AS INVALID_PRESCRIPTION_END
+
+FROM STG_HOSPITAL_OPD;
+
+--inspect_missing_prescription_dates
+SELECT
+    RECORD_NO,
+    PATIENT_ID,
+    APPOINTMENT_ID,
+    APPOINTMENT_START_DATETIME,
+    PRESCRIPTION_ORDER_ID,
+    PRESCRIPTION_START_DATETIME,
+    PRESCRIPTION_END_DATETIME,
+    FLOW_CODE,
+    FLOW_NAME
+FROM STG_HOSPITAL_OPD
+WHERE PRESCRIPTION_START_DATETIME IS NULL
+   OR PRESCRIPTION_END_DATETIME IS NULL
+ORDER BY RECORD_NO;
+--inspect_duplicate_records
+SELECT *
+FROM STG_HOSPITAL_OPD
+WHERE RECORD_NO IN (
+    30015,
+    30017,
+    40614,
+    40616
+)
+ORDER BY RECORD_NO;
+
+--record_duplicate_rejections
+INSERT INTO HOSPITAL_DATA_REJECTS (
+    RECORD_NO,
+    REJECTION_REASON,
+    SOURCE_TABLE
+)
+VALUES (
+    30015,
+    'Exact duplicate of record 30014',
+    'STG_HOSPITAL_OPD'
+);
+
+INSERT INTO HOSPITAL_DATA_REJECTS (
+    RECORD_NO,
+    REJECTION_REASON,
+    SOURCE_TABLE
+)
+VALUES (
+    30017,
+    'Exact duplicate of record 30016',
+    'STG_HOSPITAL_OPD'
+);
+
+INSERT INTO HOSPITAL_DATA_REJECTS (
+    RECORD_NO,
+    REJECTION_REASON,
+    SOURCE_TABLE
+)
+VALUES (
+    40614,
+    'Exact duplicate of record 40613',
+    'STG_HOSPITAL_OPD'
+);
+
+INSERT INTO HOSPITAL_DATA_REJECTS (
+    RECORD_NO,
+    REJECTION_REASON,
+    SOURCE_TABLE
+)
+VALUES (
+    40616,
+    'Exact duplicate of record 40615',
+    'STG_HOSPITAL_OPD'
+);
+
+COMMIT;
+SELECT
+    RECORD_NO,
+    REJECTION_REASON,
+    SOURCE_TABLE,
+    REJECTED_AT
+FROM HOSPITAL_DATA_REJECTS
+ORDER BY REJECT_ID;
+
+--check_workflow_consistency
+SELECT
+    COUNT(*) AS TOTAL_RECORDS,
+
+    SUM(
+        CASE
+            WHEN FLOW_CODE = 1
+             AND (
+                    LAB_ID IS NOT NULL
+                 OR IMAGING_REQUEST_ID IS NOT NULL
+                 OR PHARMACY_SALE_LINE_ID IS NOT NULL
+             )
+            THEN 1 ELSE 0
+        END
+    ) AS INVALID_FLOW_1,
+
+    SUM(
+        CASE
+            WHEN FLOW_CODE = 2
+             AND (
+                    LAB_ID IS NULL
+                 OR IMAGING_REQUEST_ID IS NOT NULL
+                 OR PHARMACY_SALE_LINE_ID IS NOT NULL
+             )
+            THEN 1 ELSE 0
+        END
+    ) AS INVALID_FLOW_2,
+
+    SUM(
+        CASE
+            WHEN FLOW_CODE = 3
+             AND (
+                    IMAGING_REQUEST_ID IS NULL
+                 OR LAB_ID IS NOT NULL
+                 OR PHARMACY_SALE_LINE_ID IS NOT NULL
+             )
+            THEN 1 ELSE 0
+        END
+    ) AS INVALID_FLOW_3,
+
+    SUM(
+        CASE
+            WHEN FLOW_CODE = 4
+             AND (
+                    PHARMACY_SALE_LINE_ID IS NULL
+                 OR LAB_ID IS NOT NULL
+                 OR IMAGING_REQUEST_ID IS NOT NULL
+             )
+            THEN 1 ELSE 0
+        END
+    ) AS INVALID_FLOW_4
+
+FROM STG_HOSPITAL_OPD;
+--check_remaining_workflows
+SELECT
+    COUNT(*) AS TOTAL_RECORDS,
+
+    SUM(
+        CASE
+            WHEN FLOW_CODE = 5
+             AND (
+                    LAB_ID IS NULL
+                 OR IMAGING_REQUEST_ID IS NULL
+                 OR PHARMACY_SALE_LINE_ID IS NOT NULL
+             )
+            THEN 1 ELSE 0
+        END
+    ) AS INVALID_FLOW_5,
+
+    SUM(
+        CASE
+            WHEN FLOW_CODE = 6
+             AND (
+                    LAB_ID IS NULL
+                 OR PHARMACY_SALE_LINE_ID IS NULL
+                 OR IMAGING_REQUEST_ID IS NOT NULL
+             )
+            THEN 1 ELSE 0
+        END
+    ) AS INVALID_FLOW_6,
+
+    SUM(
+        CASE
+            WHEN FLOW_CODE = 7
+             AND (
+                    IMAGING_REQUEST_ID IS NULL
+                 OR PHARMACY_SALE_LINE_ID IS NULL
+                 OR LAB_ID IS NOT NULL
+             )
+            THEN 1 ELSE 0
+        END
+    ) AS INVALID_FLOW_7,
+
+    SUM(
+        CASE
+            WHEN FLOW_CODE NOT IN (1, 2, 3, 4, 5, 6, 7)
+                 OR FLOW_CODE IS NULL
+            THEN 1 ELSE 0
+        END
+    ) AS UNKNOWN_FLOW_CODES
+
+FROM STG_HOSPITAL_OPD;
+
+--check_doctor_completeness
+SELECT
+    COUNT(*) AS TOTAL_RECORDS,
+
+    SUM(
+        CASE
+            WHEN PRESCRIPTION_DOCTOR_ID IS NULL
+            THEN 1 ELSE 0
+        END
+    ) AS MISSING_DOCTOR_IDS,
+
+    SUM(
+        CASE
+            WHEN PRESCRIPTION_DOCTOR_NAME IS NULL
+              OR TRIM(PRESCRIPTION_DOCTOR_NAME) IS NULL
+            THEN 1 ELSE 0
+        END
+    ) AS MISSING_DOCTOR_NAMES,
+
+    SUM(
+        CASE
+            WHEN PRESCRIPTION_DOCTOR_ID IS NOT NULL
+             AND (
+                    PRESCRIPTION_DOCTOR_NAME IS NULL
+                 OR TRIM(PRESCRIPTION_DOCTOR_NAME) IS NULL
+             )
+            THEN 1 ELSE 0
+        END
+    ) AS ID_WITHOUT_NAME
+
+FROM STG_HOSPITAL_OPD;
+
+--check_appointment_prescription_dates
+SELECT
+    COUNT(*) AS TOTAL_COMPARABLE_RECORDS,
+
+    SUM(
+        CASE
+            WHEN TO_TIMESTAMP(
+                PRESCRIPTION_START_DATETIME,
+                'MM/DD/YYYY HH24:MI'
+            ) < TO_TIMESTAMP(
+                APPOINTMENT_START_DATETIME,
+                'MM/DD/YYYY HH24:MI'
+            )
+            THEN 1 ELSE 0
+        END
+    ) AS PRESCRIPTION_BEFORE_APPOINTMENT,
+
+    SUM(
+        CASE
+            WHEN TO_TIMESTAMP(
+                PRESCRIPTION_START_DATETIME,
+                'MM/DD/YYYY HH24:MI'
+            ) = TO_TIMESTAMP(
+                APPOINTMENT_START_DATETIME,
+                'MM/DD/YYYY HH24:MI'
+            )
+            THEN 1 ELSE 0
+        END
+    ) AS SAME_TIMESTAMP,
+
+    SUM(
+        CASE
+            WHEN TO_TIMESTAMP(
+                PRESCRIPTION_START_DATETIME,
+                'MM/DD/YYYY HH24:MI'
+            ) > TO_TIMESTAMP(
+                APPOINTMENT_START_DATETIME,
+                'MM/DD/YYYY HH24:MI'
+            )
+            THEN 1 ELSE 0
+        END
+    ) AS PRESCRIPTION_AFTER_APPOINTMENT
+
+FROM STG_HOSPITAL_OPD
+WHERE PRESCRIPTION_START_DATETIME IS NOT NULL
+  AND VALIDATE_CONVERSION(
+        PRESCRIPTION_START_DATETIME
+        AS TIMESTAMP,
+        'MM/DD/YYYY HH24:MI'
+      ) = 1;
+      
+    --check_prescription_chronology
+    
+    SELECT
+    COUNT(*) AS COMPARABLE_RECORDS,
+
+    SUM(
+        CASE
+            WHEN TO_TIMESTAMP(
+                PRESCRIPTION_START_DATETIME,
+                'MM/DD/YYYY HH24:MI'
+            ) > TO_TIMESTAMP(
+                PRESCRIPTION_END_DATETIME,
+                'MM/DD/YYYY HH24:MI'
+            )
+            THEN 1 ELSE 0
+        END
+    ) AS START_AFTER_END,
+
+    SUM(
+        CASE
+            WHEN TO_TIMESTAMP(
+                PRESCRIPTION_START_DATETIME,
+                'MM/DD/YYYY HH24:MI'
+            ) = TO_TIMESTAMP(
+                PRESCRIPTION_END_DATETIME,
+                'MM/DD/YYYY HH24:MI'
+            )
+            THEN 1 ELSE 0
+        END
+    ) AS START_EQUALS_END,
+
+    SUM(
+        CASE
+            WHEN TO_TIMESTAMP(
+                PRESCRIPTION_START_DATETIME,
+                'MM/DD/YYYY HH24:MI'
+            ) < TO_TIMESTAMP(
+                PRESCRIPTION_END_DATETIME,
+                'MM/DD/YYYY HH24:MI'
+            )
+            THEN 1 ELSE 0
+        END
+    ) AS START_BEFORE_END
+
+FROM STG_HOSPITAL_OPD
+WHERE PRESCRIPTION_START_DATETIME IS NOT NULL
+  AND PRESCRIPTION_END_DATETIME IS NOT NULL
+  AND VALIDATE_CONVERSION(
+        PRESCRIPTION_START_DATETIME
+        AS TIMESTAMP,
+        'MM/DD/YYYY HH24:MI'
+      ) = 1
+  AND VALIDATE_CONVERSION(
+        PRESCRIPTION_END_DATETIME
+        AS TIMESTAMP,
+        'MM/DD/YYYY HH24:MI'
+      ) = 1;
+      
+      --check_clean_table_structure
+      
+      SELECT
+    COLUMN_ID,
+    COLUMN_NAME,
+    DATA_TYPE,
+    DATA_LENGTH,
+    NULLABLE
+FROM USER_TAB_COLUMNS
+WHERE TABLE_NAME = 'CLEAN_HOSPITAL_OPD'
+ORDER BY COLUMN_ID;
+
+--verify_clean_table
+
+SELECT
+    COUNT(*) AS TOTAL_CLEAN_RECORDS,
+
+    SUM(
+        CASE
+            WHEN DUPLICATE_RANK = 1
+            THEN 1 ELSE 0
+        END
+    ) AS VALID_PRIMARY_RECORDS,
+
+    SUM(
+        CASE
+            WHEN DUPLICATE_RANK IS NULL
+            THEN 1 ELSE 0
+        END
+    ) AS MISSING_DUPLICATE_RANK,
+
+    SUM(
+        CASE
+            WHEN IMPORTED_AT IS NULL
+            THEN 1 ELSE 0
+        END
+    ) AS MISSING_IMPORT_TIMESTAMP
+
+FROM CLEAN_HOSPITAL_OPD;
+
+--verify_rejection_records
+
+SELECT
+    COUNT(*) AS TOTAL_REJECTION_ENTRIES,
+    COUNT(DISTINCT RECORD_NO) AS UNIQUE_REJECTED_RECORDS,
+    SUM(
+        CASE
+            WHEN REJECTION_REASON LIKE 'Exact duplicate%'
+            THEN 1 ELSE 0
+        END
+    ) AS DUPLICATE_REJECTIONS
+FROM HOSPITAL_DATA_REJECTS;
+
+SELECT
+    RECORD_NO,
+    REJECTION_REASON
+FROM HOSPITAL_DATA_REJECTS
+ORDER BY RECORD_NO;
+
+--check_import_log
+
+SELECT
+    IMPORT_ID,
+    SOURCE_TABLE,
+    TOTAL_RECORDS,
+    ACCEPTED_RECORDS,
+    REJECTED_RECORDS,
+    IMPORT_STATUS,
+    IMPORT_STARTED_AT,
+    IMPORT_FINISHED_AT,
+    IMPORT_REMARKS
+FROM HOSPITAL_IMPORT_LOG
+ORDER BY IMPORT_ID;
+
+--check_clean_constraints
+
+SELECT
+    CONSTRAINT_NAME,
+    CONSTRAINT_TYPE,
+    STATUS,
+    SEARCH_CONDITION
+FROM USER_CONSTRAINTS
+WHERE TABLE_NAME = 'CLEAN_HOSPITAL_OPD'
+ORDER BY CONSTRAINT_TYPE, CONSTRAINT_NAME;
+
+SELECT
+    INDEX_NAME,
+    UNIQUENESS,
+    STATUS
+FROM USER_INDEXES
+WHERE TABLE_NAME = 'CLEAN_HOSPITAL_OPD'
+ORDER BY INDEX_NAME;
+
+--check_clean_record_numbers
+
+SELECT
+    COUNT(*) AS TOTAL_RECORDS,
+
+    COUNT(RECORD_NO) AS NON_NULL_RECORD_NUMBERS,
+
+    COUNT(DISTINCT RECORD_NO) AS UNIQUE_RECORD_NUMBERS,
+
+    COUNT(*) - COUNT(RECORD_NO) AS NULL_RECORD_NUMBERS,
+
+    COUNT(RECORD_NO) - COUNT(DISTINCT RECORD_NO)
+        AS DUPLICATE_RECORD_NUMBERS
+
+FROM CLEAN_HOSPITAL_OPD;
+
+--add_clean_primary_key
+ALTER TABLE CLEAN_HOSPITAL_OPD
+ADD CONSTRAINT PK_CLEAN_HOSPITAL_OPD
+PRIMARY KEY (RECORD_NO);
+
+SELECT
+    CONSTRAINT_NAME,
+    CONSTRAINT_TYPE,
+    STATUS
+FROM USER_CONSTRAINTS
+WHERE TABLE_NAME = 'CLEAN_HOSPITAL_OPD'
+  AND CONSTRAINT_NAME = 'PK_CLEAN_HOSPITAL_OPD';
+  
+  --check_hospital_import_package
+  
+SELECT
+    OBJECT_NAME,
+    OBJECT_TYPE,
+    STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_NAME = 'HOSPITAL_IMPORT_PKG'
+ORDER BY OBJECT_TYPE;

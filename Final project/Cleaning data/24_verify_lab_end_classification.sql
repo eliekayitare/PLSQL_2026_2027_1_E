@@ -1,0 +1,44 @@
+SELECT
+    CASE
+        WHEN LAB_END_DATETIME IS NULL
+            THEN 'MISSING'
+
+        WHEN REGEXP_LIKE(
+            TRIM(LAB_END_DATETIME),
+            '^[0-5][0-9]:[0-5][0-9]\.[0-9]$'
+        )
+            THEN 'MINUTE_SECOND_FORMAT'
+
+        WHEN VALIDATE_CONVERSION(
+            TRIM(LAB_END_DATETIME) AS TIMESTAMP,
+            'MM/DD/YYYY HH24:MI'
+        ) = 1
+            THEN 'VALID_TIMESTAMP'
+
+        ELSE 'OTHER_INVALID_FORMAT'
+    END AS VALUE_CATEGORY,
+
+    COUNT(*) AS TOTAL_RECORDS
+
+FROM STG_HOSPITAL_OPD
+GROUP BY
+    CASE
+        WHEN LAB_END_DATETIME IS NULL
+            THEN 'MISSING'
+
+        WHEN REGEXP_LIKE(
+            TRIM(LAB_END_DATETIME),
+            '^[0-5][0-9]:[0-5][0-9]\.[0-9]$'
+        )
+            THEN 'MINUTE_SECOND_FORMAT'
+
+        WHEN VALIDATE_CONVERSION(
+            TRIM(LAB_END_DATETIME) AS TIMESTAMP,
+            'MM/DD/YYYY HH24:MI'
+        ) = 1
+            THEN 'VALID_TIMESTAMP'
+
+        ELSE 'OTHER_INVALID_FORMAT'
+    END
+ORDER BY VALUE_CATEGORY;
+

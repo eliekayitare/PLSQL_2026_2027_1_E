@@ -1,0 +1,12 @@
+CREATE OR REPLACE PACKAGE HOSPITAL_IMPORT_PKG AS
+
+    -- Import and clean hospital OPD data
+    PROCEDURE IMPORT_HOSPITAL_DATA;
+
+    -- Display the result of an import operation
+    PROCEDURE DISPLAY_IMPORT_REPORT (
+        P_IMPORT_ID IN HOSPITAL_IMPORT_LOG.IMPORT_ID%TYPE
+    );
+
+END HOSPITAL_IMPORT_PKG;
+/

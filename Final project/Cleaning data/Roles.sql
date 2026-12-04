@@ -1,0 +1,180 @@
+--SET SERVEROUTPUT ON;
+--
+--DECLARE
+--    v_salt RAW(16);
+--    v_hash RAW(32);
+--    v_password VARCHAR2(100) := 'DqmsDemo#2026';
+--
+--BEGIN
+--    FOR u IN (
+--        SELECT user_id
+--        FROM system_users
+--        WHERE username IN (
+--            'admin01',
+--            'reception01',
+--            'doctor01',
+--            'manager01'
+--        )
+--    )
+--    LOOP
+--        v_salt := DBMS_CRYPTO.RANDOMBYTES(16);
+--
+--        v_hash := DBMS_CRYPTO.HASH(
+--            src => UTL_I18N.STRING_TO_RAW(
+--                RAWTOHEX(v_salt) || v_password,
+--                'AL32UTF8'
+--            ),
+--            typ => DBMS_CRYPTO.HASH_SH256
+--        );
+--
+--        UPDATE system_users
+--        SET password_salt = RAWTOHEX(v_salt),
+--            password_hash = RAWTOHEX(v_hash)
+--        WHERE user_id = u.user_id;
+--
+--    END LOOP;
+--
+--    COMMIT;
+--
+--    DBMS_OUTPUT.PUT_LINE(
+--        'Passwords and unique salts created successfully.'
+--    );
+--END;
+--/
+
+--SET SERVEROUTPUT ON;
+--
+--BEGIN
+--    dqms_auth_pkg.login(
+--        p_username => 'admin01',
+--        p_password => 'DqmsDemo#2026'
+--    );
+--
+--    DBMS_OUTPUT.PUT_LINE(
+--        'User ID: ' || SYS_CONTEXT('DQMS_CTX', 'USER_ID')
+--    );
+--
+--    DBMS_OUTPUT.PUT_LINE(
+--        'Staff ID: ' || SYS_CONTEXT('DQMS_CTX', 'STAFF_ID')
+--    );
+--
+--    DBMS_OUTPUT.PUT_LINE(
+--        'Role ID: ' || SYS_CONTEXT('DQMS_CTX', 'ROLE_ID')
+--    );
+--END;
+--/
+
+--BEGIN
+--    dqms_auth_pkg.logout;
+--END;
+--/
+
+--SET SERVEROUTPUT ON;
+--
+--BEGIN
+--    dqms_auth_pkg.login(
+--        p_username => 'reception01',
+--        p_password => 'DqmsDemo#2026'
+--    );
+--
+--    DBMS_OUTPUT.PUT_LINE(
+--        'User ID: ' || SYS_CONTEXT('DQMS_CTX', 'USER_ID')
+--    );
+--
+--    DBMS_OUTPUT.PUT_LINE(
+--        'Staff ID: ' || SYS_CONTEXT('DQMS_CTX', 'STAFF_ID')
+--    );
+--
+--    DBMS_OUTPUT.PUT_LINE(
+--        'Role ID: ' || SYS_CONTEXT('DQMS_CTX', 'ROLE_ID')
+--    );
+--END;
+--/
+
+--BEGIN
+--    dqms_auth_pkg.logout;
+--
+--    dqms_auth_pkg.login(
+--        p_username => 'doctor01',
+--        p_password => 'DqmsDemo#2026'
+--    );
+--
+--    DBMS_OUTPUT.PUT_LINE(
+--        'User ID: ' || SYS_CONTEXT('DQMS_CTX', 'USER_ID')
+--    );
+--
+--    DBMS_OUTPUT.PUT_LINE(
+--        'Staff ID: ' || SYS_CONTEXT('DQMS_CTX', 'STAFF_ID')
+--    );
+--
+--    DBMS_OUTPUT.PUT_LINE(
+--        'Role ID: ' || SYS_CONTEXT('DQMS_CTX', 'ROLE_ID')
+--    );
+--END;
+--/
+
+--BEGIN
+--    dqms_auth_pkg.logout;
+--
+--    dqms_auth_pkg.login(
+--        p_username => 'manager01',
+--        p_password => 'DqmsDemo#2026'
+--    );
+--
+--    DBMS_OUTPUT.PUT_LINE(
+--        'User ID: ' || SYS_CONTEXT('DQMS_CTX', 'USER_ID')
+--    );
+--
+--    DBMS_OUTPUT.PUT_LINE(
+--        'Staff ID: ' || SYS_CONTEXT('DQMS_CTX', 'STAFF_ID')
+--    );
+--
+--    DBMS_OUTPUT.PUT_LINE(
+--        'Role ID: ' || SYS_CONTEXT('DQMS_CTX', 'ROLE_ID')
+--    );
+--END;
+--/
+--SET SERVEROUTPUT ON;
+--
+--BEGIN
+--    dqms_auth_pkg.logout;
+--
+--    dqms_auth_pkg.login(
+--        p_username => 'admin01',
+--        p_password => 'WrongPassword123'
+--    );
+--
+--EXCEPTION
+--    WHEN OTHERS THEN
+--        DBMS_OUTPUT.PUT_LINE('Login rejected: ' || SQLERRM);
+--END;
+--/
+
+--SELECT
+--    SYS_CONTEXT('DQMS_CTX', 'USER_ID') AS user_id,
+--    SYS_CONTEXT('DQMS_CTX', 'STAFF_ID') AS staff_id,
+--    SYS_CONTEXT('DQMS_CTX', 'ROLE_ID') AS role_id
+--FROM dual;
+
+--BEGIN
+--    dqms_auth_pkg.login(
+--        p_username => 'reception01',
+--        p_password => 'DqmsDemo#2026'
+--    );
+--END;
+--/
+--SET SERVEROUTPUT ON;
+--
+--BEGIN
+--    dqms_auth_pkg.assert_role(
+--        p_staff_id => 106,
+--        p_role_id  => 3
+--    );
+--
+--    DBMS_OUTPUT.PUT_LINE('Authorization unexpectedly passed.');
+--
+--EXCEPTION
+--    WHEN OTHERS THEN
+--        DBMS_OUTPUT.PUT_LINE('Access rejected: ' || SQLERRM);
+--END;
+--/

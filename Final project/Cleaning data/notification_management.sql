@@ -1,0 +1,316 @@
+/* =========================================================
+   SECTION 1: NOTIFICATION VIEW
+   ========================================================= */
+
+CREATE OR REPLACE VIEW DQMS_NOTIFICATIONS_V AS
+WITH NOTIFICATION_EVENTS AS (
+    SELECT
+        H.HISTORY_ID,
+        H.QUEUE_ID,
+        H.STAFF_ID,
+        H.ACTION_TYPE,
+        H.ACTION_TIME,
+        H.REMARKS,
+        Q.QUEUE_NUMBER,
+        Q.QUEUE_STATUS,
+        A.PATIENT_ID,
+        P.FIRST_NAME || ' ' || P.LAST_NAME AS PATIENT_NAME,
+        S.FIRST_NAME || ' ' || S.LAST_NAME AS STAFF_NAME
+    FROM QUEUE_HISTORY H
+    JOIN QUEUE_TICKETS Q
+        ON H.QUEUE_ID = Q.QUEUE_ID
+    JOIN APPOINTMENTS A
+        ON Q.APPOINTMENT_ID = A.APPOINTMENT_ID
+    JOIN PATIENTS P
+        ON A.PATIENT_ID = P.PATIENT_ID
+    JOIN STAFF S
+        ON H.STAFF_ID = S.STAFF_ID
+    WHERE H.ACTION_TIME >= SYSTIMESTAMP - INTERVAL '1' DAY
+),
+RECIPIENT_ROLES AS (
+    SELECT 'CHECKED_IN' AS ACTION_TYPE, 1 AS ROLE_ID FROM DUAL
+    UNION ALL
+    SELECT 'CHECKED_IN', 2 FROM DUAL
+    UNION ALL
+    SELECT 'CHECKED_IN', 4 FROM DUAL
+
+    UNION ALL
+    SELECT 'CALLED', 1 FROM DUAL
+    UNION ALL
+    SELECT 'CALLED', 3 FROM DUAL
+    UNION ALL
+    SELECT 'CALLED', 4 FROM DUAL
+
+    UNION ALL
+    SELECT 'SERVICE_STARTED', 1 FROM DUAL
+    UNION ALL
+    SELECT 'SERVICE_STARTED', 3 FROM DUAL
+    UNION ALL
+    SELECT 'SERVICE_STARTED', 4 FROM DUAL
+
+    UNION ALL
+    SELECT 'SERVICE_COMPLETED', 1 FROM DUAL
+    UNION ALL
+    SELECT 'SERVICE_COMPLETED', 2 FROM DUAL
+    UNION ALL
+    SELECT 'SERVICE_COMPLETED', 3 FROM DUAL
+    UNION ALL
+    SELECT 'SERVICE_COMPLETED', 4 FROM DUAL
+
+    UNION ALL
+    SELECT 'SKIPPED', 1 FROM DUAL
+    UNION ALL
+    SELECT 'SKIPPED', 2 FROM DUAL
+    UNION ALL
+    SELECT 'SKIPPED', 4 FROM DUAL
+)
+SELECT
+    E.HISTORY_ID || '-' || R.ROLE_ID AS NOTIFICATION_ID,
+    R.ROLE_ID AS RECIPIENT_ROLE_ID,
+    RO.ROLE_NAME AS RECIPIENT_ROLE,
+    E.HISTORY_ID,
+    E.QUEUE_ID,
+    E.QUEUE_NUMBER,
+    E.PATIENT_ID,
+    E.PATIENT_NAME,
+    E.ACTION_TYPE AS NOTIFICATION_TYPE,
+    E.ACTION_TIME AS NOTIFICATION_TIME,
+    E.STAFF_ID AS ACTION_BY_STAFF_ID,
+    E.STAFF_NAME AS ACTION_BY_STAFF,
+    E.QUEUE_STATUS,
+    E.REMARKS,
+    CASE E.ACTION_TYPE
+        WHEN 'CHECKED_IN' THEN
+            'Patient ' || E.PATIENT_NAME ||
+            ' checked in. Queue number: ' || E.QUEUE_NUMBER
+
+        WHEN 'CALLED' THEN
+            'Patient ' || E.PATIENT_NAME ||
+            ' has been called. Queue number: ' || E.QUEUE_NUMBER
+
+        WHEN 'SERVICE_STARTED' THEN
+            'Service started for patient ' || E.PATIENT_NAME ||
+            '. Queue number: ' || E.QUEUE_NUMBER
+
+        WHEN 'SERVICE_COMPLETED' THEN
+            'Service completed for patient ' || E.PATIENT_NAME ||
+            '. Queue number: ' || E.QUEUE_NUMBER
+
+        WHEN 'SKIPPED' THEN
+            'Patient ' || E.PATIENT_NAME ||
+            ' was skipped. Queue number: ' || E.QUEUE_NUMBER
+    END AS NOTIFICATION_MESSAGE
+FROM NOTIFICATION_EVENTS E
+JOIN RECIPIENT_ROLES R
+    ON E.ACTION_TYPE = R.ACTION_TYPE
+JOIN ROLES RO
+    ON R.ROLE_ID = RO.ROLE_ID;
+    
+    SELECT
+    OBJECT_NAME,
+    STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_NAME = 'DQMS_NOTIFICATIONS_V'
+  AND OBJECT_TYPE = 'VIEW';
+  
+--Notification management Testing
+
+SELECT
+    NOTIFICATION_ID,
+    RECIPIENT_ROLE,
+    QUEUE_NUMBER,
+    PATIENT_NAME,
+    NOTIFICATION_TYPE,
+    NOTIFICATION_MESSAGE,
+    NOTIFICATION_TIME
+FROM DQMS_NOTIFICATIONS_V
+ORDER BY NOTIFICATION_TIME DESC
+FETCH FIRST 20 ROWS ONLY;
+
+SELECT
+    USER_ID,
+    USERNAME,
+    STAFF_ID,
+    ROLE_ID,
+    ACCOUNT_STATUS
+FROM SYSTEM_USERS
+ORDER BY ROLE_ID, USER_ID;
+
+/* =========================================================
+   SECTION 2: USER-SPECIFIC NOTIFICATION VIEW
+   ========================================================= */
+
+CREATE OR REPLACE VIEW DQMS_USER_NOTIFICATIONS_V AS
+SELECT
+    U.USER_ID,
+    U.USERNAME,
+    U.STAFF_ID AS RECIPIENT_STAFF_ID,
+    N.NOTIFICATION_ID,
+    N.RECIPIENT_ROLE,
+    N.HISTORY_ID,
+    N.QUEUE_ID,
+    N.QUEUE_NUMBER,
+    N.PATIENT_ID,
+    N.PATIENT_NAME,
+    N.NOTIFICATION_TYPE,
+    N.NOTIFICATION_MESSAGE,
+    N.NOTIFICATION_TIME,
+    N.ACTION_BY_STAFF_ID,
+    N.ACTION_BY_STAFF,
+    N.QUEUE_STATUS,
+    N.REMARKS
+FROM SYSTEM_USERS U
+JOIN DQMS_NOTIFICATIONS_V N
+    ON U.ROLE_ID = N.RECIPIENT_ROLE_ID
+WHERE U.ACCOUNT_STATUS = 'Active';
+
+SELECT
+    OBJECT_NAME,
+    STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_NAME = 'DQMS_USER_NOTIFICATIONS_V'
+  AND OBJECT_TYPE = 'VIEW';
+  
+  ---Testing
+  
+SELECT
+    USERNAME,
+    RECIPIENT_ROLE,
+    COUNT(*) AS TOTAL_NOTIFICATIONS,
+    MAX(NOTIFICATION_TIME) AS LATEST_NOTIFICATION
+FROM DQMS_USER_NOTIFICATIONS_V
+GROUP BY
+    USERNAME,
+    RECIPIENT_ROLE
+ORDER BY USERNAME;
+
+SELECT
+    USERNAME,
+    QUEUE_NUMBER,
+    PATIENT_NAME,
+    NOTIFICATION_TYPE,
+    NOTIFICATION_MESSAGE,
+    NOTIFICATION_TIME
+FROM DQMS_USER_NOTIFICATIONS_V
+WHERE USERNAME = 'doctor01'
+ORDER BY NOTIFICATION_TIME DESC;
+
+/* =========================================================
+   SECTION 3: NOTIFICATION DISPLAY PROCEDURE
+   ========================================================= */
+
+CREATE OR REPLACE PROCEDURE DISPLAY_USER_NOTIFICATIONS (
+    p_user_id IN SYSTEM_USERS.USER_ID%TYPE
+)
+AS
+    v_username SYSTEM_USERS.USERNAME%TYPE;
+    v_status   SYSTEM_USERS.ACCOUNT_STATUS%TYPE;
+    v_count    NUMBER := 0;
+BEGIN
+    SELECT USERNAME, ACCOUNT_STATUS
+    INTO v_username, v_status
+    FROM SYSTEM_USERS
+    WHERE USER_ID = p_user_id;
+
+    IF v_status <> 'Active' THEN
+        RAISE_APPLICATION_ERROR(
+            -20230,
+            'Notifications are available only to active accounts.'
+        );
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE('========================================');
+    DBMS_OUTPUT.PUT_LINE('NOTIFICATIONS FOR: ' || v_username);
+    DBMS_OUTPUT.PUT_LINE('========================================');
+
+    FOR rec IN (
+        SELECT
+            QUEUE_NUMBER,
+            PATIENT_NAME,
+            NOTIFICATION_TYPE,
+            NOTIFICATION_MESSAGE,
+            NOTIFICATION_TIME
+        FROM DQMS_USER_NOTIFICATIONS_V
+        WHERE USER_ID = p_user_id
+        ORDER BY NOTIFICATION_TIME DESC
+    )
+    LOOP
+        v_count := v_count + 1;
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Notification ' || v_count
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Queue: ' || rec.QUEUE_NUMBER
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Patient: ' || rec.PATIENT_NAME
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Type: ' || rec.NOTIFICATION_TYPE
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Message: ' || rec.NOTIFICATION_MESSAGE
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'Time: ' ||
+            TO_CHAR(
+                rec.NOTIFICATION_TIME,
+                'DD-MON-YYYY HH:MI:SS PM'
+            )
+        );
+
+        DBMS_OUTPUT.PUT_LINE('----------------------------------------');
+    END LOOP;
+
+    IF v_count = 0 THEN
+        DBMS_OUTPUT.PUT_LINE('No new notifications.');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE(
+            'Total notifications: ' || v_count
+        );
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE('========================================');
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        RAISE_APPLICATION_ERROR(
+            -20231,
+            'User account does not exist.'
+        );
+END;
+/
+
+BEGIN
+    DISPLAY_USER_NOTIFICATIONS(3);
+END;
+/
+BEGIN
+    DISPLAY_USER_NOTIFICATIONS(2);
+END;
+/
+BEGIN
+    DISPLAY_USER_NOTIFICATIONS(4);
+END;
+/
+BEGIN
+    DISPLAY_USER_NOTIFICATIONS(1);
+END;
+/
+SELECT
+    OBJECT_NAME,
+    OBJECT_TYPE,
+    STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_NAME IN (
+    'DQMS_NOTIFICATIONS_V',
+    'DQMS_USER_NOTIFICATIONS_V',
+    'DISPLAY_USER_NOTIFICATIONS'
+)
+ORDER BY OBJECT_TYPE, OBJECT_NAME;
