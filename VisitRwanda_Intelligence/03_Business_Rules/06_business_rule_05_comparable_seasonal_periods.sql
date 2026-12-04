@@ -1,86 +1,40 @@
--- RULE 5: Inspect time-period and indicator columns
+
+/* ============================================================
+   VISITRWANDA INTELLIGENCE
+   BUSINESS RULE 5: COMPARABLE SEASONAL PERIODS
+
+   Original business rule:
+   Seasonal comparisons must use the same type of data
+   and comparable periods.
+
+   Purpose:
+   Inspect the available historical data and enforce
+   comparable annual gorilla-statistics comparisons.
+
+   Important:
+   These inspection queries are READ-ONLY.
+   The validation procedure does not modify historical data.
+   ============================================================ */
+
+
+/* ============================================================
+   SECTION 1: INSPECT TOURISM METRIC TABLE STRUCTURE
+   ============================================================ */
 
 SELECT
-    TABLE_NAME,
+    COLUMN_ID,
     COLUMN_NAME,
     DATA_TYPE,
+    DATA_LENGTH,
     NULLABLE
 FROM USER_TAB_COLUMNS
-WHERE TABLE_NAME IN (
-    'YEAR_DIMENSION',
-    'PARK_VISITS',
-    'VISITOR_STATISTICS',
-    'ACCOMMODATION_CAPACITY',
-    'GORILLA_STATISTICS',
-    'TOURISM_INVESTMENT',
-    'TOURISM_METRIC'
-)
-AND (
-    UPPER(COLUMN_NAME) LIKE '%YEAR%'
-    OR UPPER(COLUMN_NAME) LIKE '%DATE%'
-    OR UPPER(COLUMN_NAME) LIKE '%MONTH%'
-    OR UPPER(COLUMN_NAME) LIKE '%PERIOD%'
-    OR UPPER(COLUMN_NAME) LIKE '%SEASON%'
-    OR UPPER(COLUMN_NAME) LIKE '%METRIC%'
-    OR UPPER(COLUMN_NAME) LIKE '%INDICATOR%'
-    OR UPPER(COLUMN_NAME) LIKE '%CATEGORY%'
-)
-ORDER BY TABLE_NAME, COLUMN_ID;
--- RULE 5: Compare annual coverage across datasets
+WHERE TABLE_NAME = 'TOURISM_METRIC'
+ORDER BY COLUMN_ID;
 
-SELECT
-    'PARK_VISITS' AS DATASET,
-    COUNT(*) AS RECORDS,
-    MIN(VISIT_YEAR) AS FIRST_YEAR,
-    MAX(VISIT_YEAR) AS LAST_YEAR,
-    COUNT(DISTINCT VISIT_YEAR) AS DISTINCT_YEARS
-FROM PARK_VISITS
 
-UNION ALL
-
-SELECT
-    'VISITOR_STATISTICS',
-    COUNT(*),
-    MIN(Y.YEAR_ID),
-    MAX(Y.YEAR_ID),
-    COUNT(DISTINCT Y.YEAR_ID)
-FROM VISITOR_STATISTICS V
-JOIN YEAR_DIMENSION Y ON V.YEAR_ID = Y.YEAR_ID
-
-UNION ALL
-
-SELECT
-    'ACCOMMODATION_CAPACITY',
-    COUNT(*),
-    MIN(Y.YEAR_ID),
-    MAX(Y.YEAR_ID),
-    COUNT(DISTINCT Y.YEAR_ID)
-FROM ACCOMMODATION_CAPACITY A
-JOIN YEAR_DIMENSION Y ON A.YEAR_ID = Y.YEAR_ID
-
-UNION ALL
-
-SELECT
-    'GORILLA_STATISTICS',
-    COUNT(*),
-    MIN(Y.YEAR_ID),
-    MAX(Y.YEAR_ID),
-    COUNT(DISTINCT Y.YEAR_ID)
-FROM GORILLA_STATISTICS G
-JOIN YEAR_DIMENSION Y ON G.YEAR_ID = Y.YEAR_ID
-
-UNION ALL
-
-SELECT
-    'TOURISM_INVESTMENT',
-    COUNT(*),
-    MIN(Y.YEAR_ID),
-    MAX(Y.YEAR_ID),
-    COUNT(DISTINCT Y.YEAR_ID)
-FROM TOURISM_INVESTMENT T
-JOIN YEAR_DIMENSION Y ON T.YEAR_ID = Y.YEAR_ID;
-
--- Inspect available tourism indicators
+/* ============================================================
+   SECTION 2: INSPECT AVAILABLE TOURISM INDICATORS
+   ============================================================ */
 
 SELECT
     METRIC_ID,
@@ -88,122 +42,472 @@ SELECT
     METRIC_DESCRIPTION
 FROM TOURISM_METRIC
 ORDER BY METRIC_ID;
--- RULE 5: List actual years available in each dataset
 
-SELECT DATASET, DATA_YEAR
-FROM (
-    SELECT 'PARK_VISITS' AS DATASET, VISIT_YEAR AS DATA_YEAR
-    FROM PARK_VISITS
+/*
+   Observed indicators:
 
-    UNION ALL
+   METRIC_ID 1:
+   New born
+   Number of newborn mountain gorillas recorded annually.
 
-    SELECT 'VISITOR_STATISTICS', V.YEAR_ID
-    FROM VISITOR_STATISTICS V
+   METRIC_ID 2:
+   Number of Gorillas Families
+   Number of mountain gorilla families recorded annually.
 
-    UNION ALL
+   METRIC_ID 3:
+   Total number of monitored gorillas
+   Total number of monitored mountain gorillas recorded annually.
 
-    SELECT 'ACCOMMODATION_CAPACITY', A.YEAR_ID
-    FROM ACCOMMODATION_CAPACITY A
+   All three indicators are annual measurements.
+*/
 
-    UNION ALL
 
-    SELECT 'GORILLA_STATISTICS', G.YEAR_ID
-    FROM GORILLA_STATISTICS G
-
-    UNION ALL
-
-    SELECT 'TOURISM_INVESTMENT', T.YEAR_ID
-    FROM TOURISM_INVESTMENT T
-)
-ORDER BY 1, 2;
--- RULE 5: Check missing years in each dataset
+/* ============================================================
+   SECTION 3: INSPECT YEAR DIMENSION STRUCTURE
+   ============================================================ */
 
 SELECT
-    'PARK_VISITS' AS DATASET,
-    Y.YEAR_ID AS MISSING_YEAR
-FROM YEAR_DIMENSION Y
-WHERE Y.YEAR_ID BETWEEN 2005 AND 2024
-AND NOT EXISTS (
-    SELECT 1 FROM PARK_VISITS P
-    WHERE P.VISIT_YEAR = Y.YEAR_ID
-)
+    COLUMN_ID,
+    COLUMN_NAME,
+    DATA_TYPE,
+    NULLABLE
+FROM USER_TAB_COLUMNS
+WHERE TABLE_NAME = 'YEAR_DIMENSION'
+ORDER BY COLUMN_ID;
 
-UNION ALL
+/*
+   Inspection finding:
 
-SELECT
-    'VISITOR_STATISTICS',
-    Y.YEAR_ID
-FROM YEAR_DIMENSION Y
-WHERE Y.YEAR_ID BETWEEN 2008 AND 2024
-AND NOT EXISTS (
-    SELECT 1 FROM VISITOR_STATISTICS V
-    WHERE V.YEAR_ID = Y.YEAR_ID
-)
+   YEAR_DIMENSION contains only YEAR_ID.
+   YEAR_ID stores the year value directly.
+*/
 
-UNION ALL
+
+/* ============================================================
+   SECTION 4: INSPECT GORILLA STATISTICS STRUCTURE
+   ============================================================ */
 
 SELECT
-    'TOURISM_INVESTMENT',
-    Y.YEAR_ID
-FROM YEAR_DIMENSION Y
-WHERE Y.YEAR_ID BETWEEN 2017 AND 2024
-AND NOT EXISTS (
-    SELECT 1 FROM TOURISM_INVESTMENT T
-    WHERE T.YEAR_ID = Y.YEAR_ID
-)
-
-ORDER BY 1, 2;
+    COLUMN_ID,
+    COLUMN_NAME,
+    DATA_TYPE,
+    NULLABLE
+FROM USER_TAB_COLUMNS
+WHERE TABLE_NAME = 'GORILLA_STATISTICS'
+ORDER BY COLUMN_ID;
 
 
--- RULE 5: Check gorilla indicator coverage by year
+/* ============================================================
+   SECTION 5: INSPECT ANNUAL GORILLA OBSERVATIONS
+   ============================================================ */
+
+SELECT
+    G.YEAR_ID,
+    G.METRIC_ID,
+    M.METRIC_NAME,
+    G.VALUE
+FROM GORILLA_STATISTICS G
+JOIN TOURISM_METRIC M
+    ON G.METRIC_ID = M.METRIC_ID
+ORDER BY
+    G.YEAR_ID,
+    G.METRIC_ID;
+
+/*
+   Observed historical coverage:
+
+   YEAR 2018: 3 indicators
+   YEAR 2019: 3 indicators
+   YEAR 2020: 2 indicators
+   YEAR 2021: 3 indicators
+   YEAR 2022: 2 indicators
+   YEAR 2023: 3 indicators
+   YEAR 2024: 3 indicators
+
+   Total observations: 19
+
+   Missing observations identified:
+
+   - Metric 1 (New born): missing in 2020.
+   - Metric 3 (Total monitored gorillas): missing in 2022.
+
+   Missing observations must not be treated as zero.
+*/
+
+
+/* ============================================================
+   SECTION 6: IDENTIFY MISSING INDICATORS BY YEAR
+   ============================================================ */
 
 SELECT
     Y.YEAR_ID,
-    COUNT(DISTINCT G.METRIC_ID) AS INDICATORS_RECORDED
+    M.METRIC_ID,
+    M.METRIC_NAME
 FROM YEAR_DIMENSION Y
-LEFT JOIN GORILLA_STATISTICS G
-    ON G.YEAR_ID = Y.YEAR_ID
+CROSS JOIN TOURISM_METRIC M
 WHERE Y.YEAR_ID BETWEEN 2018 AND 2024
-GROUP BY Y.YEAR_ID
-ORDER BY Y.YEAR_ID;
--- RULE 5: Find existing comparison or seasonal-analysis code
+AND NOT EXISTS (
+    SELECT 1
+    FROM GORILLA_STATISTICS G
+    WHERE G.YEAR_ID = Y.YEAR_ID
+      AND G.METRIC_ID = M.METRIC_ID
+)
+ORDER BY
+    Y.YEAR_ID,
+    M.METRIC_ID;
+
+
+/* ============================================================
+   SECTION 7: INSPECT ANNUAL COVERAGE BY INDICATOR
+   ============================================================ */
 
 SELECT
-    NAME,
-    TYPE,
-    LINE,
-    TEXT
-FROM USER_SOURCE
-WHERE UPPER(TEXT) LIKE '%SEASON%'
-   OR UPPER(TEXT) LIKE '%COMPAR%'
-   OR UPPER(TEXT) LIKE '%PERIOD%'
-   OR UPPER(TEXT) LIKE '%TREND%'
-ORDER BY NAME, TYPE, LINE;
+    G.METRIC_ID,
+    M.METRIC_NAME,
+    COUNT(*) AS AVAILABLE_OBSERVATIONS,
+    MIN(G.YEAR_ID) AS FIRST_YEAR,
+    MAX(G.YEAR_ID) AS LAST_YEAR
+FROM GORILLA_STATISTICS G
+JOIN TOURISM_METRIC M
+    ON G.METRIC_ID = M.METRIC_ID
+GROUP BY
+    G.METRIC_ID,
+    M.METRIC_NAME
+ORDER BY G.METRIC_ID;
+
+
+/* ============================================================
+   SECTION 8: RULE 5 IMPLEMENTATION
+
+   Procedure:
+   PR_VALIDATE_ANNUAL_COMPARISON
+
+   Purpose:
+   Validate whether two annual observations can be compared
+   for the same gorilla-statistics indicator.
+
+   Validation requirements:
+
+   1. Only annual comparisons are supported.
+   2. The tourism indicator must exist.
+   3. Both comparison years are required.
+   4. The starting year must be earlier than the ending year.
+   5. Both years must exist in YEAR_DIMENSION.
+   6. The starting year must have an observation.
+   7. The ending year must have an observation.
+   8. Missing observations must not be treated as zero.
+
+   Scope:
+   GORILLA_STATISTICS only.
+   ============================================================ */
+
+CREATE OR REPLACE PROCEDURE PR_VALIDATE_ANNUAL_COMPARISON (
+    P_METRIC_ID    IN NUMBER,
+    P_START_YEAR   IN NUMBER,
+    P_END_YEAR     IN NUMBER,
+    P_PERIOD_TYPE  IN VARCHAR2
+)
+AS
+    L_COUNT        NUMBER;
+    L_START_ROWS   NUMBER;
+    L_END_ROWS     NUMBER;
+    L_START_VALUES NUMBER;
+    L_END_VALUES   NUMBER;
+
+BEGIN
+
+    -- 1. Only annual comparisons are supported.
+
+    IF P_PERIOD_TYPE IS NULL
+       OR UPPER(TRIM(P_PERIOD_TYPE)) <> 'ANNUAL' THEN
+
+        RAISE_APPLICATION_ERROR(
+            -20021,
+            'Unsupported period. Only annual comparisons are available.'
+        );
+
+    END IF;
+
+
+    -- 2. The tourism indicator is required.
+
+    IF P_METRIC_ID IS NULL THEN
+
+        RAISE_APPLICATION_ERROR(
+            -20022,
+            'A tourism indicator is required.'
+        );
+
+    END IF;
+
+
+    -- 3. Check that the tourism indicator exists.
+
+    SELECT COUNT(*)
+    INTO L_COUNT
+    FROM TOURISM_METRIC
+    WHERE METRIC_ID = P_METRIC_ID;
+
+    IF L_COUNT = 0 THEN
+
+        RAISE_APPLICATION_ERROR(
+            -20023,
+            'Invalid tourism indicator.'
+        );
+
+    END IF;
+
+
+    -- 4. Both comparison years are required.
+
+    IF P_START_YEAR IS NULL OR P_END_YEAR IS NULL THEN
+
+        RAISE_APPLICATION_ERROR(
+            -20024,
+            'Both comparison years are required.'
+        );
+
+    END IF;
+
+
+    -- 5. Starting year must be earlier than ending year.
+
+    IF P_START_YEAR >= P_END_YEAR THEN
+
+        RAISE_APPLICATION_ERROR(
+            -20025,
+            'The starting year must be earlier than the ending year.'
+        );
+
+    END IF;
+
+
+    -- 6. Both years must exist in YEAR_DIMENSION.
+
+    SELECT COUNT(*)
+    INTO L_COUNT
+    FROM YEAR_DIMENSION
+    WHERE YEAR_ID IN (P_START_YEAR, P_END_YEAR);
+
+    IF L_COUNT <> 2 THEN
+
+        RAISE_APPLICATION_ERROR(
+            -20026,
+            'One or both comparison years are invalid.'
+        );
+
+    END IF;
+
+
+    -- 7. Check the starting year's observation.
+
+    SELECT
+        COUNT(*),
+        COUNT(VALUE)
+    INTO
+        L_START_ROWS,
+        L_START_VALUES
+    FROM GORILLA_STATISTICS
+    WHERE METRIC_ID = P_METRIC_ID
+      AND YEAR_ID = P_START_YEAR;
+
+    IF L_START_ROWS = 0 OR L_START_VALUES = 0 THEN
+
+        RAISE_APPLICATION_ERROR(
+            -20027,
+            'No observation exists for the selected indicator in the starting year.'
+        );
+
+    END IF;
+
+
+    -- 8. Check the ending year's observation.
+
+    SELECT
+        COUNT(*),
+        COUNT(VALUE)
+    INTO
+        L_END_ROWS,
+        L_END_VALUES
+    FROM GORILLA_STATISTICS
+    WHERE METRIC_ID = P_METRIC_ID
+      AND YEAR_ID = P_END_YEAR;
+
+    IF L_END_ROWS = 0 OR L_END_VALUES = 0 THEN
+
+        RAISE_APPLICATION_ERROR(
+            -20028,
+            'No observation exists for the selected indicator in the ending year.'
+        );
+
+    END IF;
+
+
+    -- 9. Both observations are available.
+
+    DBMS_OUTPUT.PUT_LINE(
+        'VALIDATION PASSED: Comparable annual observations are available.'
+    );
+
+    DBMS_OUTPUT.PUT_LINE('Indicator ID: ' || P_METRIC_ID);
+    DBMS_OUTPUT.PUT_LINE('Starting year: ' || P_START_YEAR);
+    DBMS_OUTPUT.PUT_LINE('Ending year: ' || P_END_YEAR);
+
+END;
+/
+
+/* ============================================================
+   SECTION 9: VERIFY PROCEDURE COMPILATION
+   ============================================================ */
+
+SELECT
+    OBJECT_NAME,
+    OBJECT_TYPE,
+    STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_NAME = 'PR_VALIDATE_ANNUAL_COMPARISON'
+  AND OBJECT_TYPE = 'PROCEDURE';
+
 /*
-PROJECT: VisitRwanda Intelligence
+   Actual result:
 
-BUSINESS RULE 5:
-Seasonal comparisons must use the same type of data
-and comparable periods.
-
-INSPECTION FINDINGS:
-1. Available datasets contain annual observations.
-2. PARK_VISITS covers 2005-2024.
-3. VISITOR_STATISTICS covers 2008-2024.
-4. ACCOMMODATION_CAPACITY covers 2018-2024.
-5. GORILLA_STATISTICS covers 2018-2024.
-6. TOURISM_INVESTMENT has no record for 2023.
-7. GORILLA_STATISTICS has only two indicators in 2020 and 2022.
-8. No existing seasonal or comparison procedure was found.
-
-DECISION:
-Comparisons must use the same indicator and overlapping years.
-Missing years and indicators must not be treated as zero.
-Monthly and quarterly seasonal comparisons are not currently
-supported because the database contains annual observations.
-
-ENFORCEMENT:
-To be implemented in the analytics and reporting procedures.
-
-STATUS: PARTIALLY SUPPORTED - ENFORCEMENT PENDING.
+   PR_VALIDATE_ANNUAL_COMPARISON
+   STATUS: VALID
 */
+
+
+/* ============================================================
+   SECTION 10: RULE 5 TEST SCENARIOS AND RESULTS
+   ============================================================ */
+
+/*
+   TEST 1: VALID ANNUAL COMPARISON
+
+   Indicator: 1 (New born)
+   Starting year: 2018
+   Ending year: 2019
+   Period: ANNUAL
+
+   Expected:
+   Accept the comparison.
+
+   Actual:
+   PASSED.
+
+   Output:
+   VALIDATION PASSED: Comparable annual observations are available.
+   Indicator ID: 1
+   Starting year: 2018
+   Ending year: 2019
+*/
+
+
+/*
+   TEST 2: MISSING HISTORICAL OBSERVATION
+
+   Indicator: 1 (New born)
+   Starting year: 2019
+   Ending year: 2020
+   Period: ANNUAL
+
+   Expected:
+   Reject the comparison because Metric 1 has no observation in 2020.
+
+   Actual:
+   PASSED.
+
+   Error:
+   ORA-20028:
+   No observation exists for the selected indicator in the ending year.
+*/
+
+
+/*
+   TEST 3: UNSUPPORTED MONTHLY COMPARISON
+
+   Indicator: 1 (New born)
+   Starting year: 2018
+   Ending year: 2019
+   Period: MONTHLY
+
+   Expected:
+   Reject the comparison because monthly observations are unavailable.
+
+   Actual:
+   PASSED.
+
+   Error:
+   ORA-20021:
+   Unsupported period. Only annual comparisons are available.
+*/
+
+
+/*
+   TEST 4: INVALID TOURISM INDICATOR
+
+   Indicator: 99
+   Starting year: 2018
+   Ending year: 2019
+   Period: ANNUAL
+
+   Expected:
+   Reject the comparison because indicator 99 does not exist.
+
+   Actual:
+   PASSED.
+
+   Error:
+   ORA-20023:
+   Invalid tourism indicator.
+*/
+
+
+/* ============================================================
+   SECTION 11: RULE 5 IMPLEMENTATION CONCLUSION
+   ============================================================ */
+
+/*
+   ORIGINAL BUSINESS RULE:
+
+   Seasonal comparisons must use the same type of data
+   and comparable periods.
+
+   IMPLEMENTATION:
+
+   Procedure:
+   PR_VALIDATE_ANNUAL_COMPARISON
+
+   CURRENT SCOPE:
+
+   - Validates annual comparisons in GORILLA_STATISTICS.
+   - Requires the same indicator for both years.
+   - Requires both years to exist in YEAR_DIMENSION.
+   - Rejects missing historical observations.
+   - Rejects unsupported monthly and quarterly comparisons.
+   - Rejects invalid tourism indicator IDs.
+   - Does not modify historical records.
+
+   TEST RESULTS:
+
+   1. Valid annual comparison: PASSED.
+   2. Missing observation: PASSED.
+   3. Unsupported monthly comparison: PASSED.
+   4. Invalid indicator: PASSED.
+
+   LIMITATIONS:
+
+   - Current implementation covers GORILLA_STATISTICS only.
+   - Other tourism datasets are not yet covered.
+   - Monthly and quarterly comparisons require more detailed
+     historical data.
+   - The procedure must be called by future analytics
+     processes to enforce the validation.
+   - The procedure checks that observations exist and are
+     non-NULL; it does not independently verify their
+     validation status or data source.
+
+   FINAL STATUS:
+
+   PARTIALLY IMPLEMENTED AND TESTED.
+
+   ============================================================ */
