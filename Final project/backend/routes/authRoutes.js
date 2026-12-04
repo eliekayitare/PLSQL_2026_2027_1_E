@@ -121,5 +121,46 @@ router.get('/me', authenticateToken, async (req, res) => {
     })
   }
 })
+// POST /api/auth/logout
+router.post('/logout', authenticateToken, async (req, res) => {
+  const token = req.headers.authorization.split(' ')[1]
+  const session = sessions.get(token)
 
+  try {
+    // Clear the Oracle authentication context.
+    await req.oracleConnection.execute(
+      `BEGIN
+         DQMS_AUTH_PKG.LOGOUT;
+       END;`
+    )
+
+    // Remove the active session.
+    sessions.delete(token)
+
+    // Close the Oracle connection.
+    await req.oracleConnection.close()
+
+    res.json({
+      status: 'success',
+      message: 'Logout successful.'
+    })
+
+  } catch (error) {
+    console.error('Logout error:', error.message)
+
+    // Still remove the session and release its connection.
+    sessions.delete(token)
+
+    try {
+      await req.oracleConnection.close()
+    } catch (closeError) {
+      console.error('Connection cleanup error:', closeError.message)
+    }
+
+    res.status(500).json({
+      status: 'error',
+      message: 'Logout encountered an error.'
+    })
+  }
+})
 module.exports = router

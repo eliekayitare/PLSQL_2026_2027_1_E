@@ -1,17 +1,22 @@
 
 import { useEffect, useState } from 'react'
 
+import { useAuth } from '../context/AuthContext'
+
 function Dashboard() {
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const { token } = useAuth()
 
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const response = await fetch(
-          'http://localhost:5000/api/dashboard/stats'
-        )
+        const response = await fetch('http://localhost:5000/api/dashboard/stats', {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
 
         if (!response.ok) {
           throw new Error('Failed to retrieve dashboard statistics')
@@ -27,7 +32,7 @@ function Dashboard() {
     }
 
     fetchStats()
-  }, [])
+  }, [token])
 
   if (loading) {
     return <div className="page-content">Loading dashboard...</div>

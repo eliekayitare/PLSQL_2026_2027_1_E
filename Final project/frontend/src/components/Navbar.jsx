@@ -1,8 +1,11 @@
 
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 
 function Navbar() {
   const location = useLocation()
+  const navigate = useNavigate()
+  const { user, logout } = useAuth()
 
   const pageTitles = {
     '/': 'Dashboard',
@@ -16,6 +19,18 @@ function Navbar() {
 
   const currentTitle = pageTitles[location.pathname] || 'Dashboard'
 
+  const roleNames = {
+    1: 'Administrator',
+    2: 'Receptionist',
+    3: 'Doctor',
+    4: 'Department Manager',
+  }
+
+  async function handleLogout() {
+    await logout()
+    navigate('/login', { replace: true })
+  }
+
   return (
     <header className="topbar">
       <div>
@@ -24,8 +39,18 @@ function Navbar() {
       </div>
 
       <div className="user-profile">
-        <span>Administrator</span>
-        <div className="avatar">A</div>
+        <div>
+          <strong>{user?.username || 'User'}</strong>
+          <p>{roleNames[user?.roleId] || 'Staff'}</p>
+        </div>
+
+        <div className="avatar">
+          {(user?.username || 'U').charAt(0).toUpperCase()}
+        </div>
+
+        <button onClick={handleLogout} className="logout-button">
+          Logout
+        </button>
       </div>
     </header>
   )

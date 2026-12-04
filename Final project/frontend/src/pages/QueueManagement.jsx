@@ -1,15 +1,21 @@
 
 import { useEffect, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 
 function QueueManagement() {
   const [queue, setQueue] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const { token } = useAuth()
 
   useEffect(() => {
     const fetchQueue = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/queue')
+        const response = await fetch('http://localhost:5000/api/queue', {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
 
         if (!response.ok) {
           throw new Error('Failed to retrieve queue records')
@@ -25,7 +31,7 @@ function QueueManagement() {
     }
 
     fetchQueue()
-  }, [])
+  }, [token])
 
   const formatDate = (date) => {
     return date ? new Date(date).toLocaleString() : '—'

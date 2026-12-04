@@ -1,17 +1,21 @@
 
 import { useEffect, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 
 function Appointments() {
   const [appointments, setAppointments] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const { token } = useAuth()
 
   useEffect(() => {
     const fetchAppointments = async () => {
       try {
-        const response = await fetch(
-          'http://localhost:5000/api/appointments'
-        )
+        const response = await fetch('http://localhost:5000/api/appointments', {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
 
         if (!response.ok) {
           throw new Error('Failed to retrieve appointments')
@@ -27,7 +31,7 @@ function Appointments() {
     }
 
     fetchAppointments()
-  }, [])
+  }, [token])
 
   const formatDate = (date) => {
     return new Date(date).toLocaleString()

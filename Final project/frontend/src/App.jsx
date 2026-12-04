@@ -1,9 +1,12 @@
 
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+
+import { AuthProvider, useAuth } from './context/AuthContext'
 
 import Sidebar from './components/Sidebar'
 import Navbar from './components/Navbar'
 
+import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Appointments from './pages/Appointments'
 import QueueManagement from './pages/QueueManagement'
@@ -14,15 +17,21 @@ import Settings from './pages/Settings'
 
 import './App.css'
 
-function App() {
+function ProtectedLayout() {
+  const { isAuthenticated } = useAuth()
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />
+  }
+
   return (
-    <BrowserRouter>
-      <div className="app">
-        <Sidebar />
+    <div className="app">
+      <Sidebar />
 
-        <main className="main-content">
-          <Navbar />
+      <main className="main-content">
+        <Navbar />
 
+        <div className="page-content">
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/appointments" element={<Appointments />} />
@@ -31,10 +40,24 @@ function App() {
             <Route path="/predictions" element={<Predictions />} />
             <Route path="/ai-assistant" element={<AIAssistant />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </main>
-      </div>
-    </BrowserRouter>
+        </div>
+      </main>
+    </div>
+  )
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/*" element={<ProtectedLayout />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }
 
