@@ -1,6 +1,5 @@
 
 -- PIPELINE: one procedure that runs the whole ETL in order
--- (reference -> harvest -> losses) and prints a load report.
 
 
 CREATE OR REPLACE PROCEDURE run_pipeline IS
