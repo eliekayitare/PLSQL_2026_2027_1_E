@@ -1,10 +1,8 @@
 
 -- LOAD: loading  good raw rows into the real tables.
---   load_reference : provinces, districts, categories, crops
---   load_harvest   : one row per plot, 1,000 rows at a time
---                    (BULK COLLECT ... LIMIT and FORALL);
---                    bad rows go to load_rejects with a reason
---   load_losses    : one loss row per farmer and crop
+--   load_reference 
+--   load_harvest   
+--   load_losses    
 
 
 CREATE OR REPLACE PACKAGE pkg_load AS
@@ -75,7 +73,6 @@ CREATE OR REPLACE PACKAGE BODY pkg_load AS
         e_bulk_errors EXCEPTION;
         PRAGMA EXCEPTION_INIT(e_bulk_errors, -24381);
 
-        -- Add one raw row to the reject list
         PROCEDURE add_reject(p_row IN raw_harvest%ROWTYPE,
                              p_why IN VARCHAR2) IS
         BEGIN
@@ -88,7 +85,6 @@ CREATE OR REPLACE PACKAGE BODY pkg_load AS
             v_rejects(v_rejects.LAST).raw_value     := p_row.s2q22;
         END add_reject;
 
-        -- Turn one good raw row into a harvest_records row
         PROCEDURE add_good(p_row IN raw_harvest%ROWTYPE) IS
         BEGIN
             v_good.EXTEND;
@@ -138,7 +134,6 @@ CREATE OR REPLACE PACKAGE BODY pkg_load AS
             END LOOP;
 
             -- 2. Insert all good rows in one go. SAVE EXCEPTIONS =
-            --    keep going if a row fails, and list the failures.
             BEGIN
                 FORALL i IN 1 .. v_good.COUNT SAVE EXCEPTIONS
                     INSERT INTO harvest_records VALUES v_good(i);
