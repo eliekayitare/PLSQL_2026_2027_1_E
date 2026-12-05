@@ -1,0 +1,2 @@
+---SELECT table_name FROM user_tables ORDER BY table_name;
+SELECT * FROM EICV7_HOUSEHOLD FETCH FIRST 5 ROWS ONLY;
