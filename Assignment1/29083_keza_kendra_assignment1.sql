@@ -43,3 +43,52 @@ WHERE email LIKE '%@email.com'
 ORDER BY enrollment_date;
 
 -- ===========================================
+-- SECTION B: Aggregation and Grouping
+-- ===========================================
+
+-- B1: departments are joined to employees on the department name; AVG gives the mean salary per
+--     department and ROUND(..., 2) keeps two decimals. ORDER BY uses the alias.
+SELECT d.department_name,
+       ROUND(AVG(e.salary), 2) AS average_salary
+FROM departments d
+JOIN employees e ON e.department = d.department_name
+GROUP BY d.department_name
+ORDER BY average_salary DESC;
+
+-- B2: LEFT JOIN keeps courses that have no enrollment; COUNT(e.enrollment_id) counts only real
+--     enrollment rows, so a course with none shows 0 instead of 1.
+SELECT c.course_name,
+       COUNT(e.enrollment_id) AS enrollment_count
+FROM courses c
+LEFT JOIN enrollments e ON e.course_id = c.course_id
+GROUP BY c.course_id, c.course_name
+ORDER BY enrollment_count DESC;
+
+-- B3: GROUP BY makes one group per course; HAVING filters the groups after counting,
+--     keeping only courses with more than 5 enrollments.
+SELECT c.course_name,
+       COUNT(e.enrollment_id) AS enrollment_count
+FROM courses c
+JOIN enrollments e ON e.course_id = c.course_id
+GROUP BY c.course_id, c.course_name
+HAVING COUNT(e.enrollment_id) > 5
+ORDER BY enrollment_count DESC;
+
+-- B4: WHERE e.score IS NOT NULL removes ungraded enrollments before grouping, so only students
+--     with at least one score appear; AVG is rounded to 1 decimal place.
+SELECT s.first_name || ' ' || s.last_name AS student_name,
+       ROUND(AVG(e.score), 1) AS average_score
+FROM students s
+JOIN enrollments e ON e.student_id = s.student_id
+WHERE e.score IS NOT NULL
+GROUP BY s.student_id, s.first_name, s.last_name
+ORDER BY average_score DESC;
+
+-- B5: three aggregate functions over the whole table in one query; with no GROUP BY the result
+--     is a single row with three labelled columns.
+SELECT MAX(gpa)           AS highest_gpa,
+       MIN(gpa)           AS lowest_gpa,
+       ROUND(AVG(gpa), 2) AS average_gpa
+FROM students;
+
+-- ===========================================
