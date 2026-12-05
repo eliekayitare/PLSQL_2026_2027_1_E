@@ -53,3 +53,15 @@ insert into aqi_categories (category_name, min_aqi, max_aqi, health_advice)
 values ('hazardous', 301, 500, 'emergency conditions. everyone should stay indoors.');
 
 commit;
+
+
+
+-- add full name to users table
+alter table users add (full_name varchar2(100));
+
+-- update the existing dummy users
+update users set full_name = 'John Citizen' where username = 'citizen1';
+update users set full_name = 'Officer Sarah' where username = 'officer1';
+update users set full_name = 'Admin Boss' where username = 'admin1';
+update users set full_name = 'Ghost User' where username = 'inactive_user';
+commit;

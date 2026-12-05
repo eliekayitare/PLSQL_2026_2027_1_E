@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>CAQHAS Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/static/script.js" defer></script>
+</head>
+<body>
+    <div class="header-bar">
+        <h1>CAQHAS - {{ role | upper }} Dashboard</h1>
+        <div>Welcome, <strong>{{ name }}</strong> | <a href="/logout" style="color:red; font-weight:bold; text-decoration:none;">Logout</a></div>
+    </div>
+
+    {% if role == 'citizen' or role == 'environmental_officer' %}
+    <div class="dashboard">
+        {% if role == 'environmental_officer' %}
+        <div class="card" style="grid-column: span 2; border: 2px solid #e74c3c; background: #fff3f3;">
+            <h2>🛠️ Officer Data Operations</h2>
+            <button onclick="runCleaning()" style="background:#e74c3c; color:white; font-weight:bold;">Download & Clean Data Now</button>
+            <div class="result" id="clean-result" style="font-weight:bold; margin-top:10px;">...</div>
+        </div>
+        {% endif %}
+
+        <div class="card" style="grid-column: span 2; border-left: 5px solid #2980b9;">
+            <h2>📋 Data Pipeline Quality Report</h2>
+            <div id="data-quality" style="display:flex; justify-content:space-around; text-align:center; margin-top:10px;">
+                <div><h3>Total API Rows</h3><p id="dq-total" style="font-size:20px; font-weight:bold;">...</p></div>
+                <div><h3 style="color:green;">Accepted Rows</h3><p id="dq-accepted" style="font-size:20px; font-weight:bold; color:green;">...</p></div>
+                <div><h3 style="color:red;">Rejected Rows</h3><p id="dq-rejected" style="font-size:20px; font-weight:bold; color:red;">...</p></div>
+            </div>
+            <canvas id="quality-chart" style="max-height: 200px; margin-top: 20px;"></canvas>
+        </div>
+
+        <div class="card" style="grid-column: span 2; border-left: 5px solid #2980b9;">
+            <h2>📋 Latest Data Load Report</h2>
+            <div id="load-report" style="font-size: 16px; line-height: 1.6;">Loading report...</div>
+        </div>
+
+        <div class="card" style="grid-column: span 2; border-left: 5px solid #e74c3c;">
+            <h2>🚨 Health Alerts Management</h2>
+            <div style="display:flex; gap:10px; align-items:center; margin-bottom:15px;">
+                <select id="alert-city-filter" class="city-dropdown"></select>
+                <button onclick="loadAlerts()" style="width:auto;">Load Alerts</button>
+            </div>
+            <div style="max-height: 300px; overflow-y: auto;">
+                <table style="width:100%; text-align:left;" id="alert-table">
+                    <thead><tr><th>City</th><th>Severity</th><th>Message</th><th>Time</th><th>Status</th>{% if role == 'environmental_officer' %}<th>Actions</th>{% endif %}</tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card" style="grid-column: span 2; border: 2px solid #3498db;">
+            <h2>📈 AI Predictions Management</h2>
+            <button onclick="loadPredictions()">Load Predictions</button>
+            <div style="max-height: 300px; overflow-y: auto; margin-top:15px;">
+                <table style="width:100%; text-align:left;" id="prediction-table">
+                    <thead><tr><th>City</th><th>Predicted AQI</th><th>Target Time</th>{% if role == 'environmental_officer' %}<th>Actions</th>{% endif %}</tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card"><h2>1. Highest PM2.5 City</h2><button onclick="loadQ1()">Load Chart</button><canvas id="q1-chart"></canvas></div>
+        <div class="card"><h2>3. AQI Trend: Winter vs Summer</h2><select id="q3-city-filter" class="city-dropdown"></select><button onclick="loadQ3()">Load Chart</button><canvas id="q3-chart"></canvas></div>
+        <div class="card"><h2>4. AQI Categories (Distribution)</h2><select id="q4-city-filter" class="city-dropdown"></select><button onclick="loadPieChart()">Load Chart</button><canvas id="pie-chart"></canvas></div>
+        <div class="card"><h2>5. Worst Hour of the Day</h2><select id="q5-city-filter" class="city-dropdown"></select><button onclick="loadHoursChart()">Load Chart</button><canvas id="hours-chart"></canvas></div>
+
+        <div class="card chat-box" style="grid-column: span 2;">
+            <h2>💬 Ask the AI (Read-Only System)</h2>
+            <div id="chat-history" style="background:#f8f9fa; border:1px solid #ddd; padding:15px; height:200px; overflow-y:scroll; margin-bottom:10px; border-radius:5px;">
+                <p><strong>AI:</strong> Hello {{ name }}! Ask me about air quality averages, alerts, or worst hours.</p>
+            </div>
+            <input type="text" id="ai-input" placeholder="e.g., Which city has the highest average aqi?">
+            <button onclick="askAI()">Send Question</button>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if role == 'system_admin' %}
+    <div class="dashboard">
+        <div class="card" style="grid-column: span 2;">
+            <h2>🛡️ System Health Overview</h2>
+            <div style="display:flex; justify-content:space-around; text-align:center; margin-top:20px;">
+                <div><h3 style="color:#3498db;">Active Users</h3><p id="kpi-users" style="font-size:24px; font-weight:bold;">...</p></div>
+                <div><h3 style="color:#2ecc71;">Total Readings</h3><p id="kpi-readings" style="font-size:24px; font-weight:bold;">...</p></div>
+                <div><h3 style="color:#e74c3c;">Total Alerts</h3><p id="kpi-alerts" style="font-size:24px; font-weight:bold;">...</p></div>
+                <div><h3 style="color:#9b59b6;">Audit Records</h3><p id="kpi-audits" style="font-size:24px; font-weight:bold;">...</p></div>
+            </div>
+        </div>
+
+        <div class="card" style="grid-column: span 2; border-left: 5px solid #2980b9;">
+            <h2>📋 Data Pipeline Quality Report</h2>
+            <div style="display:flex; justify-content:space-around; text-align:center; margin-top:10px;">
+                <div><h3>Total API Rows</h3><p id="dq-total" style="font-size:20px; font-weight:bold;">...</p></div>
+                <div><h3 style="color:green;">Accepted Rows</h3><p id="dq-accepted" style="font-size:20px; font-weight:bold; color:green;">...</p></div>
+                <div><h3 style="color:red;">Rejected Rows</h3><p id="dq-rejected" style="font-size:20px; font-weight:bold; color:red;">...</p></div>
+            </div>
+            <canvas id="quality-chart" style="max-height: 200px; margin-top: 20px;"></canvas>
+        </div>
+
+        <div class="card" style="grid-column: span 2; border: 2px solid #e74c3c; background: #fff3f3;">
+            <h2>🛠️ System Data Operations</h2>
+            <button onclick="runCleaning()" style="background:#e74c3c; color:white; font-weight:bold;">Download & Clean Data Now</button>
+            <div class="result" id="clean-result" style="font-weight:bold; margin-top:10px;">...</div>
+        </div>
+
+        <div class="card" style="grid-column: span 2; border: 2px solid #8e44ad;">
+            <h2>🛡️ User Management</h2>
+            <div style="max-height: 300px; overflow-y: auto;">
+                <table style="width:100%; border-collapse: collapse; margin-top:10px;">
+                    <thead><tr style="background:#f4f7f6; text-align:left; position: sticky; top: 0;"><th style="padding:10px;">ID</th><th style="padding:10px;">Name</th><th style="padding:10px;">Username</th><th style="padding:10px;">Role</th><th style="padding:10px;">Status</th><th style="padding:10px;">Action</th></tr></thead>
+                    <tbody id="admin-users-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card" style="grid-column: span 2; border: 2px solid #c0392b;">
+            <h2>📜 System Audit Log (Real-Time)</h2>
+            <p style="font-size:13px; color:#555;"><strong>Rule R15:</strong> Admins cannot delete these records.</p>
+            <div style="max-height: 300px; overflow-y: auto;">
+                <table style="width:100%; border-collapse: collapse; margin-top:10px;">
+                    <thead><tr style="background:#f4f7f6; text-align:left; position: sticky; top: 0;"><th style="padding:10px;">Audit ID</th><th style="padding:10px;">Table</th><th style="padding:10px;">Action</th><th style="padding:10px;">Changed By</th><th style="padding:10px;">Time</th></tr></thead>
+                    <tbody id="audit-log-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            loadAdminUsers();
+            loadAdminHealth();
+            loadDataQuality();
+            loadAuditLog();
+            setInterval(loadAuditLog, 5000); 
+        });
+    </script>
+    {% endif %}
+</body>
+</html>

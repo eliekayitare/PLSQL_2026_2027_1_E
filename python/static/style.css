@@ -1,0 +1,42 @@
+/* static/style.css */
+body { 
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+    background-color: #eef2f5; 
+    margin: 0; 
+    padding: 20px; 
+}
+.dashboard { 
+    display: grid; 
+    grid-template-columns: 1fr 1fr; 
+    gap: 20px; 
+    max-width: 1200px;
+    margin: 0 auto;
+}
+.card { 
+    background: white; 
+    padding: 20px; 
+    border-radius: 10px; 
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05); 
+}
+h2 { color: #2c3e50; margin-top: 0; font-size: 18px; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+input, select, button { 
+    padding: 10px; 
+    margin: 8px 0; 
+    width: 100%; 
+    box-sizing: border-box; 
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+button { 
+    background-color: #3498db; 
+    color: white; 
+    border: none; 
+    cursor: pointer; 
+    font-weight: bold;
+    transition: background 0.3s;
+}
+button:hover { background-color: #2980b9; }
+.result { margin-top: 15px; font-weight: bold; color: #27ae60; padding: 10px; background: #eafaf1; border-radius: 5px; }
+.error { color: #e74c3c; background: #fdedec; }
+.chat-box { grid-column: span 2; }
+#chat-history { background: #f8f9fa; border: 1px solid #ddd; padding: 15px; height: 150px; overflow-y: scroll; margin-bottom: 10px; border-radius: 5px;}
