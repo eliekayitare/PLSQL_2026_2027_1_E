@@ -18,9 +18,17 @@ CREATE OR REPLACE PACKAGE reg_util_pkg IS
 
   FUNCTION format_rwf (p_amount IN NUMBER) RETURN VARCHAR2;
 
-  -- OVERLOADING NOTE (write in your own words):
-  -- How does Oracle choose which student_name / seats_left to run?
-  -- Why would two versions that each take one NUMBER fail?
+  -- OVERLOADING NOTE
+  -- Oracle chooses the version when the call is compiled, from the number of
+  -- arguments and their data types. student_name(1010) has one NUMBER, so
+  -- version 1 runs; student_name('Jack', 'Anderson') has two VARCHAR2 values,
+  -- so version 2 runs. seats_left(103) runs the NUMBER version and
+  -- seats_left('CS202') the VARCHAR2 version.
+  -- Two versions that both take a single NUMBER would not work: they would
+  -- have the same signature, so a call such as seats_left(103) could match
+  -- both and Oracle could not decide which one to run. Only the parameter
+  -- name would differ, and names do not count; the number or the data type
+  -- of the parameters must differ.
 END reg_util_pkg;
 /
 
