@@ -147,3 +147,48 @@ GROUP BY d.department_id, d.department_name
 ORDER BY d.department_name;
 
 -- ===========================================
+-- SECTION D: Subqueries
+-- ===========================================
+
+-- D1: the inner query finds the course_id of CS202 and the middle query the student_ids enrolled in it;
+--     the outer query only reads STUDENTS - no join is used.
+SELECT first_name || ' ' || last_name AS student_name
+FROM students
+WHERE student_id IN (SELECT student_id
+                     FROM enrollments
+                     WHERE course_id = (SELECT course_id
+                                        FROM courses
+                                        WHERE course_code = 'CS202'))
+ORDER BY student_name;
+
+-- D2: correlated subquery - for each course (c) the subquery computes that course's average score
+--     (it refers to c.course_id); it is compared with the overall average from an ordinary subquery.
+SELECT c.course_code,
+       c.course_name
+FROM courses c
+WHERE (SELECT AVG(e.score)
+       FROM enrollments e
+       WHERE e.course_id = c.course_id) > (SELECT AVG(score) FROM enrollments)
+ORDER BY c.course_code;
+
+-- D3: correlated subquery - for each employee (e) the subquery finds the highest salary in the same
+--     department (e2.department = e.department); ties return every top earner.
+SELECT e.first_name || ' ' || e.last_name AS employee_name,
+       e.department,
+       e.salary
+FROM employees e
+WHERE e.salary = (SELECT MAX(e2.salary)
+                  FROM employees e2
+                  WHERE e2.department = e.department)
+ORDER BY e.department;
+
+-- D4: NOT IN with a subquery - the subquery lists every course_id that appears in ENROLLMENTS;
+--     course_id is never NULL in that list (WHERE ... IS NOT NULL), so NOT IN works safely.
+SELECT course_name
+FROM courses
+WHERE course_id NOT IN (SELECT course_id
+                        FROM enrollments
+                        WHERE course_id IS NOT NULL)
+ORDER BY course_name;
+
+-- ===========================================
