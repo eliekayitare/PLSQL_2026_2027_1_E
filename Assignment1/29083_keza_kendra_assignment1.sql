@@ -92,3 +92,55 @@ SELECT MAX(gpa)           AS highest_gpa,
 FROM students;
 
 -- ===========================================
+-- SECTION C: Joins
+-- ===========================================
+
+-- C1: an INNER JOIN across ENROLLMENTS, STUDENTS and COURSES; each enrollment row is matched to
+--     its student and its course, so only complete matches are returned.
+SELECT s.first_name || ' ' || s.last_name AS student_name,
+       c.course_name,
+       e.grade
+FROM enrollments e
+JOIN students s ON s.student_id = e.student_id
+JOIN courses  c ON c.course_id  = e.course_id
+ORDER BY student_name, c.course_name;
+
+-- C2: LEFT JOIN keeps every course even when no department has the same name;
+--     the budget is NULL for those courses.
+SELECT c.course_name,
+       c.department,
+       d.budget AS department_budget
+FROM courses c
+LEFT JOIN departments d ON d.department_name = c.department
+ORDER BY c.department, c.course_name;
+
+-- C3: self-join - EMPLOYEES is used twice, once as the employee (e) and once as the manager (m);
+--     LEFT JOIN keeps employees without a manager and NVL replaces the NULL name with 'No Manager'.
+SELECT e.first_name || ' ' || e.last_name AS employee_name,
+       NVL(m.first_name || ' ' || m.last_name, 'No Manager') AS manager_name
+FROM employees e
+LEFT JOIN employees m ON m.employee_id = e.manager_id
+ORDER BY employee_name;
+
+-- C4: anti-join - LEFT JOIN brings an enrollment row when one exists; WHERE e.enrollment_id IS NULL
+--     keeps only the students for whom no enrollment row was found.
+SELECT s.student_id,
+       s.first_name || ' ' || s.last_name AS student_name
+FROM students s
+LEFT JOIN enrollments e ON e.student_id = s.student_id
+WHERE e.enrollment_id IS NULL
+ORDER BY s.student_id;
+
+-- C5: the manager comes from DEPARTMENTS.manager_id = EMPLOYEES.employee_id; a second join on the
+--     department name counts the staff. LEFT JOINs keep departments without a manager or staff,
+--     and COUNT(DISTINCT ...) counts each employee once.
+SELECT d.department_name,
+       NVL(mgr.first_name || ' ' || mgr.last_name, 'No Manager') AS manager_name,
+       COUNT(DISTINCT emp.employee_id) AS employee_count
+FROM departments d
+LEFT JOIN employees mgr ON mgr.employee_id = d.manager_id
+LEFT JOIN employees emp ON emp.department  = d.department_name
+GROUP BY d.department_id, d.department_name, mgr.first_name, mgr.last_name
+ORDER BY d.department_name;
+
+-- ===========================================
