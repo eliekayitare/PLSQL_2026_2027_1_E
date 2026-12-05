@@ -1,0 +1,154 @@
+
+
+  CREATE OR REPLACE FORCE EDITIONABLE VIEW "LECTURER"."AGRO_V_STG_PRICE_VALIDATION" ("STG_ID", "BATCH_ID", "SOURCE_GEO_ID", "PRODUCT_CODE", "MARKET_ID", "PRODUCT_ID", "PRICE_DATE_RAW", "PRICE_DATE", "ORIGINAL_SOURCE_PRICE_RAW", "ORIGINAL_SOURCE_PRICE", "OPEN_PRICE_RAW", "OPEN_PRICE", "HIGH_PRICE_RAW", "HIGH_PRICE", "LOW_PRICE_RAW", "LOW_PRICE", "CLOSE_PRICE_RAW", "CLOSE_PRICE", "INFLATION_RATE_RAW", "INFLATION_RATE", "INFLATION_TRUST_SCORE_RAW", "INFLATION_TRUST_SCORE", "ISSUE_REASON", "IS_VALID") AS
+  WITH PARSED AS (
+    SELECT
+        S.STG_ID,
+        S.BATCH_ID,
+        S.SOURCE_GEO_ID,
+        S.PRODUCT_CODE,
+
+        M.MARKET_ID,
+        P.PRODUCT_ID,
+
+        S.PRICE_DATE_RAW,
+
+        TO_DATE(
+            S.PRICE_DATE_RAW DEFAULT NULL ON CONVERSION ERROR,
+            'YYYY-MM-DD'
+        ) AS PRICE_DATE,
+
+        S.ORIGINAL_SOURCE_PRICE_RAW,
+        TO_NUMBER(
+            S.ORIGINAL_SOURCE_PRICE_RAW DEFAULT NULL ON CONVERSION ERROR
+        ) AS ORIGINAL_SOURCE_PRICE,
+
+        S.OPEN_PRICE_RAW,
+        TO_NUMBER(
+            S.OPEN_PRICE_RAW DEFAULT NULL ON CONVERSION ERROR
+        ) AS OPEN_PRICE,
+
+        S.HIGH_PRICE_RAW,
+        TO_NUMBER(
+            S.HIGH_PRICE_RAW DEFAULT NULL ON CONVERSION ERROR
+        ) AS HIGH_PRICE,
+
+        S.LOW_PRICE_RAW,
+        TO_NUMBER(
+            S.LOW_PRICE_RAW DEFAULT NULL ON CONVERSION ERROR
+        ) AS LOW_PRICE,
+
+        S.CLOSE_PRICE_RAW,
+        TO_NUMBER(
+            S.CLOSE_PRICE_RAW DEFAULT NULL ON CONVERSION ERROR
+        ) AS CLOSE_PRICE,
+
+        S.INFLATION_RATE_RAW,
+        TO_NUMBER(
+            S.INFLATION_RATE_RAW DEFAULT NULL ON CONVERSION ERROR
+        ) AS INFLATION_RATE,
+
+        S.INFLATION_TRUST_SCORE_RAW,
+        TO_NUMBER(
+            S.INFLATION_TRUST_SCORE_RAW DEFAULT NULL ON CONVERSION ERROR
+        ) AS INFLATION_TRUST_SCORE
+
+    FROM AGRO_STG_MARKET_PRICES S
+
+    LEFT JOIN AGRO_MARKETS M
+        ON M.SOURCE_GEO_ID = S.SOURCE_GEO_ID
+
+    LEFT JOIN AGRO_PRODUCTS P
+        ON P.PRODUCT_CODE = S.PRODUCT_CODE
+),
+CHECKED AS (
+    SELECT
+        P.*,
+
+        CASE
+            WHEN MARKET_ID IS NULL
+                THEN 'Market not found'
+
+            WHEN PRODUCT_ID IS NULL
+                THEN 'Product not found'
+
+            WHEN PRICE_DATE IS NULL
+                THEN 'Invalid price date'
+
+            WHEN ORIGINAL_SOURCE_PRICE_RAW IS NOT NULL
+                 AND ORIGINAL_SOURCE_PRICE IS NULL
+                THEN 'Invalid original source price'
+
+            WHEN OPEN_PRICE_RAW IS NOT NULL
+                 AND OPEN_PRICE IS NULL
+                THEN 'Invalid opening price'
+
+            WHEN HIGH_PRICE_RAW IS NOT NULL
+                 AND HIGH_PRICE IS NULL
+                THEN 'Invalid highest price'
+
+            WHEN LOW_PRICE_RAW IS NOT NULL
+                 AND LOW_PRICE IS NULL
+                THEN 'Invalid lowest price'
+
+            WHEN CLOSE_PRICE_RAW IS NOT NULL
+                 AND CLOSE_PRICE IS NULL
+                THEN 'Invalid closing price'
+
+            WHEN INFLATION_RATE_RAW IS NOT NULL
+                 AND INFLATION_RATE IS NULL
+                THEN 'Invalid inflation rate'
+
+            WHEN INFLATION_TRUST_SCORE_RAW IS NOT NULL
+                 AND INFLATION_TRUST_SCORE IS NULL
+                THEN 'Invalid inflation trust score'
+
+            WHEN ORIGINAL_SOURCE_PRICE < 0
+                OR OPEN_PRICE < 0
+                OR HIGH_PRICE < 0
+                OR LOW_PRICE < 0
+                OR CLOSE_PRICE < 0
+                THEN 'Negative price value'
+
+            WHEN INFLATION_TRUST_SCORE NOT BETWEEN 0 AND 10
+                THEN 'Inflation trust score outside allowed range'
+
+            WHEN HIGH_PRICE IS NOT NULL
+                 AND LOW_PRICE IS NOT NULL
+                 AND HIGH_PRICE < LOW_PRICE
+                THEN 'Highest price below lowest price'
+
+            WHEN OPEN_PRICE IS NOT NULL
+                 AND HIGH_PRICE IS NOT NULL
+                 AND LOW_PRICE IS NOT NULL
+                 AND (OPEN_PRICE < LOW_PRICE OR OPEN_PRICE > HIGH_PRICE)
+                THEN 'Opening price outside high-low range'
+
+            WHEN CLOSE_PRICE IS NOT NULL
+                 AND HIGH_PRICE IS NOT NULL
+                 AND LOW_PRICE IS NOT NULL
+                 AND (CLOSE_PRICE < LOW_PRICE OR CLOSE_PRICE > HIGH_PRICE)
+                THEN 'Closing price outside high-low range'
+
+            WHEN ORIGINAL_SOURCE_PRICE IS NULL
+                 AND OPEN_PRICE IS NULL
+                 AND HIGH_PRICE IS NULL
+                 AND LOW_PRICE IS NULL
+                 AND CLOSE_PRICE IS NULL
+                THEN 'No available price value'
+
+            ELSE NULL
+        END AS ISSUE_REASON
+
+    FROM PARSED P
+)
+SELECT
+    CHECKED."STG_ID",CHECKED."BATCH_ID",CHECKED."SOURCE_GEO_ID",CHECKED."PRODUCT_CODE",CHECKED."MARKET_ID",CHECKED."PRODUCT_ID",CHECKED."PRICE_DATE_RAW",CHECKED."PRICE_DATE",CHECKED."ORIGINAL_SOURCE_PRICE_RAW",CHECKED."ORIGINAL_SOURCE_PRICE",CHECKED."OPEN_PRICE_RAW",CHECKED."OPEN_PRICE",CHECKED."HIGH_PRICE_RAW",CHECKED."HIGH_PRICE",CHECKED."LOW_PRICE_RAW",CHECKED."LOW_PRICE",CHECKED."CLOSE_PRICE_RAW",CHECKED."CLOSE_PRICE",CHECKED."INFLATION_RATE_RAW",CHECKED."INFLATION_RATE",CHECKED."INFLATION_TRUST_SCORE_RAW",CHECKED."INFLATION_TRUST_SCORE",CHECKED."ISSUE_REASON",
+
+    CASE
+        WHEN ISSUE_REASON IS NULL THEN 'Y'
+        ELSE 'N'
+    END AS IS_VALID
+
+FROM CHECKED;
+
