@@ -192,3 +192,43 @@ WHERE course_id NOT IN (SELECT course_id
 ORDER BY course_name;
 
 -- ===========================================
+-- SECTION E: Data Definition & Manipulation
+-- ===========================================
+
+-- E1: ALTER TABLE ... ADD creates the new column; the inline REFERENCES clause adds a foreign key
+--     so every advisor_id must be an existing employee_id.
+ALTER TABLE students
+  ADD advisor_id NUMBER REFERENCES employees(employee_id);
+
+-- E2: UPDATE multiplies the salary by 1.05 (+5%) only for employees whose department is Engineering.
+UPDATE employees
+SET salary = salary * 1.05
+WHERE department = 'Engineering';
+
+-- E3 (check first): the SELECT shows exactly the rows the DELETE below will remove.
+SELECT enrollment_id, student_id, course_id, grade, score, status
+FROM enrollments
+WHERE status = 'Active'
+  AND grade = 'C'
+  AND score < 73;
+
+-- E3 (delete): same WHERE clause as the SELECT above, so the same rows are removed.
+DELETE FROM enrollments
+WHERE status = 'Active'
+  AND grade = 'C'
+  AND score < 73;
+
+-- E4: CREATE OR REPLACE VIEW stores the query under the name honor_roll;
+--     it keeps students with GPA >= 3.7, ordered by GPA descending.
+CREATE OR REPLACE VIEW honor_roll AS
+SELECT first_name || ' ' || last_name AS full_name,
+       gpa,
+       enrollment_date
+FROM students
+WHERE gpa >= 3.7
+ORDER BY gpa DESC;
+
+-- E4 (check): reads the view like a table.
+SELECT * FROM honor_roll;
+
+-- ===========================================
