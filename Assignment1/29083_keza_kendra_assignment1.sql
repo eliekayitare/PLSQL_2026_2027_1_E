@@ -115,9 +115,11 @@ LEFT JOIN departments d ON d.department_name = c.department
 ORDER BY c.department, c.course_name;
 
 -- C3: self-join - EMPLOYEES is used twice, once as the employee (e) and once as the manager (m);
---     LEFT JOIN keeps employees without a manager and NVL replaces the NULL name with 'No Manager'.
+--     LEFT JOIN keeps employees without a manager. CASE checks m.employee_id IS NULL because
+--     NULL || ' ' || NULL gives ' ' (not NULL) in Oracle, so NVL on the full name would not work.
 SELECT e.first_name || ' ' || e.last_name AS employee_name,
-       NVL(m.first_name || ' ' || m.last_name, 'No Manager') AS manager_name
+       CASE WHEN m.employee_id IS NULL THEN 'No Manager'
+            ELSE m.first_name || ' ' || m.last_name END AS manager_name
 FROM employees e
 LEFT JOIN employees m ON m.employee_id = e.manager_id
 ORDER BY employee_name;
@@ -133,14 +135,15 @@ ORDER BY s.student_id;
 
 -- C5: the manager comes from DEPARTMENTS.manager_id = EMPLOYEES.employee_id; a second join on the
 --     department name counts the staff. LEFT JOINs keep departments without a manager or staff,
---     and COUNT(DISTINCT ...) counts each employee once.
+--     COUNT(DISTINCT ...) counts each employee once, and CASE shows 'No Manager' when none is found.
 SELECT d.department_name,
-       NVL(mgr.first_name || ' ' || mgr.last_name, 'No Manager') AS manager_name,
+       CASE WHEN MAX(mgr.employee_id) IS NULL THEN 'No Manager'
+            ELSE MAX(mgr.first_name || ' ' || mgr.last_name) END AS manager_name,
        COUNT(DISTINCT emp.employee_id) AS employee_count
 FROM departments d
 LEFT JOIN employees mgr ON mgr.employee_id = d.manager_id
 LEFT JOIN employees emp ON emp.department  = d.department_name
-GROUP BY d.department_id, d.department_name, mgr.first_name, mgr.last_name
+GROUP BY d.department_id, d.department_name
 ORDER BY d.department_name;
 
 -- ===========================================
