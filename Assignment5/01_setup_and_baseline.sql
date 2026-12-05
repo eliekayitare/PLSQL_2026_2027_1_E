@@ -1,53 +1,92 @@
-REGISTRAR_LOG already exists - kept
-REGISTRAR_LOG_SEQ already exists - kept
-ENROLLMENT_SEQ already exists - kept
+-- ===========================================================
+-- Script : 01_setup_and_baseline.sql (Phase 0)
+-- Purpose: keeps or creates REGISTRAR_LOG + sequences, then runs
+--          the three baseline queries
+-- Author : Barahira Shimwa Organ | ID: 28993
+-- ===========================================================
+SET SERVEROUTPUT ON SIZE UNLIMITED
+SET LINESIZE 200
+SET PAGESIZE 100
 
+-- ---------- 0.1 Log table: create only when missing ----------
+DECLARE
+  v_count NUMBER;
+  v_start NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO v_count FROM user_tables
+   WHERE table_name = 'REGISTRAR_LOG';
+  IF v_count = 0 THEN
+    EXECUTE IMMEDIATE q'[
+      CREATE TABLE registrar_log (
+        log_id     NUMBER CONSTRAINT pk_registrar_log PRIMARY KEY,
+        action     VARCHAR2(30) NOT NULL
+                   CONSTRAINT ck_registrar_log_action
+                   CHECK (action IN ('ENROLL','ENROLL_REJECTED','SCORE',
+                                     'SCORE_REJECTED','GPA_UPDATE')),
+        student_id NUMBER,
+        course_id  NUMBER,
+        details    VARCHAR2(400),
+        logged_by  VARCHAR2(30) DEFAULT USER,
+        logged_at  DATE DEFAULT SYSDATE)]';
+    DBMS_OUTPUT.PUT_LINE('REGISTRAR_LOG created');
+  ELSE
+    DBMS_OUTPUT.PUT_LINE('REGISTRAR_LOG already exists - kept');
+  END IF;
 
-PL/SQL procedure successfully completed.
+  SELECT COUNT(*) INTO v_count FROM user_sequences
+   WHERE sequence_name = 'REGISTRAR_LOG_SEQ';
+  IF v_count = 0 THEN
+    EXECUTE IMMEDIATE 'CREATE SEQUENCE registrar_log_seq START WITH 1 NOCACHE';
+    DBMS_OUTPUT.PUT_LINE('REGISTRAR_LOG_SEQ created');
+  ELSE
+    DBMS_OUTPUT.PUT_LINE('REGISTRAR_LOG_SEQ already exists - kept');
+  END IF;
 
-=== Baseline 1: tuition for students 1001-1010 ===
+  SELECT COUNT(*) INTO v_count FROM user_sequences
+   WHERE sequence_name = 'ENROLLMENT_SEQ';
+  IF v_count = 0 THEN
+    SELECT NVL(MAX(enrollment_id), 0) + 1 INTO v_start FROM enrollments;
+    EXECUTE IMMEDIATE 'CREATE SEQUENCE enrollment_seq START WITH '
+                      || v_start || ' NOCACHE';
+    DBMS_OUTPUT.PUT_LINE('ENROLLMENT_SEQ created, starts at ' || v_start);
+  ELSE
+    DBMS_OUTPUT.PUT_LINE('ENROLLMENT_SEQ already exists - kept');
+  END IF;
+END;
+/
 
-STUDENT_ID STUDENT_NAME                                                                                          ACTIVE_ENROLLMENTS TOTAL_CREDITS    TUITION
----------- ----------------------------------------------------------------------------------------------------- ------------------ ------------- ----------
-      1001 Alice Johnson                                                                                                          2             7    1050000
-      1002 Bob Smith                                                                                                              0             0          0
-      1003 Carol Williams                                                                                                         1             4     600000
-      1004 David Brown                                                                                                            1             4     600000
-      1005 Emma Davis                                                                                                             0             0          0
-      1006 Frank Miller                                                                                                           1             3     450000
-      1007 Grace Wilson                                                                                                           2             8    1200000
-      1008 Henry Moore                                                                                                            1             3     450000
-      1009 Irene Taylor                                                                                                           1             4     600000
-      1010 Jack Anderson                                                                                                          1             3     450000
+-- ---------- 0.2 Baselines ----------
+PROMPT === Baseline 1: tuition for students 1001-1010 ===
+SELECT s.student_id,
+       s.first_name || ' ' || s.last_name AS student_name,
+       COUNT(e.enrollment_id)             AS active_enrollments,
+       NVL(SUM(c.credits), 0)             AS total_credits,
+       NVL(SUM(c.credits), 0) * 150000    AS tuition
+  FROM students s
+  LEFT JOIN enrollments e ON e.student_id = s.student_id
+                         AND e.status = 'Active'
+  LEFT JOIN courses c     ON c.course_id = e.course_id
+ WHERE s.student_id BETWEEN 1001 AND 1010
+ GROUP BY s.student_id, s.first_name, s.last_name
+ ORDER BY s.student_id;
 
-10 rows selected. 
+PROMPT === Baseline 2: Computer Science grade distribution (R6, from score) ===
+SELECT c.course_code,
+       COUNT(CASE WHEN e.score >= 90 THEN 1 END)                  AS a_count,
+       COUNT(CASE WHEN e.score >= 80 AND e.score < 90 THEN 1 END) AS b_count,
+       COUNT(CASE WHEN e.score >= 70 AND e.score < 80 THEN 1 END) AS c_count,
+       COUNT(CASE WHEN e.score >= 60 AND e.score < 70 THEN 1 END) AS d_count,
+       COUNT(CASE WHEN e.score < 60 THEN 1 END)                   AS f_count,
+       COUNT(CASE WHEN e.enrollment_id IS NOT NULL
+                   AND e.score IS NULL THEN 1 END)                AS ungraded
+  FROM courses c
+  LEFT JOIN enrollments e ON e.course_id = c.course_id
+ WHERE c.department = 'Computer Science'
+ GROUP BY c.course_code
+ ORDER BY c.course_code;
 
-=== Baseline 2: Computer Science grade distribution (R6, from score) ===
-
-COURSE_COD    A_COUNT    B_COUNT    C_COUNT    D_COUNT    F_COUNT   UNGRADED
----------- ---------- ---------- ---------- ---------- ---------- ----------
-CS101               1          3          2          2          0          1
-CS201               1          1          5          1          0          0
-CS202               2          0          3          1          0          1
-CS203               0          2          3          0          0          2
-CS501               1          2          3          0          0          2
-
-=== Baseline 3: current standalone functions and procedures ===
-
-OBJECT_NAME                                                                                                                      OBJECT_TYPE             STATUS 
--------------------------------------------------------------------------------------------------------------------------------- ----------------------- -------
-FN_CAN_ENROLL                                                                                                                    FUNCTION                VALID  
-FN_LETTER_GRADE                                                                                                                  FUNCTION                VALID  
-FN_SEATS_LEFT                                                                                                                    FUNCTION                VALID  
-FN_STUDENT_AVERAGE                                                                                                               FUNCTION                VALID  
-FN_STUDENT_NAME                                                                                                                  FUNCTION                VALID  
-PR_COURSE_REPORT                                                                                                                 PROCEDURE               VALID  
-PR_ENROLL_STUDENT                                                                                                                PROCEDURE               VALID  
-PR_LOG_ACTION                                                                                                                    PROCEDURE               VALID  
-PR_RECALCULATE_ALL_GPAS                                                                                                          PROCEDURE               VALID  
-PR_RECALCULATE_GPA                                                                                                               PROCEDURE               VALID  
-PR_RECORD_SCORE                                                                                                                  PROCEDURE               VALID  
-PR_ROUND_SCORE                                                                                                                   PROCEDURE               VALID  
-
-12 rows selected. 
-
+PROMPT === Baseline 3: current standalone functions and procedures ===
+SELECT object_name, object_type, status
+  FROM user_objects
+ WHERE object_type IN ('FUNCTION', 'PROCEDURE')
+ ORDER BY object_type, object_name;
