@@ -232,3 +232,15 @@ ORDER BY gpa DESC;
 SELECT * FROM honor_roll;
 
 -- ===========================================
+-- SECTION F: Bonus
+-- ===========================================
+
+-- F1: RANK() OVER (PARTITION BY enrollment_date ORDER BY gpa DESC) restarts the ranking for every
+--     distinct enrollment date (the cohort) and gives rank 1 to the highest GPA in that cohort;
+--     equal GPAs share a rank.
+SELECT first_name || ' ' || last_name AS student_name,
+       enrollment_date,
+       gpa,
+       RANK() OVER (PARTITION BY enrollment_date ORDER BY gpa DESC) AS cohort_rank
+FROM students
+ORDER BY enrollment_date, cohort_rank;
