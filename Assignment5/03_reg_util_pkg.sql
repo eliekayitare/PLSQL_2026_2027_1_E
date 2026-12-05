@@ -119,6 +119,11 @@ END reg_util_pkg;
 /
 
 -- ---------- Proof: every function inside one SELECT ----------
+COLUMN name_v1    FORMAT A16
+COLUMN name_v2    FORMAT A16
+COLUMN grade      FORMAT A5
+COLUMN course_fee FORMAT A14
+
 SELECT e.enrollment_id,
        reg_util_pkg.student_name(e.student_id)              AS name_v1,
        reg_util_pkg.student_name(s.first_name, s.last_name) AS name_v2,
