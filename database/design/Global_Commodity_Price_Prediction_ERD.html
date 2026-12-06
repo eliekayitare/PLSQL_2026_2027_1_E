@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Food Price Monitoring – ERD</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7fb;--card:#fff;--fg:#1b2333;--mut:#7a8499;--line:#e3e7f0;--sh:rgba(20,30,60,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1220;--card:#161d30;--fg:#e8ecf6;--mut:#8591ad;--line:#26304a;--sh:rgba(0,0,0,.5)}}
+:root[data-theme="dark"]{--bg:#0d1220;--card:#161d30;--fg:#e8ecf6;--mut:#8591ad;--line:#26304a;--sh:rgba(0,0,0,.5)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:28px 28px 8px}
+h1{margin:0;font-size:24px;letter-spacing:-.3px}
+p{margin:6px 0 0;color:var(--mut);font-size:14px}
+.leg{display:flex;flex-wrap:wrap;gap:16px;padding:10px 28px;font-size:13px;color:var(--mut)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.wrap{overflow-x:auto;padding:0 12px 28px}
+svg{display:block;min-width:1000px;width:100%;height:auto}
+.t{transition:opacity .15s;cursor:default}
+.edge{fill:none;stroke-width:1.4;opacity:.45;transition:opacity .15s}
+svg.hl .edge{opacity:.07}svg.hl .edge.on{opacity:1;stroke-width:2.2}
+svg.hl .t{opacity:.3}svg.hl .t.rel{opacity:1}
+.col{font-size:12px;font-weight:700;letter-spacing:1.5px;fill:var(--mut)}
+.rules{margin:0 28px 36px;max-width:980px;font-size:14px;line-height:1.55}
+.rules h2{font-size:16px;margin:0 0 10px}
+.rules li{margin-bottom:8px}
+.rules code{font-size:12.5px;color:var(--mut)}
+</style></head><body>
+<header><h1>Food Price Monitoring &amp; Forecasting – ERD</h1><p>Hover a table to trace its relationships. Lines end in a crow's foot on the “many” side.</p></header>
+<div class="leg" id="leg"></div>
+<div class="wrap"><svg id="s"></svg></div>
+<section class="rules"><h2>Business rules built into this design</h2><ol>
+<li><b>Staging keeps all 17 WFP columns</b> as raw text (<code>raw_*</code>): countryiso3, date, admin1, admin2, market, market_id, latitude, longitude, category, commodity, commodity_id, unit, priceflag, pricetype, currency, price, usdprice.</li>
+<li><b>Forecast series is exact:</b> a model run is tied to market, commodity, unit, currency, <code>price_flag</code> and <code>price_type</code>.</li>
+<li><b>One staged row, one outcome:</b> <code>stage_id</code> is UNIQUE in both PRICE_OBSERVATIONS and DATA_REJECTS, so a row is accepted at most once or rejected at most once. Because no single constraint can span two tables, “never both” is enforced by <code>validation_status</code> plus a trigger or a check in the load procedure.</li>
+<li><b>Alerts need a source:</b> <code>CHECK (price_observation_id IS NOT NULL OR prediction_id IS NOT NULL)</code>. Both may be filled.</li></ol></section>
+<script>
+const G={ingest:['#f59e0b','Ingestion'],core:['#3b82f6','Core data'],ml:['#8b5cf6','Forecasting'],ref:['#14b8a6','Reference'],sec:['#64748b','Security & audit']};
+const T=[
+['DATA_SOURCES',0,'ingest',['data_source_id|N|PK','source_name|V','provider|V','source_url|V','license_name|V']],
+['DATA_LOAD_RUNS',0,'ingest',['load_run_id|N|PK','data_source_id|N|FK','started_by|N|FK','source_year|N','source_file|V','started_at|D','status|V','total_rows|N','accepted_rows|N','rejected_rows|N']],
+['STG_PRICE_OBSERVATIONS',0,'ingest',['stage_id|N|PK','load_run_id|N|FK','source_row_number|N','raw_countryiso3|V','raw_date|V','raw_admin1|V','raw_admin2|V','raw_market|V','raw_market_id|V','raw_latitude|V','raw_longitude|V','raw_category|V','raw_commodity|V','raw_commodity_id|V','raw_unit|V','raw_priceflag|V','raw_pricetype|V','raw_currency|V','raw_price|V','raw_usdprice|V','validation_status|V','validation_message|V'],['CK: each row → 1 observation OR 1 reject']],
+['DATA_REJECTS',0,'ingest',['reject_id|N|PK','stage_id|N|FK,UK','rejection_reason|L','rejected_at|D','reviewed_by|N|FK']],
+['PRICE_OBSERVATIONS',1,'core',['price_observation_id|N|PK','stage_id|N|FK,UK','market_id|N|FK','commodity_id|N|FK','unit_id|N|FK','currency_code|V|FK','observation_date|D','local_price|N','usd_price|N','price_flag|V','price_type|V']],
+['PRICE_ALERTS',1,'core',['alert_id|N|PK','price_observation_id|N|FK','prediction_id|N|FK','reviewed_by|N|FK','alert_type|V','severity|V','threshold_percent|N','alert_message|V','status|V','created_at|D','reviewed_at|D'],['CK: observation_id or prediction_id']],
+['MODEL_RUNS',1,'ml',['model_run_id|N|PK','market_id|N|FK','commodity_id|N|FK','unit_id|N|FK','currency_code|V|FK','price_flag|V','price_type|V','executed_by|N|FK','model_name|V','algorithm_name|V','training_start_date|D','training_end_date|D','test_start_date|D','test_end_date|D','mae|N','rmse|N','executed_at|D','status|V']],
+['PRICE_PREDICTIONS',1,'ml',['prediction_id|N|PK','model_run_id|N|FK','forecast_date|D','predicted_price|N','lower_bound|N','upper_bound|N','generated_at|D']],
+['COUNTRIES',2,'ref',['country_id|N|PK','country_iso3|V|UK','country_name|V']],
+['ADMIN_AREAS',2,'ref',['admin_area_id|N|PK','country_id|N|FK','admin1_name|V','admin2_name|V']],
+['MARKETS',2,'ref',['market_id|N|PK','wfp_market_id|N','country_id|N|FK','admin_area_id|N|FK','market_name|V','latitude|N','longitude|N']],
+['COMMODITY_CATEGORIES',2,'ref',['category_id|N|PK','category_name|V|UK']],
+['COMMODITIES',2,'ref',['commodity_id|N|PK','wfp_commodity_id|N','category_id|N|FK','commodity_name|V']],
+['UNITS',2,'ref',['unit_id|N|PK','unit_code|V|UK','description|V']],
+['CURRENCIES',2,'ref',['currency_code|V|PK','currency_name|V']],
+['APP_USERS',3,'sec',['user_id|N|PK','username|V|UK','password_hash|V','full_name|V','email|V','is_active|C','created_at|D']],
+['ROLES',3,'sec',['role_id|N|PK','role_name|V|UK','description|V']],
+['PERMISSIONS',3,'sec',['permission_id|N|PK','permission_code|V|UK','description|V']],
+['USER_ROLE_ASSIGNMENTS',3,'sec',['user_id|N|PK,FK','role_id|N|PK,FK','assigned_at|D','assigned_by|N|FK']],
+['ROLE_PERMISSIONS',3,'sec',['role_id|N|PK,FK','permission_id|N|PK,FK']],
+['AUDIT_LOG',3,'sec',['audit_id|N|PK','user_id|N|FK','action_type|V','object_name|V','record_key|V','action_at|T','old_values|L','new_values|L']]];
+const E=[['DATA_SOURCES','DATA_LOAD_RUNS','data_source_id'],['APP_USERS','DATA_LOAD_RUNS','started_by'],['DATA_LOAD_RUNS','STG_PRICE_OBSERVATIONS','load_run_id'],['STG_PRICE_OBSERVATIONS','DATA_REJECTS','stage_id',1],['APP_USERS','DATA_REJECTS','reviewed_by'],['STG_PRICE_OBSERVATIONS','PRICE_OBSERVATIONS','stage_id',1],['COUNTRIES','ADMIN_AREAS','country_id'],['COUNTRIES','MARKETS','country_id'],['ADMIN_AREAS','MARKETS','admin_area_id'],['COMMODITY_CATEGORIES','COMMODITIES','category_id'],['MARKETS','PRICE_OBSERVATIONS','market_id'],['COMMODITIES','PRICE_OBSERVATIONS','commodity_id'],['UNITS','PRICE_OBSERVATIONS','unit_id'],['CURRENCIES','PRICE_OBSERVATIONS','currency_code'],['MARKETS','MODEL_RUNS','market_id'],['COMMODITIES','MODEL_RUNS','commodity_id'],['UNITS','MODEL_RUNS','unit_id'],['CURRENCIES','MODEL_RUNS','currency_code'],['APP_USERS','MODEL_RUNS','executed_by'],['MODEL_RUNS','PRICE_PREDICTIONS','model_run_id'],['PRICE_OBSERVATIONS','PRICE_ALERTS','price_observation_id'],['PRICE_PREDICTIONS','PRICE_ALERTS','prediction_id'],['APP_USERS','PRICE_ALERTS','reviewed_by'],['APP_USERS','AUDIT_LOG','user_id'],['APP_USERS','USER_ROLE_ASSIGNMENTS','user_id'],['APP_USERS','USER_ROLE_ASSIGNMENTS','assigned_by'],['ROLES','USER_ROLE_ASSIGNMENTS','role_id'],['ROLES','ROLE_PERMISSIONS','role_id'],['PERMISSIONS','ROLE_PERMISSIONS','permission_id']];
+const W=250,RH=22,HH=34,GAP=34,X=[24,344,664,984],Y0=60,NS='http://www.w3.org/2000/svg';
+const el=(n,a={},p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const svg=document.getElementById('s'),ys=[Y0,Y0,Y0,Y0],P={};
+T.forEach(([n,c,g,cols,nt=[]])=>{const cl=cols.map(s=>s.split('|'));P[n]={n,c,g,cl,nt,x:X[c],y:ys[c],h:HH+(cl.length+nt.length)*RH};ys[c]+=P[n].h+GAP});
+const H=Math.max(...ys)-GAP+24;svg.setAttribute('viewBox',`0 0 1280 ${H}`);
+['INGESTION','CORE & FORECASTING','REFERENCE DATA','SECURITY & AUDIT'].forEach((t,i)=>{const e=el('text',{x:X[i]+2,y:36,class:'col'},svg);e.textContent=t});
+const eg=el('g',{},svg),edges=[];
+const rowY=(t,col)=>{let i=t.cl.findIndex(r=>r[0]==col);if(i<0)i=0;return t.y+HH+i*RH+RH/2};
+E.forEach(([p,c,f,one])=>{const a=P[p],b=P[c],y1=rowY(a,a.cl.find(r=>r[2]&&r[2].includes('PK'))[0]),y2=rowY(b,f);let x1,x2,d1,d2,k;
+if(a.c<b.c){x1=a.x+W;x2=b.x;d1=1;d2=-1}else if(a.c>b.c){x1=a.x;x2=b.x+W;d1=-1;d2=1}else{x1=a.x+W;x2=b.x+W;d1=d2=1}
+k=a.c==b.c?70:Math.min(120,Math.abs(x2-x1)/2+20);
+const col=G[a.g][0],g=el('g',{class:'edge',stroke:col},eg);
+el('path',{d:`M${x1},${y1} C${x1+d1*k},${y1} ${x2+d2*k},${y2} ${x2},${y2}`},g);
+const bar=(x,y,d)=>el('path',{d:`M${x+d*9},${y-5}L${x+d*9},${y+5}`},g);
+bar(x1,y1,d1);
+const ft=(x,y,d)=>el('path',{d:`M${x+d*11},${y}L${x},${y-5}M${x+d*11},${y}L${x},${y+5}M${x+d*11},${y}L${x},${y}`},g);
+if(one){bar(x2,y2,d2);el('circle',{cx:x2+d2*17,cy:y2,r:4,style:'fill:var(--bg)'},g)}else ft(x2,y2,d2);
+edges.push({p,c,g})});
+const tg={};
+Object.values(P).forEach(t=>{const col=G[t.g][0],g=el('g',{class:'t'},svg);tg[t.n]=g;
+el('rect',{x:t.x,y:t.y,width:W,height:t.h,rx:10,fill:'var(--card)',stroke:'var(--line)',style:'filter:drop-shadow(0 2px 6px var(--sh))'},g);
+el('path',{d:`M${t.x},${t.y+HH}V${t.y+10}a10,10 0 0 1 10,-10H${t.x+W-10}a10,10 0 0 1 10,10V${t.y+HH}Z`,fill:col},g);
+const h=el('text',{x:t.x+12,y:t.y+22,fill:'#fff','font-size':12.5,'font-weight':700,'letter-spacing':.3},g);h.textContent=t.n.length>26?t.n.replace('_OBSERVATIONS','_OBS'):t.n;
+t.cl.forEach((r,i)=>{const y=t.y+HH+i*RH;
+if(i)el('line',{x1:t.x+1,x2:t.x+W-1,y1:y,y2:y,stroke:'var(--line)','stroke-width':.6},g);
+const ty=y+15,k=r[2]||'';
+const a=el('text',{x:t.x+12,y:ty,fill:'var(--fg)','font-size':12,'font-weight':k.includes('PK')?700:400},g);a.textContent=r[0];
+const b=el('text',{x:t.x+W-(k?44:12),y:ty,'text-anchor':'end',fill:'var(--mut)','font-size':9.5},g);b.textContent={N:'NUM',V:'VAR',D:'DATE',C:'CHAR',T:'TS',L:'CLOB'}[r[1]];
+if(k){const bc=k.includes('PK')?'#d99a00':k=='UK'?'#14b8a6':'#8b5cf6';
+el('rect',{x:t.x+W-40,y:y+5,width:30,height:12,rx:3,fill:bc,opacity:.18},g);
+const q=el('text',{x:t.x+W-25,y:y+14.5,'text-anchor':'middle',fill:bc,'font-size':8.5,'font-weight':700},g);q.textContent=k.replace(',','·')}});
+t.nt.forEach((s,i)=>{const y=t.y+HH+(t.cl.length+i)*RH;el('line',{x1:t.x+1,x2:t.x+W-1,y1:y,y2:y,stroke:col,'stroke-width':1,opacity:.6},g);const a=el('text',{x:t.x+12,y:y+15,fill:col,'font-size':10.5,'font-style':'italic','font-weight':600},g);a.textContent=s});
+g.addEventListener('mouseenter',()=>{svg.classList.add('hl');edges.forEach(e=>e.g.classList.toggle('on',e.p==t.n||e.c==t.n));
+Object.values(tg).forEach(x=>x.classList.remove('rel'));g.classList.add('rel');edges.forEach(e=>{if(e.p==t.n)tg[e.c].classList.add('rel');if(e.c==t.n)tg[e.p].classList.add('rel')})});
+g.addEventListener('mouseleave',()=>{svg.classList.remove('hl');edges.forEach(e=>e.g.classList.remove('on'))})});
+document.getElementById('leg').innerHTML=Object.values(G).map(([c,n])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')+'<span><b style="color:#d99a00">PK</b> primary · <b style="color:#8b5cf6">FK</b> foreign · <b style="color:#14b8a6">UK</b> unique</span>';
+</script></body></html>
