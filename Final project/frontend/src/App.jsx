@@ -15,6 +15,8 @@ import Predictions from './pages/Predictions'
 import AIAssistant from './pages/AIAssistant'
 import Settings from './pages/Settings'
 
+import RoleProtectedRoute from './components/RoleProtectedRoute'
+
 import './App.css'
 
 function ProtectedLayout() {
@@ -36,11 +38,41 @@ function ProtectedLayout() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/appointments" element={<Appointments />} />
             <Route path="/queue" element={<QueueManagement />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/predictions" element={<Predictions />} />
-            <Route path="/ai-assistant" element={<AIAssistant />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route
+              path="/analytics"
+              element={
+                <RoleProtectedRoute allowedRoles={[1, 4]}>
+                  <Analytics />
+                </RoleProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/predictions"
+              element={
+                <RoleProtectedRoute allowedRoles={[1, 4]}>
+                  <Predictions />
+                </RoleProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/ai-assistant"
+              element={
+                <RoleProtectedRoute allowedRoles={[1]}>
+                  <AIAssistant />
+                </RoleProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/settings"
+              element={
+                <RoleProtectedRoute allowedRoles={[1]}>
+                  <Settings />
+                </RoleProtectedRoute>
+              }
+            />
           </Routes>
         </div>
       </main>

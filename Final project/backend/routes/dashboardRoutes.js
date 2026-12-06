@@ -1,17 +1,15 @@
 
 const express = require('express')
 const router = express.Router()
-const { getConnection } = require('../db')
 const oracledb = require('oracledb')
 
 const { authenticateToken } = require('../middleware/authMiddleware')
 
 // GET /api/dashboard/stats
 router.get('/stats', authenticateToken, async (req, res) => {
-  let connection
-
   try {
-    connection = await getConnection()
+    // Reuse the authenticated Oracle connection.
+    const connection = req.oracleConnection
 
     const result = await connection.execute(
       `SELECT
@@ -39,11 +37,6 @@ router.get('/stats', authenticateToken, async (req, res) => {
       status: 'error',
       message: 'Could not retrieve dashboard statistics.'
     })
-
-  } finally {
-    if (connection) {
-      await connection.close()
-    }
   }
 })
 

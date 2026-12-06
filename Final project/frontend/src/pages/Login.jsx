@@ -30,6 +30,7 @@ function Login() {
   return (
     <div className="login-page">
       <div className="login-card">
+
         <div className="login-brand">
           <div className="login-logo">DQ</div>
           <h1>DQMS</h1>
@@ -38,7 +39,7 @@ function Login() {
 
         <div className="login-heading">
           <h2>Welcome back</h2>
-          <p>Sign in to access your dashboard</p>
+          <p>Sign in to access your workspace</p>
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -69,20 +70,28 @@ function Login() {
           </div>
 
           {error && (
-            <div className="login-error">
+            <div className="login-error" role="alert">
               {error}
             </div>
           )}
 
-          <button type="submit" disabled={loading}>
+          <button
+            type="submit"
+            className="login-submit"
+            disabled={loading}
+          >
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
 
         <div className="login-footer">
-          <p>Secure staff access</p>
-          <span>Digital Queue Management System</span>
+          <span className="login-security">
+            <span className="security-dot"></span>
+            Secure staff access
+          </span>
+          <p>DQMS · Hospital Queue Management</p>
         </div>
+
       </div>
     </div>
   )

@@ -1,17 +1,15 @@
 
 const express = require('express')
 const router = express.Router()
-const { getConnection } = require('../db')
 const oracledb = require('oracledb')
 
 const { authenticateToken } = require('../middleware/authMiddleware')
 
 // GET /api/queue
 router.get('/', authenticateToken, async (req, res) => {
-  let connection
-
   try {
-    connection = await getConnection()
+    // Reuse the authenticated Oracle connection.
+    const connection = req.oracleConnection
 
     const result = await connection.execute(
       `SELECT
@@ -24,6 +22,7 @@ router.get('/', authenticateToken, async (req, res) => {
           q.QUEUE_STATUS,
           p.FIRST_NAME AS PATIENT_FIRST_NAME,
           p.LAST_NAME AS PATIENT_LAST_NAME,
+          a.STAFF_ID AS ASSIGNED_DOCTOR_ID,
           s.SERVICE_NAME
        FROM QUEUE_TICKETS q
        JOIN APPOINTMENTS a
@@ -33,7 +32,7 @@ router.get('/', authenticateToken, async (req, res) => {
        LEFT JOIN SERVICES s
          ON q.SERVICE_ID = s.SERVICE_ID
        ORDER BY q.QUEUE_DATE DESC, q.QUEUE_NUMBER
-        FETCH FIRST 50 ROWS ONLY`,
+       FETCH FIRST 50 ROWS ONLY`,
       [],
       { outFormat: oracledb.OUT_FORMAT_OBJECT }
     )
@@ -51,134 +50,296 @@ router.get('/', authenticateToken, async (req, res) => {
       status: 'error',
       message: 'Could not retrieve queue records.'
     })
-
-  } finally {
-    if (connection) {
-      await connection.close()
-    }
   }
 })
 
-// // GET /api/queue/package-info
-// // Inspect existing QUEUE_PKG procedure signatures
-// router.get('/package-info', async (req, res) => {
-//   let connection
 
-//   try {
-//     connection = await getConnection()
+ // POST /api/queue/check-in
+router.post('/check-in', authenticateToken, async (req, res) => {
+  const { appointmentId } = req.body
 
-//     const result = await connection.execute(
-//       `SELECT
-//           OBJECT_NAME AS PROCEDURE_NAME,
-//           OVERLOAD,
-//           ARGUMENT_NAME,
-//           POSITION,
-//           DATA_TYPE,
-//           IN_OUT
-//        FROM ALL_ARGUMENTS
-//        WHERE OWNER = 'DQMS'
-//          AND PACKAGE_NAME = 'QUEUE_PKG'
-//          AND DATA_LEVEL = 0
-//        ORDER BY OBJECT_NAME, OVERLOAD, SEQUENCE`
-//     )
+  if (!Number.isInteger(Number(appointmentId)) || Number(appointmentId) <= 0) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'A valid appointment ID is required.'
+    })
+  }
 
-//     res.json({
-//       status: 'success',
-//       package: 'QUEUE_PKG',
-//       procedures: result.rows
-//     })
+  try {
+    const connection = req.oracleConnection
 
-//   } catch (error) {
-//     console.error('Package inspection error:', error.message)
+    const result = await connection.execute(
+      `BEGIN
+         QUEUE_PKG.CHECK_IN_PATIENT(
+           P_APPOINTMENT_ID => :appointmentId,
+           P_STAFF_ID       => :staffId,
+           P_QUEUE_ID       => :queueId,
+           P_QUEUE_NUMBER   => :queueNumber
+         );
+       END;`,
+      {
+        appointmentId: Number(appointmentId),
+        staffId: req.user.staffId,
+        queueId: {
+          dir: oracledb.BIND_OUT,
+          type: oracledb.NUMBER
+        },
+        queueNumber: {
+          dir: oracledb.BIND_OUT,
+          type: oracledb.STRING,
+          maxSize: 50
+        }
+      }
+    )
+    await connection.commit()
 
-//     res.status(500).json({
-//       status: 'error',
-//       message: 'Could not inspect QUEUE_PKG.'
-//     })
+    res.json({
+      status: 'success',
+      message: 'Patient checked in successfully.',
+      queueId: result.outBinds.queueId,
+      queueNumber: result.outBinds.queueNumber
+    })
 
-//   } finally {
-//     if (connection) {
-//       await connection.close()
-//     }
-//   }
-// })
+  } catch (error) {
+    console.error('Patient check-in error:', error.message)
+
+    res.status(400).json({
+      status: 'error',
+      message: error.message
+    })
+  }
+})
 
 
-// router.get('/auth-info', async (req, res) => {
-//   let connection
+router.post('/call-next', authenticateToken, async (req, res) => {
+  try {
+    const connection = req.oracleConnection
 
-//   try {
-//     connection = await getConnection()
+    console.log('Call Next - Doctor ID:', req.user.staffId)
 
-//     const result = await connection.execute(
-//       `SELECT
-//           OBJECT_NAME AS PROCEDURE_NAME,
-//           ARGUMENT_NAME,
-//           POSITION,
-//           DATA_TYPE,
-//           IN_OUT
-//        FROM ALL_ARGUMENTS
-//        WHERE OWNER = 'DQMS'
-//          AND PACKAGE_NAME = 'DQMS_AUTH_PKG'
-//          AND DATA_LEVEL = 0
-//        ORDER BY OBJECT_NAME, SEQUENCE`
-//     )
+    const result = await connection.execute(
+      `BEGIN
+         QUEUE_PKG.CALL_NEXT_PATIENT(
+           P_DOCTOR_ID => :doctorId,
+           P_QUEUE_ID  => :queueId
+         );
+       END;`,
+      {
+        doctorId: req.user.staffId,
+        queueId: {
+          dir: oracledb.BIND_OUT,
+          type: oracledb.NUMBER
+        }
+      }
+    )
 
-//     res.json({
-//       status: 'success',
-//       package: 'DQMS_AUTH_PKG',
-//       procedures: result.rows
-//     })
+    const queueId = result.outBinds.queueId
 
-//   } catch (error) {
-//     console.error('Authentication inspection error:', error.message)
+    console.log('Call Next - Returned Queue ID:', queueId)
 
-//     res.status(500).json({
-//       status: 'error',
-//       message: 'Could not inspect authentication package.'
-//     })
+    if (!queueId) {
+      throw new Error('Oracle did not return a queue ID.')
+    }
 
-//   } finally {
-//     if (connection) {
-//       await connection.close()
-//     }
-//   }
-// })
+    // Verify the update before committing.
+    const check = await connection.execute(
+      `SELECT QUEUE_ID, QUEUE_STATUS, CALLED_TIME
+       FROM QUEUE_TICKETS
+       WHERE QUEUE_ID = :queueId`,
+      { queueId },
+      { outFormat: oracledb.OUT_FORMAT_OBJECT }
+    )
 
-// router.get('/auth-source', async (req, res) => {
-//   let connection
+    console.log('Call Next - Database verification:', check.rows)
 
-//   try {
-//     connection = await getConnection()
+    await connection.commit()
 
-//     const result = await connection.execute(
-//       `SELECT TYPE, LINE, TEXT
-//        FROM ALL_SOURCE
-//        WHERE OWNER = 'DQMS'
-//          AND NAME = 'DQMS_AUTH_PKG'
-//          AND TYPE IN ('PACKAGE', 'PACKAGE BODY')
-//        ORDER BY TYPE, LINE`
-//     )
+    res.json({
+      status: 'success',
+      message: 'Next patient called successfully.',
+      queueId,
+      verification: check.rows[0]
+    })
 
-//     res.json({
-//       status: 'success',
-//       source: result.rows
-//     })
+  } catch (error) {
+    console.error('Call next patient error:', error)
 
-//   } catch (error) {
-//     console.error('Auth source inspection error:', error.message)
+    try {
+      await req.oracleConnection.rollback()
+    } catch (rollbackError) {
+      console.error('Rollback error:', rollbackError)
+    }
 
-//     res.status(500).json({
-//       status: 'error',
-//       message: 'Could not retrieve authentication package source.'
-//     })
+    res.status(400).json({
+      status: 'error',
+      message: error.message
+    })
+  }
+})
 
-//   } finally {
-//     if (connection) {
-//       await connection.close()
-//     }
-//   }
-// })
+
+
+router.post('/start-service', authenticateToken, async (req, res) => {
+  const { queueId } = req.body
+
+  if (!Number.isInteger(Number(queueId)) || Number(queueId) <= 0) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'A valid queue ID is required.'
+    })
+  }
+
+  try {
+    const connection = req.oracleConnection
+
+    await connection.execute(
+      `BEGIN
+         QUEUE_PKG.START_SERVICE(
+           P_QUEUE_ID => :queueId,
+           P_STAFF_ID => :staffId
+         );
+       END;`,
+      {
+        queueId: Number(queueId),
+        staffId: req.user.staffId
+      }
+    )
+
+    await connection.commit()
+
+    res.json({
+      status: 'success',
+      message: 'Service started successfully.',
+      queueId: Number(queueId)
+    })
+
+  } catch (error) {
+    console.error('Start service error:', error.message)
+
+    res.status(400).json({
+      status: 'error',
+      message: error.message
+    })
+  }
+})
+
+
+// POST /api/queue/complete-service
+router.post('/complete-service', authenticateToken, async (req, res) => {
+  const { queueId } = req.body
+
+  // Validate queue ID
+  if (!queueId || !Number.isInteger(Number(queueId)) || Number(queueId) <= 0) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'A valid queue ID is required.'
+    })
+  }
+
+  try {
+    const connection = req.oracleConnection
+
+    await connection.execute(
+      `BEGIN
+         QUEUE_PKG.COMPLETE_SERVICE(
+           P_QUEUE_ID => :queueId,
+           P_STAFF_ID => :staffId
+         );
+       END;`,
+      {
+        queueId: Number(queueId),
+        staffId: req.user.staffId
+      }
+    )
+
+    await connection.commit()
+
+    res.json({
+      status: 'success',
+      message: 'Service completed successfully.',
+      queueId: Number(queueId)
+    })
+
+  } catch (error) {
+    console.error('Complete service error:', error)
+
+    try {
+      await req.oracleConnection.rollback()
+    } catch (rollbackError) {
+      console.error('Rollback error:', rollbackError)
+    }
+
+    res.status(400).json({
+      status: 'error',
+      message: error.message
+    })
+  }
+})
+
+
+router.post('/skip', authenticateToken, async (req, res) => {
+  const { queueId, remarks } = req.body
+
+  if (!queueId || !Number.isInteger(Number(queueId)) || Number(queueId) <= 0) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'A valid queue ID is required.'
+    })
+  }
+
+  if (!remarks || !remarks.trim()) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Please provide a reason for skipping this patient.'
+    })
+  }
+
+  try {
+    const connection = req.oracleConnection
+
+    await connection.execute(
+      `BEGIN
+         QUEUE_PKG.SKIP_PATIENT(
+           P_QUEUE_ID => :queueId,
+           P_STAFF_ID => :staffId,
+           P_REMARKS  => :remarks
+         );
+       END;`,
+      {
+        queueId: Number(queueId),
+        staffId: req.user.staffId,
+        remarks: remarks.trim()
+      }
+    )
+    
+    await connection.commit()
+
+    res.json({
+      status: 'success',
+      message: 'Patient skipped successfully.',
+      queueId: Number(queueId)
+    })
+
+  } catch (error) {
+    console.error('Skip patient error:', error)
+
+    try {
+      await req.oracleConnection.rollback()
+    } catch (rollbackError) {
+      console.error('Rollback error:', rollbackError)
+    }
+
+    res.status(400).json({
+      status: 'error',
+      message: error.message
+    })
+  }
+})
+
+
+
+
+
 
 
 module.exports = router

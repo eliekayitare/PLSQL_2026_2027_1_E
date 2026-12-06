@@ -1,16 +1,60 @@
 
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 
 function Sidebar() {
+  const { user } = useAuth()
+
+  const roleId = Number(user?.roleId)
+
   const menuItems = [
-    { name: 'Dashboard', path: '/', icon: '⌂' },
-    { name: 'Appointments', path: '/appointments', icon: '▣' },
-    { name: 'Queue Management', path: '/queue', icon: '☷' },
-    { name: 'Analytics', path: '/analytics', icon: '▥' },
-    { name: 'Predictions', path: '/predictions', icon: '◈' },
-    { name: 'AI Assistant', path: '/ai-assistant', icon: '✧' },
-    { name: 'Settings', path: '/settings', icon: '⚙' },
+    {
+      name: 'Dashboard',
+      path: '/',
+      icon: '⌂',
+      roles: [1, 2, 3, 4],
+    },
+    {
+      name: 'Appointments',
+      path: '/appointments',
+      icon: '▣',
+      roles: [1, 2, 3, 4],
+    },
+    {
+      name: 'Queue Management',
+      path: '/queue',
+      icon: '☷',
+      roles: [1, 2, 3, 4],
+    },
+    {
+      name: 'Analytics',
+      path: '/analytics',
+      icon: '▥',
+      roles: [1, 4],
+    },
+    {
+      name: 'Predictions',
+      path: '/predictions',
+      icon: '◈',
+      roles: [1, 4],
+    },
+    {
+      name: 'AI Assistant',
+      path: '/ai-assistant',
+      icon: '✧',
+      roles: [1],
+    },
+    {
+      name: 'Settings',
+      path: '/settings',
+      icon: '⚙',
+      roles: [1],
+    },
   ]
+
+  const visibleMenuItems = menuItems.filter((item) =>
+    item.roles.includes(roleId)
+  )
 
   return (
     <aside className="sidebar">
@@ -20,7 +64,7 @@ function Sidebar() {
       </div>
 
       <nav className="sidebar-nav">
-        {menuItems.map((item) => (
+        {visibleMenuItems.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
