@@ -1,0 +1,13 @@
+-- Business Inventory Management System
+-- Feature: Stock History Report
+
+SELECT
+    H.HISTORY_ID,
+    P.PRODUCT_NAME,
+    H.CHANGE_TYPE,
+    H.QUANTITY_CHANGED,
+    H.CHANGE_DATE
+FROM STOCK_HISTORY H
+JOIN PRODUCTS P
+    ON H.PRODUCT_ID = P.PRODUCT_ID
+ORDER BY H.HISTORY_ID;
