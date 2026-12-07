@@ -13,6 +13,7 @@ const queueRoutes = require('./routes/queueRoutes')
 const authRoutes = require('./routes/authRoutes')
 const notificationRoutes = require('./routes/notificationRoutes')
 
+
 // Middleware
 app.use(cors({
   origin: 'http://localhost:5173'
@@ -71,6 +72,7 @@ app.use('/api/dashboard', dashboardRoutes)
 app.use('/api/queue', queueRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/notifications', notificationRoutes)
+app.use('/api/users', require('./routes/userRoutes'))
 
 
 // Start server

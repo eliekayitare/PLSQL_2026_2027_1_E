@@ -1517,3 +1517,241 @@ body {
     width: calc(100vw - 50px);
   }
 }
+
+/* ==========================
+   SETTINGS PAGE
+========================== */
+
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.settings-header h2 {
+  color: #102a43;
+  margin-bottom: 6px;
+}
+
+.settings-header p {
+  color: #64748b;
+}
+
+.settings-card {
+  padding: 24px;
+}
+
+.settings-card h3 {
+  color: #102a43;
+  margin-bottom: 8px;
+}
+
+.settings-card > p,
+.settings-table-header p {
+  color: #64748b;
+  margin-bottom: 20px;
+}
+
+.settings-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.settings-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-form label {
+  color: #334155;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.settings-form input,
+.settings-form select {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  font-size: 14px;
+  outline: none;
+}
+
+.settings-form input:focus,
+.settings-form select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.settings-form button,
+.settings-table-header button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 11px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.settings-form button {
+  width: fit-content;
+  align-self: end;
+}
+
+.settings-form button:hover,
+.settings-table-header button:hover {
+  background: #1d4ed8;
+}
+
+.settings-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.settings-message {
+  padding: 12px 15px;
+  margin-bottom: 18px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.settings-message.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.settings-message.success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.settings-table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 18px;
+}
+
+.settings-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 650px;
+}
+
+.settings-table th,
+.settings-table td {
+  padding: 14px 16px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 14px;
+}
+
+.settings-table th {
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 600;
+}
+
+.settings-table td {
+  color: #475569;
+}
+
+.account-status {
+  display: inline-block;
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.account-status.active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.account-status.disabled {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+@media (max-width: 768px) {
+  .settings-form {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-table-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+.settings-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.status-action-button,
+.reset-action-button {
+  padding: 7px 12px;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.status-action-button {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.status-action-button:hover {
+  background: #fecaca;
+}
+
+.reset-action-button {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.reset-action-button:hover {
+  background: #bfdbfe;
+}
+
+.reset-password-card {
+  margin-top: 24px;
+}
+
+.reset-form-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.cancel-reset-button {
+  background: #e2e8f0 !important;
+  color: #334155 !important;
+}
+
+.cancel-reset-button:hover {
+  background: #cbd5e1 !important;
+}
+
+@media (max-width: 768px) {
+  .settings-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .reset-form-actions {
+    flex-wrap: wrap;
+  }
+}
