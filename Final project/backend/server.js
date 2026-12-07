@@ -11,6 +11,7 @@ const appointmentRoutes = require('./routes/appointmentRoutes')
 const dashboardRoutes = require('./routes/dashboardRoutes')
 const queueRoutes = require('./routes/queueRoutes')
 const authRoutes = require('./routes/authRoutes')
+const notificationRoutes = require('./routes/notificationRoutes')
 
 // Middleware
 app.use(cors({
@@ -69,6 +70,7 @@ app.use('/api/appointments', appointmentRoutes)
 app.use('/api/dashboard', dashboardRoutes)
 app.use('/api/queue', queueRoutes)
 app.use('/api/auth', authRoutes)
+app.use('/api/notifications', notificationRoutes)
 
 
 // Start server

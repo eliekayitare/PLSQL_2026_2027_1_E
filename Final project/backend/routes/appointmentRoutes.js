@@ -306,4 +306,149 @@ router.post('/', authenticateToken, async (req, res) => {
   }
 })
 
+// POST /api/appointments/:appointmentId/confirm
+router.post('/:appointmentId/confirm', authenticateToken, async (req, res) => {
+  const connection = req.oracleConnection
+
+  try {
+    const appointmentId = Number(req.params.appointmentId)
+
+    if (!Number.isSafeInteger(appointmentId) || appointmentId <= 0) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Invalid appointment ID.'
+      })
+    }
+
+    await connection.execute(
+      `BEGIN
+         APPOINTMENT_PKG.CONFIRM_APPOINTMENT(
+           P_APPOINTMENT_ID  => :appointmentId,
+           P_RECEPTIONIST_ID => :receptionistId
+         );
+       END;`,
+      {
+        appointmentId: {
+          val: appointmentId,
+          type: oracledb.NUMBER
+        },
+        receptionistId: {
+          val: Number(req.user.staffId),
+          type: oracledb.NUMBER
+        }
+      }
+    )
+
+    await connection.commit()
+
+    res.json({
+      status: 'success',
+      message: 'Appointment confirmed successfully.',
+      appointmentId
+    })
+
+  } catch (error) {
+    try {
+      await connection.rollback()
+    } catch (rollbackError) {
+      console.error('Confirmation rollback error:', rollbackError.message)
+    }
+
+    console.error('Appointment confirmation error:', error.message)
+
+    if (error.errorNum === 20108) {
+      return res.status(401).json({
+        status: 'error',
+        message: 'Please log in again.'
+      })
+    }
+
+    if (error.errorNum === 20109) {
+      return res.status(403).json({
+        status: 'error',
+        message: 'Only authorized receptionists can confirm appointments.'
+      })
+    }
+
+    if ([20306, 20307].includes(error.errorNum)) {
+      return res.status(400).json({
+        status: 'error',
+        message: error.message
+      })
+    }
+
+    res.status(500).json({
+      status: 'error',
+      message: 'Could not confirm appointment.'
+    })
+  }
+})
+
+// POST /api/appointments/:appointmentId/cancel
+router.post('/:appointmentId/cancel', authenticateToken, async (req, res) => {
+  const connection = req.oracleConnection
+  const appointmentId = Number(req.params.appointmentId)
+
+  try {
+    if (!Number.isInteger(appointmentId) || appointmentId <= 0) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Invalid appointment ID.'
+      })
+    }
+
+    await connection.execute(
+      `BEGIN
+         APPOINTMENT_PKG.CANCEL_APPOINTMENT(
+           P_APPOINTMENT_ID => :appointmentId,
+           P_RECEPTIONIST_ID => :receptionistId
+         );
+       END;`,
+      {
+        appointmentId,
+        receptionistId: req.user.staffId
+      }
+    )
+
+    await connection.commit()
+
+    res.json({
+      status: 'success',
+      message: 'Appointment cancelled successfully.'
+    })
+
+  } catch (error) {
+    await connection.rollback()
+
+    console.error('Cancel appointment error:', error)
+
+    if (error.errorNum === 20108) {
+      return res.status(401).json({
+        status: 'error',
+        message: 'You must log in again.'
+      })
+    }
+
+    if (error.errorNum === 20109) {
+      return res.status(403).json({
+        status: 'error',
+        message: 'You are not authorized to cancel appointments.'
+      })
+    }
+
+    if ([20308, 20309].includes(error.errorNum)) {
+      return res.status(400).json({
+        status: 'error',
+        message: error.message.replace(/^ORA-\d+:\s*/, '')
+      })
+    }
+
+    res.status(500).json({
+      status: 'error',
+      message: 'Could not cancel appointment.'
+    })
+  }
+})
+
+
 module.exports = router

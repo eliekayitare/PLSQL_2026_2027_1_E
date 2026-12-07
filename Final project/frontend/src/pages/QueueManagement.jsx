@@ -268,7 +268,7 @@ const handleSkipPatient = async (queueId) => {
           <h3>Check In Patient</h3>
           <p>Enter the patient's confirmed appointment ID.</p>
 
-          <form onSubmit={handleCheckIn}>
+          <form className="queue-action-form" onSubmit={handleCheckIn}>
             <input
               type="number"
               min="1"
@@ -278,7 +278,11 @@ const handleSkipPatient = async (queueId) => {
               required
             />
 
-            <button type="submit" disabled={submitting}>
+            <button
+              type="submit"
+              className="queue-primary-button"
+              disabled={submitting}
+            >
               {submitting ? 'Checking in...' : 'Check In Patient'}
             </button>
           </form>
@@ -290,7 +294,7 @@ const handleSkipPatient = async (queueId) => {
           <h3>Doctor Queue Actions</h3>
           <p>Call the next waiting patient in your department.</p>
 
-          <button onClick={handleCallNext} disabled={calling}>
+          <button className="queue-primary-button" onClick={handleCallNext} disabled={calling}>
             {calling ? 'Calling...' : 'Call Next Patient'}
           </button>
         </div>
@@ -298,18 +302,24 @@ const handleSkipPatient = async (queueId) => {
 
 
       {message && (
-        <p className="success-message">{message}</p>
+        <div className="queue-feedback queue-success">
+          <span>✓</span>
+          {message}
+        </div>
       )}
 
       {error && (
-        <p className="error-message">{error}</p>
+        <div className="queue-feedback queue-error">
+          <span>!</span>
+          {error}
+        </div>
       )}
 
       <div className="content-card">
         <h3>Patient Queue</h3>
 
         <div className="table-container">
-          <table className="appointments-table">
+          <table className="appointments-table queue-table">
             <thead>
               <tr>
                 <th>Queue ID</th>
@@ -334,7 +344,7 @@ const handleSkipPatient = async (queueId) => {
                   <td>{ticket.SERVICE_NAME || 'Not assigned'}</td>
                   <td>{formatDate(ticket.CHECK_IN_TIME)}</td>
                   <td>
-                    <span className="status-badge">
+                    <span className={`status-badge status-${ticket.QUEUE_STATUS?.toLowerCase().replace(/\s+/g, '-')}`}>
                       {ticket.QUEUE_STATUS}
                     </span>
                   </td>
@@ -345,6 +355,7 @@ const handleSkipPatient = async (queueId) => {
                         <button
                           onClick={() => handleStartService(ticket.QUEUE_ID)}
                           disabled={starting || completing}
+                          className='queue-start-button'
                         >
                           {starting ? 'Starting...' : 'Start Service'}
                         </button>
@@ -355,6 +366,7 @@ const handleSkipPatient = async (queueId) => {
                         <button
                           onClick={() => handleCompleteService(ticket.QUEUE_ID)}
                           disabled={completing || starting}
+                          className='queue-complete-button'
                         >
                           {completing ? 'Completing...' : 'Complete Service'}
                         </button>
@@ -369,6 +381,7 @@ const handleSkipPatient = async (queueId) => {
                         ) && (
                           <div>
                             <input
+                              className="skip-reason-input"
                               type="text"
                               placeholder="Reason for skipping"
                               value={skipReasons[ticket.QUEUE_ID] || ''}
@@ -381,6 +394,7 @@ const handleSkipPatient = async (queueId) => {
                             />
 
                             <button
+                              className='queue-skip-button'
                               onClick={() => handleSkipPatient(ticket.QUEUE_ID)}
                               disabled={skippingQueueId !== null}
                             >

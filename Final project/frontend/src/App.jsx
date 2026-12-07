@@ -14,6 +14,7 @@ import Analytics from './pages/Analytics'
 import Predictions from './pages/Predictions'
 import AIAssistant from './pages/AIAssistant'
 import Settings from './pages/Settings'
+import Notifications from './pages/Notifications'
 
 import RoleProtectedRoute from './components/RoleProtectedRoute'
 
@@ -38,6 +39,10 @@ function ProtectedLayout() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/appointments" element={<Appointments />} />
             <Route path="/queue" element={<QueueManagement />} />
+            <Route
+              path="/notifications"
+              element={<Notifications />}
+            />
             <Route
               path="/analytics"
               element={

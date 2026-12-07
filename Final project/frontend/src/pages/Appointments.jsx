@@ -17,6 +17,8 @@ function Appointments() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [confirmingId, setConfirmingId] = useState(null)
+  const [cancellingId, setCancellingId] = useState(null)
 
   const [patientSearch, setPatientSearch] = useState('')
   const [patientId, setPatientId] = useState('')
@@ -182,7 +184,6 @@ function Appointments() {
         `Appointment created successfully! Appointment ID: ${data.appointmentId}`
       )
 
-      // Clear the form
       setPatientId('')
       setPatientSearch('')
       setDepartmentId('')
@@ -190,13 +191,94 @@ function Appointments() {
       setServiceId('')
       setAppointmentDate('')
 
-      // Refresh appointments table
       await fetchAppointments()
 
     } catch (err) {
       setError(err.message)
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  // Confirm appointment
+  const handleConfirmAppointment = async (appointmentId) => {
+    const accepted = window.confirm(
+      `Are you sure you want to confirm appointment ${appointmentId}?`
+    )
+
+    if (!accepted) return
+
+    setMessage('')
+    setError('')
+
+    try {
+      setConfirmingId(appointmentId)
+
+      const response = await fetch(
+        `${API_URL}/appointments/${appointmentId}/confirm`,
+        {
+          method: 'POST',
+          headers
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Could not confirm appointment.')
+      }
+
+      setMessage(
+        `Appointment ${appointmentId} confirmed successfully.`
+      )
+
+      await fetchAppointments()
+
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setConfirmingId(null)
+    }
+  }
+
+  // Cancel appointment
+  const handleCancelAppointment = async (appointmentId) => {
+    const accepted = window.confirm(
+      `Are you sure you want to cancel appointment ${appointmentId}?`
+    )
+
+    if (!accepted) return
+
+    setMessage('')
+    setError('')
+
+    try {
+      setCancellingId(appointmentId)
+
+      const response = await fetch(
+        `${API_URL}/appointments/${appointmentId}/cancel`,
+        {
+          method: 'POST',
+          headers
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Could not cancel appointment.')
+      }
+
+      setMessage(
+        `Appointment ${appointmentId} cancelled successfully.`
+      )
+
+      await fetchAppointments()
+
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setCancellingId(null)
     }
   }
 
@@ -210,6 +292,7 @@ function Appointments() {
 
   return (
     <div className="page-content">
+
       <div className="page-heading">
         <div>
           <h2>Appointments</h2>
@@ -223,11 +306,14 @@ function Appointments() {
 
       {/* Appointment creation form - Receptionist only */}
       {isReceptionist && (
-        <div className="content-card">
-          <h3>Create New Appointment</h3>
+        <div className="content-card appointment-form-card">
+          <div className="appointment-section-heading">
+            <h3>Create New Appointment</h3>
+            <p>Enter the patient and appointment details below.</p>
+          </div>
 
-          <form onSubmit={handleCreateAppointment}>
-            <div>
+          <form className="appointment-form" onSubmit={handleCreateAppointment}>
+            <div className="appointment-form-group">
               <label>Search Patient</label>
               <input
                 type="text"
@@ -240,7 +326,7 @@ function Appointments() {
               />
             </div>
 
-            <div>
+            <div className="appointment-form-group">
               <label>Select Patient *</label>
               <select
                 value={patientId}
@@ -261,11 +347,13 @@ function Appointments() {
               </select>
 
               {patients.length === 0 && (
-                <p>No matching patients found.</p>
+                <p className="appointment-form-hint">
+                  No matching patients found.
+                </p>
               )}
             </div>
 
-            <div>
+            <div className="appointment-form-group">
               <label>Department *</label>
               <select
                 value={departmentId}
@@ -285,7 +373,7 @@ function Appointments() {
               </select>
             </div>
 
-            <div>
+            <div className="appointment-form-group">
               <label>Doctor *</label>
               <select
                 value={doctorId}
@@ -306,11 +394,13 @@ function Appointments() {
               </select>
 
               {departmentId && doctors.length === 0 && (
-                <p>No active doctors available in this department.</p>
+                <p className="appointment-form-hint">
+                  No active doctors available in this department.
+                </p>
               )}
             </div>
 
-            <div>
+            <div className="appointment-form-group">
               <label>Service</label>
               <select
                 value={serviceId}
@@ -330,7 +420,7 @@ function Appointments() {
               </select>
             </div>
 
-            <div>
+            <div className="appointment-form-group">
               <label>Appointment Date and Time *</label>
               <input
                 type="datetime-local"
@@ -341,9 +431,15 @@ function Appointments() {
               />
             </div>
 
-            <button type="submit" disabled={submitting}>
-              {submitting ? 'Creating Appointment...' : 'Create Appointment'}
-            </button>
+            <div className="appointment-form-actions">
+              <button
+                type="submit"
+                className="appointment-create-button"
+                disabled={submitting}
+              >
+                {submitting ? 'Creating Appointment...' : 'Create Appointment'}
+              </button>
+            </div>
           </form>
         </div>
       )}
@@ -362,10 +458,13 @@ function Appointments() {
 
       {/* Appointments table */}
       <div className="content-card">
-        <h3>Appointment Records</h3>
+        <div className="appointment-section-heading">
+          <h3>Appointment Records</h3>
+          <p>Recent appointments and their current status.</p>
+        </div>
 
         {loading ? (
-          <p>Loading appointments...</p>
+          <p className="appointment-loading">Loading appointments...</p>
         ) : (
           <div className="table-container">
             <table className="appointments-table">
@@ -376,6 +475,7 @@ function Appointments() {
                   <th>Service</th>
                   <th>Appointment Date</th>
                   <th>Status</th>
+                  {isReceptionist && <th>Action</th>}
                 </tr>
               </thead>
 
@@ -406,6 +506,48 @@ function Appointments() {
                         {appointment.APPOINTMENT_STATUS}
                       </span>
                     </td>
+
+                    {isReceptionist && (
+                      <td>
+                        <div className="appointment-action-buttons">
+                          {appointment.APPOINTMENT_STATUS === 'Scheduled' && (
+                            <button
+                              type="button"
+                              className="appointment-confirm-button"
+                              onClick={() =>
+                                handleConfirmAppointment(appointment.APPOINTMENT_ID)
+                              }
+                              disabled={confirmingId !== null || cancellingId !== null}
+                            >
+                              {confirmingId === appointment.APPOINTMENT_ID
+                                ? 'Confirming...'
+                                : 'Confirm'}
+                            </button>
+                          )}
+
+                          {['Scheduled', 'Confirmed'].includes(
+                            appointment.APPOINTMENT_STATUS
+                          ) && (
+                            <button
+                              type="button"
+                              className="appointment-cancel-button"
+                              onClick={() =>
+                                handleCancelAppointment(appointment.APPOINTMENT_ID)
+                              }
+                              disabled={confirmingId !== null || cancellingId !== null}
+                            >
+                              {cancellingId === appointment.APPOINTMENT_ID
+                                ? 'Cancelling...'
+                                : 'Cancel'}
+                            </button>
+                          )}
+
+                          {!['Scheduled', 'Confirmed'].includes(
+                            appointment.APPOINTMENT_STATUS
+                          ) && '—'}
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

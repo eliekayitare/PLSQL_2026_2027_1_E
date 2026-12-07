@@ -10,8 +10,19 @@ CREATE OR REPLACE PACKAGE APPOINTMENT_PKG AS
         P_APPOINTMENT_ID   OUT NUMBER
     );
 
+    PROCEDURE CONFIRM_APPOINTMENT(
+        P_APPOINTMENT_ID  IN NUMBER,
+        P_RECEPTIONIST_ID IN NUMBER
+    );
+
+    PROCEDURE CANCEL_APPOINTMENT(
+        P_APPOINTMENT_ID  IN NUMBER,
+        P_RECEPTIONIST_ID IN NUMBER
+    );
+
 END APPOINTMENT_PKG;
 /
+
 CREATE OR REPLACE PACKAGE BODY APPOINTMENT_PKG AS
 
     PROCEDURE CREATE_APPOINTMENT(
@@ -124,10 +135,95 @@ CREATE OR REPLACE PACKAGE BODY APPOINTMENT_PKG AS
             P_SERVICE_ID
         );
 
+    
     END CREATE_APPOINTMENT;
+
+
+    PROCEDURE CONFIRM_APPOINTMENT(
+        P_APPOINTMENT_ID  IN NUMBER,
+        P_RECEPTIONIST_ID IN NUMBER
+    )
+    IS
+        V_STATUS APPOINTMENTS.APPOINTMENT_STATUS%TYPE;
+    BEGIN
+        -- 1. Verify receptionist authorization
+        DQMS_AUTH_PKG.ASSERT_ROLE(P_RECEPTIONIST_ID, 2);
+
+        -- 2. Find and lock the appointment
+        BEGIN
+            SELECT APPOINTMENT_STATUS
+            INTO V_STATUS
+            FROM APPOINTMENTS
+            WHERE APPOINTMENT_ID = P_APPOINTMENT_ID
+            FOR UPDATE;
+
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(
+                    -20306,
+                    'Appointment does not exist.'
+                );
+        END;
+
+        -- 3. Only Scheduled appointments can be confirmed
+        IF V_STATUS <> 'Scheduled' THEN
+            RAISE_APPLICATION_ERROR(
+                -20307,
+                'Only scheduled appointments can be confirmed.'
+            );
+        END IF;
+
+        -- 4. Update appointment status
+        UPDATE APPOINTMENTS
+        SET APPOINTMENT_STATUS = 'Confirmed'
+        WHERE APPOINTMENT_ID = P_APPOINTMENT_ID;
+
+    END CONFIRM_APPOINTMENT;
+    
+        PROCEDURE CANCEL_APPOINTMENT(
+        P_APPOINTMENT_ID  IN NUMBER,
+        P_RECEPTIONIST_ID IN NUMBER
+    )
+    IS
+        V_STATUS APPOINTMENTS.APPOINTMENT_STATUS%TYPE;
+    BEGIN
+        -- 1. Verify receptionist authorization
+        DQMS_AUTH_PKG.ASSERT_ROLE(P_RECEPTIONIST_ID, 2);
+
+        -- 2. Find and lock appointment
+        BEGIN
+            SELECT APPOINTMENT_STATUS
+            INTO V_STATUS
+            FROM APPOINTMENTS
+            WHERE APPOINTMENT_ID = P_APPOINTMENT_ID
+            FOR UPDATE;
+
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(
+                    -20308,
+                    'Appointment does not exist.'
+                );
+        END;
+
+        -- 3. Validate appointment status
+        IF V_STATUS NOT IN ('Scheduled', 'Confirmed') THEN
+            RAISE_APPLICATION_ERROR(
+                -20309,
+                'Only scheduled or confirmed appointments can be cancelled.'
+            );
+        END IF;
+
+        -- 4. Cancel appointment
+        UPDATE APPOINTMENTS
+        SET APPOINTMENT_STATUS = 'Cancelled'
+        WHERE APPOINTMENT_ID = P_APPOINTMENT_ID;
+
+    END CANCEL_APPOINTMENT;
 
 END APPOINTMENT_PKG;
 /
+
 
 SET SERVEROUTPUT ON;
 
@@ -143,6 +239,8 @@ BEGIN
         P_SERVICE_ID       => 6,
         P_APPOINTMENT_ID   => V_APPOINTMENT_ID
     );
+    
+    
 
     DBMS_OUTPUT.PUT_LINE(
         'Appointment created successfully. ID: ' || V_APPOINTMENT_ID
