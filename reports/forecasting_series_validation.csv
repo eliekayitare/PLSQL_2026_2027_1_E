@@ -1,0 +1,10 @@
+country,market_id,commodity,unit,currency,priceflag,pricetype,records,months_observed,missing_months,months_with_multiple_records,missing_usd_prices,minimum_price,maximum_price,average_price,median_price
+RWA,2359,Maize,KG,RWF,"actual,aggregate",Retail,33,33,"2023-09, 2024-11, 2025-11",0,0,355.88,700.0,533.7790909090909,550.0
+RWA,2359,Maize flour,KG,RWF,"actual,aggregate",Retail,34,34,"2023-09, 2025-11",0,0,533.33,1042.01,823.4447058823529,829.165
+RWA,2359,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,34,34,"2023-04, 2023-06",0,0,1000.0,1800.0,1351.2161764705882,1400.0
+KEN,3255,Maize,KG,KES,aggregate,Retail,35,35,2025-04,0,0,60.0,92.89,71.76171428571428,70.0
+KEN,3255,Maize flour,KG,KES,aggregate,Retail,36,36,,0,0,99.77,137.8,105.46777777777778,100.87
+KEN,3255,Rice,KG,KES,aggregate,Retail,36,36,,0,0,106.0,161.81,120.80166666666668,117.385
+TZA,80,Maize,100 KG,TZS,actual,Wholesale,35,35,2023-09,0,0,57727.0,122615.0,79333.71428571429,73325.0
+TZA,80,Rice,100 KG,TZS,actual,Wholesale,35,35,2023-09,0,0,215000.0,305000.0,272497.54285714286,280000.0
+TZA,82,Wheat,100 KG,TZS,actual,Wholesale,34,34,"2023-09, 2024-02",0,0,181250.0,225000.0,197674.58823529413,190000.0

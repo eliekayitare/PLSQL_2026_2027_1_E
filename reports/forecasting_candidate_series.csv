@@ -1,0 +1,84 @@
+countryiso3,market_id,commodity,unit,currency,priceflag,pricetype,market_name,records,months_observed,coverage_percent,missing_months,max_records_in_one_month,first_date,last_date,commodity_family,market_context_to_review
+KEN,3255,Maize flour,KG,KES,aggregate,Retail,IFO (Daadab),36,36,100.0,,1,2023-01-15,2025-12-15,MAIZE,True
+KEN,3251,Maize,KG,KES,aggregate,Retail,Kakuma 3,35,35,97.22,2025-12,1,2023-01-15,2025-11-15,MAIZE,True
+KEN,3251,Maize flour,KG,KES,aggregate,Retail,Kakuma 3,35,35,97.22,2025-12,1,2023-01-15,2025-11-15,MAIZE,True
+KEN,3255,Maize,KG,KES,aggregate,Retail,IFO (Daadab),35,35,97.22,2025-04,1,2023-01-15,2025-12-15,MAIZE,True
+KEN,3252,Maize flour,KG,KES,aggregate,Retail,Dagahaley (Daadab),34,34,94.44,"2025-04, 2025-08",1,2023-01-15,2025-12-15,MAIZE,False
+KEN,3254,Maize flour,KG,KES,aggregate,Retail,Hagadera (Daadab),34,34,94.44,"2025-04, 2025-12",1,2023-01-15,2025-11-15,MAIZE,False
+KEN,3244,Maize,KG,KES,aggregate,Retail,Kalobeyei (Village 1),33,33,91.67,"2023-04, 2025-04, 2025-12",1,2023-01-15,2025-11-15,MAIZE,False
+KEN,3244,Maize flour,KG,KES,aggregate,Retail,Kalobeyei (Village 1),33,33,91.67,"2023-04, 2025-04, 2025-12",1,2023-01-15,2025-11-15,MAIZE,False
+KEN,3249,Maize flour,KG,KES,aggregate,Retail,Kakuma 4,33,33,91.67,"2023-04, 2025-09, 2025-12",1,2023-01-15,2025-11-15,MAIZE,True
+KEN,3249,Maize,KG,KES,aggregate,Retail,Kakuma 4,32,32,88.89,"2023-04, 2024-02, 2025-09, 2025-12",1,2023-01-15,2025-11-15,MAIZE,True
+KEN,3248,Maize flour,KG,KES,aggregate,Retail,Kakuma 2,31,31,86.11,"2024-02, 2024-11, 2025-01, 2025-05, 2025-12",1,2023-01-15,2025-11-15,MAIZE,True
+KEN,3255,Rice,KG,KES,aggregate,Retail,IFO (Daadab),36,36,100.0,,1,2023-01-15,2025-12-15,RICE,True
+KEN,3251,Rice,KG,KES,aggregate,Retail,Kakuma 3,35,35,97.22,2025-12,1,2023-01-15,2025-11-15,RICE,True
+KEN,3252,Rice,KG,KES,aggregate,Retail,Dagahaley (Daadab),34,34,94.44,"2025-04, 2025-08",1,2023-01-15,2025-12-15,RICE,False
+KEN,3254,Rice,KG,KES,aggregate,Retail,Hagadera (Daadab),34,34,94.44,"2025-04, 2025-12",1,2023-01-15,2025-11-15,RICE,False
+KEN,3244,Rice,KG,KES,aggregate,Retail,Kalobeyei (Village 1),33,33,91.67,"2023-04, 2025-04, 2025-12",1,2023-01-15,2025-11-15,RICE,False
+KEN,3249,Rice,KG,KES,aggregate,Retail,Kakuma 4,32,32,88.89,"2023-04, 2024-02, 2025-09, 2025-12",1,2023-01-15,2025-11-15,RICE,True
+KEN,3248,Rice,KG,KES,aggregate,Retail,Kakuma 2,31,31,86.11,"2024-02, 2024-11, 2025-01, 2025-05, 2025-12",1,2023-01-15,2025-11-15,RICE,True
+RWA,2359,Maize flour,KG,RWF,"actual,aggregate",Retail,Kigeme,34,34,94.44,"2023-09, 2025-11",1,2023-01-15,2025-12-15,MAIZE,False
+RWA,2368,Maize,KG,RWF,"actual,aggregate",Retail,Mahama (Camp),34,34,94.44,"2023-09, 2025-11",1,2023-01-15,2025-12-15,MAIZE,True
+RWA,2368,Maize flour,KG,RWF,"actual,aggregate",Retail,Mahama (Camp),34,34,94.44,"2023-09, 2025-11",1,2023-01-15,2025-12-15,MAIZE,True
+RWA,2371,Maize,KG,RWF,"actual,aggregate",Retail,Kigeme (Camp),34,34,94.44,"2023-09, 2025-11",1,2023-01-15,2025-12-15,MAIZE,True
+RWA,2371,Maize flour,KG,RWF,"actual,aggregate",Retail,Kigeme (Camp),34,34,94.44,"2023-09, 2025-11",1,2023-01-15,2025-12-15,MAIZE,True
+RWA,2359,Maize,KG,RWF,"actual,aggregate",Retail,Kigeme,33,33,91.67,"2023-09, 2024-11, 2025-11",1,2023-01-15,2025-12-15,MAIZE,False
+RWA,2381,Maize flour,KG,RWF,"actual,aggregate",Retail,Mugombwa,33,33,91.67,"2023-08, 2023-09, 2025-11",1,2023-01-15,2025-12-15,MAIZE,False
+RWA,2367,Maize,KG,RWF,"actual,aggregate",Retail,Mugombwa (Camp),32,32,88.89,"2023-09, 2024-02, 2024-03, 2025-11",1,2023-01-15,2025-12-15,MAIZE,True
+RWA,2367,Maize flour,KG,RWF,"actual,aggregate",Retail,Mugombwa (Camp),32,32,88.89,"2023-09, 2024-02, 2024-03, 2025-11",1,2023-01-15,2025-12-15,MAIZE,True
+RWA,2376,Maize flour,KG,RWF,"actual,aggregate",Retail,Kiziba (Camp),32,32,88.89,"2023-09, 2023-11, 2024-07, 2025-11",1,2023-01-15,2025-12-15,MAIZE,True
+RWA,2376,Maize,KG,RWF,"actual,aggregate",Retail,Kiziba (Camp),31,31,86.11,"2023-08, 2023-09, 2023-11, 2024-07, 2025-11",1,2023-01-15,2025-12-15,MAIZE,True
+RWA,2381,Maize,KG,RWF,"actual,aggregate",Retail,Mugombwa,31,31,86.11,"2023-06, 2023-07, 2023-08, 2023-09, 2025-11",1,2023-01-15,2025-12-15,MAIZE,False
+RWA,2374,Maize,KG,RWF,"actual,aggregate",Retail,Mugera,30,30,83.33,"2023-09, 2023-11, 2024-02, 2025-10, 2025-11, 2025-12",1,2023-01-15,2025-09-15,MAIZE,False
+RWA,2374,Maize flour,KG,RWF,"actual,aggregate",Retail,Mugera,30,30,83.33,"2023-09, 2023-11, 2024-02, 2025-10, 2025-11, 2025-12",1,2023-01-15,2025-09-15,MAIZE,False
+RWA,2368,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,Mahama (Camp),36,36,100.0,,1,2023-01-15,2025-12-15,RICE,True
+RWA,2372,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,Nyabiheke (Camp),36,36,100.0,,1,2023-01-15,2025-12-15,RICE,True
+RWA,2376,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,Kiziba (Camp),36,36,100.0,,1,2023-01-15,2025-12-15,RICE,True
+RWA,2381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,Mugombwa,36,36,100.0,,1,2023-01-15,2025-12-15,RICE,False
+RWA,2359,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,Kigeme,34,34,94.44,"2023-04, 2023-06",1,2023-01-15,2025-12-15,RICE,False
+RWA,2359,"Rice (long grain, high quality, local)",KG,RWF,"actual,aggregate",Retail,Kigeme,34,34,94.44,"2023-09, 2025-11",1,2023-01-15,2025-12-15,RICE,False
+RWA,2371,"Rice (long grain, high quality, local)",KG,RWF,"actual,aggregate",Retail,Kigeme (Camp),34,34,94.44,"2023-09, 2025-11",1,2023-01-15,2025-12-15,RICE,True
+RWA,2377,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,Karongi,33,33,91.67,"2024-03, 2024-09, 2025-04",1,2023-01-15,2025-12-15,RICE,False
+RWA,2374,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,Mugera,32,32,88.89,"2024-02, 2024-08, 2025-10, 2025-12",1,2023-01-15,2025-11-15,RICE,False
+RWA,2381,"Rice (long grain, high quality, local)",KG,RWF,"actual,aggregate",Retail,Mugombwa,32,32,88.89,"2023-08, 2023-09, 2024-03, 2025-11",1,2023-01-15,2025-12-15,RICE,False
+RWA,2367,"Rice (long grain, high quality, local)",KG,RWF,"actual,aggregate",Retail,Mugombwa (Camp),31,31,86.11,"2023-09, 2024-02, 2024-03, 2024-04, 2025-11",1,2023-01-15,2025-12-15,RICE,True
+RWA,2368,Rice (local),KG,RWF,"actual,aggregate",Retail,Mahama (Camp),31,31,86.11,"2023-09, 2023-12, 2025-01, 2025-06, 2025-11",1,2023-01-15,2025-12-15,RICE,True
+TZA,80,Maize,100 KG,TZS,actual,Wholesale,Arusha (urban),35,35,97.22,2023-09,1,2023-01-15,2025-12-15,MAIZE,False
+TZA,82,Maize,100 KG,TZS,actual,Wholesale,Bukoba,35,35,97.22,2023-09,1,2023-01-15,2025-12-15,MAIZE,False
+TZA,85,Maize,100 KG,TZS,actual,Wholesale,Iringa Urban,35,35,97.22,2023-09,1,2023-01-15,2025-12-15,MAIZE,False
+TZA,89,Maize,100 KG,TZS,actual,Wholesale,Morogoro,35,35,97.22,2023-09,1,2023-01-15,2025-12-15,MAIZE,False
+TZA,92,Maize,100 KG,TZS,actual,Wholesale,Mwanza,35,35,97.22,2023-09,1,2023-01-15,2025-12-15,MAIZE,False
+TZA,95,Maize,100 KG,TZS,actual,Wholesale,Songea,35,35,97.22,2023-09,1,2023-01-15,2025-12-15,MAIZE,False
+TZA,96,Maize,100 KG,TZS,actual,Wholesale,Tabora,35,35,97.22,2023-09,1,2023-01-15,2025-12-15,MAIZE,False
+TZA,5527,Maize,100 KG,TZS,actual,Wholesale,Tanga,35,35,97.22,2023-09,1,2023-01-15,2025-12-15,MAIZE,False
+TZA,84,Maize,100 KG,TZS,actual,Wholesale,Dodoma (Majengo),34,34,94.44,"2023-01, 2023-09",1,2023-02-15,2025-12-15,MAIZE,False
+TZA,93,Maize,100 KG,TZS,actual,Wholesale,Shinyanga,34,34,94.44,"2023-05, 2023-09",1,2023-01-15,2025-12-15,MAIZE,False
+TZA,100,Maize,100 KG,TZS,actual,Wholesale,Sumbawanga,34,34,94.44,"2023-05, 2023-09",1,2023-01-15,2025-12-15,MAIZE,False
+TZA,90,Maize,100 KG,TZS,actual,Wholesale,Moshi,33,33,91.67,"2023-03, 2023-07, 2023-09",1,2023-01-15,2025-12-15,MAIZE,False
+TZA,91,Maize,100 KG,TZS,actual,Wholesale,Mtwara DC,33,33,91.67,"2023-09, 2025-01, 2025-03",1,2023-01-15,2025-12-15,MAIZE,False
+TZA,99,Maize,100 KG,TZS,actual,Wholesale,Musoma,33,33,91.67,"2023-01, 2023-05, 2023-09",1,2023-02-15,2025-12-15,MAIZE,False
+TZA,87,Maize,100 KG,TZS,actual,Wholesale,Lindi,32,32,88.89,"2023-08, 2023-09, 2023-10, 2023-11",1,2023-01-15,2025-12-15,MAIZE,False
+TZA,2799,Maize,100 KG,TZS,actual,Wholesale,Ilala (Buguruni),32,32,88.89,"2023-05, 2023-06, 2023-07, 2023-09",1,2023-01-15,2025-12-15,MAIZE,False
+TZA,81,Maize,100 KG,TZS,actual,Wholesale,Babati,31,31,86.11,"2023-01, 2023-02, 2023-03, 2023-04, 2023-09",1,2023-05-15,2025-12-15,MAIZE,False
+TZA,80,Rice,100 KG,TZS,actual,Wholesale,Arusha (urban),35,35,97.22,2023-09,1,2023-01-15,2025-12-15,RICE,False
+TZA,82,Rice,100 KG,TZS,actual,Wholesale,Bukoba,35,35,97.22,2023-09,1,2023-01-15,2025-12-15,RICE,False
+TZA,85,Rice,100 KG,TZS,actual,Wholesale,Iringa Urban,35,35,97.22,2023-09,1,2023-01-15,2025-12-15,RICE,False
+TZA,89,Rice,100 KG,TZS,actual,Wholesale,Morogoro,35,35,97.22,2023-09,1,2023-01-15,2025-12-15,RICE,False
+TZA,91,Rice,100 KG,TZS,actual,Wholesale,Mtwara DC,35,35,97.22,2023-09,1,2023-01-15,2025-12-15,RICE,False
+TZA,92,Rice,100 KG,TZS,actual,Wholesale,Mwanza,35,35,97.22,2023-09,1,2023-01-15,2025-12-15,RICE,False
+TZA,95,Rice,100 KG,TZS,actual,Wholesale,Songea,35,35,97.22,2023-09,1,2023-01-15,2025-12-15,RICE,False
+TZA,96,Rice,100 KG,TZS,actual,Wholesale,Tabora,35,35,97.22,2023-09,1,2023-01-15,2025-12-15,RICE,False
+TZA,5527,Rice,100 KG,TZS,actual,Wholesale,Tanga,35,35,97.22,2023-09,1,2023-01-15,2025-12-15,RICE,False
+TZA,84,Rice,100 KG,TZS,actual,Wholesale,Dodoma (Majengo),34,34,94.44,"2023-01, 2023-09",1,2023-02-15,2025-12-15,RICE,False
+TZA,93,Rice,100 KG,TZS,actual,Wholesale,Shinyanga,34,34,94.44,"2023-05, 2023-09",1,2023-01-15,2025-12-15,RICE,False
+TZA,100,Rice,100 KG,TZS,actual,Wholesale,Sumbawanga,34,34,94.44,"2023-05, 2023-09",1,2023-01-15,2025-12-15,RICE,False
+TZA,90,Rice,100 KG,TZS,actual,Wholesale,Moshi,33,33,91.67,"2023-03, 2023-07, 2023-09",1,2023-01-15,2025-12-15,RICE,False
+TZA,87,Rice,100 KG,TZS,actual,Wholesale,Lindi,32,32,88.89,"2023-08, 2023-09, 2023-10, 2023-11",1,2023-01-15,2025-12-15,RICE,False
+TZA,2799,Rice,100 KG,TZS,actual,Wholesale,Ilala (Buguruni),32,32,88.89,"2023-05, 2023-06, 2023-07, 2023-09",1,2023-01-15,2025-12-15,RICE,False
+TZA,81,Rice,100 KG,TZS,actual,Wholesale,Babati,31,31,86.11,"2023-01, 2023-02, 2023-03, 2023-04, 2023-09",1,2023-05-15,2025-12-15,RICE,False
+TZA,99,Rice,100 KG,TZS,actual,Wholesale,Musoma,30,30,83.33,"2023-01, 2023-05, 2023-09, 2023-11, 2024-01, 2024-02",1,2023-02-15,2025-12-15,RICE,False
+TZA,82,Wheat,100 KG,TZS,actual,Wholesale,Bukoba,34,34,94.44,"2023-09, 2024-02",1,2023-01-15,2025-12-15,WHEAT,False
+TZA,89,Wheat,100 KG,TZS,actual,Wholesale,Morogoro,33,33,91.67,"2023-09, 2024-02, 2025-10",1,2023-01-15,2025-12-15,WHEAT,False
+TZA,81,Wheat,100 KG,TZS,actual,Wholesale,Babati,31,31,86.11,"2023-01, 2023-02, 2023-03, 2023-04, 2023-09",1,2023-05-15,2025-12-15,WHEAT,False
+TZA,85,Wheat,100 KG,TZS,actual,Wholesale,Iringa Urban,30,30,83.33,"2023-09, 2023-10, 2023-11, 2023-12, 2024-01, 2024-02",1,2023-01-15,2025-12-15,WHEAT,False
+TZA,90,Wheat,100 KG,TZS,actual,Wholesale,Moshi,30,30,83.33,"2023-01, 2023-02, 2023-03, 2023-07, 2023-09, 2024-02",1,2023-04-15,2025-12-15,WHEAT,False
