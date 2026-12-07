@@ -1,0 +1,135 @@
+-- Core WFP market-price dimensions
+CREATE TABLE provinces (
+    province_id   NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    province_name VARCHAR2(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE districts (
+    district_id   NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    district_name VARCHAR2(100) NOT NULL,
+    province_id   NUMBER NOT NULL REFERENCES provinces(province_id),
+    CONSTRAINT uq_district_name_province UNIQUE (district_name, province_id)
+);
+
+CREATE TABLE markets (
+    market_id   NUMBER PRIMARY KEY,
+    market_name VARCHAR2(200) NOT NULL,
+    district_id NUMBER NOT NULL REFERENCES districts(district_id),
+    latitude    NUMBER(9,6),
+    longitude   NUMBER(9,6),
+    CONSTRAINT chk_market_latitude
+        CHECK (latitude IS NULL OR latitude BETWEEN -90 AND 90),
+    CONSTRAINT chk_market_longitude
+        CHECK (longitude IS NULL OR longitude BETWEEN -180 AND 180)
+);
+
+CREATE TABLE commodity_categories (
+    category_id   NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    category_name VARCHAR2(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE commodities (
+    commodity_id   NUMBER PRIMARY KEY,
+    commodity_name VARCHAR2(200) NOT NULL,
+    category_id    NUMBER NOT NULL REFERENCES commodity_categories(category_id),
+    unit           VARCHAR2(50) NOT NULL,
+    unit_type      VARCHAR2(20) NOT NULL,
+    -- Set to Y for livestock; preserve the observed price and source unit.
+    is_non_comparable CHAR(1) DEFAULT 'N' NOT NULL,
+    CONSTRAINT chk_commodity_unit_type
+        CHECK (unit_type IN ('WEIGHT', 'VOLUME', 'PACKAGE', 'COUNT', 'OTHER')),
+    CONSTRAINT chk_commodity_comparability CHECK (is_non_comparable IN ('Y', 'N'))
+);
+
+-- One row per WFP market/commodity observation. Source unit is held on the
+-- commodity because each WFP commodity_id has one unit in the inspected file.
+CREATE TABLE food_prices (
+    price_id     NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    market_id    NUMBER NOT NULL REFERENCES markets(market_id),
+    commodity_id NUMBER NOT NULL REFERENCES commodities(commodity_id),
+    price_date   DATE NOT NULL,
+    price_rwf    NUMBER(12,2) NOT NULL,
+    price_usd    NUMBER(10,4),
+    price_flag   VARCHAR2(30) NOT NULL,
+    price_type   VARCHAR2(20) NOT NULL,
+    CONSTRAINT chk_food_price_rwf CHECK (price_rwf > 0),
+    CONSTRAINT chk_food_price_usd CHECK (price_usd IS NULL OR price_usd >= 0),
+    CONSTRAINT chk_food_price_type CHECK (price_type IN ('Retail', 'Wholesale'))
+);
+
+CREATE INDEX idx_food_prices_market_date
+    ON food_prices (market_id, price_date);
+
+CREATE INDEX idx_food_prices_commodity_date
+    ON food_prices (commodity_id, price_date);
+
+-- Flags do not remove or alter the corresponding observation in FOOD_PRICES.
+CREATE TABLE price_outliers_log (
+    log_id            NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    price_id          NUMBER REFERENCES food_prices(price_id),
+    source_row_id     NUMBER NOT NULL,
+    flag_reason       VARCHAR2(500) NOT NULL,
+    loaded_at         TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL
+);
+
+-- Agrifin farmer and credit domain
+CREATE TABLE farmers (
+    farmer_id     NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name          VARCHAR2(200) NOT NULL,
+    district_id   NUMBER REFERENCES districts(district_id),
+    status        VARCHAR2(20) DEFAULT 'ACTIVE' NOT NULL,
+    registered_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+    CONSTRAINT chk_farmer_status CHECK (status IN ('ACTIVE', 'INACTIVE'))
+);
+
+CREATE TABLE harvests (
+    harvest_id          NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    farmer_id           NUMBER NOT NULL REFERENCES farmers(farmer_id),
+    commodity_id        NUMBER NOT NULL REFERENCES commodities(commodity_id),
+    harvest_date        DATE NOT NULL,
+    quantity_kg         NUMBER(10,2) NOT NULL,
+    listing_price       NUMBER(12,2),
+    wfp_benchmark_price NUMBER(12,2),
+    deviation_flag      CHAR(1) DEFAULT 'N' NOT NULL,
+    CONSTRAINT chk_harvest_quantity CHECK (quantity_kg > 0),
+    CONSTRAINT chk_harvest_listing_price
+        CHECK (listing_price IS NULL OR listing_price > 0),
+    CONSTRAINT chk_harvest_benchmark_price
+        CHECK (wfp_benchmark_price IS NULL OR wfp_benchmark_price > 0),
+    CONSTRAINT chk_harvest_deviation_flag CHECK (deviation_flag IN ('Y', 'N'))
+);
+
+CREATE TABLE loans (
+    loan_id       NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    farmer_id     NUMBER NOT NULL REFERENCES farmers(farmer_id),
+    amount        NUMBER(12,2) NOT NULL,
+    interest_rate NUMBER(5,2) NOT NULL,
+    status        VARCHAR2(20) DEFAULT 'PENDING' NOT NULL,
+    applied_at    TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+    approved_at   TIMESTAMP,
+    CONSTRAINT chk_loan_amount CHECK (amount > 0),
+    CONSTRAINT chk_loan_interest_rate CHECK (interest_rate BETWEEN 0 AND 100),
+    CONSTRAINT chk_loan_status
+        CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'DISBURSED', 'CLOSED'))
+);
+
+CREATE TABLE repayments (
+    repayment_id NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    loan_id      NUMBER NOT NULL REFERENCES loans(loan_id),
+    amount_paid  NUMBER(12,2) NOT NULL,
+    payment_date DATE NOT NULL,
+    paid_at      TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+    CONSTRAINT chk_repayment_amount CHECK (amount_paid > 0)
+);
+
+CREATE TABLE transaction_audit (
+    audit_id    NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    table_name  VARCHAR2(100) NOT NULL,
+    action      VARCHAR2(10) NOT NULL,
+    old_values  CLOB,
+    new_values  CLOB,
+    changed_by  VARCHAR2(100) DEFAULT USER NOT NULL,
+    changed_at  TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+    CONSTRAINT chk_transaction_audit_action
+        CHECK (action IN ('INSERT', 'UPDATE', 'DELETE'))
+);
