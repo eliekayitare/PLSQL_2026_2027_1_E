@@ -1,0 +1,20 @@
+# NISR EICV data: academic licence, never commit
+data/
+*.dta
+*.sav
+*.zip
+*.csv
+!docs/templates/*.csv
+
+# secrets
+.env
+
+# Electron
+node_modules/
+desktop/out/
+desktop/dist/
+
+# Python / notebooks
+__pycache__/
+.ipynb_checkpoints/
+.venv/
