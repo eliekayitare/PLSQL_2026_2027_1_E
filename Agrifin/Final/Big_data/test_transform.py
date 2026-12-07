@@ -1,0 +1,92 @@
+import csv
+import tempfile
+import unittest
+from pathlib import Path
+
+from transform import transform_wfp_csv
+
+CSV_COLUMNS = [
+    "date",
+    "admin1",
+    "admin2",
+    "market",
+    "market_id",
+    "latitude",
+    "longitude",
+    "category",
+    "commodity",
+    "commodity_id",
+    "unit",
+    "priceflag",
+    "pricetype",
+    "currency",
+    "price",
+    "usdprice",
+]
+
+
+class TransformWfpCsvTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.csv_path = Path(self.temp_dir.name) / "wfp_test.csv"
+        rows = [
+            [
+                "2000-01-15", "Kigali City", "Nyarugenge", "Kigali", "1076",
+                "-1.95", "30.06", "cereals and tubers", "Potatoes", "83",
+                "KG", "actual", "Retail", "RWF", "1685", "4.90",
+            ],
+            [
+                "2000-02-15", "Kigali City", "Nyarugenge", "Kigali", "1076",
+                "-1.95", "30.06", "cereals and tubers", "Potatoes (Irish)", "148",
+                "KG", "actual", "Retail", "RWF", "1685.01", "4.91",
+            ],
+            [
+                "2000-03-15", "Kigali City", "Nyarugenge", "Kigali", "1076",
+                "-1.95", "30.06", "livestock", "Livestock (cattle)", "287",
+                "Unit", "actual", "Retail", "RWF", "300000", "900",
+            ],
+            [
+                "2000-04-15", "Kigali City", "Nyarugenge", "Kigali", "1076",
+                "-1.95", "30.06", "non-food", "Charcoal", "446",
+                "Sack", "aggregate", "Wholesale", "RWF", "2000", "6",
+            ],
+        ]
+        with self.csv_path.open("w", newline="", encoding="utf-8") as csv_file:
+            writer = csv.writer(csv_file)
+            writer.writerow(CSV_COLUMNS)
+            writer.writerows(rows)
+
+    def test_preserves_rows_and_wfp_commodity_names(self) -> None:
+        result = transform_wfp_csv(self.csv_path)
+
+        self.assertEqual(len(result["food_prices"]), 4)
+        names = result["commodities"].set_index("commodity_id")["commodity_name"]
+        self.assertEqual(names.loc[83], "Potatoes")
+        self.assertEqual(names.loc[148], "Potatoes (Irish)")
+
+    def test_classifies_units_and_marks_count_prices_non_comparable(self) -> None:
+        result = transform_wfp_csv(self.csv_path)
+
+        commodities = result["commodities"].set_index("commodity_id")
+        self.assertEqual(commodities.loc[287, "unit_type"], "COUNT")
+        self.assertEqual(commodities.loc[287, "is_non_comparable"], "Y")
+        self.assertEqual(commodities.loc[446, "unit_type"], "PACKAGE")
+        self.assertEqual(commodities.loc[446, "is_non_comparable"], "N")
+
+    def test_threshold_is_non_destructive_and_excludes_count_unit_rows(self) -> None:
+        result = transform_wfp_csv(self.csv_path)
+
+        flags = result["price_outliers_log"]
+        self.assertEqual(flags["source_row_id"].tolist(), [3, 5])
+        self.assertTrue(flags["price_id"].isna().all())
+        self.assertTrue(result["food_prices"]["price_rwf"].map(lambda p: p > 0).all())
+
+    def test_transforms_dates_to_python_date_values(self) -> None:
+        result = transform_wfp_csv(self.csv_path)
+
+        self.assertEqual(result["food_prices"].loc[0, "price_date"].isoformat(), "2000-01-15")
+
+
+if __name__ == "__main__":
+    unittest.main()

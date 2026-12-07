@@ -1,0 +1,4 @@
+numpy
+oracledb>=2.0
+pandas
+python-dotenv>=1.0
