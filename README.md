@@ -101,20 +101,19 @@ All error codes and messages live in one package (`PKG_ERRORS`), as named custom
 
 **Out of scope (and why):**
 
-- **Sector, cell and village level.** EICV7 places households in a province and district only, so no household can be assigned to a sector. LOCATION holds the 5 provinces and 30 districts. Splitting a district's money across sectors is left as future work.
+- **Sector, cell and village level.** EICV7 places households in a province and district only, so no household can be assigned to a sector. LOCATION holds the 5 provinces and 30 districts. Splitting a district's money across sectors (which would need Census 2022 sector indicators) is left as future work.
 - **Food consumption and durables files** (2.6 million rows together). They are not needed to answer Q1 to Q6.
 - **A website (Option A), web API and desktop app.** The brief gives Option B full marks.
 - **Real eligibility decisions.** UHIS recommends; authorised officials decide.
 
 ## 7. Design
 
-19 core tables plus support and import tables, owned by schema `URUGO`. A second schema, `URUGO_API`, owns the packages and views; only it is used to run the system, so no table can be changed without passing the business rules.
+18 core tables plus support and import tables, owned by schema `URUGO`. A second schema, `URUGO_API`, owns the packages and views; only it is used to run the system, so no table can be changed without passing the business rules.
 
 | Group | Tables |
 | --- | --- |
 | Household data | HOUSEHOLD, HOUSEHOLD_MEMBER, LOCATION, HOUSEHOLD_INCOME, HOUSEHOLD_EXPENDITURE, HOUSEHOLD_ASSET |
 | Services and needs | SERVICE_CATEGORY, SERVICE_ACCESS, VULNERABILITY_ASSESSMENT, SERVICE_COST |
-| Census data | CENSUS_INDICATOR (Census 2022 indicators per district) |
 | Policy and budget | GOVERNMENT_PROGRAM, PROGRAM_ELIGIBILITY_RULE, POLICY_SCENARIO, SCENARIO_ALLOCATION, BENEFICIARY_SUPPORT, POVERTY_FORECAST |
 | Security and audit | SYSTEM_USER, AUDIT_LOG |
 | Support | POVERTY_HISTORY, SCENARIO_PARAMETER, BENEFIT_EXCEPTION, ALERT, AI_PROMPT, AI_QUERY_LOG |
