@@ -34,7 +34,7 @@ CREATE TABLE commodities (
     category_id    NUMBER NOT NULL REFERENCES commodity_categories(category_id),
     unit           VARCHAR2(50) NOT NULL,
     unit_type      VARCHAR2(20) NOT NULL,
-    -- Set to Y for livestock; preserve the observed price and source unit.
+    -- Set to Y for count-based prices not comparable with weight-based prices.
     is_non_comparable CHAR(1) DEFAULT 'N' NOT NULL,
     CONSTRAINT chk_commodity_unit_type
         CHECK (unit_type IN ('WEIGHT', 'VOLUME', 'PACKAGE', 'COUNT', 'OTHER')),

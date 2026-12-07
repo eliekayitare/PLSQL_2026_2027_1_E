@@ -1,7 +1,11 @@
 import csv
+import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from transform import transform_wfp_csv
 
@@ -61,6 +65,9 @@ class TransformWfpCsvTests(unittest.TestCase):
         result = transform_wfp_csv(self.csv_path)
 
         self.assertEqual(len(result["food_prices"]), 4)
+        self.assertEqual(
+            result["food_prices"]["source_row_id"].tolist(), [2, 3, 4, 5]
+        )
         names = result["commodities"].set_index("commodity_id")["commodity_name"]
         self.assertEqual(names.loc[83], "Potatoes")
         self.assertEqual(names.loc[148], "Potatoes (Irish)")
@@ -85,7 +92,7 @@ class TransformWfpCsvTests(unittest.TestCase):
     def test_transforms_dates_to_python_date_values(self) -> None:
         result = transform_wfp_csv(self.csv_path)
 
-        self.assertEqual(result["food_prices"].loc[0, "price_date"].isoformat(), "2000-01-15")
+        self.assertEqual(result["food_prices"].loc[0, "price_date"], date(2000, 1, 15))
 
 
 if __name__ == "__main__":

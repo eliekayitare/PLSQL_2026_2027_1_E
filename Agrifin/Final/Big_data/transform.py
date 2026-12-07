@@ -86,6 +86,12 @@ def _parse_decimal_values(
     return pd.Series(parsed, index=data.index, dtype="object")
 
 
+def _exceeds_screening_threshold(value: object) -> bool:
+    if not isinstance(value, Decimal):
+        raise TypeError("Transformed price values must be Decimal.")
+    return value > SCREENING_THRESHOLD_RWF
+
+
 def _parse_coordinate_values(
     data: pd.DataFrame, column: str, *, minimum: float, maximum: float
 ) -> pd.Series:
@@ -111,7 +117,7 @@ def _parse_coordinate_values(
 def transform_wfp_csv(
     csv_path: str | Path = DEFAULT_CSV_PATH,
 ) -> dict[str, pd.DataFrame]:
-    """Transform the WFP CSV into DataFrames matching the normalized schema."""
+    """Transform WFP data; food_prices also carries source_row_id for ETL logging."""
     raw = pd.read_csv(csv_path, encoding="utf-8", dtype="string", keep_default_na=False)
     missing_columns = REQUIRED_COLUMNS - set(raw.columns)
     if missing_columns:
@@ -198,7 +204,7 @@ def transform_wfp_csv(
         raise ValueError("A WFP commodity_id maps to conflicting commodity details.")
 
     screening_mask = (
-        base["price_rwf"].gt(SCREENING_THRESHOLD_RWF)
+        base["price_rwf"].map(_exceeds_screening_threshold)
         & base["is_non_comparable"].eq("N")
     )
     screening_rows = base.loc[screening_mask, ["_source_row_id"]].copy()
@@ -231,6 +237,7 @@ def transform_wfp_csv(
         "food_prices": (
             base[
                 [
+                    "_source_row_id",
                     "market_id",
                     "commodity_id",
                     "price_date",
@@ -240,6 +247,7 @@ def transform_wfp_csv(
                     "price_type",
                 ]
             ]
+            .rename(columns={"_source_row_id": "source_row_id"})
             .reset_index(drop=True)
         ),
         "price_outliers_log": (

@@ -1,0 +1,468 @@
+import json
+from datetime import date, datetime
+from decimal import Decimal
+
+import oracledb
+import pandas as pd
+
+from config import get_connection
+from transform import transform_wfp_csv
+
+DEFAULT_BATCH_SIZE = 1000
+
+_BULK_INSERT_PRICE_BLOCK = r"""
+DECLARE
+    e_bulk_errors EXCEPTION;
+    PRAGMA EXCEPTION_INIT(e_bulk_errors, -24381);
+
+    TYPE t_number_tab IS TABLE OF NUMBER INDEX BY PLS_INTEGER;
+    TYPE t_date_tab IS TABLE OF DATE INDEX BY PLS_INTEGER;
+    TYPE t_price_flag_tab IS TABLE OF VARCHAR2(30) INDEX BY PLS_INTEGER;
+    TYPE t_price_type_tab IS TABLE OF VARCHAR2(20) INDEX BY PLS_INTEGER;
+
+    l_source_row_ids t_number_tab;
+    l_market_ids t_number_tab;
+    l_commodity_ids t_number_tab;
+    l_price_dates t_date_tab;
+    l_price_rwf_values t_number_tab;
+    l_price_usd_values t_number_tab;
+    l_price_flags t_price_flag_tab;
+    l_price_types t_price_type_tab;
+    l_error_index PLS_INTEGER;
+    l_rejected_count PLS_INTEGER := 0;
+BEGIN
+    SELECT
+        j.source_row_id,
+        j.market_id,
+        j.commodity_id,
+        TO_DATE(j.price_date_text, 'YYYY-MM-DD'),
+        TO_NUMBER(
+            j.price_rwf_text,
+            '999999999999D999999',
+            'NLS_NUMERIC_CHARACTERS=''.,'''
+        ),
+        CASE
+            WHEN j.price_usd_text IS NULL THEN NULL
+            ELSE TO_NUMBER(
+                j.price_usd_text,
+                '999999999999D999999',
+                'NLS_NUMERIC_CHARACTERS=''.,'''
+            )
+        END,
+        j.price_flag,
+        j.price_type
+    BULK COLLECT INTO
+        l_source_row_ids,
+        l_market_ids,
+        l_commodity_ids,
+        l_price_dates,
+        l_price_rwf_values,
+        l_price_usd_values,
+        l_price_flags,
+        l_price_types
+    FROM JSON_TABLE(
+        :payload,
+        '$[*]' COLUMNS (
+            source_row_id NUMBER PATH '$.source_row_id',
+            market_id NUMBER PATH '$.market_id',
+            commodity_id NUMBER PATH '$.commodity_id',
+            price_date_text VARCHAR2(10) PATH '$.price_date',
+            price_rwf_text VARCHAR2(40) PATH '$.price_rwf',
+            price_usd_text VARCHAR2(40) PATH '$.price_usd',
+            price_flag VARCHAR2(30) PATH '$.price_flag',
+            price_type VARCHAR2(20) PATH '$.price_type'
+        )
+    ) j;
+
+    IF l_market_ids.COUNT > 0 THEN
+        FORALL i IN 1 .. l_market_ids.COUNT SAVE EXCEPTIONS
+            INSERT INTO food_prices (
+                market_id,
+                commodity_id,
+                price_date,
+                price_rwf,
+                price_usd,
+                price_flag,
+                price_type
+            )
+            VALUES (
+                l_market_ids(i),
+                l_commodity_ids(i),
+                l_price_dates(i),
+                l_price_rwf_values(i),
+                l_price_usd_values(i),
+                l_price_flags(i),
+                l_price_types(i)
+            );
+    END IF;
+
+    :rejected_count := l_rejected_count;
+EXCEPTION
+    WHEN e_bulk_errors THEN
+        FOR error_number IN 1 .. SQL%BULK_EXCEPTIONS.COUNT LOOP
+            l_error_index := SQL%BULK_EXCEPTIONS(error_number).ERROR_INDEX;
+            INSERT INTO price_outliers_log (
+                price_id,
+                source_row_id,
+                flag_reason
+            )
+            VALUES (
+                NULL,
+                l_source_row_ids(l_error_index),
+                'Database rejected price row: '
+                    || SUBSTR(
+                        SQLERRM(-SQL%BULK_EXCEPTIONS(error_number).ERROR_CODE),
+                        1,
+                        470
+                    )
+            );
+            l_rejected_count := l_rejected_count + 1;
+        END LOOP;
+        :rejected_count := l_rejected_count;
+END;
+"""
+
+_MERGE_PROVINCES = """
+MERGE INTO provinces target
+USING (SELECT :province_name AS province_name FROM dual) source
+ON (target.province_name = source.province_name)
+WHEN NOT MATCHED THEN
+    INSERT (province_name) VALUES (source.province_name)
+"""
+
+_MERGE_DISTRICTS = """
+MERGE INTO districts target
+USING (
+    SELECT :district_name AS district_name, :province_id AS province_id
+    FROM dual
+) source
+ON (
+    target.district_name = source.district_name
+    AND target.province_id = source.province_id
+)
+WHEN NOT MATCHED THEN
+    INSERT (district_name, province_id)
+    VALUES (source.district_name, source.province_id)
+"""
+
+_MERGE_MARKETS = """
+MERGE INTO markets target
+USING (
+    SELECT
+        :market_id AS market_id,
+        :market_name AS market_name,
+        :district_id AS district_id,
+        :latitude AS latitude,
+        :longitude AS longitude
+    FROM dual
+) source
+ON (target.market_id = source.market_id)
+WHEN MATCHED THEN UPDATE SET
+    target.market_name = source.market_name,
+    target.district_id = source.district_id,
+    target.latitude = source.latitude,
+    target.longitude = source.longitude
+WHEN NOT MATCHED THEN
+    INSERT (market_id, market_name, district_id, latitude, longitude)
+    VALUES (
+        source.market_id,
+        source.market_name,
+        source.district_id,
+        source.latitude,
+        source.longitude
+    )
+"""
+
+_MERGE_CATEGORIES = """
+MERGE INTO commodity_categories target
+USING (SELECT :category_name AS category_name FROM dual) source
+ON (target.category_name = source.category_name)
+WHEN NOT MATCHED THEN
+    INSERT (category_name) VALUES (source.category_name)
+"""
+
+_MERGE_COMMODITIES = """
+MERGE INTO commodities target
+USING (
+    SELECT
+        :commodity_id AS commodity_id,
+        :commodity_name AS commodity_name,
+        :category_id AS category_id,
+        :unit AS unit,
+        :unit_type AS unit_type,
+        :is_non_comparable AS is_non_comparable
+    FROM dual
+) source
+ON (target.commodity_id = source.commodity_id)
+WHEN MATCHED THEN UPDATE SET
+    target.commodity_name = source.commodity_name,
+    target.category_id = source.category_id,
+    target.unit = source.unit,
+    target.unit_type = source.unit_type,
+    target.is_non_comparable = source.is_non_comparable
+WHEN NOT MATCHED THEN
+    INSERT (
+        commodity_id,
+        commodity_name,
+        category_id,
+        unit,
+        unit_type,
+        is_non_comparable
+    )
+    VALUES (
+        source.commodity_id,
+        source.commodity_name,
+        source.category_id,
+        source.unit,
+        source.unit_type,
+        source.is_non_comparable
+    )
+"""
+
+_INSERT_SCREENING_FLAG = """
+INSERT INTO price_outliers_log (price_id, source_row_id, flag_reason)
+VALUES (:price_id, :source_row_id, :flag_reason)
+"""
+
+
+def _batches(frame: pd.DataFrame, batch_size: int):
+    for start in range(0, len(frame), batch_size):
+        yield frame.iloc[start : start + batch_size]
+
+
+def _merge_dimensions(cursor: oracledb.Cursor, tables: dict[str, pd.DataFrame]) -> None:
+    provinces = [
+        {"province_name": str(name)}
+        for name in tables["provinces"]["province_name"]
+    ]
+    if provinces:
+        cursor.executemany(_MERGE_PROVINCES, provinces)
+
+    cursor.execute("SELECT province_id, province_name FROM provinces")
+    province_ids = {name: int(province_id) for province_id, name in cursor.fetchall()}
+
+    districts = []
+    for district_name, province_name in tables["districts"][
+        ["district_name", "province_name"]
+    ].itertuples(index=False, name=None):
+        if province_name not in province_ids:
+            raise RuntimeError(f"Province was not available after merge: {province_name}")
+        districts.append(
+            {
+                "district_name": str(district_name),
+                "province_id": province_ids[province_name],
+            }
+        )
+    if districts:
+        cursor.executemany(_MERGE_DISTRICTS, districts)
+
+    cursor.execute(
+        """
+        SELECT d.district_id, d.district_name, p.province_name
+        FROM districts d
+        JOIN provinces p ON p.province_id = d.province_id
+        """
+    )
+    district_ids = {
+        (district_name, province_name): int(district_id)
+        for district_id, district_name, province_name in cursor.fetchall()
+    }
+
+    markets = []
+    for market_id, market_name, district_name, province_name, latitude, longitude in (
+        tables["markets"].itertuples(index=False, name=None)
+    ):
+        district_key = (district_name, province_name)
+        if district_key not in district_ids:
+            raise RuntimeError(f"District was not available after merge: {district_key}")
+        markets.append(
+            {
+                "market_id": int(market_id),
+                "market_name": str(market_name),
+                "district_id": district_ids[district_key],
+                "latitude": None if pd.isna(latitude) else float(latitude),
+                "longitude": None if pd.isna(longitude) else float(longitude),
+            }
+        )
+    if markets:
+        cursor.executemany(_MERGE_MARKETS, markets)
+
+    categories = [
+        {"category_name": str(name)}
+        for name in tables["commodity_categories"]["category_name"]
+    ]
+    if categories:
+        cursor.executemany(_MERGE_CATEGORIES, categories)
+
+    cursor.execute(
+        "SELECT category_id, category_name FROM commodity_categories"
+    )
+    category_ids = {
+        name: int(category_id) for category_id, name in cursor.fetchall()
+    }
+
+    commodities = []
+    for (
+        commodity_id,
+        commodity_name,
+        category_name,
+        unit,
+        unit_type,
+        is_non_comparable,
+    ) in tables["commodities"].itertuples(index=False, name=None):
+        if category_name not in category_ids:
+            raise RuntimeError(
+                f"Commodity category was not available after merge: {category_name}"
+            )
+        commodities.append(
+            {
+                "commodity_id": int(commodity_id),
+                "commodity_name": str(commodity_name),
+                "category_id": category_ids[category_name],
+                "unit": str(unit),
+                "unit_type": str(unit_type),
+                "is_non_comparable": str(is_non_comparable),
+            }
+        )
+    if commodities:
+        cursor.executemany(_MERGE_COMMODITIES, commodities)
+
+
+def _serialize_price_batch(batch: pd.DataFrame) -> str:
+    payload_rows = []
+    columns = [
+        "source_row_id",
+        "market_id",
+        "commodity_id",
+        "price_date",
+        "price_rwf",
+        "price_usd",
+        "price_flag",
+        "price_type",
+    ]
+    for (
+        source_row_id,
+        market_id,
+        commodity_id,
+        price_date,
+        price_rwf,
+        price_usd,
+        price_flag,
+        price_type,
+    ) in batch[columns].itertuples(index=False, name=None):
+        if isinstance(price_date, datetime):
+            price_date = price_date.date()
+        if not isinstance(price_date, date):
+            raise TypeError("Transformed price_date values must be Python dates.")
+        if not isinstance(price_rwf, Decimal):
+            raise TypeError("Transformed price_rwf values must be Decimal.")
+        if price_usd is not None and not isinstance(price_usd, Decimal):
+            raise TypeError("Transformed price_usd values must be Decimal or None.")
+
+        payload_rows.append(
+            {
+                "source_row_id": int(source_row_id),
+                "market_id": int(market_id),
+                "commodity_id": int(commodity_id),
+                "price_date": price_date.isoformat(),
+                "price_rwf": format(price_rwf, "f"),
+                "price_usd": (
+                    None if price_usd is None else format(price_usd, "f")
+                ),
+                "price_flag": str(price_flag),
+                "price_type": str(price_type),
+            }
+        )
+    return json.dumps(payload_rows, separators=(",", ":"))
+
+
+def _insert_price_batch(
+    cursor: oracledb.Cursor, batch: pd.DataFrame
+) -> int:
+    payload = _serialize_price_batch(batch)
+    payload_var = cursor.var(oracledb.DB_TYPE_CLOB)
+    payload_var.setvalue(0, payload)
+    rejected_count_var = cursor.var(oracledb.DB_TYPE_NUMBER)
+    cursor.execute(
+        _BULK_INSERT_PRICE_BLOCK,
+        {"payload": payload_var, "rejected_count": rejected_count_var},
+    )
+    return int(rejected_count_var.getvalue() or 0)
+
+
+def _insert_screening_flags(
+    cursor: oracledb.Cursor, flags: pd.DataFrame, batch_size: int
+) -> None:
+    for batch in _batches(flags, batch_size):
+        records = [
+            {
+                "price_id": None if pd.isna(price_id) else int(price_id),
+                "source_row_id": int(source_row_id),
+                "flag_reason": str(flag_reason),
+            }
+            for price_id, source_row_id, flag_reason in batch.itertuples(
+                index=False, name=None
+            )
+        ]
+        if records:
+            cursor.executemany(_INSERT_SCREENING_FLAG, records)
+
+
+def load_transformed_data(
+    connection: oracledb.Connection,
+    tables: dict[str, pd.DataFrame],
+    batch_size: int = DEFAULT_BATCH_SIZE,
+) -> dict[str, int]:
+    """Load transformed WFP data in one transaction; do not duplicate price facts."""
+    if batch_size < 1:
+        raise ValueError("batch_size must be greater than zero.")
+
+    price_rows = tables["food_prices"]
+    if price_rows.empty:
+        raise ValueError("There are no food price rows to load.")
+
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT COUNT(*) FROM food_prices")
+            existing_price_count = int(cursor.fetchone()[0])
+            if existing_price_count:
+                raise RuntimeError(
+                    "food_prices already contains rows; refusing to duplicate the WFP load."
+                )
+
+            _merge_dimensions(cursor, tables)
+
+            database_rejections = 0
+            for batch in _batches(price_rows, batch_size):
+                database_rejections += _insert_price_batch(cursor, batch)
+
+            screening_flags = tables["price_outliers_log"]
+            _insert_screening_flags(cursor, screening_flags, batch_size)
+
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+
+    return {
+        "price_rows": len(price_rows) - database_rejections,
+        "screening_flags": len(tables["price_outliers_log"]),
+        "database_rejections": database_rejections,
+    }
+
+
+def main() -> None:
+    tables = transform_wfp_csv()
+    connection = get_connection()
+    try:
+        result = load_transformed_data(connection, tables)
+    finally:
+        connection.close()
+
+    print(f"Inserted price rows: {result['price_rows']:,}")
+    print(f"Screening flags recorded: {result['screening_flags']:,}")
+    print(f"Database rejections logged: {result['database_rejections']:,}")
+
+
+if __name__ == "__main__":
+    main()
