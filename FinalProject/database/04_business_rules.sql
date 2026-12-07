@@ -1,16 +1,13 @@
-
 -- ============================================================
 -- PROJECT: Rwanda Elderly Care and Benefits Management System
 -- REQUIREMENT 3: BUSINESS RULES IN PL/SQL
 -- STUDENT: Umwali Keza Kenia
 -- STUDENT ID: 29079
-
 -- ============================================================
 
 
 -- ============================================================
 -- PACKAGE SPECIFICATION
--- Contains public procedure declarations.
 -- ============================================================
 
 CREATE OR REPLACE PACKAGE RECBMS_BUSINESS_PKG AS
@@ -116,7 +113,6 @@ SHOW ERRORS PACKAGE RECBMS_BUSINESS_PKG;
 
 -- ============================================================
 -- PACKAGE BODY
--- Contains the actual implementation of all business rules.
 -- ============================================================
 
 CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
@@ -125,7 +121,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
     -- ========================================================
     -- PRIVATE VALIDATION PROCEDURE
     -- Purpose: Check that required text values are supplied.
-    -- Used by Rules 1 and 2.
     -- ========================================================
 
     PROCEDURE VALIDATE_REQUIRED_TEXT(
@@ -145,7 +140,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
     -- ========================================================
     -- PRIVATE VALIDATION PROCEDURE
     -- Purpose: Ensure beneficiary is at least 60 years old.
-    -- Used by Rules 1 and 3.
     -- ========================================================
 
     PROCEDURE VALIDATE_ELDERLY_AGE(
@@ -185,20 +179,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
 
     -- ========================================================
     -- RULE 1: BENEFICIARY REGISTRATION
-    --
-    -- Business rules:
-    -- 1. First name, last name, gender, province and district
-    --    are required.
-    -- 2. Date of birth is required.
-    -- 3. Beneficiary must be at least 60 years old.
-    -- 4. Future dates of birth are not allowed.
-    -- 5. Gender must be MALE, FEMALE or OTHER.
-    -- 6. National ID cannot exceed 20 characters.
-    -- 7. Supplied user account must exist and cannot already
-    --    be linked to another beneficiary.
-    -- 8. Newly registered beneficiaries are ACTIVE.
-    --
-    -- PUBLIC: Register an eligible older person.
     -- ========================================================
 
     PROCEDURE REGISTER_BENEFICIARY(
@@ -327,15 +307,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
 
     -- ========================================================
     -- RULE 2: BENEFIT TYPE CREATION
-    --
-    -- Business rules:
-    -- R2.1: Benefit name is required.
-    -- R2.2: Benefit category is required.
-    -- R2.3: Only FINANCIAL, FOOD and HEALTHCARE are permitted.
-    -- R2.4: Duplicate benefit names are not allowed.
-    -- R2.5: Every newly created benefit type is active by default.
-    --
-    -- PUBLIC: Create a benefit type in an approved category.
     -- ========================================================
 
     PROCEDURE CREATE_BENEFIT_TYPE(
@@ -346,7 +317,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
     ) IS
         V_CATEGORY VARCHAR2(30);
     BEGIN
-        -- R2.1 and R2.2: Check required values.
         VALIDATE_REQUIRED_TEXT(
             P_BENEFIT_NAME,
             'Benefit name'
@@ -359,7 +329,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
 
         V_CATEGORY := UPPER(TRIM(P_BENEFIT_CATEGORY));
 
-        -- R2.3: Allow only the three approved categories.
         IF V_CATEGORY NOT IN (
             'FINANCIAL',
             'FOOD',
@@ -371,7 +340,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
             );
         END IF;
 
-        -- R2.5: New benefit types are active by default.
         INSERT INTO BENEFIT_TYPES (
             BENEFIT_NAME,
             BENEFIT_CATEGORY,
@@ -397,7 +365,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
         );
 
     EXCEPTION
-        -- R2.4: Prevent duplicate benefit names.
         WHEN DUP_VAL_ON_INDEX THEN
             RAISE_APPLICATION_ERROR(
                 -20212,
@@ -408,17 +375,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
 
     -- ========================================================
     -- RULE 3: BENEFIT APPLICATION SUBMISSION
-    --
-    -- Business rules:
-    -- R3.1: Beneficiary must exist.
-    -- R3.2: Beneficiary must have ACTIVE status.
-    -- R3.3: Beneficiary must be at least 60 years old.
-    -- R3.4: Benefit type must exist.
-    -- R3.5: Benefit type must be active (IS_ACTIVE = Y).
-    -- R3.6: Requested amount cannot be negative.
-    -- R3.7: New applications must have PENDING status.
-    --
-    -- PUBLIC: Submit a benefit application.
     -- ========================================================
 
     PROCEDURE SUBMIT_BENEFIT_APPLICATION(
@@ -432,8 +388,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
         V_BENEFICIARY_STATUS BENEFICIARIES.BENEFICIARY_STATUS%TYPE;
         V_BENEFIT_ACTIVE BENEFIT_TYPES.IS_ACTIVE%TYPE;
     BEGIN
-
-        -- R3.1: Check that the beneficiary exists.
         IF P_BENEFICIARY_ID IS NULL THEN
             RAISE_APPLICATION_ERROR(
                 -20213,
@@ -455,7 +409,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
                 );
         END;
 
-        -- R3.2: Only active beneficiaries may apply.
         IF UPPER(TRIM(V_BENEFICIARY_STATUS)) <> 'ACTIVE' THEN
             RAISE_APPLICATION_ERROR(
                 -20215,
@@ -463,10 +416,8 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
             );
         END IF;
 
-        -- R3.3: Check the minimum age of 60.
         VALIDATE_ELDERLY_AGE(V_DATE_OF_BIRTH);
 
-        -- R3.4: Check that the benefit type exists.
         IF P_BENEFIT_TYPE_ID IS NULL THEN
             RAISE_APPLICATION_ERROR(
                 -20216,
@@ -488,7 +439,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
                 );
         END;
 
-        -- R3.5: Benefit type must be active.
         IF UPPER(TRIM(V_BENEFIT_ACTIVE)) <> 'Y' THEN
             RAISE_APPLICATION_ERROR(
                 -20218,
@@ -496,7 +446,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
             );
         END IF;
 
-        -- R3.6: Requested amount must not be negative.
         IF P_AMOUNT_REQUESTED < 0 THEN
             RAISE_APPLICATION_ERROR(
                 -20219,
@@ -504,8 +453,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
             );
         END IF;
 
-        -- R3.7: Save the new application with PENDING status.
-        -- APPLICATION_DATE is supplied automatically by its default.
         INSERT INTO BENEFIT_APPLICATIONS (
             BENEFICIARY_ID,
             BENEFIT_TYPE_ID,
@@ -535,14 +482,10 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
         );
 
     END SUBMIT_BENEFIT_APPLICATION;
+
+
     -- ========================================================
     -- RULE 4: APPROVE OR REJECT BENEFIT APPLICATION
-    -- Business rules:
-    -- R4.1: Application must exist.
-    -- R4.2: Only PENDING applications can be decided.
-    -- R4.3: Decision must be APPROVED or REJECTED.
-    -- R4.4: Decision reason is required.
-    -- R4.5: Decision date must be recorded.
     -- ========================================================
 
     PROCEDURE DECIDE_BENEFIT_APPLICATION(
@@ -553,7 +496,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
         V_CURRENT_STATUS BENEFIT_APPLICATIONS.APPLICATION_STATUS%TYPE;
         V_DECISION VARCHAR2(20);
     BEGIN
-        -- R4.1: Validate application ID and confirm application exists.
         IF P_APPLICATION_ID IS NULL THEN
             RAISE_APPLICATION_ERROR(
                 -20220,
@@ -566,6 +508,7 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
             INTO V_CURRENT_STATUS
             FROM BENEFIT_APPLICATIONS
             WHERE APPLICATION_ID = P_APPLICATION_ID;
+
         EXCEPTION
             WHEN NO_DATA_FOUND THEN
                 RAISE_APPLICATION_ERROR(
@@ -574,7 +517,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
                 );
         END;
 
-        -- R4.2: Only pending applications can receive a decision.
         IF UPPER(TRIM(V_CURRENT_STATUS)) <> 'PENDING' THEN
             RAISE_APPLICATION_ERROR(
                 -20222,
@@ -582,7 +524,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
             );
         END IF;
 
-        -- R4.3: Validate the decision.
         V_DECISION := UPPER(TRIM(P_DECISION));
 
         IF V_DECISION NOT IN ('APPROVED', 'REJECTED') THEN
@@ -592,13 +533,11 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
             );
         END IF;
 
-        -- R4.4: A decision reason must be provided.
         VALIDATE_REQUIRED_TEXT(
             P_DECISION_REASON,
             'Decision reason'
         );
 
-        -- R4.5: Save decision, decision date and reason.
         UPDATE BENEFIT_APPLICATIONS
         SET APPLICATION_STATUS = V_DECISION,
             DECISION_DATE = SYSDATE,
@@ -608,17 +547,22 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
         DBMS_OUTPUT.PUT_LINE(
             'SUCCESS: Benefit application decision recorded.'
         );
+
         DBMS_OUTPUT.PUT_LINE(
             'APPLICATION ID: ' || P_APPLICATION_ID
         );
+
         DBMS_OUTPUT.PUT_LINE(
             'DECISION: ' || V_DECISION
         );
+
         DBMS_OUTPUT.PUT_LINE(
-            'DECISION DATE: ' || TO_CHAR(SYSDATE, 'DD-MON-YYYY HH24:MI:SS')
+            'DECISION DATE: ' ||
+            TO_CHAR(SYSDATE, 'DD-MON-YYYY HH24:MI:SS')
         );
 
     END DECIDE_BENEFIT_APPLICATION;
+
 
     -- ========================================================
     -- RULE 5: PROCESS BENEFIT PAYMENTS
@@ -632,8 +576,7 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
         P_PAYMENT_STATUS IN VARCHAR2,
         P_TRANSACTION_REFERENCE IN VARCHAR2,
         P_PAYMENT_ID OUT NUMBER
-    )
-    IS
+    ) IS
         V_APPLICATION_STATUS BENEFIT_APPLICATIONS.APPLICATION_STATUS%TYPE;
         V_APPLICATION_BENEFICIARY BENEFIT_APPLICATIONS.BENEFICIARY_ID%TYPE;
         V_AMOUNT_REQUESTED BENEFIT_APPLICATIONS.AMOUNT_REQUESTED%TYPE;
@@ -642,59 +585,86 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
         V_PAYMENT_METHOD VARCHAR2(30);
         V_PAYMENT_STATUS VARCHAR2(30);
     BEGIN
-        -- R5.1: Application ID is required.
         IF P_APPLICATION_ID IS NULL THEN
-            RAISE_APPLICATION_ERROR(-20224, 'Application ID is required for payment.');
+            RAISE_APPLICATION_ERROR(
+                -20224,
+                'Application ID is required for payment.'
+            );
         END IF;
 
-        -- R5.2: Beneficiary ID is required.
         IF P_BENEFICIARY_ID IS NULL THEN
-            RAISE_APPLICATION_ERROR(-20225, 'Beneficiary ID is required for payment.');
+            RAISE_APPLICATION_ERROR(
+                -20225,
+                'Beneficiary ID is required for payment.'
+            );
         END IF;
 
-        -- R5.3: Payment amount is required and must be positive.
         IF P_PAYMENT_AMOUNT IS NULL OR P_PAYMENT_AMOUNT <= 0 THEN
-            RAISE_APPLICATION_ERROR(-20226, 'Payment amount must be greater than zero.');
+            RAISE_APPLICATION_ERROR(
+                -20226,
+                'Payment amount must be greater than zero.'
+            );
         END IF;
 
-        -- R5.4: Check that the application exists.
         BEGIN
             SELECT APPLICATION_STATUS, BENEFICIARY_ID, AMOUNT_REQUESTED
-            INTO V_APPLICATION_STATUS, V_APPLICATION_BENEFICIARY, V_AMOUNT_REQUESTED
+            INTO V_APPLICATION_STATUS,
+                 V_APPLICATION_BENEFICIARY,
+                 V_AMOUNT_REQUESTED
             FROM BENEFIT_APPLICATIONS
             WHERE APPLICATION_ID = P_APPLICATION_ID;
+
         EXCEPTION
             WHEN NO_DATA_FOUND THEN
-                RAISE_APPLICATION_ERROR(-20227, 'Benefit application does not exist.');
+                RAISE_APPLICATION_ERROR(
+                    -20227,
+                    'Benefit application does not exist.'
+                );
         END;
 
-        -- R5.5: Only approved applications can receive payments.
         IF V_APPLICATION_STATUS <> 'APPROVED' THEN
-            RAISE_APPLICATION_ERROR(-20228, 'Only approved applications can receive payments.');
+            RAISE_APPLICATION_ERROR(
+                -20228,
+                'Only approved applications can receive payments.'
+            );
         END IF;
 
-        -- R5.6: Payment must belong to the application beneficiary.
         IF P_BENEFICIARY_ID <> V_APPLICATION_BENEFICIARY THEN
-            RAISE_APPLICATION_ERROR(-20229, 'Beneficiary does not match the application.');
+            RAISE_APPLICATION_ERROR(
+                -20229,
+                'Beneficiary does not match the application.'
+            );
         END IF;
 
-        -- R5.7: Payment method must be valid.
         V_PAYMENT_METHOD := UPPER(TRIM(P_PAYMENT_METHOD));
 
         IF V_PAYMENT_METHOD IS NULL
-           OR V_PAYMENT_METHOD NOT IN ('BANK_TRANSFER', 'MOBILE_MONEY', 'CASH') THEN
-            RAISE_APPLICATION_ERROR(-20230, 'Invalid payment method.');
+           OR V_PAYMENT_METHOD NOT IN (
+               'BANK_TRANSFER',
+               'MOBILE_MONEY',
+               'CASH'
+           ) THEN
+            RAISE_APPLICATION_ERROR(
+                -20230,
+                'Invalid payment method.'
+            );
         END IF;
 
-        -- R5.8: Payment status must be valid.
         V_PAYMENT_STATUS := UPPER(TRIM(P_PAYMENT_STATUS));
 
         IF V_PAYMENT_STATUS IS NULL
-           OR V_PAYMENT_STATUS NOT IN ('PENDING', 'COMPLETED', 'FAILED', 'CANCELLED') THEN
-            RAISE_APPLICATION_ERROR(-20231, 'Invalid payment status.');
+           OR V_PAYMENT_STATUS NOT IN (
+               'PENDING',
+               'COMPLETED',
+               'FAILED',
+               'CANCELLED'
+           ) THEN
+            RAISE_APPLICATION_ERROR(
+                -20231,
+                'Invalid payment status.'
+            );
         END IF;
 
-        -- R5.9: Transaction reference must be unique when supplied.
         IF P_TRANSACTION_REFERENCE IS NOT NULL THEN
             SELECT COUNT(*)
             INTO V_COUNT
@@ -702,11 +672,13 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
             WHERE TRANSACTION_REFERENCE = TRIM(P_TRANSACTION_REFERENCE);
 
             IF V_COUNT > 0 THEN
-                RAISE_APPLICATION_ERROR(-20232, 'Transaction reference already exists.');
+                RAISE_APPLICATION_ERROR(
+                    -20232,
+                    'Transaction reference already exists.'
+                );
             END IF;
         END IF;
 
-        -- R5.10: Completed payments cannot exceed the requested amount.
         IF V_AMOUNT_REQUESTED IS NOT NULL THEN
             SELECT NVL(SUM(PAYMENT_AMOUNT), 0)
             INTO V_TOTAL_COMPLETED
@@ -716,11 +688,13 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
 
             IF V_PAYMENT_STATUS = 'COMPLETED'
                AND V_TOTAL_COMPLETED + P_PAYMENT_AMOUNT > V_AMOUNT_REQUESTED THEN
-                RAISE_APPLICATION_ERROR(-20233, 'Completed payments cannot exceed the requested amount.');
+                RAISE_APPLICATION_ERROR(
+                    -20233,
+                    'Completed payments cannot exceed the requested amount.'
+                );
             END IF;
         END IF;
 
-        -- R5.11: Record the payment.
         INSERT INTO BENEFIT_PAYMENTS (
             APPLICATION_ID,
             BENEFICIARY_ID,
@@ -743,7 +717,10 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
         )
         RETURNING PAYMENT_ID INTO P_PAYMENT_ID;
 
-        DBMS_OUTPUT.PUT_LINE('SUCCESS: Benefit payment recorded.');
+        DBMS_OUTPUT.PUT_LINE(
+            'SUCCESS: Benefit payment recorded.'
+        );
+
         DBMS_OUTPUT.PUT_LINE('PAYMENT ID: ' || P_PAYMENT_ID);
         DBMS_OUTPUT.PUT_LINE('APPLICATION ID: ' || P_APPLICATION_ID);
         DBMS_OUTPUT.PUT_LINE('PAYMENT AMOUNT: ' || P_PAYMENT_AMOUNT || ' RWF');
@@ -754,19 +731,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
 
     -- ========================================================
     -- RULE 6: RECORD FOOD BENEFIT USAGE
-    -- Business rules:
-    -- R6.1: Application must exist.
-    -- R6.2: Application must be APPROVED.
-    -- R6.3: Application must belong to the specified beneficiary.
-    -- R6.4: Application must be for a FOOD benefit.
-    -- R6.5: Beneficiary must exist and be ACTIVE.
-    -- R6.6: Beneficiary must be at least 60 years old.
-    -- R6.7: Provider must exist and be ACTIVE.
-    -- R6.8: Benefit description is required.
-    -- R6.9: Discount amount cannot be negative.
-    -- R6.10: Usage status must be USED or CANCELLED.
-    -- R6.11: Transaction reference must be unique when supplied.
-    -- R6.12: Usage date and recording timestamp must be recorded.
     -- ========================================================
 
     PROCEDURE RECORD_FOOD_BENEFIT_USAGE(
@@ -781,7 +745,6 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
         P_NOTES IN VARCHAR2,
         P_USAGE_ID OUT NUMBER
     ) IS
-
         V_APPLICATION_STATUS BENEFIT_APPLICATIONS.APPLICATION_STATUS%TYPE;
         V_APPLICATION_BENEFICIARY BENEFIT_APPLICATIONS.BENEFICIARY_ID%TYPE;
         V_BENEFIT_CATEGORY BENEFIT_TYPES.BENEFIT_CATEGORY%TYPE;
@@ -790,15 +753,14 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
         V_PROVIDER_STATUS SERVICE_PROVIDERS.PROVIDER_STATUS%TYPE;
         V_USAGE_STATUS BENEFIT_USAGE.USAGE_STATUS%TYPE;
         V_REFERENCE_COUNT NUMBER;
-
     BEGIN
-
-        -- R6.1: Application ID is required.
         IF P_APPLICATION_ID IS NULL THEN
-            RAISE_APPLICATION_ERROR(-20234, 'Application ID is required.');
+            RAISE_APPLICATION_ERROR(
+                -20234,
+                'Application ID is required.'
+            );
         END IF;
 
-        -- R6.2: Application must exist.
         BEGIN
             SELECT
                 A.APPLICATION_STATUS,
@@ -815,58 +777,70 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
 
         EXCEPTION
             WHEN NO_DATA_FOUND THEN
-                RAISE_APPLICATION_ERROR(-20235, 'Application does not exist.');
+                RAISE_APPLICATION_ERROR(
+                    -20235,
+                    'Application does not exist.'
+                );
         END;
 
-        -- R6.3: Application must be approved.
         IF V_APPLICATION_STATUS <> 'APPROVED' THEN
-            RAISE_APPLICATION_ERROR(-20236, 'Food usage requires an approved application.');
+            RAISE_APPLICATION_ERROR(
+                -20236,
+                'Food usage requires an approved application.'
+            );
         END IF;
 
-        -- R6.4: Beneficiary ID is required.
         IF P_BENEFICIARY_ID IS NULL THEN
-            RAISE_APPLICATION_ERROR(-20237, 'Beneficiary ID is required.');
+            RAISE_APPLICATION_ERROR(
+                -20237,
+                'Beneficiary ID is required.'
+            );
         END IF;
 
-        -- R6.5: Application must belong to the specified beneficiary.
         IF V_APPLICATION_BENEFICIARY <> P_BENEFICIARY_ID THEN
-            RAISE_APPLICATION_ERROR(-20238, 'Beneficiary does not match the application.');
+            RAISE_APPLICATION_ERROR(
+                -20238,
+                'Beneficiary does not match the application.'
+            );
         END IF;
 
-        -- R6.6: Application must be for a food benefit.
         IF V_BENEFIT_CATEGORY <> 'FOOD' THEN
-            RAISE_APPLICATION_ERROR(-20239, 'Only FOOD benefit applications can record food usage.');
+            RAISE_APPLICATION_ERROR(
+                -20239,
+                'Only FOOD benefit applications can record food usage.'
+            );
         END IF;
 
-        -- R6.7: Beneficiary must exist and be active.
         BEGIN
-            SELECT
-                BENEFICIARY_STATUS,
-                DATE_OF_BIRTH
-            INTO
-                V_BENEFICIARY_STATUS,
-                V_DATE_OF_BIRTH
+            SELECT BENEFICIARY_STATUS, DATE_OF_BIRTH
+            INTO V_BENEFICIARY_STATUS, V_DATE_OF_BIRTH
             FROM BENEFICIARIES
             WHERE BENEFICIARY_ID = P_BENEFICIARY_ID;
 
         EXCEPTION
             WHEN NO_DATA_FOUND THEN
-                RAISE_APPLICATION_ERROR(-20240, 'Beneficiary does not exist.');
+                RAISE_APPLICATION_ERROR(
+                    -20240,
+                    'Beneficiary does not exist.'
+                );
         END;
 
         IF V_BENEFICIARY_STATUS <> 'ACTIVE' THEN
-            RAISE_APPLICATION_ERROR(-20241, 'Beneficiary is not active.');
+            RAISE_APPLICATION_ERROR(
+                -20241,
+                'Beneficiary is not active.'
+            );
         END IF;
 
-        -- R6.8: Beneficiary must be at least 60 years old.
         VALIDATE_ELDERLY_AGE(V_DATE_OF_BIRTH);
 
-        -- R6.9: Provider ID is required.
         IF P_PROVIDER_ID IS NULL THEN
-            RAISE_APPLICATION_ERROR(-20242, 'Service provider ID is required.');
+            RAISE_APPLICATION_ERROR(
+                -20242,
+                'Service provider ID is required.'
+            );
         END IF;
 
-        -- R6.10: Provider must exist and be active.
         BEGIN
             SELECT PROVIDER_STATUS
             INTO V_PROVIDER_STATUS
@@ -875,47 +849,55 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
 
         EXCEPTION
             WHEN NO_DATA_FOUND THEN
-                RAISE_APPLICATION_ERROR(-20243, 'Service provider does not exist.');
+                RAISE_APPLICATION_ERROR(
+                    -20243,
+                    'Service provider does not exist.'
+                );
         END;
 
         IF V_PROVIDER_STATUS <> 'ACTIVE' THEN
-            RAISE_APPLICATION_ERROR(-20244, 'Service provider is not active.');
+            RAISE_APPLICATION_ERROR(
+                -20244,
+                'Service provider is not active.'
+            );
         END IF;
 
-        -- R6.11: Benefit description is required.
         VALIDATE_REQUIRED_TEXT(
             P_BENEFIT_DESCRIPTION,
             'Benefit description'
         );
 
-        -- R6.12: Discount amount cannot be negative.
         IF P_DISCOUNT_AMOUNT < 0 THEN
-            RAISE_APPLICATION_ERROR(-20245, 'Discount amount cannot be negative.');
+            RAISE_APPLICATION_ERROR(
+                -20245,
+                'Discount amount cannot be negative.'
+            );
         END IF;
 
-        -- R6.13: Usage status must be USED or CANCELLED.
         V_USAGE_STATUS := UPPER(TRIM(P_USAGE_STATUS));
 
         IF V_USAGE_STATUS IS NULL
            OR V_USAGE_STATUS NOT IN ('USED', 'CANCELLED') THEN
-            RAISE_APPLICATION_ERROR(-20246, 'Invalid usage status. Use USED or CANCELLED.');
+            RAISE_APPLICATION_ERROR(
+                -20246,
+                'Invalid usage status. Use USED or CANCELLED.'
+            );
         END IF;
 
-        -- R6.14: Transaction reference must be unique when supplied.
         IF P_TRANSACTION_REFERENCE IS NOT NULL THEN
-
             SELECT COUNT(*)
             INTO V_REFERENCE_COUNT
             FROM BENEFIT_USAGE
             WHERE TRANSACTION_REFERENCE = TRIM(P_TRANSACTION_REFERENCE);
 
             IF V_REFERENCE_COUNT > 0 THEN
-                RAISE_APPLICATION_ERROR(-20247, 'Usage transaction reference already exists.');
+                RAISE_APPLICATION_ERROR(
+                    -20247,
+                    'Usage transaction reference already exists.'
+                );
             END IF;
-
         END IF;
 
-        -- R6.15: Record food benefit usage.
         INSERT INTO BENEFIT_USAGE (
             APPLICATION_ID,
             BENEFICIARY_ID,
@@ -944,7 +926,10 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
         )
         RETURNING USAGE_ID INTO P_USAGE_ID;
 
-        DBMS_OUTPUT.PUT_LINE('SUCCESS: Food benefit usage recorded.');
+        DBMS_OUTPUT.PUT_LINE(
+            'SUCCESS: Food benefit usage recorded.'
+        );
+
         DBMS_OUTPUT.PUT_LINE('USAGE ID: ' || P_USAGE_ID);
         DBMS_OUTPUT.PUT_LINE('APPLICATION ID: ' || P_APPLICATION_ID);
         DBMS_OUTPUT.PUT_LINE('BENEFICIARY ID: ' || P_BENEFICIARY_ID);
@@ -953,7 +938,456 @@ CREATE OR REPLACE PACKAGE BODY RECBMS_BUSINESS_PKG AS
 
     END RECORD_FOOD_BENEFIT_USAGE;
 
+
+    -- ========================================================
+    -- RULE 7: RECORD HEALTHCARE ASSISTANCE
+    --
+    -- Business rules:
+    -- R7.1: Application ID is required and must exist.
+    -- R7.2: Application must be APPROVED.
+    -- R7.3: Application must belong to the specified beneficiary.
+    -- R7.4: Application must be for a HEALTHCARE benefit.
+    -- R7.5: Beneficiary must exist and be ACTIVE.
+    -- R7.6: Beneficiary must be at least 60 years old.
+    -- R7.7: Service provider must exist and be ACTIVE.
+    -- R7.8: Handler must be an existing system user.
+    -- R7.9: Assistance date and type are required.
+    -- R7.10: Assistance type must be an approved type.
+    -- R7.11: Assistance status must be valid.
+    -- ========================================================
+
+    PROCEDURE RECORD_HEALTHCARE_ASSISTANCE(
+        P_APPLICATION_ID IN NUMBER,
+        P_BENEFICIARY_ID IN NUMBER,
+        P_PROVIDER_ID IN NUMBER,
+        P_HANDLED_BY IN NUMBER,
+        P_ASSISTANCE_DATE IN DATE,
+        P_ASSISTANCE_TYPE IN VARCHAR2,
+        P_SERVICE_DESCRIPTION IN VARCHAR2,
+        P_ASSISTANCE_STATUS IN VARCHAR2,
+        P_NOTES IN VARCHAR2,
+        P_ASSISTANCE_ID OUT NUMBER
+    ) IS
+        V_APPLICATION_STATUS BENEFIT_APPLICATIONS.APPLICATION_STATUS%TYPE;
+        V_APPLICATION_BENEFICIARY BENEFIT_APPLICATIONS.BENEFICIARY_ID%TYPE;
+        V_BENEFIT_CATEGORY BENEFIT_TYPES.BENEFIT_CATEGORY%TYPE;
+        V_BENEFICIARY_STATUS BENEFICIARIES.BENEFICIARY_STATUS%TYPE;
+        V_DATE_OF_BIRTH BENEFICIARIES.DATE_OF_BIRTH%TYPE;
+        V_PROVIDER_STATUS SERVICE_PROVIDERS.PROVIDER_STATUS%TYPE;
+        V_USER_COUNT NUMBER;
+        V_ASSISTANCE_TYPE VARCHAR2(100);
+        V_ASSISTANCE_STATUS VARCHAR2(30);
+    BEGIN
+        -- R7.1: Check that the application ID is supplied.
+        IF P_APPLICATION_ID IS NULL THEN
+            RAISE_APPLICATION_ERROR(
+                -20248,
+                'Application ID is required.'
+            );
+        END IF;
+
+        -- R7.2: Check that the application exists.
+        BEGIN
+            SELECT
+                A.APPLICATION_STATUS,
+                A.BENEFICIARY_ID,
+                T.BENEFIT_CATEGORY
+            INTO
+                V_APPLICATION_STATUS,
+                V_APPLICATION_BENEFICIARY,
+                V_BENEFIT_CATEGORY
+            FROM BENEFIT_APPLICATIONS A
+            JOIN BENEFIT_TYPES T
+                ON A.BENEFIT_TYPE_ID = T.BENEFIT_TYPE_ID
+            WHERE A.APPLICATION_ID = P_APPLICATION_ID;
+
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(
+                    -20249,
+                    'Healthcare benefit application does not exist.'
+                );
+        END;
+
+        -- R7.3: Only approved applications can receive assistance.
+        IF V_APPLICATION_STATUS <> 'APPROVED' THEN
+            RAISE_APPLICATION_ERROR(
+                -20250,
+                'Healthcare assistance requires an approved application.'
+            );
+        END IF;
+
+        -- R7.4: Beneficiary ID is required.
+        IF P_BENEFICIARY_ID IS NULL THEN
+            RAISE_APPLICATION_ERROR(
+                -20251,
+                'Beneficiary ID is required.'
+            );
+        END IF;
+
+        -- R7.5: Application must belong to the specified beneficiary.
+        IF V_APPLICATION_BENEFICIARY <> P_BENEFICIARY_ID THEN
+            RAISE_APPLICATION_ERROR(
+                -20252,
+                'Beneficiary does not match the application.'
+            );
+        END IF;
+
+        -- R7.6: Application must be for healthcare.
+        IF V_BENEFIT_CATEGORY <> 'HEALTHCARE' THEN
+            RAISE_APPLICATION_ERROR(
+                -20253,
+                'Only HEALTHCARE benefit applications can record healthcare assistance.'
+            );
+        END IF;
+
+        -- R7.7: Beneficiary must exist.
+        BEGIN
+            SELECT BENEFICIARY_STATUS, DATE_OF_BIRTH
+            INTO V_BENEFICIARY_STATUS, V_DATE_OF_BIRTH
+            FROM BENEFICIARIES
+            WHERE BENEFICIARY_ID = P_BENEFICIARY_ID;
+
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(
+                    -20254,
+                    'Beneficiary does not exist.'
+                );
+        END;
+
+        -- R7.8: Beneficiary must be active.
+        IF V_BENEFICIARY_STATUS <> 'ACTIVE' THEN
+            RAISE_APPLICATION_ERROR(
+                -20255,
+                'Beneficiary is not active.'
+            );
+        END IF;
+
+        -- R7.9: Beneficiary must be at least 60 years old.
+        VALIDATE_ELDERLY_AGE(V_DATE_OF_BIRTH);
+
+        -- R7.10: Provider ID is required.
+        IF P_PROVIDER_ID IS NULL THEN
+            RAISE_APPLICATION_ERROR(
+                -20256,
+                'Healthcare service provider ID is required.'
+            );
+        END IF;
+
+        -- R7.11: Provider must exist.
+        BEGIN
+            SELECT PROVIDER_STATUS
+            INTO V_PROVIDER_STATUS
+            FROM SERVICE_PROVIDERS
+            WHERE PROVIDER_ID = P_PROVIDER_ID;
+
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(
+                    -20257,
+                    'Healthcare service provider does not exist.'
+                );
+        END;
+
+        -- R7.12: Provider must be active.
+        IF V_PROVIDER_STATUS <> 'ACTIVE' THEN
+            RAISE_APPLICATION_ERROR(
+                -20258,
+                'Healthcare service provider is not active.'
+            );
+        END IF;
+
+        -- R7.13: Handler ID is required.
+        IF P_HANDLED_BY IS NULL THEN
+            RAISE_APPLICATION_ERROR(
+                -20260,
+                'Healthcare assistance handler ID is required.'
+            );
+        END IF;
+
+        -- R7.14: Handler must be an existing system user.
+        SELECT COUNT(*)
+        INTO V_USER_COUNT
+        FROM SYSTEM_USERS
+        WHERE USER_ID = P_HANDLED_BY;
+
+        IF V_USER_COUNT = 0 THEN
+            RAISE_APPLICATION_ERROR(
+                -20261,
+                'The specified healthcare assistance handler does not exist.'
+            );
+        END IF;
+
+        -- R7.15: Assistance date is required.
+        IF P_ASSISTANCE_DATE IS NULL THEN
+            RAISE_APPLICATION_ERROR(
+                -20262,
+                'Healthcare assistance date is required.'
+            );
+        END IF;
+
+        -- R7.16: Assistance type is required and must be valid.
+        VALIDATE_REQUIRED_TEXT(
+            P_ASSISTANCE_TYPE,
+            'Healthcare assistance type'
+        );
+
+        V_ASSISTANCE_TYPE := UPPER(TRIM(P_ASSISTANCE_TYPE));
+
+        IF V_ASSISTANCE_TYPE NOT IN (
+            'MEDICAL CONSULTATION',
+            'MEDICAL EQUIPMENT SUPPORT',
+            'MEDICAL EXPENSE SUPPORT',
+            'PRESCRIPTION MEDICINE SUPPORT'
+        ) THEN
+            RAISE_APPLICATION_ERROR(
+                -20263,
+                'Invalid healthcare assistance type.'
+            );
+        END IF;
+
+        -- R7.17: Assistance status must be valid.
+        V_ASSISTANCE_STATUS := UPPER(TRIM(P_ASSISTANCE_STATUS));
+
+        IF V_ASSISTANCE_STATUS IS NULL
+           OR V_ASSISTANCE_STATUS NOT IN (
+               'SCHEDULED',
+               'PROVIDED',
+               'CANCELLED'
+           ) THEN
+            RAISE_APPLICATION_ERROR(
+                -20265,
+                'Invalid assistance status. Use SCHEDULED, PROVIDED or CANCELLED.'
+            );
+        END IF;
+
+        -- R7.18: Record healthcare assistance.
+        INSERT INTO HEALTHCARE_ASSISTANCE (
+            BENEFICIARY_ID,
+            PROVIDER_ID,
+            APPLICATION_ID,
+            HANDLED_BY,
+            ASSISTANCE_DATE,
+            ASSISTANCE_TYPE,
+            SERVICE_DESCRIPTION,
+            ASSISTANCE_STATUS,
+            NOTES
+        )
+        VALUES (
+            P_BENEFICIARY_ID,
+            P_PROVIDER_ID,
+            P_APPLICATION_ID,
+            P_HANDLED_BY,
+            P_ASSISTANCE_DATE,
+            V_ASSISTANCE_TYPE,
+            TRIM(P_SERVICE_DESCRIPTION),
+            V_ASSISTANCE_STATUS,
+            P_NOTES
+        )
+        RETURNING ASSISTANCE_ID INTO P_ASSISTANCE_ID;
+
+        DBMS_OUTPUT.PUT_LINE(
+            'SUCCESS: Healthcare assistance recorded.'
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'ASSISTANCE ID: ' || P_ASSISTANCE_ID
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'BENEFICIARY ID: ' || P_BENEFICIARY_ID
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'APPLICATION ID: ' || P_APPLICATION_ID
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'ASSISTANCE TYPE: ' || V_ASSISTANCE_TYPE
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'ASSISTANCE STATUS: ' || V_ASSISTANCE_STATUS
+        );
+
+    END RECORD_HEALTHCARE_ASSISTANCE;
+
+
+    -- ========================================================
+    -- RULE 8: RECORD BENEFICIARY FOLLOW-UP
+    --
+    -- Business rules:
+    -- R8.1: Beneficiary must exist.
+    -- R8.2: Beneficiary must be ACTIVE.
+    -- R8.3: Beneficiary must be at least 60 years old.
+    -- R8.4: Social Worker ID is required and must exist.
+    -- R8.5: Follow-up date is required.
+    -- R8.6: Follow-up type must be valid.
+    -- R8.7: Follow-up status must be valid.
+    -- R8.8: Follow-up details are recorded.
+    -- ========================================================
+
+    PROCEDURE RECORD_BENEFICIARY_FOLLOWUP(
+        P_BENEFICIARY_ID IN NUMBER,
+        P_SOCIAL_WORKER_ID IN NUMBER,
+        P_FOLLOWUP_DATE IN DATE,
+        P_FOLLOWUP_TYPE IN VARCHAR2,
+        P_OBSERVATIONS IN VARCHAR2,
+        P_SUPPORT_PROVIDED IN VARCHAR2,
+        P_NEXT_FOLLOWUP_DATE IN DATE,
+        P_FOLLOWUP_STATUS IN VARCHAR2,
+        P_FOLLOWUP_ID OUT NUMBER
+    ) IS
+        V_BENEFICIARY_STATUS BENEFICIARIES.BENEFICIARY_STATUS%TYPE;
+        V_DATE_OF_BIRTH BENEFICIARIES.DATE_OF_BIRTH%TYPE;
+        V_USER_COUNT NUMBER;
+        V_FOLLOWUP_TYPE VARCHAR2(30);
+        V_FOLLOWUP_STATUS VARCHAR2(30);
+    BEGIN
+        -- R8.1: Beneficiary ID is required.
+        IF P_BENEFICIARY_ID IS NULL THEN
+            RAISE_APPLICATION_ERROR(
+                -20266,
+                'Beneficiary ID is required.'
+            );
+        END IF;
+
+        -- R8.2: Beneficiary must exist.
+        BEGIN
+            SELECT BENEFICIARY_STATUS, DATE_OF_BIRTH
+            INTO V_BENEFICIARY_STATUS, V_DATE_OF_BIRTH
+            FROM BENEFICIARIES
+            WHERE BENEFICIARY_ID = P_BENEFICIARY_ID;
+
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE_APPLICATION_ERROR(
+                    -20267,
+                    'Beneficiary does not exist.'
+                );
+        END;
+
+        -- R8.3: Beneficiary must be active.
+        IF V_BENEFICIARY_STATUS <> 'ACTIVE' THEN
+            RAISE_APPLICATION_ERROR(
+                -20268,
+                'Follow-up cannot be recorded for an inactive beneficiary.'
+            );
+        END IF;
+
+        -- R8.4: Beneficiary must be at least 60 years old.
+        VALIDATE_ELDERLY_AGE(V_DATE_OF_BIRTH);
+
+        -- R8.5: Social Worker ID is required.
+        IF P_SOCIAL_WORKER_ID IS NULL THEN
+            RAISE_APPLICATION_ERROR(
+                -20269,
+                'Social Worker ID is required.'
+            );
+        END IF;
+
+        -- R8.6: Social Worker account must exist.
+        SELECT COUNT(*)
+        INTO V_USER_COUNT
+        FROM SYSTEM_USERS
+        WHERE USER_ID = P_SOCIAL_WORKER_ID;
+
+        IF V_USER_COUNT = 0 THEN
+            RAISE_APPLICATION_ERROR(
+                -20270,
+                'The specified Social Worker does not exist.'
+            );
+        END IF;
+
+        -- R8.7: Follow-up date is required.
+        IF P_FOLLOWUP_DATE IS NULL THEN
+            RAISE_APPLICATION_ERROR(
+                -20271,
+                'Follow-up date is required.'
+            );
+        END IF;
+
+        -- R8.8: Validate follow-up type.
+        V_FOLLOWUP_TYPE := UPPER(TRIM(P_FOLLOWUP_TYPE));
+
+        IF V_FOLLOWUP_TYPE NOT IN (
+            'HOME_VISIT',
+            'PHONE_CALL',
+            'OFFICE_VISIT',
+            'OTHER'
+        ) THEN
+            RAISE_APPLICATION_ERROR(
+                -20272,
+                'Invalid follow-up type. Use HOME_VISIT, PHONE_CALL, OFFICE_VISIT or OTHER.'
+            );
+        END IF;
+
+        -- R8.9: Validate follow-up status.
+        V_FOLLOWUP_STATUS := UPPER(TRIM(P_FOLLOWUP_STATUS));
+
+        IF V_FOLLOWUP_STATUS NOT IN (
+            'SCHEDULED',
+            'COMPLETED',
+            'CANCELLED'
+        ) THEN
+            RAISE_APPLICATION_ERROR(
+                -20273,
+                'Invalid follow-up status. Use SCHEDULED, COMPLETED or CANCELLED.'
+            );
+        END IF;
+
+        -- R8.10: Record beneficiary follow-up.
+        INSERT INTO BENEFICIARY_FOLLOWUPS (
+            BENEFICIARY_ID,
+            SOCIAL_WORKER_ID,
+            FOLLOWUP_DATE,
+            FOLLOWUP_TYPE,
+            OBSERVATIONS,
+            SUPPORT_PROVIDED,
+            NEXT_FOLLOWUP_DATE,
+            FOLLOWUP_STATUS
+        )
+        VALUES (
+            P_BENEFICIARY_ID,
+            P_SOCIAL_WORKER_ID,
+            P_FOLLOWUP_DATE,
+            V_FOLLOWUP_TYPE,
+            TRIM(P_OBSERVATIONS),
+            TRIM(P_SUPPORT_PROVIDED),
+            P_NEXT_FOLLOWUP_DATE,
+            V_FOLLOWUP_STATUS
+        )
+        RETURNING FOLLOWUP_ID INTO P_FOLLOWUP_ID;
+
+        DBMS_OUTPUT.PUT_LINE(
+            'SUCCESS: Beneficiary follow-up recorded.'
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'FOLLOW-UP ID: ' || P_FOLLOWUP_ID
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'BENEFICIARY ID: ' || P_BENEFICIARY_ID
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'SOCIAL WORKER ID: ' || P_SOCIAL_WORKER_ID
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'FOLLOW-UP TYPE: ' || V_FOLLOWUP_TYPE
+        );
+
+        DBMS_OUTPUT.PUT_LINE(
+            'FOLLOW-UP STATUS: ' || V_FOLLOWUP_STATUS
+        );
+
+    END RECORD_BENEFICIARY_FOLLOWUP;
+
 END RECBMS_BUSINESS_PKG;
 /
 
 SHOW ERRORS PACKAGE BODY RECBMS_BUSINESS_PKG;
+
