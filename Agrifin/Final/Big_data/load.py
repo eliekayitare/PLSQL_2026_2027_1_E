@@ -29,6 +29,8 @@ DECLARE
     l_price_flags t_price_flag_tab;
     l_price_types t_price_type_tab;
     l_error_index PLS_INTEGER;
+    l_error_code PLS_INTEGER;
+    l_error_message VARCHAR2(500);
     l_rejected_count PLS_INTEGER := 0;
 BEGIN
     SELECT
@@ -101,6 +103,8 @@ EXCEPTION
     WHEN e_bulk_errors THEN
         FOR error_number IN 1 .. SQL%BULK_EXCEPTIONS.COUNT LOOP
             l_error_index := SQL%BULK_EXCEPTIONS(error_number).ERROR_INDEX;
+            l_error_code := SQL%BULK_EXCEPTIONS(error_number).ERROR_CODE;
+            l_error_message := SQLERRM(-l_error_code);
             INSERT INTO price_outliers_log (
                 price_id,
                 source_row_id,
@@ -110,11 +114,7 @@ EXCEPTION
                 NULL,
                 l_source_row_ids(l_error_index),
                 'Database rejected price row: '
-                    || SUBSTR(
-                        SQLERRM(-SQL%BULK_EXCEPTIONS(error_number).ERROR_CODE),
-                        1,
-                        470
-                    )
+                    || SUBSTR(l_error_message, 1, 470)
             );
             l_rejected_count := l_rejected_count + 1;
         END LOOP;
@@ -223,6 +223,103 @@ _INSERT_SCREENING_FLAG = """
 INSERT INTO price_outliers_log (price_id, source_row_id, flag_reason)
 VALUES (:price_id, :source_row_id, :flag_reason)
 """
+
+_MERGE_RAW_WFP_PRICE = """
+MERGE INTO wfp_raw_prices target
+USING (
+    SELECT
+        :source_file_name AS source_file_name,
+        :source_file_hash AS source_file_hash,
+        :source_row_id AS source_row_id,
+        :raw_date AS raw_date,
+        :raw_admin1 AS raw_admin1,
+        :raw_admin2 AS raw_admin2,
+        :raw_market AS raw_market,
+        :raw_market_id AS raw_market_id,
+        :raw_latitude AS raw_latitude,
+        :raw_longitude AS raw_longitude,
+        :raw_category AS raw_category,
+        :raw_commodity AS raw_commodity,
+        :raw_commodity_id AS raw_commodity_id,
+        :raw_unit AS raw_unit,
+        :raw_priceflag AS raw_priceflag,
+        :raw_pricetype AS raw_pricetype,
+        :raw_currency AS raw_currency,
+        :raw_price AS raw_price,
+        :raw_usdprice AS raw_usdprice
+    FROM dual
+) source
+ON (
+    target.source_file_name = source.source_file_name
+    AND target.source_file_hash = source.source_file_hash
+    AND target.source_row_id = source.source_row_id
+)
+WHEN NOT MATCHED THEN
+    INSERT (
+        source_file_name,
+        source_file_hash,
+        source_row_id,
+        raw_date,
+        raw_admin1,
+        raw_admin2,
+        raw_market,
+        raw_market_id,
+        raw_latitude,
+        raw_longitude,
+        raw_category,
+        raw_commodity,
+        raw_commodity_id,
+        raw_unit,
+        raw_priceflag,
+        raw_pricetype,
+        raw_currency,
+        raw_price,
+        raw_usdprice
+    )
+    VALUES (
+        source.source_file_name,
+        source.source_file_hash,
+        source.source_row_id,
+        source.raw_date,
+        source.raw_admin1,
+        source.raw_admin2,
+        source.raw_market,
+        source.raw_market_id,
+        source.raw_latitude,
+        source.raw_longitude,
+        source.raw_category,
+        source.raw_commodity,
+        source.raw_commodity_id,
+        source.raw_unit,
+        source.raw_priceflag,
+        source.raw_pricetype,
+        source.raw_currency,
+        source.raw_price,
+        source.raw_usdprice
+    )
+"""
+
+_RAW_WFP_COLUMNS = (
+    "source_file_name",
+    "source_file_hash",
+    "source_row_id",
+    "raw_date",
+    "raw_admin1",
+    "raw_admin2",
+    "raw_market",
+    "raw_market_id",
+    "raw_latitude",
+    "raw_longitude",
+    "raw_category",
+    "raw_commodity",
+    "raw_commodity_id",
+    "raw_unit",
+    "raw_priceflag",
+    "raw_pricetype",
+    "raw_currency",
+    "raw_price",
+    "raw_usdprice",
+)
 
 
 def _batches(frame: pd.DataFrame, batch_size: int):
@@ -376,16 +473,94 @@ def _serialize_price_batch(batch: pd.DataFrame) -> str:
     return json.dumps(payload_rows, separators=(",", ":"))
 
 
+def _serialize_raw_batch(batch: pd.DataFrame) -> list[dict[str, object]]:
+    missing_columns = set(_RAW_WFP_COLUMNS) - set(batch.columns)
+    if missing_columns:
+        raise ValueError(
+            f"Raw WFP rows are missing columns: {', '.join(sorted(missing_columns))}"
+        )
+
+    records = []
+    for row in batch[list(_RAW_WFP_COLUMNS)].itertuples(index=False, name=None):
+        record = {}
+        for column, value in zip(_RAW_WFP_COLUMNS, row):
+            if column == "source_row_id":
+                record[column] = int(value)
+            else:
+                record[column] = None if pd.isna(value) else str(value)
+        records.append(record)
+    return records
+
+
+def _merge_raw_prices(
+    cursor: oracledb.Cursor, raw_rows: pd.DataFrame, batch_size: int
+) -> int:
+    if raw_rows.empty:
+        return 0
+
+    file_names = raw_rows["source_file_name"].drop_duplicates().tolist()
+    file_hashes = raw_rows["source_file_hash"].drop_duplicates().tolist()
+    if len(file_names) != 1 or len(file_hashes) != 1:
+        raise ValueError("A raw WFP load must contain exactly one source file snapshot.")
+
+    source_file_name = str(file_names[0])
+    source_file_hash = str(file_hashes[0])
+    expected_count = len(raw_rows)
+    cursor.execute(
+        """
+        SELECT COUNT(*)
+        FROM wfp_raw_prices
+        WHERE source_file_name = :source_file_name
+          AND source_file_hash = :source_file_hash
+        """,
+        {
+            "source_file_name": source_file_name,
+            "source_file_hash": source_file_hash,
+        },
+    )
+    existing_count = int(cursor.fetchone()[0])
+    if existing_count > expected_count:
+        raise RuntimeError(
+            "Raw WFP snapshot row count exceeds the source CSV row count."
+        )
+    if existing_count == expected_count:
+        return 0
+
+    for batch in _batches(raw_rows, batch_size):
+        records = _serialize_raw_batch(batch)
+        if records:
+            cursor.executemany(_MERGE_RAW_WFP_PRICE, records)
+
+    cursor.execute(
+        """
+        SELECT COUNT(*)
+        FROM wfp_raw_prices
+        WHERE source_file_name = :source_file_name
+          AND source_file_hash = :source_file_hash
+        """,
+        {
+            "source_file_name": source_file_name,
+            "source_file_hash": source_file_hash,
+        },
+    )
+    loaded_count = int(cursor.fetchone()[0])
+    if loaded_count != expected_count:
+        raise RuntimeError(
+            f"Raw WFP snapshot is incomplete: expected {expected_count}, "
+            f"found {loaded_count}."
+        )
+    return loaded_count - existing_count
+
+
 def _insert_price_batch(
     cursor: oracledb.Cursor, batch: pd.DataFrame
 ) -> int:
     payload = _serialize_price_batch(batch)
-    payload_var = cursor.var(oracledb.DB_TYPE_CLOB)
-    payload_var.setvalue(0, payload)
+    cursor.setinputsizes(payload=oracledb.DB_TYPE_CLOB)
     rejected_count_var = cursor.var(oracledb.DB_TYPE_NUMBER)
     cursor.execute(
         _BULK_INSERT_PRICE_BLOCK,
-        {"payload": payload_var, "rejected_count": rejected_count_var},
+        {"payload": payload, "rejected_count": rejected_count_var},
     )
     return int(rejected_count_var.getvalue() or 0)
 
@@ -412,31 +587,54 @@ def load_transformed_data(
     connection: oracledb.Connection,
     tables: dict[str, pd.DataFrame],
     batch_size: int = DEFAULT_BATCH_SIZE,
+    *,
+    allow_incremental: bool = False,
 ) -> dict[str, int]:
-    """Load transformed WFP data in one transaction; do not duplicate price facts."""
+    """Load WFP data transactionally; incremental batches must be newer than the DB."""
     if batch_size < 1:
         raise ValueError("batch_size must be greater than zero.")
 
     price_rows = tables["food_prices"]
-    if price_rows.empty:
-        raise ValueError("There are no food price rows to load.")
+    raw_rows = tables["wfp_raw_prices"]
+    screening_flags = tables["price_outliers_log"]
+    if price_rows.empty and raw_rows.empty:
+        raise ValueError("There are no raw or normalized WFP rows to load.")
+    if price_rows.empty and not screening_flags.empty:
+        raise ValueError("Screening flags cannot be loaded without price rows.")
 
     try:
         with connection.cursor() as cursor:
-            cursor.execute("SELECT COUNT(*) FROM food_prices")
-            existing_price_count = int(cursor.fetchone()[0])
-            if existing_price_count:
+            cursor.execute("SELECT MAX(price_date) FROM food_prices")
+            existing_max_date = cursor.fetchone()[0]
+            if existing_max_date is not None and not allow_incremental:
                 raise RuntimeError(
                     "food_prices already contains rows; refusing to duplicate the WFP load."
                 )
+            if existing_max_date is not None and not price_rows.empty:
+                if isinstance(existing_max_date, datetime):
+                    existing_max_date = existing_max_date.date()
+                incoming_dates = price_rows["price_date"].map(
+                    lambda value: value.date()
+                    if isinstance(value, datetime)
+                    else value
+                )
+                if not incoming_dates.map(
+                    lambda value: isinstance(value, date)
+                    and value > existing_max_date
+                ).all():
+                    raise RuntimeError(
+                        "Incremental price rows must all be later than the "
+                        "latest price_date already loaded."
+                    )
 
-            _merge_dimensions(cursor, tables)
+            raw_rows_loaded = _merge_raw_prices(cursor, raw_rows, batch_size)
 
             database_rejections = 0
-            for batch in _batches(price_rows, batch_size):
-                database_rejections += _insert_price_batch(cursor, batch)
+            if not price_rows.empty:
+                _merge_dimensions(cursor, tables)
+                for batch in _batches(price_rows, batch_size):
+                    database_rejections += _insert_price_batch(cursor, batch)
 
-            screening_flags = tables["price_outliers_log"]
             _insert_screening_flags(cursor, screening_flags, batch_size)
 
         connection.commit()
@@ -445,8 +643,9 @@ def load_transformed_data(
         raise
 
     return {
+        "raw_rows": raw_rows_loaded,
         "price_rows": len(price_rows) - database_rejections,
-        "screening_flags": len(tables["price_outliers_log"]),
+        "screening_flags": len(screening_flags),
         "database_rejections": database_rejections,
     }
 
@@ -460,6 +659,7 @@ def main() -> None:
         connection.close()
 
     print(f"Inserted price rows: {result['price_rows']:,}")
+    print(f"Preserved raw source rows: {result['raw_rows']:,}")
     print(f"Screening flags recorded: {result['screening_flags']:,}")
     print(f"Database rejections logged: {result['database_rejections']:,}")
 

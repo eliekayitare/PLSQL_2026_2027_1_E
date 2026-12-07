@@ -1,0 +1,56 @@
+import sys
+import unittest
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from pipeline import _filter_newer_rows
+
+
+class FilterNewerRowsTests(unittest.TestCase):
+    def test_keeps_only_later_prices_and_their_screening_flags(self) -> None:
+        tables = {
+            "food_prices": pd.DataFrame(
+                [
+                    {"source_row_id": 2, "price_date": date(2026, 1, 1)},
+                    {"source_row_id": 3, "price_date": date(2026, 1, 2)},
+                    {"source_row_id": 4, "price_date": date(2026, 1, 3)},
+                ]
+            ),
+            "price_outliers_log": pd.DataFrame(
+                [
+                    {"source_row_id": 2, "flag_reason": "old"},
+                    {"source_row_id": 4, "flag_reason": "new"},
+                ]
+            ),
+        }
+
+        result = _filter_newer_rows(tables, date(2026, 1, 2))
+
+        self.assertEqual(result["food_prices"]["source_row_id"].tolist(), [4])
+        self.assertEqual(
+            result["price_outliers_log"]["source_row_id"].tolist(), [4]
+        )
+        self.assertEqual(len(tables["food_prices"]), 3)
+
+    def test_returns_empty_price_and_flag_frames_when_nothing_is_new(self) -> None:
+        tables = {
+            "food_prices": pd.DataFrame(
+                [{"source_row_id": 2, "price_date": date(2026, 1, 2)}]
+            ),
+            "price_outliers_log": pd.DataFrame(
+                [{"source_row_id": 2, "flag_reason": "same date"}]
+            ),
+        }
+
+        result = _filter_newer_rows(tables, date(2026, 1, 2))
+
+        self.assertTrue(result["food_prices"].empty)
+        self.assertTrue(result["price_outliers_log"].empty)
+
+
+if __name__ == "__main__":
+    unittest.main()

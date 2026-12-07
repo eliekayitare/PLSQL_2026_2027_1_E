@@ -1,3 +1,4 @@
+import hashlib
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -32,6 +33,14 @@ UNIT_TYPES = {
     "SACK": "PACKAGE",
     "UNIT": "COUNT",
 }
+
+
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source_file:
+        for chunk in iter(lambda: source_file.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def _clean_text(data: pd.DataFrame, column: str) -> pd.Series:
@@ -117,7 +126,8 @@ def _parse_coordinate_values(
 def transform_wfp_csv(
     csv_path: str | Path = DEFAULT_CSV_PATH,
 ) -> dict[str, pd.DataFrame]:
-    """Transform WFP data; food_prices also carries source_row_id for ETL logging."""
+    """Preserve raw source rows and return their normalized table representations."""
+    source_path = Path(csv_path)
     raw = pd.read_csv(csv_path, encoding="utf-8", dtype="string", keep_default_na=False)
     missing_columns = REQUIRED_COLUMNS - set(raw.columns)
     if missing_columns:
@@ -128,6 +138,30 @@ def transform_wfp_csv(
         raise ValueError("The WFP CSV contains no data rows.")
 
     raw["_source_row_id"] = range(2, len(raw) + 2)
+    raw_prices = raw.drop(columns=["_source_row_id"]).copy()
+    raw_prices.insert(0, "source_row_id", raw["_source_row_id"])
+    raw_prices.insert(0, "source_file_name", source_path.name)
+    raw_prices.insert(1, "source_file_hash", _file_sha256(source_path))
+    raw_prices = raw_prices.rename(
+        columns={
+            "date": "raw_date",
+            "admin1": "raw_admin1",
+            "admin2": "raw_admin2",
+            "market": "raw_market",
+            "market_id": "raw_market_id",
+            "latitude": "raw_latitude",
+            "longitude": "raw_longitude",
+            "category": "raw_category",
+            "commodity": "raw_commodity",
+            "commodity_id": "raw_commodity_id",
+            "unit": "raw_unit",
+            "priceflag": "raw_priceflag",
+            "pricetype": "raw_pricetype",
+            "currency": "raw_currency",
+            "price": "raw_price",
+            "usdprice": "raw_usdprice",
+        }
+    )
 
     currencies = _clean_text(raw, "currency").str.upper()
     if not currencies.eq("RWF").all():
@@ -214,6 +248,7 @@ def transform_wfp_csv(
     )
 
     return {
+        "wfp_raw_prices": raw_prices.reset_index(drop=True),
         "provinces": (
             base[["province_name"]]
             .drop_duplicates()
