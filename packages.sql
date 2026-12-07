@@ -1,397 +1,540 @@
-SET DEFINE OFF;
-SET SERVEROUTPUT ON SIZE UNLIMITED;
-
--- =============================================================================
--- STEP 1: PACKAGE SPECIFICATION
--- =============================================================================
 CREATE OR REPLACE PACKAGE afritour_core_pkg AS
 
-    e_user_not_found      EXCEPTION;
+    e_user_not_found EXCEPTION;
     PRAGMA EXCEPTION_INIT(e_user_not_found, -20001);
-    
 
-    e_user_inactive       EXCEPTION;
+    e_user_inactive EXCEPTION;
     PRAGMA EXCEPTION_INIT(e_user_inactive, -20002);
 
-    e_unauthorized_role   EXCEPTION;
+    e_unauthorized_role EXCEPTION;
     PRAGMA EXCEPTION_INIT(e_unauthorized_role, -20003);
 
-    e_invalid_rule_value  EXCEPTION;
+    e_invalid_rule_value EXCEPTION;
     PRAGMA EXCEPTION_INIT(e_invalid_rule_value, -20004);
 
+    -- Reports
     PROCEDURE view_least_visited_countries(
         p_caller_id IN users.user_id%TYPE,
-        p_top_n     IN NUMBER DEFAULT 10
+        p_top_n IN NUMBER DEFAULT 10
     );
 
     PROCEDURE view_promotion_strategies(
-        p_caller_id  IN users.user_id%TYPE,
+        p_caller_id IN users.user_id%TYPE,
         p_focus_area IN VARCHAR2 DEFAULT 'ALL'
     );
 
     PROCEDURE view_country_forecast(
-        p_caller_id  IN users.user_id%TYPE,
+        p_caller_id IN users.user_id%TYPE,
         p_country_id IN countries.country_id%TYPE
-    );
-
-    PROCEDURE update_alert_threshold(
-        p_caller_id    IN users.user_id%TYPE,
-        p_new_arrivals IN alert_thresholds.min_annual_arrivals%TYPE,
-        p_new_growth   IN alert_thresholds.min_growth_pct%TYPE
     );
 
     PROCEDURE view_rejected_records_report(
         p_caller_id IN users.user_id%TYPE,
-        p_sample_n  IN NUMBER DEFAULT 5
-    );
-
-    PROCEDURE toggle_user_status(
-        p_caller_id   IN users.user_id%TYPE,
-        p_target_user IN users.user_id%TYPE,
-        p_new_status  IN users.is_active%TYPE
+        p_sample_n IN NUMBER DEFAULT 5
     );
 
     PROCEDURE view_audit_log(
         p_caller_id IN users.user_id%TYPE,
-        p_limit     IN NUMBER DEFAULT 15
+        p_limit IN NUMBER DEFAULT 15
     );
-    
-        PROCEDURE generate_tourism_forecasts(
-        p_caller_id   IN users.user_id%TYPE,
+
+    -- Administration
+    PROCEDURE update_alert_threshold(
+        p_caller_id IN users.user_id%TYPE,
+        p_new_arrivals IN alert_thresholds.min_annual_arrivals%TYPE,
+        p_new_growth IN alert_thresholds.min_growth_pct%TYPE
+    );
+
+    PROCEDURE toggle_user_status(
+        p_caller_id IN users.user_id%TYPE,
+        p_target_user IN users.user_id%TYPE,
+        p_new_status IN users.is_active%TYPE
+    );
+
+    PROCEDURE generate_tourism_forecasts(
+        p_caller_id IN users.user_id%TYPE,
         p_target_year IN NUMBER DEFAULT 2025
     );
 
+    -- Legacy attraction entry: Admin only
+    PROCEDURE add_attraction_asset(
+        p_caller_id IN users.user_id%TYPE,
+        p_country_id IN attractions.country_id%TYPE,
+        p_category_id IN attractions.category_id%TYPE,
+        p_attraction_name IN attractions.attraction_name%TYPE,
+        p_is_unesco IN attractions.is_unesco%TYPE,
+        p_rating IN attractions.visitor_rating%TYPE
+    );
+
+    -- Legacy policy approval
+    PROCEDURE add_promotion_policy(
+        p_caller_id IN users.user_id%TYPE,
+        p_country_id IN promotion_strategies.country_id%TYPE,
+        p_focus_area IN promotion_strategies.focus_area%TYPE,
+        p_action_plan IN promotion_strategies.recommended_action%TYPE
+    );
+
+    PROCEDURE approve_promotion_policy(
+        p_caller_id IN users.user_id%TYPE,
+        p_strategy_id IN promotion_strategies.strategy_id%TYPE
+    );
+
+    -- Officer submissions
+    PROCEDURE submit_attraction(
+        p_caller_id IN users.user_id%TYPE,
+        p_country_id IN attractions.country_id%TYPE,
+        p_category_id IN attractions.category_id%TYPE,
+        p_attraction_name IN attractions.attraction_name%TYPE,
+        p_is_unesco IN attractions.is_unesco%TYPE,
+        p_rating IN attractions.visitor_rating%TYPE,
+        p_annual_site_visitors IN attractions.annual_site_visitors%TYPE
+    );
+
+    PROCEDURE submit_promotion_policy(
+        p_caller_id IN users.user_id%TYPE,
+        p_country_id IN promotion_strategies.country_id%TYPE,
+        p_alert_id IN promotion_strategies.alert_id%TYPE,
+        p_focus_area IN promotion_strategies.focus_area%TYPE,
+        p_action_plan IN promotion_strategies.recommended_action%TYPE
+    );
+
+    PROCEDURE submit_threshold_change(
+        p_caller_id IN users.user_id%TYPE,
+        p_new_arrivals IN alert_thresholds.min_annual_arrivals%TYPE,
+        p_new_growth IN alert_thresholds.min_growth_pct%TYPE
+    );
+
+    -- Admin approvals
+    PROCEDURE approve_attraction_submission(
+        p_admin_id IN users.user_id%TYPE,
+        p_submission_id IN attraction_submissions.submission_id%TYPE,
+        p_decision IN VARCHAR2,
+        p_comment IN VARCHAR2 DEFAULT NULL
+    );
+
+    PROCEDURE approve_policy_submission(
+        p_admin_id IN users.user_id%TYPE,
+        p_submission_id IN policy_submissions.submission_id%TYPE,
+        p_decision IN VARCHAR2,
+        p_comment IN VARCHAR2 DEFAULT NULL
+    );
+
+    PROCEDURE approve_threshold_change(
+        p_admin_id IN users.user_id%TYPE,
+        p_request_id IN threshold_change_requests.request_id%TYPE,
+        p_decision IN VARCHAR2,
+        p_comment IN VARCHAR2 DEFAULT NULL
+    );
 
 END afritour_core_pkg;
 /
 
-SHOW ERRORS PACKAGE afritour_core_pkg;
-
--- =============================================================================
--- STEP 2: PACKAGE BODY
--- =============================================================================
 CREATE OR REPLACE PACKAGE BODY afritour_core_pkg AS
 
+    ------------------------------------------------------------------
+    -- PRIVATE SECURITY CHECK
+    ------------------------------------------------------------------
     PROCEDURE verify_user_access(
-        p_caller_id     IN users.user_id%TYPE,
+        p_caller_id IN users.user_id%TYPE,
         p_allowed_roles IN VARCHAR2
     ) IS
         v_is_active users.is_active%TYPE;
         v_role_name roles.role_name%TYPE;
     BEGIN
-        BEGIN
-            SELECT u.is_active, r.role_name
-              INTO v_is_active, v_role_name
-              FROM users u
-              JOIN roles r ON u.role_id = r.role_id
-             WHERE u.user_id = p_caller_id;
-        EXCEPTION
-            WHEN NO_DATA_FOUND THEN
-                RAISE_APPLICATION_ERROR(-20001, 'ACCESS DENIED: User ID ' || p_caller_id || ' does not exist.');
-        END;
+        SELECT u.is_active, r.role_name
+        INTO v_is_active, v_role_name
+        FROM users u
+        JOIN roles r ON r.role_id = u.role_id
+        WHERE u.user_id = p_caller_id;
 
-        IF UPPER(v_is_active) <> 'Y' THEN
-            RAISE_APPLICATION_ERROR(-20002, 'ACCESS DENIED: User ID ' || p_caller_id || ' is currently INACTIVE.');
+        IF NVL(UPPER(v_is_active), 'N') <> 'Y' THEN
+            RAISE_APPLICATION_ERROR(-20002, 'User account is inactive.');
         END IF;
 
-        IF INSTR(',' || UPPER(p_allowed_roles) || ',', ',' || UPPER(v_role_name) || ',') = 0 THEN
-            RAISE_APPLICATION_ERROR(-20003, 'UNAUTHORIZED ROLE: Role [' || v_role_name || '] cannot run this action.');
+        IF INSTR(
+            ',' || UPPER(p_allowed_roles) || ',',
+            ',' || UPPER(v_role_name) || ','
+        ) = 0 THEN
+            RAISE_APPLICATION_ERROR(-20003, 'Your role is not authorized.');
         END IF;
+
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RAISE_APPLICATION_ERROR(-20001, 'User does not exist.');
     END verify_user_access;
 
+
+    ------------------------------------------------------------------
+    -- PRIVATE DECISION VALIDATION
+    ------------------------------------------------------------------
+    PROCEDURE validate_decision(p_decision IN VARCHAR2) IS
+    BEGIN
+        IF p_decision IS NULL
+           OR UPPER(TRIM(p_decision)) NOT IN ('APPROVED', 'REJECTED') THEN
+            RAISE_APPLICATION_ERROR(
+                -20004,
+                'Decision must be APPROVED or REJECTED.'
+            );
+        END IF;
+    END validate_decision;
+
+
+    ------------------------------------------------------------------
+    -- VIEW LEAST VISITED COUNTRIES
+    ------------------------------------------------------------------
     PROCEDURE view_least_visited_countries(
         p_caller_id IN users.user_id%TYPE,
-        p_top_n     IN NUMBER DEFAULT 10
+        p_top_n IN NUMBER DEFAULT 10
     ) IS
-        CURSOR c_under_visited IS
+    BEGIN
+        verify_user_access(p_caller_id, 'Admin');
+
+        IF p_top_n IS NULL OR p_top_n < 1 THEN
+            RAISE_APPLICATION_ERROR(-20004, 'Top N must be greater than zero.');
+        END IF;
+
+        DBMS_OUTPUT.PUT_LINE('LEAST VISITED COUNTRIES');
+
+        FOR rec IN (
             SELECT c.country_name,
                    r.region_name,
-                   NVL(c.dominant_asset_type, 'Mixed') AS asset_type,
-                   ROUND(AVG(ts.tourist_arrivals))     AS avg_arrivals
-              FROM countries c
-              JOIN regions r ON c.region_id = r.region_id
-              JOIN tourism_stats ts ON c.country_id = ts.country_id
-             GROUP BY c.country_name, r.region_name, c.dominant_asset_type
-             ORDER BY avg_arrivals ASC
-             FETCH FIRST p_top_n ROWS ONLY;
-    BEGIN
-        verify_user_access(p_caller_id, 'Analyst,Officer,Admin');
-
-        DBMS_OUTPUT.PUT_LINE('===========================================================================');
-        DBMS_OUTPUT.PUT_LINE('AFRITOUR PULSE: TOP ' || p_top_n || ' UNDER-VISITED AFRICAN COUNTRIES');
-        DBMS_OUTPUT.PUT_LINE('===========================================================================');
-        DBMS_OUTPUT.PUT_LINE(RPAD('Country', 24) || RPAD('Region', 18) || RPAD('Asset Focus', 14) || 'Avg Arrivals');
-        DBMS_OUTPUT.PUT_LINE('---------------------------------------------------------------------------');
-
-        FOR rec IN c_under_visited LOOP
+                   NVL(c.dominant_asset_type, 'Mixed') asset_type,
+                   ROUND(AVG(ts.tourist_arrivals)) avg_arrivals
+            FROM countries c
+            JOIN regions r ON r.region_id = c.region_id
+            JOIN tourism_stats ts ON ts.country_id = c.country_id
+            GROUP BY c.country_name, r.region_name, c.dominant_asset_type
+            ORDER BY avg_arrivals
+            FETCH FIRST p_top_n ROWS ONLY
+        ) LOOP
             DBMS_OUTPUT.PUT_LINE(
-                RPAD(rec.country_name, 24) ||
-                RPAD(rec.region_name, 18) ||
-                RPAD(rec.asset_type, 14) ||
+                rec.country_name || ' | ' ||
+                rec.region_name || ' | ' ||
+                rec.asset_type || ' | ' ||
                 TO_CHAR(rec.avg_arrivals, '999,999,999')
             );
         END LOOP;
-        DBMS_OUTPUT.PUT_LINE('===========================================================================');
     END view_least_visited_countries;
 
+
+    ------------------------------------------------------------------
+    -- VIEW PROMOTION STRATEGIES
+    ------------------------------------------------------------------
     PROCEDURE view_promotion_strategies(
-        p_caller_id  IN users.user_id%TYPE,
+        p_caller_id IN users.user_id%TYPE,
         p_focus_area IN VARCHAR2 DEFAULT 'ALL'
     ) IS
-        CURSOR c_strategies IS
+    BEGIN
+        verify_user_access(p_caller_id, 'Analyst,Officer,Admin');
+
+        FOR rec IN (
             SELECT c.country_name,
                    c.tourism_tier,
                    ps.focus_area,
                    ps.recommended_action,
-                   COUNT(a.attraction_id) AS registered_sites
-              FROM promotion_strategies ps
-              JOIN countries c ON ps.country_id = c.country_id
-              LEFT JOIN attractions a ON c.country_id = a.country_id
-             WHERE UPPER(p_focus_area) = 'ALL'
-                OR UPPER(ps.focus_area) = UPPER(p_focus_area)
-             GROUP BY c.country_name, c.tourism_tier, ps.focus_area, ps.recommended_action
-             ORDER BY c.country_name ASC;
-        v_count NUMBER := 0;
-    BEGIN
-        verify_user_access(p_caller_id, 'Analyst,Officer,Admin');
-
-        DBMS_OUTPUT.PUT_LINE('===========================================================================');
-        DBMS_OUTPUT.PUT_LINE('CULTURAL AND NATURAL TOURISM PROMOTION REPORT (Filter: ' || p_focus_area || ')');
-        DBMS_OUTPUT.PUT_LINE('===========================================================================');
-
-        FOR rec IN c_strategies LOOP
-            v_count := v_count + 1;
-            DBMS_OUTPUT.PUT_LINE(v_count || '. ' || UPPER(rec.country_name) ||
-                                 ' [Tier: ' || NVL(rec.tourism_tier, 'Emerging') ||
-                                 ' | Key Sites: ' || rec.registered_sites || ']');
-            DBMS_OUTPUT.PUT_LINE('   Focus Area : ' || rec.focus_area);
-            DBMS_OUTPUT.PUT_LINE('   Action Plan: ' || rec.recommended_action);
-            DBMS_OUTPUT.PUT_LINE('---------------------------------------------------------------------------');
+                   (SELECT COUNT(*)
+                    FROM attractions a
+                    WHERE a.country_id = c.country_id) registered_sites
+            FROM promotion_strategies ps
+            JOIN countries c ON c.country_id = ps.country_id
+            WHERE UPPER(NVL(p_focus_area, 'ALL')) = 'ALL'
+               OR UPPER(ps.focus_area) = UPPER(p_focus_area)
+            ORDER BY c.country_name
+        ) LOOP
+            DBMS_OUTPUT.PUT_LINE(
+                rec.country_name || ' | ' ||
+                NVL(rec.tourism_tier, 'Emerging') || ' | ' ||
+                rec.focus_area || ' | Sites: ' ||
+                rec.registered_sites
+            );
+            DBMS_OUTPUT.PUT_LINE(rec.recommended_action);
         END LOOP;
     END view_promotion_strategies;
 
+
+    ------------------------------------------------------------------
+    -- VIEW COUNTRY FORECAST
+    ------------------------------------------------------------------
     PROCEDURE view_country_forecast(
-        p_caller_id  IN users.user_id%TYPE,
+        p_caller_id IN users.user_id%TYPE,
         p_country_id IN countries.country_id%TYPE
     ) IS
         v_country_name countries.country_name%TYPE;
-        CURSOR c_forecasts IS
+    BEGIN
+        verify_user_access(p_caller_id, 'Analyst,Officer,Admin');
+
+        SELECT country_name
+        INTO v_country_name
+        FROM countries
+        WHERE country_id = p_country_id;
+
+        DBMS_OUTPUT.PUT_LINE('FORECAST FOR ' || v_country_name);
+
+        FOR rec IN (
             SELECT target_year,
                    moving_avg_pred,
                    regression_pred,
                    selected_model,
                    predicted_arrivals
-              FROM tourism_forecasts
-             WHERE country_id = p_country_id
-             ORDER BY target_year ASC;
-    BEGIN
-        verify_user_access(p_caller_id, 'Analyst,Officer,Admin');
-
-        BEGIN
-            SELECT country_name INTO v_country_name
-              FROM countries
-             WHERE country_id = p_country_id;
-        EXCEPTION
-            WHEN NO_DATA_FOUND THEN
-                RAISE_APPLICATION_ERROR(-20004, 'INVALID INPUT: Country ID ' || p_country_id || ' not found.');
-        END;
-
-        DBMS_OUTPUT.PUT_LINE('===========================================================================');
-        DBMS_OUTPUT.PUT_LINE('TOURISM ARRIVAL FORECAST: ' || UPPER(v_country_name));
-        DBMS_OUTPUT.PUT_LINE('===========================================================================');
-        DBMS_OUTPUT.PUT_LINE(RPAD('Year', 8) || RPAD('Moving Avg', 16) || RPAD('Linear Regr', 16) || RPAD('Chosen Model', 16) || 'Final Forecast');
-        DBMS_OUTPUT.PUT_LINE('---------------------------------------------------------------------------');
-
-        FOR rec IN c_forecasts LOOP
+            FROM tourism_forecasts
+            WHERE country_id = p_country_id
+            ORDER BY target_year
+        ) LOOP
             DBMS_OUTPUT.PUT_LINE(
-                RPAD(rec.target_year, 8) ||
-                RPAD(TO_CHAR(ROUND(rec.moving_avg_pred), '999,999,999'), 16) ||
-                RPAD(TO_CHAR(ROUND(rec.regression_pred), '999,999,999'), 16) ||
-                RPAD(rec.selected_model, 16) ||
-                TO_CHAR(ROUND(rec.predicted_arrivals), '999,999,999')
+                rec.target_year || ' | ' ||
+                rec.moving_avg_pred || ' | ' ||
+                rec.regression_pred || ' | ' ||
+                rec.selected_model || ' | ' ||
+                rec.predicted_arrivals
             );
         END LOOP;
-        DBMS_OUTPUT.PUT_LINE('===========================================================================');
+
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RAISE_APPLICATION_ERROR(-20004, 'Country not found.');
     END view_country_forecast;
 
+
+    ------------------------------------------------------------------
+    -- UPDATE ALERT THRESHOLD - ADMIN ONLY
+    ------------------------------------------------------------------
     PROCEDURE update_alert_threshold(
-        p_caller_id    IN users.user_id%TYPE,
+        p_caller_id IN users.user_id%TYPE,
         p_new_arrivals IN alert_thresholds.min_annual_arrivals%TYPE,
-        p_new_growth   IN alert_thresholds.min_growth_pct%TYPE
+        p_new_growth IN alert_thresholds.min_growth_pct%TYPE
     ) IS
     BEGIN
-        verify_user_access(p_caller_id, 'Officer,Admin');
+        verify_user_access(p_caller_id, 'Admin');
 
-        IF p_new_arrivals <= 0 OR p_new_growth < 0 THEN
-            RAISE_APPLICATION_ERROR(-20004, 'RULE VIOLATION: Arrivals must be > 0 and growth % >= 0.');
+        IF p_new_arrivals IS NULL OR p_new_arrivals <= 0
+           OR p_new_growth IS NULL OR p_new_growth < 0 THEN
+            RAISE_APPLICATION_ERROR(-20004, 'Invalid threshold values.');
         END IF;
 
         UPDATE alert_thresholds
-           SET min_annual_arrivals = p_new_arrivals,
-               min_growth_pct      = p_new_growth,
-               updated_by          = p_caller_id,
-               updated_at          = SYSTIMESTAMP
-         WHERE threshold_id = 1;
+        SET min_annual_arrivals = p_new_arrivals,
+            min_growth_pct = p_new_growth,
+            updated_by = p_caller_id,
+            updated_at = SYSTIMESTAMP
+        WHERE threshold_id = 1;
+
+        IF SQL%ROWCOUNT = 0 THEN
+            RAISE_APPLICATION_ERROR(-20004, 'Threshold record ID 1 was not found.');
+        END IF;
 
         COMMIT;
-        DBMS_OUTPUT.PUT_LINE('SUCCESS: Thresholds updated by User ID ' || p_caller_id || '.');
+        DBMS_OUTPUT.PUT_LINE('Alert thresholds updated.');
+
     END update_alert_threshold;
 
+
+    ------------------------------------------------------------------
+    -- REJECTED RECORDS REPORT
+    ------------------------------------------------------------------
     PROCEDURE view_rejected_records_report(
         p_caller_id IN users.user_id%TYPE,
-        p_sample_n  IN NUMBER DEFAULT 5
+        p_sample_n IN NUMBER DEFAULT 5
     ) IS
-        v_clean_cnt   NUMBER := 0;
-        v_reject_cnt  NUMBER := 0;
+        v_clean_cnt NUMBER;
+        v_reject_cnt NUMBER;
+    BEGIN
+        verify_user_access(p_caller_id, 'Officer,Admin');
 
-        CURSOR c_reasons IS
-            SELECT rejection_reason, COUNT(1) AS total_rejected
+        IF p_sample_n IS NULL OR p_sample_n < 1 THEN
+            RAISE_APPLICATION_ERROR(-20004, 'Sample size must be positive.');
+        END IF;
 
-FROM rejected_records
-GROUP BY rejection_reason
-ORDER BY total_rejected DESC;
-CURSOR c_samples IS
-SELECT reject_id, rejection_reason
-FROM rejected_records
-ORDER BY reject_id DESC
-FETCH FIRST p_sample_n ROWS ONLY;
-BEGIN
-verify_user_access(p_caller_id, 'Officer,Admin');
-SELECT COUNT(1) INTO v_clean_cnt  FROM tourism_stats;
-SELECT COUNT(1) INTO v_reject_cnt FROM rejected_records;
-DBMS_OUTPUT.PUT_LINE('===========================================================================');
-DBMS_OUTPUT.PUT_LINE('DATA QUALITY AND REJECTED ROWS REPORT');
-DBMS_OUTPUT.PUT_LINE('===========================================================================');
-DBMS_OUTPUT.PUT_LINE('Clean Production Rows Loaded : ' || TO_CHAR(v_clean_cnt, '999,999'));
-DBMS_OUTPUT.PUT_LINE('Quarantined Rejected Rows    : ' || TO_CHAR(v_reject_cnt, '999,999'));
-DBMS_OUTPUT.PUT_LINE('---------------------------------------------------------------------------');
-DBMS_OUTPUT.PUT_LINE('BREAKDOWN BY REJECTION REASON:');
-FOR r IN c_reasons LOOP
-DBMS_OUTPUT.PUT_LINE('  - ' || RPAD(r.rejection_reason, 45) || ': ' || TO_CHAR(r.total_rejected, '999,999'));
-END LOOP;
-DBMS_OUTPUT.PUT_LINE('---------------------------------------------------------------------------');
-DBMS_OUTPUT.PUT_LINE('RECENT REJECTED SAMPLES (Top ' || p_sample_n || '):');
-FOR s IN c_samples LOOP
-DBMS_OUTPUT.PUT_LINE('  [#' || s.reject_id || '] ' || s.rejection_reason);
-END LOOP;
-DBMS_OUTPUT.PUT_LINE('===========================================================================');
-END view_rejected_records_report;
-PROCEDURE toggle_user_status(
-p_caller_id   IN users.user_id%TYPE,
-p_target_user IN users.user_id%TYPE,
-p_new_status  IN users.is_active%TYPE
-) IS
-BEGIN
-verify_user_access(p_caller_id, 'Admin');
-IF UPPER(p_new_status) NOT IN ('Y', 'N') THEN
-RAISE_APPLICATION_ERROR(-20004, 'RULE VIOLATION: Status must be Y or N.');
-END IF;
-UPDATE users
-SET is_active = UPPER(p_new_status)
-WHERE user_id = p_target_user;
-IF SQL%ROWCOUNT = 0 THEN
-RAISE_APPLICATION_ERROR(-20001, 'TARGET ERROR: Target User ID ' || p_target_user || ' not found.');
-END IF;
-COMMIT;
-DBMS_OUTPUT.PUT_LINE('SUCCESS: User ID ' || p_target_user || ' status set to [' || UPPER(p_new_status) || '].');
-END toggle_user_status;
-PROCEDURE view_audit_log(
-p_caller_id IN users.user_id%TYPE,
-p_limit     IN NUMBER DEFAULT 15
-) IS
-CURSOR c_audit IS
-SELECT audit_id,
-table_name,
-action_type,
-changed_by,
-TO_CHAR(change_timestamp, 'YYYY-MM-DD HH24:MI:SS') AS log_time
-FROM audit_log
-ORDER BY audit_id DESC
-FETCH FIRST p_limit ROWS ONLY;
-BEGIN
-verify_user_access(p_caller_id, 'Admin');
-DBMS_OUTPUT.PUT_LINE('===========================================================================');
-DBMS_OUTPUT.PUT_LINE('SYSTEM AUDIT TRAIL (Latest ' || p_limit || ' Events)');
-DBMS_OUTPUT.PUT_LINE('===========================================================================');
-DBMS_OUTPUT.PUT_LINE(RPAD('ID', 6) || RPAD('Timestamp', 21) || RPAD('Table', 18) || RPAD('Action', 10) || 'User');
-DBMS_OUTPUT.PUT_LINE('---------------------------------------------------------------------------');
-FOR rec IN c_audit LOOP
-DBMS_OUTPUT.PUT_LINE(
-RPAD(rec.audit_id, 6) ||
-RPAD(rec.log_time, 21) ||
-RPAD(rec.table_name, 18) ||
-RPAD(rec.action_type, 10) ||
-NVL(rec.changed_by, 'SYSTEM')
-);
-END LOOP;
-DBMS_OUTPUT.PUT_LINE('===========================================================================');
-END view_audit_log;
+        SELECT COUNT(*) INTO v_clean_cnt FROM tourism_stats;
+        SELECT COUNT(*) INTO v_reject_cnt FROM rejected_records;
 
-PROCEDURE generate_tourism_forecasts(
-        p_caller_id   IN users.user_id%TYPE,
+        DBMS_OUTPUT.PUT_LINE('Clean production rows: ' || v_clean_cnt);
+        DBMS_OUTPUT.PUT_LINE('Rejected rows: ' || v_reject_cnt);
+
+        FOR rec IN (
+            SELECT rejection_reason, COUNT(*) total_rejected
+            FROM rejected_records
+            GROUP BY rejection_reason
+            ORDER BY total_rejected DESC
+        ) LOOP
+            DBMS_OUTPUT.PUT_LINE(
+                rec.rejection_reason || ': ' || rec.total_rejected
+            );
+        END LOOP;
+
+        FOR rec IN (
+            SELECT reject_id, rejection_reason
+            FROM rejected_records
+            ORDER BY reject_id DESC
+            FETCH FIRST p_sample_n ROWS ONLY
+        ) LOOP
+            DBMS_OUTPUT.PUT_LINE(
+                'Rejected #' || rec.reject_id || ': ' ||
+                rec.rejection_reason
+            );
+        END LOOP;
+    END view_rejected_records_report;
+
+
+    ------------------------------------------------------------------
+    -- TOGGLE USER STATUS
+    ------------------------------------------------------------------
+    PROCEDURE toggle_user_status(
+        p_caller_id IN users.user_id%TYPE,
+        p_target_user IN users.user_id%TYPE,
+        p_new_status IN users.is_active%TYPE
+    ) IS
+    BEGIN
+        verify_user_access(p_caller_id, 'Admin');
+
+        IF p_new_status IS NULL OR UPPER(p_new_status) NOT IN ('Y', 'N') THEN
+            RAISE_APPLICATION_ERROR(-20004, 'Status must be Y or N.');
+        END IF;
+
+        UPDATE users
+        SET is_active = UPPER(p_new_status)
+        WHERE user_id = p_target_user;
+
+        IF SQL%ROWCOUNT = 0 THEN
+            RAISE_APPLICATION_ERROR(-20001, 'Target user not found.');
+        END IF;
+
+        COMMIT;
+    END toggle_user_status;
+
+
+    ------------------------------------------------------------------
+    -- AUDIT LOG
+    ------------------------------------------------------------------
+    PROCEDURE view_audit_log(
+        p_caller_id IN users.user_id%TYPE,
+        p_limit IN NUMBER DEFAULT 15
+    ) IS
+    BEGIN
+        verify_user_access(p_caller_id, 'Admin');
+
+        IF p_limit IS NULL OR p_limit < 1 THEN
+            RAISE_APPLICATION_ERROR(-20004, 'Limit must be positive.');
+        END IF;
+
+        FOR rec IN (
+            SELECT audit_id,
+                   table_name,
+                   action_type,
+                   changed_by,
+                   change_timestamp
+            FROM audit_log
+            ORDER BY audit_id DESC
+            FETCH FIRST p_limit ROWS ONLY
+        ) LOOP
+            DBMS_OUTPUT.PUT_LINE(
+                rec.audit_id || ' | ' ||
+                TO_CHAR(rec.change_timestamp, 'YYYY-MM-DD HH24:MI:SS') ||
+                ' | ' || rec.table_name || ' | ' ||
+                rec.action_type || ' | ' ||
+                NVL(TO_CHAR(rec.changed_by), 'SYSTEM')
+            );
+        END LOOP;
+    END view_audit_log;
+
+
+    ------------------------------------------------------------------
+    -- GENERATE TOURISM FORECASTS
+    ------------------------------------------------------------------
+    PROCEDURE generate_tourism_forecasts(
+        p_caller_id IN users.user_id%TYPE,
         p_target_year IN NUMBER DEFAULT 2025
     ) IS
         v_min_growth NUMBER;
-        v_mov_avg    NUMBER;
-        v_regr       NUMBER;
-        v_err_mov    NUMBER;
-        v_err_regr   NUMBER;
-        v_chosen     VARCHAR2(30);
-        v_final      NUMBER;
-        v_growth     NUMBER;
+        v_mov_avg NUMBER;
+        v_regr NUMBER;
+        v_err_mov NUMBER;
+        v_err_regr NUMBER;
+        v_chosen VARCHAR2(30);
+        v_final NUMBER;
+        v_growth NUMBER;
     BEGIN
-        -- Enforce Role-Based Security (Only Officer or Admin can regenerate forecasts)
         verify_user_access(p_caller_id, 'Officer,Admin');
 
-        SELECT min_growth_pct INTO v_min_growth FROM alert_thresholds WHERE threshold_id = 1;
+        IF p_target_year IS NULL OR p_target_year < 2000 THEN
+            RAISE_APPLICATION_ERROR(-20004, 'Invalid forecast year.');
+        END IF;
 
-        DELETE FROM tourism_forecasts WHERE target_year = p_target_year;
+        SELECT min_growth_pct
+        INTO v_min_growth
+        FROM alert_thresholds
+        WHERE threshold_id = 1;
+
+        DELETE FROM tourism_forecasts
+        WHERE target_year = p_target_year;
 
         FOR rec IN (
             SELECT c.country_id,
-                   AVG(CASE WHEN ts.record_year >= (SELECT MAX(record_year) - 2 FROM tourism_stats)
-                            THEN ts.tourist_arrivals END) AS mov_avg_pred,
-                   (REGR_SLOPE(ts.tourist_arrivals, ts.record_year) * p_target_year +
-                    REGR_INTERCEPT(ts.tourist_arrivals, ts.record_year)) AS regr_pred,
-                   MAX(CASE WHEN ts.record_year = (SELECT MAX(record_year) FROM tourism_stats)
-                            THEN ts.tourist_arrivals END) AS latest_actual
-              FROM countries c
-              JOIN tourism_stats ts ON c.country_id = ts.country_id
-             GROUP BY c.country_id
+                   AVG(
+                       CASE
+                           WHEN ts.record_year >=
+                               (SELECT MAX(record_year) - 2 FROM tourism_stats)
+                           THEN ts.tourist_arrivals
+                       END
+                   ) mov_avg_pred,
+                   REGR_SLOPE(ts.tourist_arrivals, ts.record_year)
+                       * p_target_year
+                   + REGR_INTERCEPT(ts.tourist_arrivals, ts.record_year)
+                       regr_pred,
+                   MAX(
+                       CASE
+                           WHEN ts.record_year =
+                               (SELECT MAX(record_year) FROM tourism_stats)
+                           THEN ts.tourist_arrivals
+                       END
+                   ) latest_actual
+            FROM countries c
+            JOIN tourism_stats ts ON ts.country_id = c.country_id
+            GROUP BY c.country_id
             HAVING COUNT(ts.tourist_arrivals) >= 5
         ) LOOP
-            v_mov_avg  := GREATEST(NVL(rec.mov_avg_pred, 0), 0);
-            v_regr     := GREATEST(NVL(rec.regr_pred, 0), 0);
-            v_err_mov  := ABS(v_mov_avg - NVL(rec.latest_actual, 0));
+            v_mov_avg := GREATEST(NVL(rec.mov_avg_pred, 0), 0);
+            v_regr := GREATEST(NVL(rec.regr_pred, 0), 0);
+
+            v_err_mov := ABS(v_mov_avg - NVL(rec.latest_actual, 0));
             v_err_regr := ABS(v_regr - NVL(rec.latest_actual, 0));
 
             IF v_err_regr <= v_err_mov THEN
                 v_chosen := 'Oracle Linear Regression';
-                v_final  := ROUND(v_regr);
+                v_final := ROUND(v_regr);
             ELSE
                 v_chosen := '3-Year Moving Average';
-                v_final  := ROUND(v_mov_avg);
+                v_final := ROUND(v_mov_avg);
             END IF;
 
+            -- Retains the ID-generation approach from your original script.
             INSERT INTO tourism_forecasts (
-                forecast_id, country_id, target_year, moving_avg_pred,
-                regression_pred, selected_model, predicted_arrivals
+                forecast_id, country_id, target_year,
+                moving_avg_pred, regression_pred,
+                selected_model, predicted_arrivals
             ) VALUES (
-                (SELECT NVL(MAX(forecast_id), 0) + 1 FROM tourism_forecasts),
-                rec.country_id, p_target_year, ROUND(v_mov_avg),
-                ROUND(v_regr), v_chosen, v_final
+                (SELECT NVL(MAX(forecast_id), 0) + 1
+                 FROM tourism_forecasts),
+                rec.country_id, p_target_year,
+                ROUND(v_mov_avg), ROUND(v_regr),
+                v_chosen, v_final
             );
 
             IF NVL(rec.latest_actual, 0) > 0 THEN
-                v_growth := ((v_final - rec.latest_actual) / rec.latest_actual) * 100;
+                v_growth :=
+                    ((v_final - rec.latest_actual) /
+                     rec.latest_actual) * 100;
+
                 IF v_growth < v_min_growth THEN
                     INSERT INTO country_alerts (
-                        alert_id, country_id, alert_type, alert_message, created_at, status
+                        alert_id, country_id, alert_type,
+                        alert_message, created_at, status
                     ) VALUES (
-                        (SELECT NVL(MAX(alert_id), 0) + 1 FROM country_alerts),
+                        (SELECT NVL(MAX(alert_id), 0) + 1
+                         FROM country_alerts),
                         rec.country_id,
                         'Stagnant Growth',
-                        'Projected growth (' || ROUND(v_growth, 2) || '%) is below threshold (' || v_min_growth || '%).',
+                        'Projected growth (' || ROUND(v_growth, 2) ||
+                        '%) is below threshold (' || v_min_growth || '%).',
                         SYSTIMESTAMP,
                         'Open'
                     );
@@ -400,53 +543,513 @@ PROCEDURE generate_tourism_forecasts(
         END LOOP;
 
         COMMIT;
-        DBMS_OUTPUT.PUT_LINE('SUCCESS: Forecasts and stagnation alerts generated for year ' || p_target_year || '.');
+        DBMS_OUTPUT.PUT_LINE('Forecasts generated for ' || p_target_year);
+
+    EXCEPTION
+        WHEN OTHERS THEN
+            ROLLBACK;
+            RAISE;
     END generate_tourism_forecasts;
+
+
+    ------------------------------------------------------------------
+    -- LEGACY ATTRACTION ENTRY: ADMIN ONLY
+    ------------------------------------------------------------------
+    PROCEDURE add_attraction_asset(
+        p_caller_id IN users.user_id%TYPE,
+        p_country_id IN attractions.country_id%TYPE,
+        p_category_id IN attractions.category_id%TYPE,
+        p_attraction_name IN attractions.attraction_name%TYPE,
+        p_is_unesco IN attractions.is_unesco%TYPE,
+        p_rating IN attractions.visitor_rating%TYPE
+    ) IS
+    BEGIN
+        verify_user_access(p_caller_id, 'Admin');
+
+        IF p_attraction_name IS NULL
+           OR p_is_unesco IS NULL
+           OR UPPER(p_is_unesco) NOT IN ('Y', 'N')
+           OR (p_rating IS NOT NULL AND (p_rating < 1 OR p_rating > 5)) THEN
+            RAISE_APPLICATION_ERROR(-20004, 'Invalid attraction details.');
+        END IF;
+
+        INSERT INTO attractions (
+            country_id, category_id, attraction_name,
+            is_unesco, visitor_rating
+        ) VALUES (
+            p_country_id, p_category_id, TRIM(p_attraction_name),
+            UPPER(p_is_unesco), p_rating
+        );
+
+        COMMIT;
+    END add_attraction_asset;
+
+
+    ------------------------------------------------------------------
+    -- LEGACY POLICY ENTRY DISABLED
+    -- New policies must include an alert and use submit_promotion_policy.
+    ------------------------------------------------------------------
+    PROCEDURE add_promotion_policy(
+        p_caller_id IN users.user_id%TYPE,
+        p_country_id IN promotion_strategies.country_id%TYPE,
+        p_focus_area IN promotion_strategies.focus_area%TYPE,
+        p_action_plan IN promotion_strategies.recommended_action%TYPE
+    ) IS
+    BEGIN
+        verify_user_access(p_caller_id, 'Officer,Admin');
+
+        RAISE_APPLICATION_ERROR(
+            -20004,
+            'Use SUBMIT_PROMOTION_POLICY. A valid ALERT_ID is required.'
+        );
+    END add_promotion_policy;
+
+
+    ------------------------------------------------------------------
+    -- LEGACY POLICY CONFIRMATION
+    ------------------------------------------------------------------
+    PROCEDURE approve_promotion_policy(
+        p_caller_id IN users.user_id%TYPE,
+        p_strategy_id IN promotion_strategies.strategy_id%TYPE
+    ) IS
+    BEGIN
+        verify_user_access(p_caller_id, 'Admin');
+
+        UPDATE promotion_strategies
+        SET recommended_action =
+            REPLACE(
+                recommended_action,
+                '[PENDING ADMIN APPROVAL] ',
+                '[CONFIRMED BY ADMIN] '
+            )
+        WHERE strategy_id = p_strategy_id;
+
+        IF SQL%ROWCOUNT = 0 THEN
+            RAISE_APPLICATION_ERROR(-20004, 'Policy not found.');
+        END IF;
+
+        COMMIT;
+    END approve_promotion_policy;
+
+
+    ------------------------------------------------------------------
+    -- OFFICER: SUBMIT ATTRACTION
+    ------------------------------------------------------------------
+    PROCEDURE submit_attraction(
+        p_caller_id IN users.user_id%TYPE,
+        p_country_id IN attractions.country_id%TYPE,
+        p_category_id IN attractions.category_id%TYPE,
+        p_attraction_name IN attractions.attraction_name%TYPE,
+        p_is_unesco IN attractions.is_unesco%TYPE,
+        p_rating IN attractions.visitor_rating%TYPE,
+        p_annual_site_visitors IN attractions.annual_site_visitors%TYPE
+    ) IS
+    BEGIN
+        verify_user_access(p_caller_id, 'Officer,Admin');
+
+        IF p_attraction_name IS NULL
+           OR p_is_unesco IS NULL
+           OR UPPER(p_is_unesco) NOT IN ('Y', 'N')
+           OR (p_rating IS NOT NULL AND (p_rating < 1 OR p_rating > 5))
+           OR (p_annual_site_visitors IS NOT NULL
+               AND p_annual_site_visitors < 0) THEN
+            RAISE_APPLICATION_ERROR(-20004, 'Invalid attraction submission.');
+        END IF;
+
+        INSERT INTO attraction_submissions (
+            country_id, category_id, attraction_name,
+            is_unesco, visitor_rating, annual_site_visitors,
+            submitted_by, submitted_at, review_status
+        ) VALUES (
+            p_country_id, p_category_id, TRIM(p_attraction_name),
+            UPPER(p_is_unesco), p_rating, NVL(p_annual_site_visitors, 0),
+            p_caller_id, SYSTIMESTAMP, 'Pending'
+        );
+
+        COMMIT;
+        DBMS_OUTPUT.PUT_LINE('Attraction submitted for Admin review.');
+
+    EXCEPTION
+        WHEN OTHERS THEN
+            ROLLBACK;
+            RAISE;
+    END submit_attraction;
+
+
+    ------------------------------------------------------------------
+    -- OFFICER: SUBMIT PROMOTION POLICY
+    ------------------------------------------------------------------
+    PROCEDURE submit_promotion_policy(
+        p_caller_id IN users.user_id%TYPE,
+        p_country_id IN promotion_strategies.country_id%TYPE,
+        p_alert_id IN promotion_strategies.alert_id%TYPE,
+        p_focus_area IN promotion_strategies.focus_area%TYPE,
+        p_action_plan IN promotion_strategies.recommended_action%TYPE
+    ) IS
+        v_alert_country_id country_alerts.country_id%TYPE;
+    BEGIN
+        verify_user_access(p_caller_id, 'Officer,Admin');
+
+        IF p_focus_area IS NULL OR p_action_plan IS NULL THEN
+            RAISE_APPLICATION_ERROR(-20004, 'Focus area and action plan are required.');
+        END IF;
+
+        SELECT country_id
+        INTO v_alert_country_id
+        FROM country_alerts
+        WHERE alert_id = p_alert_id;
+
+        IF v_alert_country_id <> p_country_id THEN
+            RAISE_APPLICATION_ERROR(
+                -20004,
+                'The selected alert does not belong to the selected country.'
+            );
+        END IF;
+
+        INSERT INTO policy_submissions (
+            country_id, alert_id, focus_area, recommended_action,
+            submitted_by, submitted_at, review_status
+        ) VALUES (
+            p_country_id, p_alert_id, TRIM(p_focus_area),
+            TRIM(p_action_plan), p_caller_id, SYSTIMESTAMP, 'Pending'
+        );
+
+        COMMIT;
+        DBMS_OUTPUT.PUT_LINE('Promotion policy submitted for Admin review.');
+
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            ROLLBACK;
+            RAISE_APPLICATION_ERROR(-20004, 'Selected alert does not exist.');
+        WHEN OTHERS THEN
+            ROLLBACK;
+            RAISE;
+    END submit_promotion_policy;
+
+
+    ------------------------------------------------------------------
+    -- OFFICER: SUBMIT THRESHOLD CHANGE
+    ------------------------------------------------------------------
+    PROCEDURE submit_threshold_change(
+        p_caller_id IN users.user_id%TYPE,
+        p_new_arrivals IN alert_thresholds.min_annual_arrivals%TYPE,
+        p_new_growth IN alert_thresholds.min_growth_pct%TYPE
+    ) IS
+    BEGIN
+        verify_user_access(p_caller_id, 'Officer,Admin');
+
+        IF p_new_arrivals IS NULL OR p_new_arrivals <= 0
+           OR p_new_growth IS NULL OR p_new_growth < 0 THEN
+            RAISE_APPLICATION_ERROR(-20004, 'Invalid proposed threshold values.');
+        END IF;
+
+        INSERT INTO threshold_change_requests (
+            proposed_arrivals, proposed_growth,
+            submitted_by, submitted_at, review_status
+        ) VALUES (
+            p_new_arrivals, p_new_growth,
+            p_caller_id, SYSTIMESTAMP, 'Pending'
+        );
+
+        COMMIT;
+        DBMS_OUTPUT.PUT_LINE('Threshold change submitted for Admin review.');
+
+    EXCEPTION
+        WHEN OTHERS THEN
+            ROLLBACK;
+            RAISE;
+    END submit_threshold_change;
+
+
+    ------------------------------------------------------------------
+    -- ADMIN: APPROVE OR REJECT ATTRACTION
+    ------------------------------------------------------------------
+    PROCEDURE approve_attraction_submission(
+        p_admin_id IN users.user_id%TYPE,
+        p_submission_id IN attraction_submissions.submission_id%TYPE,
+        p_decision IN VARCHAR2,
+        p_comment IN VARCHAR2 DEFAULT NULL
+    ) IS
+        v_row attraction_submissions%ROWTYPE;
+        v_decision VARCHAR2(20);
+    BEGIN
+        verify_user_access(p_admin_id, 'Admin');
+        validate_decision(p_decision);
+        v_decision := UPPER(TRIM(p_decision));
+
+        SELECT *
+        INTO v_row
+        FROM attraction_submissions
+        WHERE submission_id = p_submission_id
+        FOR UPDATE;
+
+        IF UPPER(v_row.review_status) <> 'PENDING' THEN
+            RAISE_APPLICATION_ERROR(-20004, 'This submission has already been reviewed.');
+        END IF;
+
+        IF v_decision = 'APPROVED' THEN
+            INSERT INTO attractions (
+                country_id, category_id, attraction_name,
+                is_unesco, visitor_rating, annual_site_visitors
+            ) VALUES (
+                v_row.country_id, v_row.category_id, v_row.attraction_name,
+                v_row.is_unesco, v_row.visitor_rating,
+                v_row.annual_site_visitors
+            );
+        END IF;
+
+        UPDATE attraction_submissions
+        SET review_status =
+        CASE
+            WHEN v_decision = 'APPROVED' THEN 'Approved'
+            WHEN v_decision = 'REJECTED' THEN 'Rejected'
+        END,
+            reviewed_by = p_admin_id,
+            reviewed_at = SYSTIMESTAMP,
+            admin_comment = p_comment
+        WHERE submission_id = p_submission_id;
+
+        COMMIT;
+        DBMS_OUTPUT.PUT_LINE('Attraction submission ' || v_decision || '.');
+
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            ROLLBACK;
+            RAISE_APPLICATION_ERROR(-20004, 'Attraction submission not found.');
+        WHEN OTHERS THEN
+            ROLLBACK;
+            RAISE;
+    END approve_attraction_submission;
+
+
+    ------------------------------------------------------------------
+    -- ADMIN: APPROVE OR REJECT POLICY
+    ------------------------------------------------------------------
+    PROCEDURE approve_policy_submission(
+        p_admin_id IN users.user_id%TYPE,
+        p_submission_id IN policy_submissions.submission_id%TYPE,
+        p_decision IN VARCHAR2,
+        p_comment IN VARCHAR2 DEFAULT NULL
+    ) IS
+        v_row policy_submissions%ROWTYPE;
+        v_decision VARCHAR2(20);
+    BEGIN
+        verify_user_access(p_admin_id, 'Admin');
+        validate_decision(p_decision);
+        v_decision := UPPER(TRIM(p_decision));
+
+        SELECT *
+        INTO v_row
+        FROM policy_submissions
+        WHERE submission_id = p_submission_id
+        FOR UPDATE;
+
+        IF UPPER(v_row.review_status) <> 'PENDING' THEN
+            RAISE_APPLICATION_ERROR(-20004, 'This submission has already been reviewed.');
+        END IF;
+
+        IF v_decision = 'APPROVED' THEN
+            INSERT INTO promotion_strategies (
+                country_id, alert_id, focus_area,
+                recommended_action, generated_date
+            ) VALUES (
+                v_row.country_id, v_row.alert_id, v_row.focus_area,
+                v_row.recommended_action, SYSDATE
+            );
+        END IF;
+
+       UPDATE policy_submissions
+SET review_status =
+    CASE
+        WHEN v_decision = 'APPROVED' THEN 'Approved'
+        WHEN v_decision = 'REJECTED' THEN 'Rejected'
+    END,
+    reviewed_by = p_admin_id,
+    reviewed_at = SYSTIMESTAMP,
+    admin_comment = p_comment
+WHERE submission_id = p_submission_id;
+
+        COMMIT;
+        DBMS_OUTPUT.PUT_LINE('Policy submission ' || v_decision || '.');
+
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            ROLLBACK;
+            RAISE_APPLICATION_ERROR(-20004, 'Policy submission not found.');
+        WHEN OTHERS THEN
+            ROLLBACK;
+            RAISE;
+    END approve_policy_submission;
+
+
+    ------------------------------------------------------------------
+    -- ADMIN: APPROVE OR REJECT THRESHOLD CHANGE
+    ------------------------------------------------------------------
+    PROCEDURE approve_threshold_change(
+        p_admin_id IN users.user_id%TYPE,
+        p_request_id IN threshold_change_requests.request_id%TYPE,
+        p_decision IN VARCHAR2,
+        p_comment IN VARCHAR2 DEFAULT NULL
+    ) IS
+        v_row threshold_change_requests%ROWTYPE;
+        v_decision VARCHAR2(20);
+    BEGIN
+        verify_user_access(p_admin_id, 'Admin');
+        validate_decision(p_decision);
+        v_decision := UPPER(TRIM(p_decision));
+
+        SELECT *
+        INTO v_row
+        FROM threshold_change_requests
+        WHERE request_id = p_request_id
+        FOR UPDATE;
+
+        IF UPPER(v_row.review_status) <> 'PENDING' THEN
+            RAISE_APPLICATION_ERROR(-20004, 'This request has already been reviewed.');
+        END IF;
+
+        IF v_decision = 'APPROVED' THEN
+            UPDATE alert_thresholds
+            SET min_annual_arrivals = v_row.proposed_arrivals,
+                min_growth_pct = v_row.proposed_growth,
+                updated_by = p_admin_id,
+                updated_at = SYSTIMESTAMP
+            WHERE threshold_id = 1;
+
+            IF SQL%ROWCOUNT = 0 THEN
+                RAISE_APPLICATION_ERROR(-20004, 'Threshold record ID 1 was not found.');
+            END IF;
+        END IF;
+
+        UPDATE threshold_change_requests
+SET review_status =
+    CASE
+        WHEN v_decision = 'APPROVED' THEN 'Approved'
+        WHEN v_decision = 'REJECTED' THEN 'Rejected'
+    END,
+            reviewed_by = p_admin_id,
+            reviewed_at = SYSTIMESTAMP,
+            admin_comment = p_comment
+        WHERE request_id = p_request_id;
+
+        COMMIT;
+        DBMS_OUTPUT.PUT_LINE('Threshold request ' || v_decision || '.');
+
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            ROLLBACK;
+            RAISE_APPLICATION_ERROR(-20004, 'Threshold request not found.');
+        WHEN OTHERS THEN
+            ROLLBACK;
+            RAISE;
+    END approve_threshold_change;
 
 END afritour_core_pkg;
 /
-
-
--- 1. View: Country Tourism Rankings & Cultural/Natural Asset Summary
 CREATE OR REPLACE VIEW vw_ai_country_summary AS
 SELECT c.country_name,
        r.region_name,
        c.tourism_tier,
-       NVL(c.dominant_asset_type, 'Balanced') AS dominant_asset_type,
-       ROUND(AVG(ts.tourist_arrivals))        AS avg_annual_arrivals,
-       ROUND(AVG(ts.tourism_receipts_usd))    AS avg_annual_receipts_usd,
-       COUNT(DISTINCT a.attraction_id)        AS registered_attractions,
-       SUM(CASE WHEN a.is_unesco = 'Y' THEN 1 ELSE 0 END) AS unesco_sites
-  FROM countries c
-  JOIN regions r ON c.region_id = r.region_id
-  LEFT JOIN tourism_stats ts ON c.country_id = ts.country_id
-  LEFT JOIN attractions a ON c.country_id = a.country_id
- GROUP BY c.country_name, r.region_name, c.tourism_tier, c.dominant_asset_type;
+       NVL(c.dominant_asset_type, 'Balanced') dominant_asset_type,
+       ts.avg_annual_arrivals,
+       ts.avg_annual_receipts_usd,
+       NVL(a.registered_attractions, 0) registered_attractions,
+       NVL(a.unesco_sites, 0) unesco_sites
+FROM countries c
+JOIN regions r
+  ON r.region_id = c.region_id
+LEFT JOIN (
+    SELECT country_id,
+           ROUND(AVG(tourist_arrivals)) avg_annual_arrivals,
+           ROUND(AVG(tourism_receipts_usd)) avg_annual_receipts_usd
+    FROM tourism_stats
+    GROUP BY country_id
+) ts
+  ON ts.country_id = c.country_id
+LEFT JOIN (
+    SELECT country_id,
+           COUNT(*) registered_attractions,
+           SUM(CASE WHEN is_unesco = 'Y' THEN 1 ELSE 0 END) unesco_sites
+    FROM attractions
+    GROUP BY country_id
+) a
+  ON a.country_id = c.country_id;
+/
 
--- 2. View: Active Alerts & Cultural/Natural Promotion Strategies
 CREATE OR REPLACE VIEW vw_ai_promotion_plans AS
 SELECT c.country_name,
        r.region_name,
        ca.alert_type,
-       ca.status AS alert_status,
+       ca.status alert_status,
        ps.focus_area,
        ps.recommended_action
-  FROM promotion_strategies ps
-  JOIN countries c ON ps.country_id = c.country_id
-  JOIN regions r ON c.region_id = r.region_id
-  LEFT JOIN country_alerts ca ON ps.alert_id = ca.alert_id;
+FROM promotion_strategies ps
+JOIN countries c
+  ON c.country_id = ps.country_id
+JOIN regions r
+  ON r.region_id = c.region_id
+LEFT JOIN country_alerts ca
+  ON ca.alert_id = ps.alert_id;
+/
 
--- 3. View: Tourism Arrival Predictions & Model Selection
 CREATE OR REPLACE VIEW vw_ai_forecasts AS
 SELECT c.country_name,
        r.region_name,
        tf.target_year,
-       ROUND(tf.moving_avg_pred)    AS moving_avg_forecast,
-       ROUND(tf.regression_pred)    AS linear_regression_forecast,
+       ROUND(tf.moving_avg_pred) moving_avg_forecast,
+       ROUND(tf.regression_pred) linear_regression_forecast,
        tf.selected_model,
-       ROUND(tf.predicted_arrivals) AS final_predicted_arrivals
-  FROM tourism_forecasts tf
-  JOIN countries c ON tf.country_id = c.country_id
-  JOIN regions r ON c.region_id = r.region_id;
+       ROUND(tf.predicted_arrivals) final_predicted_arrivals
+FROM tourism_forecasts tf
+JOIN countries c
+  ON c.country_id = tf.country_id
+JOIN regions r
+  ON r.region_id = c.region_id;
+/
+
+SHOW ERRORS PACKAGE afritour_core_pkg;
+
+SHOW ERRORS PACKAGE BODY afritour_core_pkg;
 
 
+SELECT object_name, object_type, status
+FROM user_objects
+WHERE object_name IN (
+    'AFRITOUR_CORE_PKG',
+    'VW_AI_COUNTRY_SUMMARY',
+    'VW_AI_PROMOTION_PLANS',
+    'VW_AI_FORECASTS'
+)
+ORDER BY object_type, object_name;
+
+
+BEGIN
+    afritour_core_pkg.submit_attraction(
+        p_caller_id            => 2,
+        p_country_id           => 17,
+        p_category_id          => 1,
+        p_attraction_name      => 'Rwanda Tourism Test Attraction',
+        p_is_unesco            => 'N',
+        p_rating               => 4.5,
+        p_annual_site_visitors => 10000
+    );
+END;
+/
+SELECT *
+FROM attraction_submissions
+ORDER BY submitted_at DESC;
+
+
+BEGIN
+    afritour_core_pkg.approve_attraction_submission(
+        p_admin_id      => 1,
+        p_submission_id => 1,
+        p_decision      => 'APPROVED',
+        p_comment       => 'Verified and approved.'
+    );
+END;
+/
+
+SELECT constraint_name, search_condition
+FROM user_constraints
+WHERE constraint_name = 'CHK_AS_STATUS';
