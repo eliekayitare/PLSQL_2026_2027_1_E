@@ -1,0 +1,51 @@
+# Data quality: EICV7 profile and cleaning decisions
+
+Source: NISR EICV7 microdata (12 files, see `data_prep/convert_eicv.py`).
+Measured with `db/tests/phase2_profile.sql` on the staged files (8 Dec 2026).
+The microdata itself is licensed and is not in this repository.
+
+## 1. What the profile found
+
+| Area | Check | Rows |
+|---|---|---|
+| Keys | households repeated / persons repeated / services repeated | 0 / 0 / 0 |
+| Keys | persons, household rows, transfers with an unknown household | 0 |
+| Keys | households with **two beneficiary members** in a support file (VUP DS 2, VUP ePW 1, NSDS 3) | 6 |
+| Types | numeric columns holding text | 0 |
+| Missing | district, weight, consumption, water source, sex, age | 0 |
+| Missing | travel time to a service the household **does not use** | 67,118 |
+| Missing | travel time to a service the household uses | 0 |
+| Range | unknown district, weight <= 0, household size outside 1-30, age outside 0-120, sex outside 1/2 | 0 |
+| Range | travel time to a service above 10 hours | 6 |
+| Range | distance to a service above 50 km | 6 |
+| Consistency | household size different from the number of persons listed | 0 |
+| Outliers | consumption per adult equivalent above Q3 + 3 x IQR (median 663,909 RWF, maximum 34.5 million) | 713 |
+
+Finding: the NISR data is clean. The real issues are few and specific, and the import
+rules below handle each one. The rules still check every row, so a damaged or edited
+file is caught (see the test file with deliberate errors).
+
+## 2. Decisions
+
+| # | Issue | Decision | Logged as |
+|---|---|---|---|
+| D1 | A household has two beneficiary members in one support file | One support record per household, programme and year (rule R2). The first row is loaded; the other member's row is rejected and kept with its amount | `REJECTED`, reason `DUP_HH` |
+| D2 | No travel time because the service is not used | Load as NULL, never 0: "not used" is not "0 minutes", and 0 would make access look better than it is | not an error |
+| D3 | Travel time above 10 hours or distance above 50 km | Only that value becomes NULL; the rest of the row (use, satisfaction) is kept | `CORRECTED`, reason `RANGE` |
+| D4 | Consumption outliers | Kept and flagged `is_outlier = 'Y'`: they are real households counted by NISR, and deleting them would change the poverty rate | flag only |
+
+## 3. Codes used by the import
+
+| Column | EICV7 codes | UHIS value |
+|---|---|---|
+| `ur` | 1 Urban, 2 Rural | URBAN / RURAL |
+| `poverty` | 1 Severely poor, 2 Moderately poor, 3 Non poor | EXTREME_POOR / POOR / NON_POOR |
+| `s5cq14` grid | 1 grid, 2 solar, 3 grid and solar, 4 no | Y for 1 and 3, else N |
+| `s5cq20a` internet | 1 Yes, 2 No | Y / N |
+| `s5cq2b` | minutes to fetch water and come back | water_minutes |
+| `s1q1` sex | 1 Male, 2 Female | M / F |
+| `s1q2` | relationship to head, 1-14 | relation_to_head |
+| `s5fq1` use of service | 1 not at all, 2 sometimes, 3 often, 4 regularly, 5 not aware | use_frequency |
+| `s5fq3a`, `s5fq3b` | hours and minutes to reach the service | minutes = hours x 60 + minutes |
+| `s5fq4` | distance in metres | distance_km = metres / 1000 |
+| `s5fq6` | 1 Satisfied, 2 Not satisfied | Y / N |
