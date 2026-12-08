@@ -49,3 +49,11 @@ file is caught (see the test file with deliberate errors).
 | `s5fq3a`, `s5fq3b` | hours and minutes to reach the service | minutes = hours x 60 + minutes |
 | `s5fq4` | distance in metres | distance_km = metres / 1000 |
 | `s5fq6` | 1 Satisfied, 2 Not satisfied | Y / N |
+| `s3q2` insurance | 1 Yes, 2 No, 3 Don't know | Y / N / NULL |
+| `s3q7`-`s3q12` | difficulty seeing, hearing, moving, remembering, communicating, self-care (1 none ... 4 cannot) | has_disability = Y when any domain is 3 or 4 (Washington Group cut-off), N when answered, else NULL |
+| `s4aq7` | attended school in the last 12 months, 1 Yes, 2 No | Y / N |
+| support flags | `s9d1q2`, `s9d2q1`, `s9d3q1`, `s9d4q1` = 1; `s9d5q2` = 1 (loan approved) | one BENEFICIARY_SUPPORT row, period_year 2024 |
+| support amounts | `s9d1q4`, `s9d2q11`, `s9d3q10`, `s9d5q4`; NSDS = `s9d4q8a`+`b`+`c`+`d` (four quarters) | amount_rwf, received in the last 12 months |
+
+Assumption: EICV7 ran from October 2023 to October 2024 and asks about the last 12 months,
+so all programme support is recorded with period_year 2024 (`pkg_import.c_eicv7_year`).
