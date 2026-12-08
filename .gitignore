@@ -5,6 +5,8 @@ data/
 *.zip
 *.csv
 !docs/templates/*.csv
+# exception: synthetic test rows with planted errors (ids 999001+), no NISR data
+!db/tests/error_files/*.csv
 
 # secrets
 .env

@@ -1,0 +1,3 @@
+
+# test CSV files must keep LF line endings (external tables split on LF)
+db/tests/error_files/*.csv text eol=lf

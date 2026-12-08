@@ -75,6 +75,24 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
     IF p_action = 'REJECTED' THEN g_rejected := g_rejected + 1; END IF;
   END log_issue;
 
+  -- The file an external table reads NOW (lineage follows ALTER TABLE ... LOCATION).
+  FUNCTION file_of (p_table VARCHAR2) RETURN VARCHAR2 IS
+    l_file user_external_locations.location%TYPE;
+  BEGIN
+    SELECT location INTO l_file FROM user_external_locations WHERE table_name = p_table;
+    RETURN l_file;
+  END file_of;
+
+  -- Readable text for an error the database raised inside FORALL.
+  -- SQLERRM(-1) alone gives "unique constraint (.) violated", without the name.
+  FUNCTION bulk_error_text (p_code PLS_INTEGER) RETURN VARCHAR2 IS
+  BEGIN
+    IF p_code = 1 THEN
+      RETURN 'Duplicate: a row with this key is already loaded (ORA-00001 unique key)';
+    END IF;
+    RETURN SQLERRM(-p_code);
+  END bulk_error_text;
+
   -- Log the rows a FORALL ... SAVE EXCEPTIONS refused. The caller copies
   -- SQL%BULK_EXCEPTIONS into p_err_index / p_err_code first, because the INSERT
   -- in log_issue would overwrite SQL%BULK_EXCEPTIONS.
@@ -84,7 +102,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
   BEGIN
     FOR j IN 1 .. p_err_index.COUNT LOOP
       log_issue(p_run_id, p_file, p_rows(p_err_index(j)), p_keys(p_err_index(j)),
-                NULL, NULL, 'DB_ERROR', SQLERRM(-p_err_code(j)), 'REJECTED');
+                NULL, NULL, 'DB_ERROR', bulk_error_text(p_err_code(j)), 'REJECTED');
     END LOOP;
   END log_bulk_errors;
 
@@ -111,7 +129,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
 
   
   PROCEDURE load_households (p_run_id OUT NUMBER) IS
-    c_file CONSTANT VARCHAR2(40) := 'eicv7_poverty.csv';
+    c_file CONSTANT VARCHAR2(100) := file_of('STG_POVERTY');
 
     CURSOR c_src IS
       SELECT p.source_row, p.hhid, p.district, l.location_id, p.ur, p.weight, p.member,
@@ -158,7 +176,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
         || l_existing || '). Run pkg_import.reset_loaded_data first.');
     END IF;
 
-    p_run_id := start_run(c_file || ' + eicv7_household.csv');
+    p_run_id := start_run(c_file || ' + ' || file_of('STG_HOUSEHOLD'));
 
  
     SELECT q3 + 3 * (q3 - q1) INTO l_outlier_limit
@@ -200,7 +218,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
           -- 2. value rules: D3, a bad optional value becomes NULL, the row is kept
           l_minutes := to_num(l_src(i).s5cq2b);
           IF l_minutes NOT BETWEEN 0 AND 600 THEN
-            log_issue(p_run_id, 'eicv7_household.csv', l_src(i).source_row, l_src(i).hhid,
+            log_issue(p_run_id, file_of('STG_HOUSEHOLD'), l_src(i).source_row, l_src(i).hhid,
                       's5cq2b', l_src(i).s5cq2b, 'RANGE',
                       'Water trip above 10 hours or negative: set to NULL', 'CORRECTED');
             l_minutes := NULL;
@@ -259,7 +277,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
             FOR j IN 1 .. l_err_index.COUNT LOOP          -- e.g. a household id repeated in the file
               log_issue(p_run_id, c_file, l_hh(l_err_index(j)).source_row,
                         l_hh(l_err_index(j)).eicv_hhid, NULL, NULL, 'DB_ERROR',
-                        SQLERRM(-l_err_code(j)), 'REJECTED');
+                        bulk_error_text(l_err_code(j)), 'REJECTED');
             END LOOP;
         END;
       END IF;
@@ -288,7 +306,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
   END disability_flag;
 
   PROCEDURE load_members (p_run_id OUT NUMBER) IS
-    c_file CONSTANT VARCHAR2(40) := 'eicv7_person.csv';
+    c_file CONSTANT VARCHAR2(100) := file_of('STG_PERSON');
 
     CURSOR c_src IS
       SELECT p.source_row, p.hhid, h.household_id, p.pid, p.s1q1, p.s1q2, p.s1q3y,
@@ -408,7 +426,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
 
   ---------------------------------------------------------------- services
   PROCEDURE load_services (p_run_id OUT NUMBER) IS
-    c_file CONSTANT VARCHAR2(40) := 'eicv7_services.csv';
+    c_file CONSTANT VARCHAR2(100) := file_of('STG_SERVICES');
 
     CURSOR c_src IS
       SELECT s.source_row, s.hhid, h.household_id, s.s5fq0, c.service_category_id,
@@ -545,18 +563,18 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
   PROCEDURE load_support (p_run_id OUT NUMBER) IS
     CURSOR c_src IS
       WITH src AS (
-        SELECT 'VUP_DS' program_code, 'eicv7_vup_ds.csv' file_name, source_row, hhid,
+        SELECT 'VUP_DS' program_code, (SELECT location FROM user_external_locations WHERE table_name = 'STG_VUP_DS') file_name, source_row, hhid,
                s9d1q4 amount_text
           FROM stg_vup_ds  WHERE s9d1q2 = '1'
         UNION ALL
-        SELECT 'VUP_CPW', 'eicv7_vup_cpw.csv', source_row, hhid, s9d2q11
+        SELECT 'VUP_CPW', (SELECT location FROM user_external_locations WHERE table_name = 'STG_VUP_CPW'), source_row, hhid, s9d2q11
           FROM stg_vup_cpw WHERE s9d2q1 = '1'
         UNION ALL
-        SELECT 'VUP_EPW', 'eicv7_vup_epw.csv', source_row, hhid, s9d3q10
+        SELECT 'VUP_EPW', (SELECT location FROM user_external_locations WHERE table_name = 'STG_VUP_EPW'), source_row, hhid, s9d3q10
           FROM stg_vup_epw WHERE s9d3q1 = '1'
         UNION ALL
         -- NSDS is paid per quarter: the year's amount is the sum of the four quarters
-        SELECT 'NSDS', 'eicv7_nsds.csv', source_row, hhid,
+        SELECT 'NSDS', (SELECT location FROM user_external_locations WHERE table_name = 'STG_NSDS'), source_row, hhid,
                CASE WHEN COALESCE(s9d4q8a, s9d4q8b, s9d4q8c, s9d4q8d) IS NOT NULL THEN
                  TO_CHAR(NVL(TO_NUMBER(s9d4q8a DEFAULT NULL ON CONVERSION ERROR), 0)
                        + NVL(TO_NUMBER(s9d4q8b DEFAULT NULL ON CONVERSION ERROR), 0)
@@ -565,7 +583,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
                END
           FROM stg_nsds    WHERE s9d4q1 = '1'
         UNION ALL
-        SELECT 'VUP_FS', 'eicv7_vup_fs.csv', source_row, hhid, s9d5q4
+        SELECT 'VUP_FS', (SELECT location FROM user_external_locations WHERE table_name = 'STG_VUP_FS'), source_row, hhid, s9d5q4
           FROM stg_vup_fs  WHERE s9d5q2 = '1'
       )
       SELECT s.program_code, s.file_name, s.source_row, s.hhid, s.amount_text,
@@ -671,7 +689,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
   ---------------------------------------------------------------- income (transfers received)
   -- One row per sender of a household that received money (s9bq0 = 1).
   PROCEDURE load_income (p_run_id OUT NUMBER) IS
-    c_file CONSTANT VARCHAR2(40) := 'eicv7_transfers_in.csv';
+    c_file CONSTANT VARCHAR2(100) := file_of('STG_TRANSFERS_IN');
 
     CURSOR c_src IS
       SELECT t.source_row, t.hhid, h.household_id, t.s9bq8 amount_text
@@ -765,29 +783,29 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
   PROCEDURE load_expenditure (p_run_id OUT NUMBER) IS
     CURSOR c_src IS
       WITH src AS (
-        SELECT 'eicv7_other_exp.csv' file_name, source_row, hhid, s9cq1 item_text,
+        SELECT (SELECT location FROM user_external_locations WHERE table_name = 'STG_OTHER_EXP') file_name, source_row, hhid, s9cq1 item_text,
                CASE WHEN s9cq1 IN ('1', '2', '13') THEN 'OTHER' ELSE 'SOCIAL' END category,
                s9cq2 amount_text, 1 factor
           FROM stg_other_exp
          WHERE NVL(TO_NUMBER(s9cq2 DEFAULT 1 ON CONVERSION ERROR), 0) <> 0
         UNION ALL
-        SELECT 'eicv7_exp_12m.csv', source_row, hhid, s8a1q0, 'HEALTH', s8a1q3, 1
+        SELECT (SELECT location FROM user_external_locations WHERE table_name = 'STG_EXP_12M'), source_row, hhid, s8a1q0, 'HEALTH', s8a1q3, 1
           FROM stg_exp_12m
          WHERE s8a1q2 = '1'
            AND TO_NUMBER(s8a1q0 DEFAULT NULL ON CONVERSION ERROR) BETWEEN 66 AND 76
         UNION ALL
-        SELECT 'eicv7_exp_4w.csv', source_row, hhid, s8a2q0, 'HEALTH', s8a2q3, 13
+        SELECT (SELECT location FROM user_external_locations WHERE table_name = 'STG_EXP_4W'), source_row, hhid, s8a2q0, 'HEALTH', s8a2q3, 13
           FROM stg_exp_4w
          WHERE s8a2q2 = '1'
            AND TO_NUMBER(s8a2q0 DEFAULT NULL ON CONVERSION ERROR) BETWEEN 55 AND 65
         UNION ALL
-        SELECT 'eicv7_poverty.csv', source_row, hhid, '9001', 'EDUCATION', exp1, 1
+        SELECT (SELECT location FROM user_external_locations WHERE table_name = 'STG_POVERTY'), source_row, hhid, '9001', 'EDUCATION', exp1, 1
           FROM stg_poverty WHERE NVL(TO_NUMBER(exp1 DEFAULT 1 ON CONVERSION ERROR), 0) <> 0
         UNION ALL
-        SELECT 'eicv7_poverty.csv', source_row, hhid, '9004', 'HOUSING', exp4, 1
+        SELECT (SELECT location FROM user_external_locations WHERE table_name = 'STG_POVERTY'), source_row, hhid, '9004', 'HOUSING', exp4, 1
           FROM stg_poverty WHERE NVL(TO_NUMBER(exp4 DEFAULT 1 ON CONVERSION ERROR), 0) <> 0
         UNION ALL
-        SELECT 'eicv7_poverty.csv', source_row, hhid, '9005', 'HOUSING', exp5, 1
+        SELECT (SELECT location FROM user_external_locations WHERE table_name = 'STG_POVERTY'), source_row, hhid, '9005', 'HOUSING', exp5, 1
           FROM stg_poverty WHERE NVL(TO_NUMBER(exp5 DEFAULT 1 ON CONVERSION ERROR), 0) <> 0
       )
       SELECT s.file_name, s.source_row, s.hhid, s.item_text, s.category, s.amount_text,
@@ -878,7 +896,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
   -- A person row can give two assets: an account (s10cq4 = 1, type from the institution
   -- s10cq5) and a tontine membership (s10cq8 = 1).
   PROCEDURE load_assets (p_run_id OUT NUMBER) IS
-    c_file CONSTANT VARCHAR2(40) := 'eicv7_savings.csv';
+    c_file CONSTANT VARCHAR2(100) := file_of('STG_SAVINGS');
 
     CURSOR c_src IS
       WITH src AS (
