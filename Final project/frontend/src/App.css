@@ -1755,3 +1755,353 @@ body {
     flex-wrap: wrap;
   }
 }
+
+/* Analytics Page */
+
+.analytics-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.analytics-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.analytics-stat-card {
+  background: #ffffff;
+  padding: 22px;
+  border-radius: 12px;
+  border: 1px solid #e5eaf0;
+  box-shadow: 0 2px 8px rgba(16, 42, 67, 0.04);
+}
+
+.analytics-stat-card h3 {
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 500;
+  margin: 0 0 12px;
+}
+
+.analytics-stat-card p {
+  color: #102a43;
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.analytics-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.analytics-bar-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.analytics-bar-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #334155;
+  font-size: 13px;
+}
+
+.analytics-bar-track {
+  width: 100%;
+  height: 11px;
+  background: #edf2f7;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.analytics-bar-fill {
+  height: 100%;
+  background: #2563eb;
+  border-radius: 20px;
+  min-width: 2px;
+}
+
+.analytics-bar-fill.completed {
+  background: #16a34a;
+}
+
+.analytics-bar-fill.confirmed {
+  background: #2563eb;
+}
+
+.analytics-bar-fill.cancelled {
+  background: #dc2626;
+}
+
+.department-fill {
+  background: #0d9488;
+}
+
+.analytics-error {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .analytics-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .analytics-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .analytics-bar-label {
+    font-size: 12px;
+  }
+}
+
+/* Analytics heading visibility fix */
+
+.analytics-page .content-card h2 {
+  color: #102a43 !important;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.analytics-page .content-card p {
+  color: #64748b;
+}
+
+.analytics-page .analytics-section h2 {
+  text-align: left;
+}
+
+.analytics-page > .content-card:first-child {
+  min-height: auto;
+  padding: 24px;
+}
+
+.analytics-page > .content-card:first-child h2 {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+/* Analytics section headings */
+
+.analytics-heading {
+  color: #102a43;
+  font-size: 20px;
+  font-weight: 700;
+  margin: 8px 0 16px;
+}
+
+.analytics-description {
+  color: #64748b;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+/* Queue performance charts */
+
+.queue-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.queue-chart-item {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.queue-chart-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  color: #334155;
+  font-size: 13px;
+}
+
+.queue-chart-label strong {
+  color: #102a43;
+  font-weight: 600;
+}
+
+.waiting-fill {
+  background: #2563eb;
+}
+
+.service-fill {
+  background: #0d9488;
+}
+
+.analytics-note {
+  background: #eff6ff;
+  color: #334155;
+  padding: 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .analytics-heading {
+    font-size: 18px;
+  }
+
+  .queue-chart-label {
+    font-size: 12px;
+  }
+}
+
+/* Monthly Appointment Trends */
+
+.monthly-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  width: 100%;
+  height: 300px;
+  padding: 15px 5px 5px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.monthly-chart-column {
+  min-width: 55px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.monthly-chart-value {
+  font-size: 10px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.monthly-chart-bar-area {
+  height: 220px;
+  width: 34px;
+  display: flex;
+  align-items: flex-end;
+  background: transparent;
+  border-bottom: 2px solid #e2e8f0;
+  overflow: hidden;
+}
+
+.monthly-chart-bar {
+  width: 100%;
+  min-height: 3px;
+  background: #2563eb;
+  border-radius: 5px 5px 0 0;
+  transition: height 0.3s ease;
+}
+
+.monthly-chart-bar:hover {
+  background: #0d9488;
+}
+
+.monthly-chart-label {
+  font-size: 10px;
+  color: #475569;
+  white-space: nowrap;
+  transform: rotate(-35deg);
+  transform-origin: center;
+  margin-top: 5px;
+}
+
+
+/* Weekday Distribution */
+
+.weekday-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.weekday-chart-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.weekday-chart-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #334155;
+  font-size: 13px;
+}
+
+.weekday-chart-label strong {
+  color: #102a43;
+}
+
+.weekday-fill {
+  background: #2563eb;
+}
+
+/* Hourly Distribution */
+
+.hourly-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  height: 290px;
+  width: 100%;
+  padding: 12px 5px 5px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.hourly-chart-column {
+  min-width: 38px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.hourly-chart-value {
+  font-size: 10px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.hourly-chart-bar-area {
+  height: 210px;
+  width: 28px;
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.hourly-chart-bar {
+  width: 100%;
+  min-height: 3px;
+  background: #0d9488;
+  border-radius: 5px 5px 0 0;
+}
+
+.hourly-chart-label {
+  font-size: 10px;
+  color: #475569;
+  white-space: nowrap;
+  transform: rotate(-45deg);
+  transform-origin: center;
+  margin-top: 8px;
+}
+
