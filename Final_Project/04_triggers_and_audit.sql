@@ -149,6 +149,51 @@ BEGIN
     );
 END;
 /
+-- ----------------------------------------------------------------------------
+-- 4B. TRIGGER 3A: Automatic Cold-Chain Status Derivation (BEFORE I/U)
+-- ----------------------------------------------------------------------------
+CREATE OR REPLACE TRIGGER trg_vax_coldchain_before
+BEFORE INSERT OR UPDATE OF current_temp_c
+ON vaccine_inventory
+FOR EACH ROW
+DECLARE
+    v_min_col  VARCHAR2(30);
+    v_max_col  VARCHAR2(30);
+    v_min_temp NUMBER := 2.0;
+    v_max_temp NUMBER := 8.0;
+BEGIN
+    SELECT column_name INTO v_min_col
+      FROM user_tab_columns
+     WHERE table_name = 'VACCINES'
+       AND column_name LIKE '%MIN%TEMP%'
+       AND ROWNUM = 1;
+
+    SELECT column_name INTO v_max_col
+      FROM user_tab_columns
+     WHERE table_name = 'VACCINES'
+       AND column_name LIKE '%MAX%TEMP%'
+       AND ROWNUM = 1;
+
+    EXECUTE IMMEDIATE
+        'SELECT ' || v_min_col || ', ' || v_max_col ||
+        ' FROM vaccines WHERE vaccine_id = :1'
+        INTO v_min_temp, v_max_temp
+        USING :NEW.vaccine_id;
+
+    IF :NEW.current_temp_c < v_min_temp OR :NEW.current_temp_c > v_max_temp THEN
+        :NEW.cold_chain_status := 'EXCURSION_ALERT';
+    ELSE
+        :NEW.cold_chain_status := 'COMPLIANT';
+    END IF;
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        IF :NEW.current_temp_c < 2.0 OR :NEW.current_temp_c > 8.0 THEN
+            :NEW.cold_chain_status := 'EXCURSION_ALERT';
+        ELSE
+            :NEW.cold_chain_status := 'COMPLIANT';
+        END IF;
+END;
+/
 
 -- ----------------------------------------------------------------------------
 -- 5. TRIGGER 3: Vaccine Cold-Chain Excursion Alert and Audit (AFTER I/U)
