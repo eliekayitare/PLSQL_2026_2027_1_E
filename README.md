@@ -52,10 +52,12 @@ The survey ran from October 2023 to October 2024 and is representative at **dist
 | `CS_S5F_access_to_services` | 225,810 | 22 | SERVICE_ACCESS |
 | `CS_S9D1` to `CS_S9D5` (direct support, public works, NSDS, financial services) | 15,054 to 15,057 each | 23 to 46 | BENEFICIARY_SUPPORT |
 | `CS_S9B_transfers_in` | 33,353 | 22 | HOUSEHOLD_INCOME |
-| `CS_S9C_other_expenditure` | 198,588 | 13 | HOUSEHOLD_EXPENDITURE |
+| `CS_S9C_other_expenditure` (taxes, ceremonies, gifts) | 198,588 | 13 | HOUSEHOLD_EXPENDITURE (SOCIAL, OTHER) |
+| `CS_S8A1_Expenditure` (non-food, last 12 months; health items 66-76 loaded) | 1,159,158 | 17 | HOUSEHOLD_EXPENDITURE (HEALTH) |
+| `CS_S8A2_Expenditure` (non-food, last 4 weeks; health items 55-65 loaded, x13 to a year) | 978,382 | 17 | HOUSEHOLD_EXPENDITURE (HEALTH) |
 | `CS_S10C_Savings` | 43,810 | 19 | HOUSEHOLD_ASSET |
 
-That is more than **620,000 source rows**, well above the 10,000-row minimum. The full release has 21 files (about 6.4 million rows); the largest ones (food consumption, 2.2 million rows; durables; detailed expenditure) are outside the scope below.
+That is more than **2.7 million source rows**, well above the 10,000-row minimum. The full release has 21 files (about 6.4 million rows); the largest ones (food consumption; durables) are outside the scope below.
 
 **History for the forecast:** district poverty rates published in the EICV3 (2010/11), EICV4 (2013/14), EICV5 (2016/17) and EICV7 (2023/24) reports, loaded into POVERTY_HISTORY with the report as the source of each value.
 

@@ -21,7 +21,7 @@ SELECT run_id, source_file, rows_read, rows_loaded, rows_corrected, rows_rejecte
        EXTRACT(SECOND FROM (finished_at - started_at))
        + 60 * EXTRACT(MINUTE FROM (finished_at - started_at)) AS seconds
   FROM import_run
- WHERE run_id > (SELECT MAX(run_id) - 4 FROM import_run)   -- the four runs just made
+ WHERE run_id > (SELECT MAX(run_id) - 7 FROM import_run)   -- the seven runs just made
  ORDER BY run_id;
 
 PROMPT ===== Issues by reason (REJECTED_RECORD)
@@ -30,7 +30,7 @@ COLUMN column_name FORMAT A10
 COLUMN action FORMAT A9
 SELECT run_id, action, reason_code, column_name, COUNT(*) AS issues
   FROM rejected_record
- WHERE run_id > (SELECT MAX(run_id) - 4 FROM import_run)
+ WHERE run_id > (SELECT MAX(run_id) - 7 FROM import_run)
  GROUP BY run_id, action, reason_code, column_name ORDER BY run_id, action;
 
 PROMPT ===== Households loaded, by poverty status (weighted = share of Rwanda)
@@ -50,4 +50,10 @@ SELECT g.code, COUNT(*) AS households, ROUND(SUM(h.weight)) AS weighted_househol
   JOIN government_program g ON g.program_id = b.program_id
   JOIN household h          ON h.household_id = b.household_id
  GROUP BY g.code ORDER BY g.code;
+
+PROMPT ===== Spending loaded, by category (RWF per year)
+COLUMN category FORMAT A10
+SELECT category, COUNT(*) AS rows_loaded, COUNT(DISTINCT household_id) AS households,
+       SUM(amount_rwf) AS total_rwf
+  FROM household_expenditure GROUP BY category ORDER BY category;
 EXIT

@@ -25,8 +25,10 @@ END;
 @@14_stg_savings.sql
 @@15_stg_codes.sql
 @@16_stg_manifest.sql
+@@17_stg_exp_12m.sql
+@@18_stg_exp_4w.sql
 
-PROMPT ===== Rows Oracle reads vs rows in the manifest (every line must say OK)
+PROMPT ===== Rows Oracle reads vs rows in the manifest (all 14 lines must say OK)
 SET LINESIZE 120 PAGESIZE 50 FEEDBACK OFF
 COLUMN file_key  FORMAT A14
 COLUMN in_file   FORMAT 999,999,999
@@ -44,7 +46,9 @@ WITH counted AS (
   SELECT 'vup_fs',       COUNT(*) FROM stg_vup_fs UNION ALL
   SELECT 'transfers_in', COUNT(*) FROM stg_transfers_in UNION ALL
   SELECT 'other_exp',    COUNT(*) FROM stg_other_exp UNION ALL
-  SELECT 'savings',      COUNT(*) FROM stg_savings
+  SELECT 'savings',      COUNT(*) FROM stg_savings UNION ALL
+  SELECT 'exp_12m',      COUNT(*) FROM stg_exp_12m UNION ALL
+  SELECT 'exp_4w',       COUNT(*) FROM stg_exp_4w
 )
 SELECT m.file_key,
        TO_NUMBER(m.row_count) AS in_file,

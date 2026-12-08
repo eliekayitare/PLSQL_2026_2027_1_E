@@ -9,6 +9,7 @@ CREATE TABLE stg_savings (
   pid            VARCHAR2(40),
   s10cq1         VARCHAR2(40),
   s10cq4         VARCHAR2(40),
+  s10cq5         VARCHAR2(40),
   s10cq6         VARCHAR2(40),
   s10cq7         VARCHAR2(40),
   s10cq8         VARCHAR2(40)
@@ -30,6 +31,7 @@ ORGANIZATION EXTERNAL (
       pid            CHAR(40),
       s10cq1         CHAR(40),
       s10cq4         CHAR(40),
+      s10cq5         CHAR(40),
       s10cq6         CHAR(40),
       s10cq7         CHAR(40),
       s10cq8         CHAR(40)

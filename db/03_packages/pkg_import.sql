@@ -16,6 +16,9 @@ CREATE OR REPLACE PACKAGE pkg_import AS
   PROCEDURE load_members    (p_run_id OUT NUMBER);
   PROCEDURE load_services   (p_run_id OUT NUMBER);
   PROCEDURE load_support    (p_run_id OUT NUMBER);
+  PROCEDURE load_income     (p_run_id OUT NUMBER);
+  PROCEDURE load_expenditure(p_run_id OUT NUMBER);
+  PROCEDURE load_assets     (p_run_id OUT NUMBER);
   PROCEDURE load_all;                            -- the four loads, in order
 
   PROCEDURE reset_loaded_data;
@@ -665,6 +668,316 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
       RAISE;
   END load_support;
 
+  ---------------------------------------------------------------- income (transfers received)
+  -- One row per sender of a household that received money (s9bq0 = 1).
+  PROCEDURE load_income (p_run_id OUT NUMBER) IS
+    c_file CONSTANT VARCHAR2(40) := 'eicv7_transfers_in.csv';
+
+    CURSOR c_src IS
+      SELECT t.source_row, t.hhid, h.household_id, t.s9bq8 amount_text
+        FROM stg_transfers_in t
+        LEFT JOIN household h ON h.eicv_hhid = t.hhid
+       WHERE t.s9bq0 = '1'
+       ORDER BY t.source_row;
+    TYPE t_src_tab IS TABLE OF c_src%ROWTYPE;
+    l_src t_src_tab;
+
+    TYPE t_inc IS RECORD (
+      household_id household_income.household_id%TYPE,
+      amount       household_income.amount_rwf%TYPE);
+    TYPE t_inc_tab IS TABLE OF t_inc INDEX BY PLS_INTEGER;
+    l_inc  t_inc_tab;
+    l_rows t_int_tab;
+    l_keys t_key_tab;
+    l_err_index t_int_tab;
+    l_err_code  t_int_tab;
+    l_amount NUMBER;
+    l_n      PLS_INTEGER;
+  BEGIN
+    check_ready('HOUSEHOLD_INCOME');
+    p_run_id := start_run(c_file);
+
+    OPEN c_src;
+    LOOP
+      FETCH c_src BULK COLLECT INTO l_src LIMIT c_batch_size;
+      EXIT WHEN l_src.COUNT = 0;
+      g_read := g_read + l_src.COUNT;
+      l_inc.DELETE; l_rows.DELETE; l_keys.DELETE;
+      l_n := 0;
+
+      FOR i IN 1 .. l_src.COUNT LOOP
+        l_amount := to_num(l_src(i).amount_text);
+        IF l_src(i).household_id IS NULL THEN
+          log_issue(p_run_id, c_file, l_src(i).source_row, l_src(i).hhid, 'hhid', l_src(i).hhid,
+                    'NO_HH', 'Household not loaded (unknown or rejected)', 'REJECTED');
+        ELSIF NVL(l_amount, -1) < 0 THEN
+          -- amount_rwf is NOT NULL: a missing or bad amount cannot be corrected to NULL
+          log_issue(p_run_id, c_file, l_src(i).source_row, l_src(i).hhid, 's9bq8',
+                    l_src(i).amount_text, 'BAD_VALUE', 'Amount received missing or not a positive number', 'REJECTED');
+        ELSE
+          l_n := l_n + 1;
+          l_rows(l_n) := l_src(i).source_row;
+          l_keys(l_n) := l_src(i).hhid;
+          l_inc(l_n).household_id := l_src(i).household_id;
+          l_inc(l_n).amount       := l_amount;
+        END IF;
+      END LOOP;
+
+      IF l_n > 0 THEN
+        BEGIN
+          FORALL i IN 1 .. l_n SAVE EXCEPTIONS
+            INSERT INTO household_income (household_id, source_type, amount_rwf, reference_months)
+            VALUES (l_inc(i).household_id, 'TRANSFER_IN', l_inc(i).amount, 12);
+          g_loaded := g_loaded + SQL%ROWCOUNT;
+        EXCEPTION
+          WHEN e_bulk_errors THEN
+            g_loaded := g_loaded + SQL%ROWCOUNT;
+            l_err_index.DELETE; l_err_code.DELETE;
+            FOR j IN 1 .. SQL%BULK_EXCEPTIONS.COUNT LOOP
+              l_err_index(j) := SQL%BULK_EXCEPTIONS(j).ERROR_INDEX;
+              l_err_code(j)  := SQL%BULK_EXCEPTIONS(j).ERROR_CODE;
+            END LOOP;
+            log_bulk_errors(p_run_id, c_file, l_err_index, l_err_code, l_rows, l_keys);
+        END;
+      END IF;
+    END LOOP;
+    CLOSE c_src;
+
+    COMMIT;
+    finish_run(p_run_id, 'DONE');
+  EXCEPTION
+    WHEN OTHERS THEN
+      IF c_src%ISOPEN THEN CLOSE c_src; END IF;
+      ROLLBACK;
+      IF p_run_id IS NOT NULL THEN finish_run(p_run_id, 'FAILED'); END IF;
+      RAISE;
+  END load_income;
+
+  ---------------------------------------------------------------- expenditure
+  -- Four sources become one table (decisions D5, D6, D7):
+  --   S9C  other spending, amount > 0        -> SOCIAL (ceremonies, gifts) or OTHER (taxes, other)
+  --   S8A1 health items 66-76, 12 months     -> HEALTH
+  --   S8A2 health items 55-65, 4 weeks x 13  -> HEALTH (annualised: 52 weeks / 4)
+  --   poverty file exp1 / exp4 / exp5        -> EDUCATION 9001 / HOUSING 9004 water / 9005 electricity
+  -- A row with no amount or amount 0 means "nothing spent" and is not read.
+  -- A text amount becomes 1 here (DEFAULT must be a literal, -1 is not), so it IS read
+  -- and the rules below reject it. A negative amount is read too.
+  PROCEDURE load_expenditure (p_run_id OUT NUMBER) IS
+    CURSOR c_src IS
+      WITH src AS (
+        SELECT 'eicv7_other_exp.csv' file_name, source_row, hhid, s9cq1 item_text,
+               CASE WHEN s9cq1 IN ('1', '2', '13') THEN 'OTHER' ELSE 'SOCIAL' END category,
+               s9cq2 amount_text, 1 factor
+          FROM stg_other_exp
+         WHERE NVL(TO_NUMBER(s9cq2 DEFAULT 1 ON CONVERSION ERROR), 0) <> 0
+        UNION ALL
+        SELECT 'eicv7_exp_12m.csv', source_row, hhid, s8a1q0, 'HEALTH', s8a1q3, 1
+          FROM stg_exp_12m
+         WHERE s8a1q2 = '1'
+           AND TO_NUMBER(s8a1q0 DEFAULT NULL ON CONVERSION ERROR) BETWEEN 66 AND 76
+        UNION ALL
+        SELECT 'eicv7_exp_4w.csv', source_row, hhid, s8a2q0, 'HEALTH', s8a2q3, 13
+          FROM stg_exp_4w
+         WHERE s8a2q2 = '1'
+           AND TO_NUMBER(s8a2q0 DEFAULT NULL ON CONVERSION ERROR) BETWEEN 55 AND 65
+        UNION ALL
+        SELECT 'eicv7_poverty.csv', source_row, hhid, '9001', 'EDUCATION', exp1, 1
+          FROM stg_poverty WHERE NVL(TO_NUMBER(exp1 DEFAULT 1 ON CONVERSION ERROR), 0) <> 0
+        UNION ALL
+        SELECT 'eicv7_poverty.csv', source_row, hhid, '9004', 'HOUSING', exp4, 1
+          FROM stg_poverty WHERE NVL(TO_NUMBER(exp4 DEFAULT 1 ON CONVERSION ERROR), 0) <> 0
+        UNION ALL
+        SELECT 'eicv7_poverty.csv', source_row, hhid, '9005', 'HOUSING', exp5, 1
+          FROM stg_poverty WHERE NVL(TO_NUMBER(exp5 DEFAULT 1 ON CONVERSION ERROR), 0) <> 0
+      )
+      SELECT s.file_name, s.source_row, s.hhid, s.item_text, s.category, s.amount_text,
+             s.factor, h.household_id
+        FROM src s
+        LEFT JOIN household h ON h.eicv_hhid = s.hhid;
+    TYPE t_src_tab IS TABLE OF c_src%ROWTYPE;
+    l_src t_src_tab;
+
+    TYPE t_exp IS RECORD (
+      household_id household_expenditure.household_id%TYPE,
+      item_code    household_expenditure.item_code%TYPE,
+      category     household_expenditure.category%TYPE,
+      amount       household_expenditure.amount_rwf%TYPE);
+    TYPE t_exp_tab IS TABLE OF t_exp INDEX BY PLS_INTEGER;
+    l_exp  t_exp_tab;
+    l_rows t_int_tab;
+    l_keys t_key_tab;
+    l_err_index t_int_tab;
+    l_err_code  t_int_tab;
+    l_amount NUMBER;
+    l_n      PLS_INTEGER;
+  BEGIN
+    check_ready('HOUSEHOLD_EXPENDITURE');
+    p_run_id := start_run('eicv7_other_exp/exp_12m/exp_4w/poverty.csv');
+
+    OPEN c_src;
+    LOOP
+      FETCH c_src BULK COLLECT INTO l_src LIMIT c_batch_size;
+      EXIT WHEN l_src.COUNT = 0;
+      g_read := g_read + l_src.COUNT;
+      l_exp.DELETE; l_rows.DELETE; l_keys.DELETE;
+      l_n := 0;
+
+      FOR i IN 1 .. l_src.COUNT LOOP
+        l_amount := to_num(l_src(i).amount_text);
+        IF l_src(i).household_id IS NULL THEN
+          log_issue(p_run_id, l_src(i).file_name, l_src(i).source_row, l_src(i).hhid, 'hhid',
+                    l_src(i).hhid, 'NO_HH', 'Household not loaded (unknown or rejected)', 'REJECTED');
+        ELSIF to_num(l_src(i).item_text) IS NULL THEN
+          log_issue(p_run_id, l_src(i).file_name, l_src(i).source_row, l_src(i).hhid, 'item',
+                    l_src(i).item_text, 'BAD_CODE', 'Item code is not a number', 'REJECTED');
+        ELSIF NVL(l_amount, -1) < 0 THEN
+          log_issue(p_run_id, l_src(i).file_name, l_src(i).source_row, l_src(i).hhid, 'amount',
+                    l_src(i).amount_text, 'BAD_VALUE', 'Amount spent is not a positive number', 'REJECTED');
+        ELSE
+          l_n := l_n + 1;
+          l_rows(l_n) := l_src(i).source_row;
+          l_keys(l_n) := l_src(i).hhid || '/' || l_src(i).item_text;
+          l_exp(l_n).household_id := l_src(i).household_id;
+          l_exp(l_n).item_code    := to_num(l_src(i).item_text);
+          l_exp(l_n).category     := l_src(i).category;
+          l_exp(l_n).amount       := ROUND(l_amount * l_src(i).factor, 2);   -- D6: x13 for 4-week items
+        END IF;
+      END LOOP;
+
+      IF l_n > 0 THEN
+        BEGIN
+          FORALL i IN 1 .. l_n SAVE EXCEPTIONS
+            INSERT INTO household_expenditure (household_id, item_code, category, amount_rwf, reference_months)
+            VALUES (l_exp(i).household_id, l_exp(i).item_code, l_exp(i).category, l_exp(i).amount, 12);
+          g_loaded := g_loaded + SQL%ROWCOUNT;
+        EXCEPTION
+          WHEN e_bulk_errors THEN
+            g_loaded := g_loaded + SQL%ROWCOUNT;
+            l_err_index.DELETE; l_err_code.DELETE;
+            FOR j IN 1 .. SQL%BULK_EXCEPTIONS.COUNT LOOP
+              l_err_index(j) := SQL%BULK_EXCEPTIONS(j).ERROR_INDEX;
+              l_err_code(j)  := SQL%BULK_EXCEPTIONS(j).ERROR_CODE;
+            END LOOP;
+            log_bulk_errors(p_run_id, 'expenditure', l_err_index, l_err_code, l_rows, l_keys);
+        END;
+      END IF;
+    END LOOP;
+    CLOSE c_src;
+
+    COMMIT;
+    finish_run(p_run_id, 'DONE');
+  EXCEPTION
+    WHEN OTHERS THEN
+      IF c_src%ISOPEN THEN CLOSE c_src; END IF;
+      ROLLBACK;
+      IF p_run_id IS NOT NULL THEN finish_run(p_run_id, 'FAILED'); END IF;
+      RAISE;
+  END load_expenditure;
+
+  ---------------------------------------------------------------- assets (accounts, tontines)
+  -- A person row can give two assets: an account (s10cq4 = 1, type from the institution
+  -- s10cq5) and a tontine membership (s10cq8 = 1).
+  PROCEDURE load_assets (p_run_id OUT NUMBER) IS
+    c_file CONSTANT VARCHAR2(40) := 'eicv7_savings.csv';
+
+    CURSOR c_src IS
+      WITH src AS (
+        SELECT source_row, hhid, pid,
+               CASE WHEN s10cq5 IN ('1', '2', '3') THEN 'BANK_ACCOUNT'   -- commercial, microfinance, cooperative bank
+                    WHEN s10cq5 = '4'              THEN 'SACCO'
+                    WHEN s10cq5 IN ('5', '6')      THEN 'MOBILE_MONEY'   -- MoMo, MoKash
+                    ELSE 'OTHER' END asset_type,
+               s10cq7 interest_code
+          FROM stg_savings WHERE s10cq4 = '1'
+        UNION ALL
+        SELECT source_row, hhid, pid, 'TONTINE', NULL
+          FROM stg_savings WHERE s10cq8 = '1'
+      )
+      SELECT s.source_row, s.hhid, s.pid, s.asset_type, s.interest_code, h.household_id
+        FROM src s
+        LEFT JOIN household h ON h.eicv_hhid = s.hhid;
+    TYPE t_src_tab IS TABLE OF c_src%ROWTYPE;
+    l_src t_src_tab;
+
+    TYPE t_ast IS RECORD (
+      household_id household_asset.household_id%TYPE,
+      eicv_pid     household_asset.eicv_pid%TYPE,
+      asset_type   household_asset.asset_type%TYPE,
+      interest     household_asset.earns_interest%TYPE);
+    TYPE t_ast_tab IS TABLE OF t_ast INDEX BY PLS_INTEGER;
+    l_ast  t_ast_tab;
+    l_rows t_int_tab;
+    l_keys t_key_tab;
+    l_err_index t_int_tab;
+    l_err_code  t_int_tab;
+    l_pid    NUMBER;
+    l_n      PLS_INTEGER;
+  BEGIN
+    check_ready('HOUSEHOLD_ASSET');
+    p_run_id := start_run(c_file);
+
+    OPEN c_src;
+    LOOP
+      FETCH c_src BULK COLLECT INTO l_src LIMIT c_batch_size;
+      EXIT WHEN l_src.COUNT = 0;
+      g_read := g_read + l_src.COUNT;
+      l_ast.DELETE; l_rows.DELETE; l_keys.DELETE;
+      l_n := 0;
+
+      FOR i IN 1 .. l_src.COUNT LOOP
+        IF l_src(i).household_id IS NULL THEN
+          log_issue(p_run_id, c_file, l_src(i).source_row, l_src(i).hhid, 'hhid', l_src(i).hhid,
+                    'NO_HH', 'Household not loaded (unknown or rejected)', 'REJECTED');
+        ELSE
+          -- the person id is optional here: a bad one becomes NULL, the asset is kept
+          l_pid := to_num(l_src(i).pid);
+          IF l_src(i).pid IS NOT NULL AND NVL(l_pid, 0) NOT BETWEEN 1 AND 999 THEN
+            log_issue(p_run_id, c_file, l_src(i).source_row, l_src(i).hhid, 'pid', l_src(i).pid,
+                      'RANGE', 'Person id not 1-999: set to NULL', 'CORRECTED');
+            l_pid := NULL;
+            g_corrected := g_corrected + 1;
+          END IF;
+
+          l_n := l_n + 1;
+          l_rows(l_n) := l_src(i).source_row;
+          l_keys(l_n) := l_src(i).hhid || '/' || l_src(i).pid;
+          l_ast(l_n).household_id := l_src(i).household_id;
+          l_ast(l_n).eicv_pid     := l_pid;
+          l_ast(l_n).asset_type   := l_src(i).asset_type;
+          l_ast(l_n).interest     := CASE l_src(i).interest_code WHEN '1' THEN 'Y' WHEN '2' THEN 'N' END;
+        END IF;
+      END LOOP;
+
+      IF l_n > 0 THEN
+        BEGIN
+          FORALL i IN 1 .. l_n SAVE EXCEPTIONS
+            INSERT INTO household_asset (household_id, eicv_pid, asset_type, earns_interest)
+            VALUES (l_ast(i).household_id, l_ast(i).eicv_pid, l_ast(i).asset_type, l_ast(i).interest);
+          g_loaded := g_loaded + SQL%ROWCOUNT;
+        EXCEPTION
+          WHEN e_bulk_errors THEN
+            g_loaded := g_loaded + SQL%ROWCOUNT;
+            l_err_index.DELETE; l_err_code.DELETE;
+            FOR j IN 1 .. SQL%BULK_EXCEPTIONS.COUNT LOOP
+              l_err_index(j) := SQL%BULK_EXCEPTIONS(j).ERROR_INDEX;
+              l_err_code(j)  := SQL%BULK_EXCEPTIONS(j).ERROR_CODE;
+            END LOOP;
+            log_bulk_errors(p_run_id, c_file, l_err_index, l_err_code, l_rows, l_keys);
+        END;
+      END IF;
+    END LOOP;
+    CLOSE c_src;
+
+    COMMIT;
+    finish_run(p_run_id, 'DONE');
+  EXCEPTION
+    WHEN OTHERS THEN
+      IF c_src%ISOPEN THEN CLOSE c_src; END IF;
+      ROLLBACK;
+      IF p_run_id IS NOT NULL THEN finish_run(p_run_id, 'FAILED'); END IF;
+      RAISE;
+  END load_assets;
+
   ---------------------------------------------------------------- all
   PROCEDURE load_all IS
     l_run_id NUMBER;
@@ -673,6 +986,9 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
     load_members(l_run_id);    DBMS_OUTPUT.PUT_LINE('members:    run ' || l_run_id);
     load_services(l_run_id);   DBMS_OUTPUT.PUT_LINE('services:   run ' || l_run_id);
     load_support(l_run_id);    DBMS_OUTPUT.PUT_LINE('support:    run ' || l_run_id);
+    load_income(l_run_id);     DBMS_OUTPUT.PUT_LINE('income:     run ' || l_run_id);
+    load_expenditure(l_run_id);DBMS_OUTPUT.PUT_LINE('spending:   run ' || l_run_id);
+    load_assets(l_run_id);     DBMS_OUTPUT.PUT_LINE('assets:     run ' || l_run_id);
   END load_all;
 
   

@@ -58,8 +58,13 @@ FILES = {
     "other_exp": ("Cross_Section/CS_S9C_other_expenditure.dta",
                   ["hhid", "s9cq1", "s9cq2"], ["s9cq1"]),
     "savings": ("Cross_Section/CS_S10C_Savings.dta",
-                ["hhid", "pid", "s10cq1", "s10cq4", "s10cq6", "s10cq7", "s10cq8"],
-                ["s10cq1", "s10cq4", "s10cq6", "s10cq7", "s10cq8"]),
+                ["hhid", "pid", "s10cq1", "s10cq4", "s10cq5", "s10cq6", "s10cq7", "s10cq8"],
+                ["s10cq1", "s10cq4", "s10cq5", "s10cq6", "s10cq7", "s10cq8"]),
+    # non-food spending; all rows are converted, PKG_IMPORT keeps the health items (decision D5)
+    "exp_12m": ("Cross_Section/CS_S8A1_Expenditure.dta",
+                ["hhid", "s8a1q0", "s8a1q2", "s8a1q3"], ["s8a1q0", "s8a1q2"]),
+    "exp_4w": ("Cross_Section/CS_S8A2_Expenditure.dta",
+               ["hhid", "s8a2q0", "s8a2q2", "s8a2q3"], ["s8a2q0", "s8a2q2"]),
 }
 
 
@@ -124,12 +129,14 @@ def main(zip_path: str, data_dir: str) -> None:
             print(f"{key:<13} {len(df):>9,} rows  {len(df.columns):>3} columns  -> {csv_path.name}")
             codes += code_list(dta, coded, key)
 
+    # lineterminator "\n": csv.writer ends lines with "\r\n" by default, and the external
+    # tables split lines on LF only, so the "\r" would stick to the last field.
     with open(out / "eicv7_manifest.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["file_key", "csv_file", "source_member", "rows", "columns", "source_sha256"])
         w.writerows(manifest)
     with open(out / "eicv7_codes.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["file_key", "column_name", "code", "label"])
         w.writerows(codes)
     print(f"\nmanifest: {len(manifest)} files   code list: {len(codes)} codes   folder: {out}")
