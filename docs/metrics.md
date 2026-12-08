@@ -142,3 +142,33 @@ households are the poorest and largest. Example tiers by quintile (0 / 2,000 / 3
 5,000 / 7,000) price **no** household out and raise revenue to 46,060 M without any
 subsidy: every household priced out at a flat 3,000 is in quintile 1. Most priced out
 (flat 3,000): Rubavu 20.6 %, Nyamasheke 20.1 %, Nyanza 20.0 %.
+
+## Support compared with need (views V_HOUSEHOLD_SUPPORT, V_SUPPORT_BY_QUINTILE, V_SUPPORT_VS_NEED, question Q5)
+
+"Support" = the four transfers Q5 names: VUP Direct Support, VUP Classic and Expanded
+Public Works, NSDS (a household is supported when it receives at least one). VUP Financial
+Services is shown apart: a loan is not a transfer. Counts are **households** (`weight`),
+the unit programmes target. Measures follow the World Bank ASPIRE definitions.
+
+| Metric | Formula |
+|---|---|
+| `coverage_pct` (quintile) | supported households / households of the quintile |
+| `share_of_support_pct` | supported households of the quintile / all supported households |
+| `poor_covered_pct` | poor households supported / poor households |
+| `exclusion_error_pct` | 100 - `poor_covered_pct`: poor households with no support |
+| `inclusion_error_pct` | non-poor supported households / supported households |
+| `need_share_pct`, `support_share_pct` | district share of Rwanda's poor households, and of its supported households |
+| `support_to_need` | `support_share_pct` / `need_share_pct`; below 1 = under-served |
+| `underserved_rank` | 1 = lowest `support_to_need` |
+
+Limits: (1) programmes target by Ubudehe category, not by EICV consumption, so the errors
+measure the distance between two definitions of "poor", not only mistakes; (2) EICV
+consumption is measured **after** transfers, so support can lift a household above the
+poverty line and make it look "not poor"; (3) only 1,888 sample households receive support
+(about 60 per district, 8 in Kicukiro), so district results are indicative.
+
+First results (8 Dec 2026): coverage falls from 14.5 % (quintile 1) to 2.6 % (quintile 5),
+but quintile 2 receives slightly more of the support (25.2 %) than quintile 1 (24.1 %).
+14.7 % of poor households are supported (exclusion error 85.3 %); 65.7 % of supported
+households are not poor. Most under-served: Nyagatare (6.76 % of poor households, 1.55 %
+of support, ratio 0.23), Kamonyi 0.33, Rwamagana 0.34. Most over-served: Gicumbi 4.41.

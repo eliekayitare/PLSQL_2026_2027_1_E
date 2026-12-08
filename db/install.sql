@@ -51,6 +51,7 @@ PROMPT ===== Security layer (phase 3)
 PROMPT ===== Views (phase 4)
 @@05_views/01_v_district_need.sql
 @@05_views/02_v_scenario_allocation.sql
+@@05_views/03_v_support.sql
 
 PROMPT ===== Check
 SELECT COUNT(*) AS tables_created FROM user_tables;
