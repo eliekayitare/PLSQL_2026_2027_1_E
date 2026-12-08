@@ -41,7 +41,7 @@ BEGIN
   SELECT COUNT(*) INTO n FROM service_category;
   check_it('Services seeded', n = 16, n || ' of 16');
   SELECT COUNT(*) INTO n FROM government_program;
-  check_it('Programmes seeded', n = 8, n || ' of 8');
+  check_it('Programmes seeded', n = 9, n || ' of 9');
   SELECT COUNT(*) INTO n FROM scenario_parameter;
   check_it('Rule limits seeded', n = 9, n || ' of 9');
 

@@ -9,6 +9,7 @@ CREATE OR REPLACE PACKAGE pkg_security AS
   PROCEDURE logout;
 
   FUNCTION current_username    RETURN VARCHAR2;   -- NULL when nobody is logged in
+  FUNCTION current_user_id     RETURN NUMBER;
   FUNCTION current_role        RETURN VARCHAR2;
   FUNCTION current_district_id RETURN NUMBER;
 

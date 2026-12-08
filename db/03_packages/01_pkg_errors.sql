@@ -15,6 +15,11 @@ CREATE OR REPLACE PACKAGE pkg_errors AS
   c_bad_user_data     CONSTANT PLS_INTEGER := -20017;
   -- configuration
   c_missing_parameter CONSTANT PLS_INTEGER := -20020;
+  -- scenarios
+  c_bad_scenario      CONSTANT PLS_INTEGER := -20021;
+  c_no_assessment     CONSTANT PLS_INTEGER := -20022;
+  c_own_approval      CONSTANT PLS_INTEGER := -20023;
+  c_wrong_status      CONSTANT PLS_INTEGER := -20024;
   -- business rules R1-R6
   c_no_district       CONSTANT PLS_INTEGER := -20101;   -- R1
   c_duplicate_benefit CONSTANT PLS_INTEGER := -20102;   -- R2
@@ -34,6 +39,10 @@ CREATE OR REPLACE PACKAGE pkg_errors AS
   e_admin_exists      EXCEPTION;  PRAGMA EXCEPTION_INIT (e_admin_exists,      -20016);
   e_bad_user_data     EXCEPTION;  PRAGMA EXCEPTION_INIT (e_bad_user_data,     -20017);
   e_missing_parameter EXCEPTION;  PRAGMA EXCEPTION_INIT (e_missing_parameter, -20020);
+  e_bad_scenario      EXCEPTION;  PRAGMA EXCEPTION_INIT (e_bad_scenario,      -20021);
+  e_no_assessment     EXCEPTION;  PRAGMA EXCEPTION_INIT (e_no_assessment,     -20022);
+  e_own_approval      EXCEPTION;  PRAGMA EXCEPTION_INIT (e_own_approval,      -20023);
+  e_wrong_status      EXCEPTION;  PRAGMA EXCEPTION_INIT (e_wrong_status,      -20024);
   e_no_district       EXCEPTION;  PRAGMA EXCEPTION_INIT (e_no_district,       -20101);
   e_duplicate_benefit EXCEPTION;  PRAGMA EXCEPTION_INIT (e_duplicate_benefit, -20102);
   e_budget_exceeded   EXCEPTION;  PRAGMA EXCEPTION_INIT (e_budget_exceeded,   -20103);
@@ -61,11 +70,15 @@ CREATE OR REPLACE PACKAGE BODY pkg_errors AS
       WHEN c_admin_exists      THEN 'An administrator already exists: use pkg_security.create_user'
       WHEN c_bad_user_data     THEN 'Invalid user data'
       WHEN c_missing_parameter THEN 'Rule limit missing in SCENARIO_PARAMETER'
+      WHEN c_bad_scenario      THEN 'Invalid scenario'
+      WHEN c_no_assessment     THEN 'No household assessment: run pkg_assessment.assess_households first'
+      WHEN c_own_approval      THEN 'Four-eyes rule: you cannot approve your own scenario'
+      WHEN c_wrong_status      THEN 'This step is not allowed in the scenario''s current status'
       WHEN c_no_district       THEN 'R1: the household has no valid district'
       WHEN c_duplicate_benefit THEN 'R2: the household already receives this benefit in this period'
       WHEN c_budget_exceeded   THEN 'R3: the allocations exceed the approved budget'
       WHEN c_subsidy_too_high  THEN 'R4: the subsidy exceeds the maximum per household'
-      WHEN c_scenario_locked   THEN 'R6: the scenario is approved and locked; create a new version'
+      WHEN c_scenario_locked   THEN 'R6: the scenario is submitted or approved and locked; create a new version'
       WHEN c_already_loaded    THEN 'Data already loaded: run pkg_import.reset_loaded_data first'
       WHEN c_no_households     THEN 'No households loaded: run pkg_import.load_households first'
       ELSE 'UHIS error ' || p_code

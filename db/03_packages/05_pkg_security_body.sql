@@ -136,6 +136,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_security AS
   END logout;
 
   FUNCTION current_username    RETURN VARCHAR2 IS BEGIN RETURN g_username;    END;
+  FUNCTION current_user_id     RETURN NUMBER   IS BEGIN RETURN g_user_id;     END;
   FUNCTION current_role        RETURN VARCHAR2 IS BEGIN RETURN g_role;        END;
   FUNCTION current_district_id RETURN NUMBER   IS BEGIN RETURN g_district_id; END;
 

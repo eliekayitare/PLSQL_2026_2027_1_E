@@ -7,3 +7,4 @@
 @@04_pkg_audit_body.sql
 @@05_pkg_security_body.sql
 @@06_pkg_assessment.sql
+@@07_pkg_scenario.sql

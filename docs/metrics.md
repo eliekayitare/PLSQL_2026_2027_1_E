@@ -62,3 +62,48 @@ Limits:
   source that is too far away.
 - Health travel time exists only for services a household uses; 489 households use none of
   the three health services, get no health gap and are flagged for review (D10).
+
+## Scenario allocation (SCENARIO_ALLOCATION, `pkg_scenario.allocate`, question Q2)
+
+A scenario holds a budget, three **service shares** (health + education + water = 1) and
+three **need weights** (poverty + health gap + WASH gap = 1). Decision D12 A.
+
+| Metric | Formula |
+|---|---|
+| District need share (`need_share`) | w_poor x (district poor people / all poor people) + w_health x (district health-gap people / all) + w_water x (district WASH-gap people / all). Population-weighted counts as in V_DISTRICT_NEED. The 30 shares add up to 1 |
+| Group amount | budget x share of the group, rounded (below) |
+| District amount (`amount_rwf`) | group amount x district need share, rounded (below). 30 districts x 3 groups = 90 amounts |
+
+**Rounding: largest remainder (Hamilton's method)**, used twice (budget to the 3 groups,
+then each group to the 30 districts): round every exact amount down to a whole franc, then
+give the francs left over, one each, to the amounts that lost the biggest fraction (ties:
+group name, then district id). The amounts therefore add up to the budget **exactly**;
+`allocate` checks it and refuses otherwise (R3, -20103). Tested on 10,000,000,000 and
+1,000,001 RWF: difference 0.
+
+**What the scenario values change (a property of D12 A):** every group uses the same
+district share, so a district's total is budget x its need share, whatever the service
+shares are. Changing the **service shares** (health 30 % -> 40 %) moves money between
+budget lines inside every district, not between districts. Only the **need weights** move
+money between districts. Q2 is therefore answered by two comparisons: A vs B (shares) and
+A vs C (weights).
+
+| Workflow step | Who | Allowed when | Error otherwise |
+|---|---|---|---|
+| create, update, allocate, submit | active ANALYST (R5) | update/allocate: DRAFT only (R6) | -20012, -20106 |
+| approve, reject | another active ANALYST (four-eyes) | SUBMITTED | -20023, -20024 |
+| new_version | active ANALYST | not DRAFT; copies values, next version number, `parent_id` = source | -20024 |
+
+**Rank is not money.** `need_rank` (Q1) compares **rates**: how badly off the average
+person in the district is. The allocation follows **counts**: how many people are in need.
+A populous district with a medium rate can receive more than a small district with the
+highest rate (first run, 10 billion RWF: Nyagatare, rank 6, 718.4 M; Gisagara, rank 1,
+505.4 M). The budget serves people, not districts.
+
+### First results (8 Dec 2026, 10,000,000,000 RWF)
+- A (health 30 %) vs B (health 40 %): every district total unchanged; health amounts x 4/3
+  everywhere, education and water lower.
+- A vs C (weights 0.6 poverty / 0.2 / 0.2): Rubavu +20.1 %, Rusizi +17.8 %, Nyamagabe
+  +11.2 %; Gatsibo -13.5 %, Kirehe -13.7 %, Muhanga -13.1 %.
+- Workflow: creator's own approval refused (-20023); change of an approved scenario
+  refused (-20106); new_version gave a DRAFT v2 with parent_id = v1.

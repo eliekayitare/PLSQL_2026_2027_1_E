@@ -9,6 +9,7 @@ SELECT code, name, mod FROM (
   SELECT 'VUP_FS',           'VUP Financial Services',                      'S9D5'     FROM dual UNION ALL
   SELECT 'MUTUELLE_SUBSIDY', 'Mutuelle de Sante contribution subsidy',      NULL       FROM dual UNION ALL
   SELECT 'WATER_ACCESS',     'Safe water connections',                      NULL       FROM dual UNION ALL
-  SELECT 'ELECTRICITY_ACCESS','Grid electricity connections',               NULL       FROM dual
+  SELECT 'ELECTRICITY_ACCESS','Grid electricity connections',               NULL       FROM dual UNION ALL
+  SELECT 'DISTRICT_SERVICES', 'District service budget: health, education, water', NULL FROM dual
 );
 COMMIT;
