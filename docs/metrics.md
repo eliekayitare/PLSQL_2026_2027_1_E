@@ -172,3 +172,27 @@ but quintile 2 receives slightly more of the support (25.2 %) than quintile 1 (2
 14.7 % of poor households are supported (exclusion error 85.3 %); 65.7 % of supported
 households are not poor. Most under-served: Nyagatare (6.76 % of poor households, 1.55 %
 of support, ratio 0.23), Kamonyi 0.33, Rwamagana 0.34. Most over-served: Gicumbi 4.41.
+
+## Infrastructure (view V_INFRASTRUCTURE_GAP, `pkg_infrastructure.rank_connections`, question Q4)
+
+| Metric | Formula |
+|---|---|
+| `no_water_households` | SUM(weight) of households **not piped into the dwelling or compound** (`s5cq1` not 1, 2): no household connection. Public-tap users count, unlike the water gap of Q1 |
+| `no_grid_households` | SUM(weight) of households with `grid_electricity` = 'N' (`s5cq14` 2 or 4) |
+| `*_poor` | the same, counting only poor households |
+| cost per connection | SERVICE_COST, PER_CONNECTION, the latest `valid_from` not in the future. D13: water 20,000 RWF (WASAC connection fee), electricity 56,000 RWF (REG meter fee): **assumptions** from a web search, Dec 2026, unverified; minimum fees without pipes, poles or extensions |
+| project | the unserved households of one district for one service (30 x 2 = 60) |
+| `full_cost_rwf` | unserved households x cost per connection |
+| `poor_per_million_rwf` | ranking value: 1,000,000 x poor unserved / full cost = poor households reached per million RWF |
+| funding (greedy) | in order of the ranking value: FUNDED while the whole project fits, then PARTIAL (FLOOR(budget left / cost) connections), then NOT_FUNDED |
+| `poor_reached` | poor unserved x funded / unserved (in proportion for a partial project) |
+
+Why poor households per franc: with one price per connection, *households* per franc is the
+same in every district (1 / cost), so it cannot rank districts. The greedy is the
+**fractional knapsack** algorithm, optimal when projects may be funded in part. It is a
+PL/SQL loop because each decision depends on the budget left by the decisions before it.
+
+First result (8 Dec 2026, 10,000,000,000 RWF, BOTH): Nyamagabe, Rusizi, Nyamasheke, Nyanza
+and Rubavu water funded in full, Gisagara water in part; 499,999 households connected,
+about 218,000 of them poor; 0 RWF left. With BOTH, all water projects rank before any
+electricity project, because a water connection is 2.8 times cheaper.
