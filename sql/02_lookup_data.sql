@@ -45,4 +45,15 @@ INSERT INTO district (district_id, province_id, district_name) VALUES (55, 5, 'K
 INSERT INTO district (district_id, province_id, district_name) VALUES (56, 5, 'Ngoma');
 INSERT INTO district (district_id, province_id, district_name) VALUES (57, 5, 'Bugesera');
 
+-- Education levels (codes from s4aq2; 0 = never attended school)
+INSERT INTO education_level (education_level_id, education_name) VALUES (0, 'No schooling');
+INSERT INTO education_level (education_level_id, education_name) VALUES (1, 'ECD');
+INSERT INTO education_level (education_level_id, education_name) VALUES (2, 'Nursery');
+INSERT INTO education_level (education_level_id, education_name) VALUES (3, 'Primary');
+INSERT INTO education_level (education_level_id, education_name) VALUES (4, 'Ingoboka / Vocational training');
+INSERT INTO education_level (education_level_id, education_name) VALUES (5, 'Lower secondary');
+INSERT INTO education_level (education_level_id, education_name) VALUES (6, 'Upper secondary');
+INSERT INTO education_level (education_level_id, education_name) VALUES (7, 'Tertiary');
+COMMIT;
+
 COMMIT;
