@@ -1,0 +1,48 @@
+-- 02_lookup_data.sql
+-- Fills the location and area lookup tables.
+-- Run after 01_tables.sql. Run it only once, or you get ORA-00001 (duplicate).
+
+-- Area types (codes from EICV7: 1 = Urban, 2 = Rural)
+INSERT INTO area_type (area_type_id, area_name) VALUES (1, 'Urban');
+INSERT INTO area_type (area_type_id, area_name) VALUES (2, 'Rural');
+
+-- Provinces
+INSERT INTO province (province_id, province_name) VALUES (1, 'Kigali City');
+INSERT INTO province (province_id, province_name) VALUES (2, 'Southern');
+INSERT INTO province (province_id, province_name) VALUES (3, 'Western');
+INSERT INTO province (province_id, province_name) VALUES (4, 'Northern');
+INSERT INTO province (province_id, province_name) VALUES (5, 'Eastern');
+
+-- Districts (first digit of the code = province)
+INSERT INTO district (district_id, province_id, district_name) VALUES (11, 1, 'Nyarugenge');
+INSERT INTO district (district_id, province_id, district_name) VALUES (12, 1, 'Gasabo');
+INSERT INTO district (district_id, province_id, district_name) VALUES (13, 1, 'Kicukiro');
+INSERT INTO district (district_id, province_id, district_name) VALUES (21, 2, 'Nyanza');
+INSERT INTO district (district_id, province_id, district_name) VALUES (22, 2, 'Gisagara');
+INSERT INTO district (district_id, province_id, district_name) VALUES (23, 2, 'Nyaruguru');
+INSERT INTO district (district_id, province_id, district_name) VALUES (24, 2, 'Huye');
+INSERT INTO district (district_id, province_id, district_name) VALUES (25, 2, 'Nyamagabe');
+INSERT INTO district (district_id, province_id, district_name) VALUES (26, 2, 'Ruhango');
+INSERT INTO district (district_id, province_id, district_name) VALUES (27, 2, 'Muhanga');
+INSERT INTO district (district_id, province_id, district_name) VALUES (28, 2, 'Kamonyi');
+INSERT INTO district (district_id, province_id, district_name) VALUES (31, 3, 'Karongi');
+INSERT INTO district (district_id, province_id, district_name) VALUES (32, 3, 'Rutsiro');
+INSERT INTO district (district_id, province_id, district_name) VALUES (33, 3, 'Rubavu');
+INSERT INTO district (district_id, province_id, district_name) VALUES (34, 3, 'Nyabihu');
+INSERT INTO district (district_id, province_id, district_name) VALUES (35, 3, 'Ngororero');
+INSERT INTO district (district_id, province_id, district_name) VALUES (36, 3, 'Rusizi');
+INSERT INTO district (district_id, province_id, district_name) VALUES (37, 3, 'Nyamasheke');
+INSERT INTO district (district_id, province_id, district_name) VALUES (41, 4, 'Rulindo');
+INSERT INTO district (district_id, province_id, district_name) VALUES (42, 4, 'Gakenke');
+INSERT INTO district (district_id, province_id, district_name) VALUES (43, 4, 'Musanze');
+INSERT INTO district (district_id, province_id, district_name) VALUES (44, 4, 'Burera');
+INSERT INTO district (district_id, province_id, district_name) VALUES (45, 4, 'Gicumbi');
+INSERT INTO district (district_id, province_id, district_name) VALUES (51, 5, 'Rwamagana');
+INSERT INTO district (district_id, province_id, district_name) VALUES (52, 5, 'Nyagatare');
+INSERT INTO district (district_id, province_id, district_name) VALUES (53, 5, 'Gatsibo');
+INSERT INTO district (district_id, province_id, district_name) VALUES (54, 5, 'Kayonza');
+INSERT INTO district (district_id, province_id, district_name) VALUES (55, 5, 'Kirehe');
+INSERT INTO district (district_id, province_id, district_name) VALUES (56, 5, 'Ngoma');
+INSERT INTO district (district_id, province_id, district_name) VALUES (57, 5, 'Bugesera');
+
+COMMIT;
