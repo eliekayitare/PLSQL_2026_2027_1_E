@@ -46,7 +46,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
   BEGIN
     g_read := 0; g_loaded := 0; g_corrected := 0; g_rejected := 0;
     INSERT INTO import_run (source_file, started_by)
-    VALUES (p_source, SYS_CONTEXT('USERENV', 'SESSION_USER'))
+    VALUES (p_source, NVL(pkg_security.current_username, SYS_CONTEXT('USERENV', 'SESSION_USER')))
     RETURNING run_id INTO l_run_id;
     COMMIT;                                      
     RETURN l_run_id;
@@ -60,6 +60,9 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
            rows_corrected = g_corrected, rows_rejected = g_rejected
      WHERE run_id = p_run_id;
     COMMIT;
+    pkg_audit.log_action('IMPORT_RUN', 'IMPORT_RUN', TO_CHAR(p_run_id), NULL,
+                         p_status || ' read=' || g_read || ' loaded=' || g_loaded
+                         || ' corrected=' || g_corrected || ' rejected=' || g_rejected);
   END finish_run;
 
   PROCEDURE log_issue (p_run_id NUMBER, p_file VARCHAR2, p_row NUMBER, p_key VARCHAR2,
@@ -112,12 +115,11 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
   BEGIN
     SELECT COUNT(*) INTO l_rows FROM household;
     IF l_rows = 0 THEN
-      RAISE_APPLICATION_ERROR(-20202, 'No households loaded. Run pkg_import.load_households first.');
+      pkg_errors.raise_error(pkg_errors.c_no_households);
     END IF;
     EXECUTE IMMEDIATE 'SELECT COUNT(*) FROM ' || DBMS_ASSERT.SIMPLE_SQL_NAME(p_table) INTO l_rows;
     IF l_rows > 0 THEN
-      RAISE_APPLICATION_ERROR(-20201, p_table || ' is already loaded (' || l_rows
-        || ' rows). Run pkg_import.reset_loaded_data first.');
+      pkg_errors.raise_error(pkg_errors.c_already_loaded, p_table || ': ' || l_rows || ' rows');
     END IF;
   END check_ready;
 
@@ -170,10 +172,10 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
     l_err_index t_num_tab;
     l_err_code  t_num_tab;
   BEGIN
+    pkg_security.require_role('ADMIN');          -- R5: only an administrator imports data
     SELECT COUNT(*) INTO l_existing FROM household;
     IF l_existing > 0 THEN
-      RAISE_APPLICATION_ERROR(-20201, 'Households are already loaded ('
-        || l_existing || '). Run pkg_import.reset_loaded_data first.');
+      pkg_errors.raise_error(pkg_errors.c_already_loaded, 'HOUSEHOLD: ' || l_existing || ' rows');
     END IF;
 
     p_run_id := start_run(c_file || ' + ' || file_of('STG_HOUSEHOLD'));
@@ -339,6 +341,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
     l_age    NUMBER;
     l_n      PLS_INTEGER;
   BEGIN
+    pkg_security.require_role('ADMIN');          -- R5: only an administrator imports data
     check_ready('HOUSEHOLD_MEMBER');
     p_run_id := start_run(c_file);
 
@@ -460,6 +463,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
     l_fixed   BOOLEAN;
     l_n       PLS_INTEGER;
   BEGIN
+    pkg_security.require_role('ADMIN');          -- R5: only an administrator imports data
     check_ready('SERVICE_ACCESS');
     p_run_id := start_run(c_file);
 
@@ -611,6 +615,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
     l_amount NUMBER;
     l_n      PLS_INTEGER;
   BEGIN
+    pkg_security.require_role('ADMIN');          -- R5: only an administrator imports data
     check_ready('BENEFICIARY_SUPPORT');
     p_run_id := start_run('eicv7_vup_ds/cpw/epw/nsds/fs.csv (S9D1-S9D5)');
 
@@ -712,6 +717,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
     l_amount NUMBER;
     l_n      PLS_INTEGER;
   BEGIN
+    pkg_security.require_role('ADMIN');          -- R5: only an administrator imports data
     check_ready('HOUSEHOLD_INCOME');
     p_run_id := start_run(c_file);
 
@@ -829,6 +835,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
     l_amount NUMBER;
     l_n      PLS_INTEGER;
   BEGIN
+    pkg_security.require_role('ADMIN');          -- R5: only an administrator imports data
     check_ready('HOUSEHOLD_EXPENDITURE');
     p_run_id := start_run('eicv7_other_exp/exp_12m/exp_4w/poverty.csv');
 
@@ -931,6 +938,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
     l_pid    NUMBER;
     l_n      PLS_INTEGER;
   BEGIN
+    pkg_security.require_role('ADMIN');          -- R5: only an administrator imports data
     check_ready('HOUSEHOLD_ASSET');
     p_run_id := start_run(c_file);
 
@@ -1000,6 +1008,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
   PROCEDURE load_all IS
     l_run_id NUMBER;
   BEGIN
+    pkg_security.require_role('ADMIN');
     load_households(l_run_id); DBMS_OUTPUT.PUT_LINE('households: run ' || l_run_id);
     load_members(l_run_id);    DBMS_OUTPUT.PUT_LINE('members:    run ' || l_run_id);
     load_services(l_run_id);   DBMS_OUTPUT.PUT_LINE('services:   run ' || l_run_id);
@@ -1011,7 +1020,10 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
 
   
   PROCEDURE reset_loaded_data IS
+    l_households PLS_INTEGER;
   BEGIN
+    pkg_security.require_role('ADMIN');
+    SELECT COUNT(*) INTO l_households FROM household;
     DELETE FROM beneficiary_support;
     DELETE FROM benefit_exception;
     DELETE FROM service_access;
@@ -1022,6 +1034,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
     DELETE FROM household_member;
     DELETE FROM household;
     COMMIT;
+    pkg_audit.log_action('DATA_RESET', 'HOUSEHOLD', NULL, l_households || ' households', '0');
   END reset_loaded_data;
 
 END pkg_import;

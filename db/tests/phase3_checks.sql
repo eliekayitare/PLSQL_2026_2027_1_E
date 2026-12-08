@@ -86,6 +86,7 @@ BEGIN
   expect_error('Analyst refused for ADMIN work',      -20012, 'pkg_security.require_role(''ADMIN'');');
   expect_error('Analyst cannot create users',         -20012,
                'pkg_security.create_user(''t_x'', ''Abcdefg12'', ''X'', ''AUDITOR'');');
+  expect_error('Analyst cannot reset or run the import', -20012, 'pkg_import.reset_loaded_data;');
   pkg_security.require_role('ADMIN, ANALYST');
   check_it('Role list with spaces accepted', TRUE, 'ADMIN, ANALYST');
 
@@ -115,7 +116,7 @@ BEGIN
   DBMS_OUTPUT.PUT_LINE('--- audit (written even when the action failed)');
   check_it('LOGIN_FAILED rows',   audit_count('LOGIN_FAILED')  = 2, audit_count('LOGIN_FAILED')  || ' of 2');
   check_it('USER_CREATED rows',   audit_count('USER_CREATED')  = 2, audit_count('USER_CREATED')  || ' of 2');
-  check_it('ACCESS_DENIED rows',  audit_count('ACCESS_DENIED') = 4, audit_count('ACCESS_DENIED') || ' of 4');
+  check_it('ACCESS_DENIED rows',  audit_count('ACCESS_DENIED') = 5, audit_count('ACCESS_DENIED') || ' of 5');
   check_it('LOGIN_REFUSED rows',  audit_count('LOGIN_REFUSED') = 1, audit_count('LOGIN_REFUSED') || ' of 1');
   check_it('USER_STATUS rows',    audit_count('USER_STATUS')   = 1, audit_count('USER_STATUS')   || ' of 1');
   SELECT COUNT(*) INTO n FROM audit_log

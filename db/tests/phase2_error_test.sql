@@ -6,8 +6,17 @@
 --   4. point the tables back at the real files and reload the real data
 -- Run as URUGO from the db folder:  sqlplus urugo@localhost:1521/XEPDB1 '@tests/phase2_error_test.sql'
 -- It takes about 20 seconds (the real data is reloaded at the end).
-SET SERVEROUTPUT ON FEEDBACK OFF LINESIZE 150 PAGESIZE 100
+SET SERVEROUTPUT ON FEEDBACK OFF VERIFY OFF LINESIZE 150 PAGESIZE 100
 WHENEVER SQLERROR CONTINUE
+
+-- log in as a UHIS administrator: PKG_IMPORT refuses anyone else (R5)
+ACCEPT admin_user CHAR DEFAULT 'admin' PROMPT 'Admin username [admin]: '
+ACCEPT admin_pw   CHAR PROMPT 'Admin password: ' HIDE
+BEGIN
+  pkg_security.login('&admin_user', '&admin_pw');
+END;
+/
+UNDEFINE admin_pw
 
 PROMPT ===== 1. Test files -> C:\uhis\data
 HOST copy /Y tests\error_files\test_*.csv C:\uhis\data\
