@@ -82,10 +82,28 @@ CREATE TABLE farmers (
     CONSTRAINT chk_farmer_status CHECK (status IN ('ACTIVE', 'INACTIVE'))
 );
 
+-- A separate random token supports stable AI references without exposing farmer_id.
+CREATE TABLE farmer_pseudonyms (
+    farmer_id    NUMBER PRIMARY KEY REFERENCES farmers(farmer_id),
+    pseudonym_id RAW(16) DEFAULT SYS_GUID() NOT NULL UNIQUE,
+    created_at   TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL
+);
+
+CREATE TABLE harvest_seasons (
+    season_code       VARCHAR2(20) PRIMARY KEY,
+    season_start_date DATE NOT NULL,
+    season_end_date   DATE NOT NULL,
+    CONSTRAINT uq_harvest_season_start UNIQUE (season_start_date),
+    CONSTRAINT chk_harvest_season_dates
+        CHECK (season_end_date > season_start_date)
+);
+
 CREATE TABLE harvests (
     harvest_id          NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     farmer_id           NUMBER NOT NULL REFERENCES farmers(farmer_id),
     commodity_id        NUMBER NOT NULL REFERENCES commodities(commodity_id),
+    season_code         VARCHAR2(20) NOT NULL
+                            REFERENCES harvest_seasons(season_code),
     harvest_date        DATE NOT NULL,
     quantity_kg         NUMBER(10,2) NOT NULL,
     listing_price       NUMBER(12,2),
