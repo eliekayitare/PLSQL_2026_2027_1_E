@@ -37,3 +37,36 @@ Each line says what I found, what I decided, and why.
 
 - Water source: s5cq3. A source counts as clean when it is piped, a borehole, a protected spring or well, rain water, a tanker truck or bottled water. My reasons are in 02_lookup_data.sql.
 - Lighting source: s5cq16.
+
+### 3. Data Loading and Validation
+
+**3.1 Loading CSV Files into Staging Tables**
+
+The four CSV files were first imported into staging tables in the Oracle database. Staging tables were used as temporary storage areas to hold the raw data before processing and loading it into the main database tables.
+
+After importing the files, the number of records in each staging table was checked against the NISR data description to ensure that all records were imported correctly.
+
+The following row counts were verified:
+
+- CSV File 1: 15,054 records
+- CSV File 2: 15,054 records
+- CSV File 3: 62,110 records
+- CSV File 4: 225,810 records
+
+The row counts matched the expected values provided in the NISR data description, confirming that the CSV files were successfully imported into the staging tables.
+
+**3.2 Household Data Loading**
+
+After successfully importing the CSV files, the household data was loaded using the PL/SQL package procedure `pkg_load.load_households`.
+
+The procedure processed the household records and produced the following results:
+
+| Description | Number of Records |
+|---|---:|
+| Total records read | 15,054 |
+| Records successfully loaded | 15,054 |
+| Records rejected | 0 |
+
+The results show that all 15,054 household records were successfully processed and loaded into the target table. No records were rejected during the loading process.
+
+This indicates a successful household data loading operation, with a 100% loading success rate.
