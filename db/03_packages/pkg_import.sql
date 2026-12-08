@@ -135,7 +135,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
 
     CURSOR c_src IS
       SELECT p.source_row, p.hhid, p.district, l.location_id, p.ur, p.weight, p.member,
-             p.ae, p.cons1, p.cons1ae, p.quintile, p.poverty,
+             p.ae, p.cons1, p.cons1ae, p.sol_jan, p.quintile, p.poverty,
              h.s5cq1, h.s5cq2b, h.s5cq14, h.s5cq20a, h.s5cq25
         FROM stg_poverty p
         LEFT JOIN stg_household h ON h.hhid = p.hhid
@@ -151,6 +151,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
       urban_rural household.urban_rural%TYPE,   weight household.weight%TYPE,
       hh_size household.hh_size%TYPE,           adult_equiv household.adult_equiv%TYPE,
       consumption household.consumption%TYPE,   consumption_ae household.consumption_ae%TYPE,
+      real_cons_ae household.real_cons_ae%TYPE,
       quintile household.quintile%TYPE,         poverty_status household.poverty_status%TYPE,
       water_source household.water_source%TYPE, water_minutes household.water_minutes%TYPE,
       grid_electricity household.grid_electricity%TYPE,
@@ -165,6 +166,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
     l_value         VARCHAR2(40);
     l_minutes       NUMBER;
     l_n             PLS_INTEGER;
+    l_real          NUMBER;
+    l_fixed         BOOLEAN;
     l_existing      PLS_INTEGER;
 
    
@@ -218,14 +221,23 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
                     l_column, l_value, 'BAD_VALUE', l_reason, 'REJECTED');
         ELSE
           -- 2. value rules: D3, a bad optional value becomes NULL, the row is kept
+          l_fixed   := FALSE;
           l_minutes := to_num(l_src(i).s5cq2b);
           IF l_minutes NOT BETWEEN 0 AND 600 THEN
             log_issue(p_run_id, file_of('STG_HOUSEHOLD'), l_src(i).source_row, l_src(i).hhid,
                       's5cq2b', l_src(i).s5cq2b, 'RANGE',
                       'Water trip above 10 hours or negative: set to NULL', 'CORRECTED');
             l_minutes := NULL;
-            g_corrected := g_corrected + 1;
+            l_fixed   := TRUE;
           END IF;
+          l_real := to_num(l_src(i).sol_jan);
+          IF l_src(i).sol_jan IS NOT NULL AND NVL(l_real, 0) <= 0 THEN
+            log_issue(p_run_id, c_file, l_src(i).source_row, l_src(i).hhid, 'sol_jan', l_src(i).sol_jan,
+                      'RANGE', 'Real consumption not a number above 0: set to NULL', 'CORRECTED');
+            l_real  := NULL;
+            l_fixed := TRUE;
+          END IF;
+          IF l_fixed THEN g_corrected := g_corrected + 1; END IF;   -- rows, not issues
 
           -- 3. convert codes to UHIS values (docs/data_quality.md, section 3)
           l_n := l_n + 1;
@@ -238,6 +250,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
           l_hh(l_n).adult_equiv      := to_num(l_src(i).ae);
           l_hh(l_n).consumption      := to_num(l_src(i).cons1);
           l_hh(l_n).consumption_ae   := to_num(l_src(i).cons1ae);
+          l_hh(l_n).real_cons_ae     := l_real;
           l_hh(l_n).quintile         := to_num(l_src(i).quintile);
           l_hh(l_n).poverty_status   := CASE l_src(i).poverty WHEN '1' THEN 'EXTREME_POOR'
                                                               WHEN '2' THEN 'POOR'
@@ -258,12 +271,12 @@ CREATE OR REPLACE PACKAGE BODY pkg_import AS
         BEGIN
           FORALL i IN 1 .. l_n SAVE EXCEPTIONS
             INSERT INTO household (eicv_hhid, location_id, urban_rural, weight, hh_size,
-                                   adult_equiv, consumption, consumption_ae, quintile,
+                                   adult_equiv, consumption, consumption_ae, real_cons_ae, quintile,
                                    poverty_status, water_source, water_minutes,
                                    grid_electricity, has_internet, toilet_type, is_outlier)
             VALUES (l_hh(i).eicv_hhid, l_hh(i).location_id, l_hh(i).urban_rural,
                     l_hh(i).weight, l_hh(i).hh_size, l_hh(i).adult_equiv,
-                    l_hh(i).consumption, l_hh(i).consumption_ae, l_hh(i).quintile,
+                    l_hh(i).consumption, l_hh(i).consumption_ae, l_hh(i).real_cons_ae, l_hh(i).quintile,
                     l_hh(i).poverty_status, l_hh(i).water_source, l_hh(i).water_minutes,
                     l_hh(i).grid_electricity, l_hh(i).has_internet, l_hh(i).toilet_type,
                     l_hh(i).is_outlier);

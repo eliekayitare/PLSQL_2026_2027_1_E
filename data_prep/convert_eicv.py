@@ -31,7 +31,8 @@ import pandas as pd
 FILES = {
     "poverty": ("Cross_Section/CS_EICV7_poverty_file.dta",
                 ["hhid", "clust", "province", "district", "ur", "member", "ae", "weight",
-                 "pop_wt", "cons1", "cons1ae", "quintile", "poverty", "exp1", "exp4", "exp5"],
+                 "pop_wt", "cons1", "cons1ae", "quintile", "poverty", "exp1", "exp4", "exp5",
+                 "sol_jan"],   # consumption per adult equivalent, Jan 2024 prices (poverty status uses it)
                 ["province", "district", "ur", "quintile", "poverty"]),
     "household": ("Cross_Section/CS_S01_S5_S7_Household.dta",
                   ["hhid", "s5cq1", "s5cq2a", "s5cq2b", "s5cq14", "s5cq16", "s5cq20a", "s5cq25"],

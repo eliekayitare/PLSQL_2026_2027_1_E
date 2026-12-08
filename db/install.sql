@@ -48,6 +48,9 @@ PROMPT ===== Reference data
 PROMPT ===== Security layer (phase 3)
 @@03_packages/install_packages.sql
 
+PROMPT ===== Views (phase 4)
+@@05_views/01_v_district_need.sql
+
 PROMPT ===== Check
 SELECT COUNT(*) AS tables_created FROM user_tables;
 SELECT location_type, COUNT(*) AS n FROM location GROUP BY location_type ORDER BY 1;

@@ -20,7 +20,8 @@ CREATE TABLE stg_poverty (
   poverty        VARCHAR2(40),
   exp1           VARCHAR2(40),
   exp4           VARCHAR2(40),
-  exp5           VARCHAR2(40)
+  exp5           VARCHAR2(40),
+  sol_jan        VARCHAR2(40)
 )
 ORGANIZATION EXTERNAL (
   TYPE ORACLE_LOADER
@@ -50,7 +51,8 @@ ORGANIZATION EXTERNAL (
       poverty        CHAR(40),
       exp1           CHAR(40),
       exp4           CHAR(40),
-      exp5           CHAR(40)
+      exp5           CHAR(40),
+      sol_jan        CHAR(40)
     )
   )
   LOCATION ('eicv7_poverty.csv')

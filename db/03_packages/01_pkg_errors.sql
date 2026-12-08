@@ -13,6 +13,8 @@ CREATE OR REPLACE PACKAGE pkg_errors AS
   c_weak_password     CONSTANT PLS_INTEGER := -20015;
   c_admin_exists      CONSTANT PLS_INTEGER := -20016;
   c_bad_user_data     CONSTANT PLS_INTEGER := -20017;
+  -- configuration
+  c_missing_parameter CONSTANT PLS_INTEGER := -20020;
   -- business rules R1-R6
   c_no_district       CONSTANT PLS_INTEGER := -20101;   -- R1
   c_duplicate_benefit CONSTANT PLS_INTEGER := -20102;   -- R2
@@ -31,6 +33,7 @@ CREATE OR REPLACE PACKAGE pkg_errors AS
   e_weak_password     EXCEPTION;  PRAGMA EXCEPTION_INIT (e_weak_password,     -20015);
   e_admin_exists      EXCEPTION;  PRAGMA EXCEPTION_INIT (e_admin_exists,      -20016);
   e_bad_user_data     EXCEPTION;  PRAGMA EXCEPTION_INIT (e_bad_user_data,     -20017);
+  e_missing_parameter EXCEPTION;  PRAGMA EXCEPTION_INIT (e_missing_parameter, -20020);
   e_no_district       EXCEPTION;  PRAGMA EXCEPTION_INIT (e_no_district,       -20101);
   e_duplicate_benefit EXCEPTION;  PRAGMA EXCEPTION_INIT (e_duplicate_benefit, -20102);
   e_budget_exceeded   EXCEPTION;  PRAGMA EXCEPTION_INIT (e_budget_exceeded,   -20103);
@@ -57,6 +60,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_errors AS
       WHEN c_weak_password     THEN 'Weak password: at least 8 characters, with letters and digits'
       WHEN c_admin_exists      THEN 'An administrator already exists: use pkg_security.create_user'
       WHEN c_bad_user_data     THEN 'Invalid user data'
+      WHEN c_missing_parameter THEN 'Rule limit missing in SCENARIO_PARAMETER'
       WHEN c_no_district       THEN 'R1: the household has no valid district'
       WHEN c_duplicate_benefit THEN 'R2: the household already receives this benefit in this period'
       WHEN c_budget_exceeded   THEN 'R3: the allocations exceed the approved budget'

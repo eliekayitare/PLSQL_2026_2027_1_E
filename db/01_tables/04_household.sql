@@ -12,6 +12,8 @@ CREATE TABLE household (
   adult_equiv      NUMBER(6,3)   CONSTRAINT chk_household_ae CHECK (adult_equiv > 0),
   consumption      NUMBER(14,2)  CONSTRAINT chk_household_cons CHECK (consumption > 0),
   consumption_ae   NUMBER(14,2)  CONSTRAINT chk_household_cons_ae CHECK (consumption_ae > 0),
+  -- real consumption per adult equivalent (Jan 2024 prices): what NISR compares with the poverty lines
+  real_cons_ae     NUMBER(14,2)  CONSTRAINT chk_household_real_cons CHECK (real_cons_ae > 0),
   quintile         NUMBER(1)     CONSTRAINT chk_household_quintile CHECK (quintile BETWEEN 1 AND 5),
   poverty_status   VARCHAR2(12)  CONSTRAINT chk_household_poverty CHECK
                      (poverty_status IN ('EXTREME_POOR','POOR','NON_POOR')),

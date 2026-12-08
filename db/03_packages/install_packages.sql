@@ -6,3 +6,4 @@
 @@03_pkg_security_spec.sql
 @@04_pkg_audit_body.sql
 @@05_pkg_security_body.sql
+@@06_pkg_assessment.sql
