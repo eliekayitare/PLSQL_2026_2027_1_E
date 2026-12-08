@@ -1,0 +1,14 @@
+﻿market,commodity,priority_group,market_id,commodity_id,records_through_nov_2026,observed_months,missing_months,repeated_months,missing_local_prices,invalid_local_prices,missing_usd_prices,average_local_price,cv_percent,iqr_flagged_observations,currency,unit,context_review
+IFO (Daadab),Maize flour,Maize-related,3255,76,47,47,0,0,0,0,0,104.37,7.55,4,KES,KG,Review specialized market context
+IFO (Daadab),Maize,Maize-related,3255,51,46,46,1,0,0,0,0,70.86,8.85,8,KES,KG,Review specialized market context
+Dagahaley (Daadab),Maize flour,Maize-related,3252,76,45,45,2,0,0,0,0,102.72,10.39,2,KES,KG,Review specialized market context
+Kalobeyei (Village 1),Maize,Maize-related,3244,51,40,40,7,0,0,0,0,58.79,17.67,0,KES,KG,Review integrated settlement market context
+Kalobeyei (Village 1),Maize flour,Maize-related,3244,76,40,40,7,0,0,0,0,91.04,15.43,0,KES,KG,Review integrated settlement market context
+Kalobeyei (Village 2),Maize,Maize-related,3246,51,37,37,10,0,0,0,0,61.67,20.12,0,KES,KG,Review integrated settlement market context
+Kalobeyei (Village 2),Maize flour,Maize-related,3246,76,37,37,10,0,0,0,0,88.67,15.86,0,KES,KG,Review integrated settlement market context
+IFO (Daadab),Rice,Rice-related,3255,52,47,47,0,0,0,0,0,120.25,9.15,6,KES,KG,Review specialized market context
+Dagahaley (Daadab),Rice,Rice-related,3252,52,45,45,2,0,0,0,0,117.4,8.76,2,KES,KG,Review specialized market context
+Hagadera (Daadab),Rice,Rice-related,3254,52,45,45,2,0,0,0,0,108.14,8.69,3,KES,KG,Review specialized market context
+Kalobeyei (Village 1),Rice,Rice-related,3244,52,40,40,7,0,0,0,0,122.21,10.6,4,KES,KG,Review integrated settlement market context
+Kalobeyei (Village 2),Rice,Rice-related,3246,52,37,37,10,0,0,0,0,138.46,20.91,0,KES,KG,Review integrated settlement market context
+IFO (Daadab),Wheat flour,Wheat-related,3255,58,36,36,11,0,0,0,0,104.75,7.57,2,KES,KG,Review specialized market context

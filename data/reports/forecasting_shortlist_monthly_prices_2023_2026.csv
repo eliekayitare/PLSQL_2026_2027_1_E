@@ -1,0 +1,944 @@
+﻿countryiso3,market_id,market,commodity_id,commodity,priority_group,date,month,local_price,usd_price,currency,unit,priceflag,pricetype
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2023-01-15,2023-01,981.67,0.92,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2023-02-15,2023-02,994.46,0.92,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2023-03-15,2023-03,1042.01,0.96,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2023-04-15,2023-04,966.85,0.88,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2023-05-15,2023-05,854.17,0.77,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2023-06-15,2023-06,937.96,0.83,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2023-07-15,2023-07,920.45,0.79,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2023-08-15,2023-08,938.33,0.8,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2023-10-15,2023-10,937.78,0.77,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2023-11-15,2023-11,977.08,0.8,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2023-12-15,2023-12,958.33,0.77,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2024-01-15,2024-01,840.93,0.67,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2024-02-15,2024-02,701.52,0.55,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2024-03-15,2024-03,825.0,0.65,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2024-04-15,2024-04,691.66,0.53,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2024-05-15,2024-05,589.71,0.46,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2024-06-15,2024-06,647.5,0.49,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2024-07-15,2024-07,533.33,0.4,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2024-08-15,2024-08,600.0,0.46,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2024-09-15,2024-09,650.0,0.49,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2024-10-15,2024-10,745.0,0.55,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2024-11-15,2024-11,776.19,0.57,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2024-12-15,2024-12,763.33,0.56,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2025-01-15,2025-01,788.89,0.57,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2025-02-15,2025-02,729.63,0.52,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2025-03-15,2025-03,833.33,0.6,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2025-04-15,2025-04,800.0,0.57,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2025-05-15,2025-05,821.54,0.58,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2025-06-15,2025-06,808.33,0.56,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2025-07-15,2025-07,881.03,0.61,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2025-08-15,2025-08,861.11,0.59,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2025-09-15,2025-09,800.0,0.55,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2025-10-15,2025-10,900.0,0.62,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2025-12-15,2025-12,900.0,0.62,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2026-01-15,2026-01,864.17,0.59,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2026-02-15,2026-02,852.05,0.58,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2026-04-15,2026-04,915.56,0.63,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2026-05-15,2026-05,920.83,0.63,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2026-06-15,2026-06,972.22,0.66,RWF,KG,"actual,aggregate",Retail
+RWA,2359,Kigeme,76,Maize flour,Maize-related,2026-07-15,2026-07,822.06,0.56,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2023-01-15,2023-01,647.56,0.61,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2023-02-15,2023-02,539.28,0.5,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2023-03-15,2023-03,620.49,0.57,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2023-04-15,2023-04,501.38,0.46,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2023-05-15,2023-05,554.58,0.5,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2023-06-15,2023-06,661.94,0.58,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2023-07-15,2023-07,633.06,0.55,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2023-08-15,2023-08,590.28,0.5,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2023-10-15,2023-10,618.56,0.51,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2023-11-15,2023-11,716.67,0.59,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2023-12-15,2023-12,520.83,0.42,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2024-01-15,2024-01,423.53,0.34,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2024-02-15,2024-02,333.89,0.26,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2024-03-15,2024-03,306.67,0.24,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2024-04-15,2024-04,291.67,0.23,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2024-05-15,2024-05,301.35,0.23,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2024-06-15,2024-06,338.41,0.26,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2024-07-15,2024-07,381.67,0.29,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2024-08-15,2024-08,341.67,0.26,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2024-09-15,2024-09,423.52,0.32,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2024-10-15,2024-10,424.06,0.31,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2024-11-15,2024-11,560.94,0.41,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2024-12-15,2024-12,633.09,0.46,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2025-01-15,2025-01,693.75,0.51,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2025-02-15,2025-02,528.57,0.38,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2025-03-15,2025-03,505.43,0.36,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2025-04-15,2025-04,592.71,0.42,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2025-05-15,2025-05,503.23,0.36,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2025-06-15,2025-06,550.83,0.38,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2025-07-15,2025-07,556.45,0.39,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2025-08-15,2025-08,626.21,0.43,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2025-09-15,2025-09,595.24,0.41,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2025-10-15,2025-10,776.37,0.54,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2025-12-15,2025-12,722.27,0.5,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2026-01-15,2026-01,704.36,0.48,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2026-02-15,2026-02,578.24,0.4,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2026-04-15,2026-04,592.71,0.41,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2026-05-15,2026-05,592.5,0.41,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),51,Maize,Maize-related,2026-07-15,2026-07,500.0,0.34,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2023-01-15,2023-01,1036.11,0.97,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2023-02-15,2023-02,1008.33,0.94,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2023-03-15,2023-03,1013.19,0.93,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2023-04-15,2023-04,981.0,0.89,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2023-05-15,2023-05,849.31,0.76,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2023-06-15,2023-06,956.39,0.84,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2023-07-15,2023-07,947.04,0.82,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2023-08-15,2023-08,965.28,0.82,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2023-10-15,2023-10,1023.11,0.84,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2023-11-15,2023-11,1025.0,0.84,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2023-12-15,2023-12,1000.0,0.8,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2024-01-15,2024-01,1000.0,0.79,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2024-02-15,2024-02,900.0,0.71,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2024-03-15,2024-03,908.33,0.71,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2024-04-15,2024-04,858.34,0.66,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2024-05-15,2024-05,874.36,0.68,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2024-06-15,2024-06,813.13,0.62,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2024-07-15,2024-07,900.0,0.68,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2024-08-15,2024-08,772.91,0.59,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2024-09-15,2024-09,832.57,0.62,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2024-10-15,2024-10,881.18,0.65,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2024-11-15,2024-11,908.7,0.66,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2024-12-15,2024-12,918.38,0.67,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2025-01-15,2025-01,870.83,0.63,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2025-02-15,2025-02,861.91,0.62,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2025-03-15,2025-03,895.65,0.64,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2025-04-15,2025-04,916.66,0.65,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2025-05-15,2025-05,932.26,0.66,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2025-06-15,2025-06,1025.0,0.71,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2025-07-15,2025-07,959.14,0.67,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2025-08-15,2025-08,987.5,0.68,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2025-09-15,2025-09,1025.95,0.71,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2025-10-15,2025-10,955.65,0.66,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2025-12-15,2025-12,976.71,0.67,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2026-01-15,2026-01,962.18,0.66,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2026-02-15,2026-02,937.71,0.64,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2026-04-15,2026-04,974.7,0.67,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2026-05-15,2026-05,975.0,0.67,RWF,KG,"actual,aggregate",Retail
+RWA,2368,Mahama (Camp),76,Maize flour,Maize-related,2026-07-15,2026-07,957.42,0.65,RWF,KG,"actual,aggregate",Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-01-15,2023-01,900.0,0.84,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-02-15,2023-02,1262.5,1.17,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-03-15,2023-03,1527.08,1.41,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-04-15,2023-04,1441.11,1.31,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-05-15,2023-05,1336.11,1.2,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-06-15,2023-06,1378.89,1.22,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-07-15,2023-07,1183.33,1.02,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-08-15,2023-08,1233.87,1.05,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-09-15,2023-09,1325.0,1.12,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-10-15,2023-10,1207.53,1.0,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-11-15,2023-11,1094.93,0.89,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-12-15,2023-12,906.45,0.73,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-01-15,2024-01,993.55,0.79,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-02-15,2024-02,622.22,0.49,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-03-15,2024-03,500.0,0.39,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-04-15,2024-04,1195.65,0.92,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-05-15,2024-05,709.68,0.55,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-06-15,2024-06,1177.22,0.9,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-07-15,2024-07,1191.67,0.9,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-08-15,2024-08,1200.0,0.91,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-09-15,2024-09,1176.67,0.88,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-10-15,2024-10,1200.0,0.89,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-11-15,2024-11,1253.85,0.92,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-12-15,2024-12,1209.68,0.88,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-01-15,2025-01,1333.33,0.97,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-02-15,2025-02,1128.57,0.81,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-03-15,2025-03,1084.78,0.78,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-04-15,2025-04,1233.33,0.88,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-05-15,2025-05,1200.0,0.85,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-06-15,2025-06,1359.09,0.95,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-07-15,2025-07,1416.0,0.98,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-08-15,2025-08,1533.87,1.06,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-09-15,2025-09,1546.67,1.07,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-10-15,2025-10,1470.97,1.02,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-11-15,2025-11,1553.33,1.07,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-12-15,2025-12,1575.0,1.08,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-01-15,2026-01,1900.0,1.31,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-02-15,2026-02,1742.86,1.2,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-03-15,2026-03,2035.42,1.39,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-06-15,2026-06,1891.3,1.29,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-07-15,2026-07,1877.42,1.28,RWF,KG,aggregate,Retail
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-08-15,2026-08,1825.0,1.24,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-01-15,2023-01,1500.0,1.41,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-02-15,2023-02,1540.48,1.43,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-03-15,2023-03,1620.83,1.49,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-04-15,2023-04,1598.55,1.45,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-05-15,2023-05,1595.83,1.44,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-06-15,2023-06,1357.78,1.2,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-07-15,2023-07,1200.0,1.04,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-08-15,2023-08,1205.56,1.03,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-09-15,2023-09,1219.57,1.03,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-10-15,2023-10,1293.33,1.07,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-11-15,2023-11,1266.67,1.03,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-12-15,2023-12,1250.0,1.0,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-01-15,2024-01,1200.0,0.95,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-02-15,2024-02,1200.0,0.95,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-03-15,2024-03,1083.33,0.85,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-04-15,2024-04,1200.0,0.93,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-05-15,2024-05,1251.28,0.97,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-06-15,2024-06,1202.9,0.92,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-07-15,2024-07,1100.0,0.84,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-08-15,2024-08,1000.0,0.76,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-09-15,2024-09,1000.0,0.75,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-10-15,2024-10,1000.0,0.74,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-11-15,2024-11,1025.36,0.75,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-12-15,2024-12,1070.59,0.78,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-01-15,2025-01,1212.5,0.88,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-02-15,2025-02,1000.0,0.72,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-03-15,2025-03,1152.17,0.82,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-04-15,2025-04,1170.83,0.84,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-05-15,2025-05,1264.52,0.89,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-06-15,2025-06,1253.33,0.87,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-07-15,2025-07,1264.52,0.88,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-08-15,2025-08,1267.74,0.88,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-09-15,2025-09,1476.67,1.02,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-10-15,2025-10,1500.0,1.04,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-11-15,2025-11,1500.0,1.03,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-12-15,2025-12,1525.0,1.05,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-01-15,2026-01,1600.0,1.1,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-02-15,2026-02,1525.93,1.05,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-03-15,2026-03,1529.03,1.05,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-06-15,2026-06,1360.0,0.93,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-07-15,2026-07,1409.68,0.96,RWF,KG,aggregate,Retail
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-08-15,2026-08,1412.5,0.96,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-01-15,2023-01,1500.0,1.41,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-02-15,2023-02,1542.86,1.43,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-03-15,2023-03,1625.0,1.5,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-04-15,2023-04,1633.33,1.49,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-05-15,2023-05,1910.0,1.72,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-06-15,2023-06,1662.67,1.47,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-07-15,2023-07,1260.42,1.09,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-08-15,2023-08,1692.31,1.44,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-09-15,2023-09,1400.0,1.18,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-10-15,2023-10,1500.0,1.24,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-11-15,2023-11,1500.0,1.23,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2023-12-15,2023-12,1500.0,1.21,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-01-15,2024-01,1451.39,1.15,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-02-15,2024-02,1383.33,1.09,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-03-15,2024-03,1250.0,0.98,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-04-15,2024-04,1362.5,1.05,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-05-15,2024-05,1484.41,1.15,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-06-15,2024-06,1406.67,1.07,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-07-15,2024-07,1112.5,0.84,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-08-15,2024-08,1065.43,0.81,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-09-15,2024-09,1100.0,0.82,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-10-15,2024-10,1090.28,0.8,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-11-15,2024-11,1237.5,0.9,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2024-12-15,2024-12,1318.18,0.96,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-01-15,2025-01,1333.33,0.97,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-02-15,2025-02,1264.29,0.91,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-03-15,2025-03,1437.5,1.03,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-04-15,2025-04,1700.0,1.21,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-05-15,2025-05,1650.0,1.17,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-06-15,2025-06,1590.0,1.11,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-07-15,2025-07,1470.83,1.02,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-08-15,2025-08,1322.58,0.91,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-09-15,2025-09,1300.0,0.9,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-10-15,2025-10,1385.48,0.96,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-11-15,2025-11,1515.0,1.04,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2025-12-15,2025-12,1450.0,1.0,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-01-15,2026-01,2000.0,1.38,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-02-15,2026-02,1667.86,1.14,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-03-15,2026-03,1738.71,1.19,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-06-15,2026-06,1784.44,1.22,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-07-15,2026-07,1967.74,1.34,RWF,KG,aggregate,Retail
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",Rice-related,2026-08-15,2026-08,1844.44,1.26,RWF,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2023-01-15,2023-01,112.96,0.91,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2023-02-15,2023-02,113.16,0.9,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2023-03-15,2023-03,110.3,0.85,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2023-04-15,2023-04,115.93,0.86,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2023-05-15,2023-05,109.63,0.8,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2023-06-15,2023-06,112.83,0.81,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2023-07-15,2023-07,110.27,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2023-08-15,2023-08,107.22,0.75,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2023-09-15,2023-09,117.28,0.8,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2023-10-15,2023-10,104.18,0.7,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2023-11-15,2023-11,137.8,0.91,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2023-12-15,2023-12,127.98,0.83,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2024-01-15,2024-01,108.62,0.68,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2024-02-15,2024-02,100.69,0.69,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2024-03-15,2024-03,100.82,0.75,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2024-04-15,2024-04,101.44,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2024-05-15,2024-05,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2024-06-15,2024-06,101.27,0.79,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2024-07-15,2024-07,100.56,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2024-08-15,2024-08,100.0,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2024-09-15,2024-09,100.27,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2024-10-15,2024-10,100.09,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2024-11-15,2024-11,100.92,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2024-12-15,2024-12,99.77,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2025-01-15,2025-01,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2025-02-15,2025-02,100.38,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2025-03-15,2025-03,100.03,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2025-04-15,2025-04,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2025-05-15,2025-05,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2025-06-15,2025-06,100.1,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2025-07-15,2025-07,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2025-08-15,2025-08,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2025-09-15,2025-09,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2025-10-15,2025-10,101.06,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2025-11-15,2025-11,101.28,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2025-12-15,2025-12,100.0,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2026-01-15,2026-01,100.0,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2026-02-15,2026-02,97.9,0.76,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2026-03-15,2026-03,101.77,0.79,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2026-04-15,2026-04,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2026-05-15,2026-05,103.44,0.8,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2026-06-15,2026-06,100.71,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2026-07-15,2026-07,101.13,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2026-08-15,2026-08,100.23,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2026-09-15,2026-09,100.22,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2026-10-15,2026-10,102.25,0.79,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),76,Maize flour,Maize-related,2026-11-15,2026-11,101.11,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2023-01-15,2023-01,64.7,0.52,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2023-02-15,2023-02,65.2,0.52,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2023-03-15,2023-03,68.21,0.53,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2023-04-15,2023-04,70.0,0.52,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2023-05-15,2023-05,64.35,0.47,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2023-06-15,2023-06,67.18,0.48,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2023-07-15,2023-07,67.28,0.48,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2023-08-15,2023-08,92.89,0.65,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2023-09-15,2023-09,68.33,0.47,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2023-10-15,2023-10,68.62,0.46,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2023-11-15,2023-11,88.62,0.58,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2023-12-15,2023-12,84.73,0.55,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2024-01-15,2024-01,75.88,0.48,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2024-02-15,2024-02,75.84,0.52,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2024-03-15,2024-03,79.1,0.59,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2024-04-15,2024-04,77.21,0.59,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2024-05-15,2024-05,80.0,0.61,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2024-06-15,2024-06,77.36,0.6,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2024-07-15,2024-07,72.45,0.56,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2024-08-15,2024-08,70.0,0.54,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2024-09-15,2024-09,70.0,0.54,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2024-10-15,2024-10,70.97,0.55,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2024-11-15,2024-11,70.0,0.54,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2024-12-15,2024-12,70.0,0.54,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2025-01-15,2025-01,70.0,0.54,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2025-02-15,2025-02,70.3,0.54,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2025-03-15,2025-03,70.11,0.54,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2025-05-15,2025-05,70.0,0.54,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2025-06-15,2025-06,70.0,0.54,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2025-07-15,2025-07,70.0,0.54,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2025-08-15,2025-08,70.0,0.54,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2025-09-15,2025-09,70.0,0.54,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2025-10-15,2025-10,67.15,0.52,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2025-11-15,2025-11,65.18,0.5,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2025-12-15,2025-12,60.0,0.47,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2026-01-15,2026-01,66.46,0.52,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2026-02-15,2026-02,70.65,0.55,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2026-03-15,2026-03,63.96,0.49,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2026-04-15,2026-04,67.22,0.52,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2026-05-15,2026-05,64.15,0.5,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2026-06-15,2026-06,68.33,0.53,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2026-07-15,2026-07,68.13,0.53,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2026-08-15,2026-08,66.77,0.52,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2026-09-15,2026-09,69.2,0.53,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2026-10-15,2026-10,70.51,0.54,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),51,Maize,Maize-related,2026-11-15,2026-11,72.63,0.56,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2023-01-15,2023-01,106.36,0.86,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2023-02-15,2023-02,102.9,0.82,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2023-03-15,2023-03,104.82,0.81,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2023-04-15,2023-04,114.1,0.85,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2023-05-15,2023-05,114.99,0.84,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2023-06-15,2023-06,114.64,0.82,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2023-07-15,2023-07,116.04,0.82,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2023-08-15,2023-08,115.45,0.8,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2023-09-15,2023-09,108.7,0.74,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2023-10-15,2023-10,109.7,0.74,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2023-11-15,2023-11,150.47,0.99,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2023-12-15,2023-12,121.31,0.79,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2024-01-15,2024-01,103.86,0.65,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2024-02-15,2024-02,106.45,0.73,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2024-03-15,2024-03,104.21,0.78,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2024-04-15,2024-04,107.31,0.82,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2024-05-15,2024-05,100.68,0.77,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2024-06-15,2024-06,105.29,0.82,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2024-07-15,2024-07,91.58,0.71,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2024-08-15,2024-08,94.07,0.73,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2024-09-15,2024-09,89.65,0.7,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2024-10-15,2024-10,91.04,0.71,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2024-11-15,2024-11,93.92,0.72,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2024-12-15,2024-12,100.66,0.78,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2025-01-15,2025-01,88.38,0.68,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2025-02-15,2025-02,98.64,0.76,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2025-03-15,2025-03,92.57,0.72,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2025-05-15,2025-05,97.55,0.75,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2025-06-15,2025-06,99.79,0.77,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2025-07-15,2025-07,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2025-09-15,2025-09,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2025-10-15,2025-10,89.15,0.69,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2025-11-15,2025-11,99.22,0.77,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2025-12-15,2025-12,90.0,0.7,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2026-01-15,2026-01,98.4,0.76,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2026-02-15,2026-02,96.01,0.74,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2026-03-15,2026-03,106.06,0.82,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2026-04-15,2026-04,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2026-05-15,2026-05,98.75,0.76,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2026-06-15,2026-06,97.92,0.76,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2026-07-15,2026-07,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2026-08-15,2026-08,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2026-09-15,2026-09,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2026-10-15,2026-10,100.32,0.77,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),76,Maize flour,Maize-related,2026-11-15,2026-11,101.43,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2023-01-15,2023-01,117.41,0.95,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2023-02-15,2023-02,117.09,0.93,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2023-03-15,2023-03,107.53,0.83,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2023-04-15,2023-04,113.24,0.84,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2023-05-15,2023-05,117.37,0.86,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2023-06-15,2023-06,116.75,0.84,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2023-07-15,2023-07,109.9,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2023-08-15,2023-08,106.0,0.74,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2023-09-15,2023-09,115.06,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2023-10-15,2023-10,114.26,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2023-11-15,2023-11,144.71,0.95,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2023-12-15,2023-12,161.81,1.05,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2024-01-15,2024-01,127.67,0.8,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2024-02-15,2024-02,121.05,0.83,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2024-03-15,2024-03,148.71,1.11,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2024-04-15,2024-04,149.08,1.14,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2024-05-15,2024-05,126.84,0.97,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2024-06-15,2024-06,132.72,1.03,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2024-07-15,2024-07,127.78,0.99,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2024-08-15,2024-08,118.51,0.92,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2024-09-15,2024-09,115.41,0.9,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2024-10-15,2024-10,111.76,0.87,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2024-11-15,2024-11,112.63,0.87,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2024-12-15,2024-12,121.0,0.94,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2025-01-15,2025-01,117.4,0.91,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2025-02-15,2025-02,117.93,0.91,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2025-03-15,2025-03,117.12,0.91,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2025-04-15,2025-04,113.33,0.88,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2025-05-15,2025-05,119.34,0.92,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2025-06-15,2025-06,118.25,0.91,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2025-07-15,2025-07,119.46,0.92,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2025-08-15,2025-08,120.0,0.93,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2025-09-15,2025-09,113.27,0.88,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2025-10-15,2025-10,111.65,0.86,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2025-11-15,2025-11,109.68,0.85,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2025-12-15,2025-12,117.14,0.91,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2026-01-15,2026-01,116.13,0.9,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2026-02-15,2026-02,119.52,0.93,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2026-03-15,2026-03,110.8,0.86,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2026-04-15,2026-04,119.26,0.92,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2026-05-15,2026-05,120.75,0.93,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2026-06-15,2026-06,127.14,0.98,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2026-07-15,2026-07,117.73,0.91,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2026-08-15,2026-08,119.72,0.93,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2026-09-15,2026-09,115.25,0.89,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2026-10-15,2026-10,118.91,0.92,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),52,Rice,Rice-related,2026-11-15,2026-11,117.78,0.91,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2023-01-15,2023-01,117.12,0.95,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2023-02-15,2023-02,106.63,0.85,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2023-03-15,2023-03,110.01,0.85,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2023-04-15,2023-04,121.54,0.9,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2023-05-15,2023-05,117.36,0.86,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2023-06-15,2023-06,118.12,0.84,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2023-07-15,2023-07,109.57,0.78,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2023-08-15,2023-08,118.55,0.82,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2023-09-15,2023-09,118.33,0.81,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2023-10-15,2023-10,124.22,0.83,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2023-11-15,2023-11,144.88,0.95,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2023-12-15,2023-12,157.04,1.02,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2024-01-15,2024-01,125.85,0.79,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2024-02-15,2024-02,132.72,0.92,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2024-03-15,2024-03,125.68,0.94,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2024-04-15,2024-04,131.43,1.0,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2024-05-15,2024-05,123.71,0.95,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2024-06-15,2024-06,118.58,0.92,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2024-07-15,2024-07,111.46,0.86,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2024-08-15,2024-08,109.94,0.85,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2024-09-15,2024-09,106.15,0.82,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2024-10-15,2024-10,106.32,0.82,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2024-11-15,2024-11,110.24,0.85,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2024-12-15,2024-12,114.38,0.89,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2025-01-15,2025-01,117.22,0.91,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2025-02-15,2025-02,121.44,0.94,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2025-03-15,2025-03,116.15,0.9,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2025-05-15,2025-05,119.08,0.92,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2025-06-15,2025-06,120.2,0.93,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2025-07-15,2025-07,117.09,0.91,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2025-09-15,2025-09,101.25,0.78,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2025-10-15,2025-10,108.34,0.84,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2025-11-15,2025-11,110.56,0.85,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2025-12-15,2025-12,100.0,0.78,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2026-01-15,2026-01,111.52,0.86,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2026-02-15,2026-02,111.28,0.86,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2026-03-15,2026-03,122.56,0.95,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2026-04-15,2026-04,125.0,0.97,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2026-05-15,2026-05,117.19,0.91,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2026-06-15,2026-06,113.31,0.88,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2026-07-15,2026-07,115.91,0.9,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2026-08-15,2026-08,106.72,0.83,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2026-09-15,2026-09,117.65,0.91,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2026-10-15,2026-10,116.21,0.89,KES,KG,aggregate,Retail
+KEN,3252,Dagahaley (Daadab),52,Rice,Rice-related,2026-11-15,2026-11,114.62,0.88,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2023-01-15,2023-01,102.46,0.83,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2023-02-15,2023-02,99.92,0.8,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2023-03-15,2023-03,102.19,0.79,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2023-04-15,2023-04,109.76,0.82,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2023-05-15,2023-05,110.82,0.81,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2023-06-15,2023-06,107.59,0.77,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2023-07-15,2023-07,103.11,0.73,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2023-08-15,2023-08,115.47,0.8,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2023-09-15,2023-09,119.03,0.81,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2023-10-15,2023-10,118.7,0.8,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2023-11-15,2023-11,133.94,0.88,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2023-12-15,2023-12,139.25,0.91,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2024-01-15,2024-01,122.19,0.77,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2024-02-15,2024-02,126.81,0.87,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2024-03-15,2024-03,123.5,0.92,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2024-04-15,2024-04,108.97,0.83,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2024-05-15,2024-05,115.5,0.89,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2024-06-15,2024-06,104.38,0.81,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2024-07-15,2024-07,101.79,0.79,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2024-08-15,2024-08,102.4,0.79,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2024-09-15,2024-09,99.9,0.78,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2024-10-15,2024-10,100.94,0.78,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2024-11-15,2024-11,99.5,0.77,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2024-12-15,2024-12,100.61,0.78,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2025-01-15,2025-01,100.12,0.77,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2025-02-15,2025-02,108.14,0.84,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2025-03-15,2025-03,107.71,0.83,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2025-05-15,2025-05,114.9,0.89,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2025-06-15,2025-06,108.84,0.84,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2025-07-15,2025-07,102.23,0.79,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2025-08-15,2025-08,104.0,0.8,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2025-09-15,2025-09,105.0,0.81,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2025-10-15,2025-10,105.42,0.82,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2025-11-15,2025-11,111.97,0.87,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2026-01-15,2026-01,100.67,0.78,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2026-02-15,2026-02,100.24,0.78,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2026-03-15,2026-03,108.83,0.84,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2026-04-15,2026-04,107.5,0.83,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2026-05-15,2026-05,103.29,0.8,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2026-06-15,2026-06,100.88,0.78,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2026-07-15,2026-07,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2026-08-15,2026-08,103.85,0.8,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2026-09-15,2026-09,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2026-10-15,2026-10,103.83,0.8,KES,KG,aggregate,Retail
+KEN,3254,Hagadera (Daadab),52,Rice,Rice-related,2026-11-15,2026-11,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2023-01-15,2023-01,118.64,0.96,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2023-02-15,2023-02,116.8,0.93,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2023-03-15,2023-03,114.99,0.89,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2023-04-15,2023-04,113.93,0.85,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2023-05-15,2023-05,109.53,0.8,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2023-06-15,2023-06,113.37,0.81,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2023-07-15,2023-07,109.18,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2023-08-15,2023-08,103.22,0.72,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2023-09-15,2023-09,105.22,0.72,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2023-10-15,2023-10,105.79,0.71,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2023-11-15,2023-11,137.47,0.9,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2024-01-15,2024-01,108.19,0.68,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2024-02-15,2024-02,101.0,0.7,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2024-04-15,2024-04,100.0,0.76,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2024-05-15,2024-05,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2024-07-15,2024-07,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2024-08-15,2024-08,100.0,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2024-10-15,2024-10,99.41,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2024-11-15,2024-11,99.7,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2025-01-15,2025-01,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2025-02-15,2025-02,100.02,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2025-04-15,2025-04,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2025-05-15,2025-05,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2025-07-15,2025-07,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2025-08-15,2025-08,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2025-10-15,2025-10,100.69,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2025-11-15,2025-11,102.23,0.79,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2026-01-15,2026-01,99.57,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2026-02-15,2026-02,100.0,0.78,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2026-04-15,2026-04,106.3,0.82,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2026-05-15,2026-05,104.0,0.8,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2026-07-15,2026-07,99.95,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2026-08-15,2026-08,100.15,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2026-09-15,2026-09,100.0,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2026-10-15,2026-10,100.38,0.77,KES,KG,aggregate,Retail
+KEN,3255,IFO (Daadab),58,Wheat flour,Wheat-related,2026-11-15,2026-11,101.11,0.78,KES,KG,aggregate,Retail
+TZA,80,Arusha (urban),51,Maize,Maize-related,2023-01-15,2023-01,112179.0,48.13,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2023-02-15,2023-02,108667.0,46.56,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2023-03-15,2023-03,122615.0,52.51,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2023-04-15,2023-04,111444.0,47.59,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2023-05-15,2023-05,113900.0,48.41,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2023-06-15,2023-06,96600.0,40.54,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2023-07-15,2023-07,93722.0,38.45,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2023-08-15,2023-08,93455.0,37.38,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2023-10-15,2023-10,78192.0,31.3,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2023-11-15,2023-11,73346.0,29.34,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2023-12-15,2023-12,73325.0,29.21,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2024-01-15,2024-01,70542.0,28.15,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2024-02-15,2024-02,67375.0,26.53,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2024-03-15,2024-03,63591.0,24.98,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2024-04-15,2024-04,62600.0,24.22,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2024-05-15,2024-05,65000.0,25.1,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2024-06-15,2024-06,57727.0,22.11,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2024-07-15,2024-07,57893.0,21.81,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2024-08-15,2024-08,63900.0,23.59,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2024-09-15,2024-09,61000.0,22.39,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2024-10-15,2024-10,62650.0,22.99,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2024-11-15,2024-11,65167.0,24.5,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2024-12-15,2024-12,67500.0,28.47,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2025-01-15,2025-01,72458.0,29.04,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2025-02-15,2025-02,77000.0,29.84,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2025-03-15,2025-03,83727.0,31.69,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2025-04-15,2025-04,87286.0,33.19,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2025-05-15,2025-05,84692.0,31.53,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2025-06-15,2025-06,87000.0,33.8,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2025-07-15,2025-07,78950.0,30.22,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2025-08-15,2025-08,72500.0,27.75,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2025-09-15,2025-09,69500.0,28.02,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2025-10-15,2025-10,69800.0,28.49,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2025-11-15,2025-11,71227.0,29.14,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2025-12-15,2025-12,80150.0,32.29,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2026-01-15,2026-01,86000.0,34.19,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2026-02-15,2026-02,84875.0,32.55,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2026-03-15,2026-03,84192.0,32.32,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2026-04-15,2026-04,84250.0,32.47,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2026-05-15,2026-05,84025.0,32.32,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2026-06-15,2026-06,72731.0,27.65,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2026-07-15,2026-07,65962.0,25.03,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2026-08-15,2026-08,64000.0,24.15,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),51,Maize,Maize-related,2026-09-15,2026-09,63231.0,23.91,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2023-01-15,2023-01,100000.0,42.91,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2023-02-15,2023-02,100000.0,42.84,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2023-03-15,2023-03,115000.0,49.25,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2023-04-15,2023-04,120000.0,51.25,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2023-05-15,2023-05,93333.0,39.67,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2023-06-15,2023-06,95000.0,39.87,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2023-07-15,2023-07,69722.0,28.61,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2023-08-15,2023-08,75909.0,30.36,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2023-10-15,2023-10,75769.0,30.33,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2023-11-15,2023-11,75000.0,3.0,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2023-12-15,2023-12,75000.0,29.88,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2024-01-15,2024-01,70625.0,28.18,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2024-02-15,2024-02,56250.0,22.15,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2024-03-15,2024-03,54318.0,21.33,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2024-04-15,2024-04,56050.0,21.68,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2024-05-15,2024-05,52500.0,20.27,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2024-06-15,2024-06,48409.0,18.54,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2024-07-15,2024-07,47500.0,17.89,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2024-08-15,2024-08,47100.0,17.39,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2024-09-15,2024-09,47462.0,17.42,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2024-10-15,2024-10,49900.0,18.31,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2024-11-15,2024-11,56667.0,21.3,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2024-12-15,2024-12,59500.0,25.1,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2025-01-15,2025-01,69188.0,27.73,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2025-02-15,2025-02,74125.0,28.72,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2025-03-15,2025-03,76636.0,29.01,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2025-04-15,2025-04,84000.0,31.94,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2025-05-15,2025-05,84000.0,31.27,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2025-06-15,2025-06,71364.0,27.73,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2025-07-15,2025-07,85000.0,32.54,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2025-08-15,2025-08,61917.0,23.7,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2025-09-15,2025-09,58700.0,23.67,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2025-10-15,2025-10,58200.0,23.76,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2025-11-15,2025-11,57818.0,23.65,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2025-12-15,2025-12,57950.0,23.34,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2026-01-15,2026-01,69545.0,27.65,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2026-02-15,2026-02,73292.0,28.11,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2026-03-15,2026-03,72500.0,27.83,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2026-04-15,2026-04,72500.0,27.94,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2026-05-15,2026-05,72750.0,27.98,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2026-06-15,2026-06,44808.0,17.04,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2026-07-15,2026-07,44308.0,16.82,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2026-08-15,2026-08,47000.0,17.74,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,51,Maize,Maize-related,2026-09-15,2026-09,42500.0,16.07,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2023-01-15,2023-01,115136.0,49.4,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2023-02-15,2023-02,108000.0,46.27,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2023-03-15,2023-03,107962.0,46.24,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2023-04-15,2023-04,107750.0,46.01,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2023-05-15,2023-05,102500.0,43.56,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2023-06-15,2023-06,102556.0,43.04,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2023-07-15,2023-07,107889.0,44.27,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2023-08-15,2023-08,109909.0,43.96,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2023-10-15,2023-10,106462.0,42.62,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2023-11-15,2023-11,102500.0,41.0,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2023-12-15,2023-12,91000.0,36.25,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2024-01-15,2024-01,88125.0,35.17,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2024-02-15,2024-02,87500.0,34.45,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2024-03-15,2024-03,76591.0,30.08,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2024-04-15,2024-04,55000.0,21.28,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2024-05-15,2024-05,51577.0,19.91,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2024-06-15,2024-06,53818.0,20.61,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2024-07-15,2024-07,60467.0,22.77,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2024-08-15,2024-08,66050.0,24.38,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2024-09-15,2024-09,71038.0,26.07,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2024-10-15,2024-10,73000.0,26.79,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2024-11-15,2024-11,86583.0,32.55,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2024-12-15,2024-12,87111.0,36.74,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2025-01-15,2025-01,88500.0,35.47,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2025-02-15,2025-02,87458.0,33.89,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2025-03-15,2025-03,85864.0,32.5,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2025-04-15,2025-04,84786.0,32.24,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2025-05-15,2025-05,94615.0,35.22,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2025-06-15,2025-06,100455.0,39.03,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2025-07-15,2025-07,95000.0,36.36,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2025-08-15,2025-08,90500.0,34.64,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2025-09-15,2025-09,90250.0,36.39,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2025-10-15,2025-10,87650.0,35.78,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2025-11-15,2025-11,89500.0,36.61,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2025-12-15,2025-12,86950.0,35.03,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2026-01-15,2026-01,96818.0,38.5,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2026-02-15,2026-02,93417.0,35.83,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2026-03-15,2026-03,83115.0,31.91,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2026-04-15,2026-04,85300.0,32.87,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2026-05-15,2026-05,89450.0,34.4,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2026-06-15,2026-06,85962.0,32.69,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2026-07-15,2026-07,74038.0,28.1,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2026-08-15,2026-08,71000.0,26.79,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,51,Maize,Maize-related,2026-09-15,2026-09,71000.0,26.84,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2023-01-15,2023-01,295714.0,126.88,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2023-02-15,2023-02,299583.0,128.36,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2023-03-15,2023-03,291154.0,124.69,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2023-04-15,2023-04,283889.0,121.23,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2023-05-15,2023-05,279000.0,118.57,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2023-06-15,2023-06,281000.0,117.92,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2023-07-15,2023-07,250556.0,102.8,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2023-08-15,2023-08,259091.0,103.64,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2023-10-15,2023-10,305000.0,122.1,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2023-11-15,2023-11,300769.0,120.31,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2023-12-15,2023-12,288000.0,114.74,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2024-01-15,2024-01,281667.0,112.4,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2024-02-15,2024-02,280000.0,110.24,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2024-03-15,2024-03,280000.0,109.98,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2024-04-15,2024-04,280000.0,108.32,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2024-05-15,2024-05,270000.0,104.25,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2024-06-15,2024-06,215000.0,82.34,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2024-07-15,2024-07,215000.0,80.98,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2024-08-15,2024-08,215000.0,79.36,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2024-09-15,2024-09,223462.0,82.01,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2024-10-15,2024-10,268500.0,98.52,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2024-11-15,2024-11,228333.0,85.84,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2024-12-15,2024-12,216667.0,91.39,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2025-01-15,2025-01,272083.0,109.05,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2025-02-15,2025-02,278750.0,108.01,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2025-03-15,2025-03,275000.0,104.09,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2025-04-15,2025-04,275000.0,104.56,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2025-05-15,2025-05,276923.0,103.08,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2025-06-15,2025-06,282273.0,109.68,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2025-07-15,2025-07,295000.0,112.92,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2025-08-15,2025-08,295000.0,112.92,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2025-09-15,2025-09,295000.0,118.95,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2025-10-15,2025-10,295000.0,120.41,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2025-11-15,2025-11,295000.0,120.69,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2025-12-15,2025-12,295000.0,118.83,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2026-01-15,2026-01,295000.0,117.3,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2026-02-15,2026-02,285000.0,109.31,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2026-03-15,2026-03,280000.0,107.5,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2026-04-15,2026-04,216500.0,83.43,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2026-05-15,2026-05,210250.0,80.87,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2026-06-15,2026-06,259808.0,98.79,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2026-07-15,2026-07,295385.0,112.1,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2026-08-15,2026-08,297500.0,112.27,TZS,100 KG,actual,Wholesale
+TZA,80,Arusha (urban),52,Rice,Rice-related,2026-09-15,2026-09,290769.0,109.93,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2023-01-15,2023-01,288333.0,123.71,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2023-02-15,2023-02,300833.0,128.89,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2023-03-15,2023-03,312500.0,133.83,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2023-04-15,2023-04,315000.0,134.52,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2023-05-15,2023-05,261667.0,111.21,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2023-06-15,2023-06,240000.0,100.71,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2023-07-15,2023-07,242222.0,99.38,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2023-08-15,2023-08,255455.0,102.18,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2023-10-15,2023-10,250000.0,100.08,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2023-11-15,2023-11,267308.0,106.92,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2023-12-15,2023-12,275000.0,109.56,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2024-01-15,2024-01,275000.0,109.74,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2024-02-15,2024-02,267083.0,105.15,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2024-03-15,2024-03,251818.0,98.91,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2024-04-15,2024-04,235500.0,91.1,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2024-05-15,2024-05,207692.0,80.19,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2024-06-15,2024-06,210000.0,80.43,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2024-07-15,2024-07,195000.0,73.45,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2024-08-15,2024-08,167500.0,61.83,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2024-09-15,2024-09,184615.0,67.76,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2024-10-15,2024-10,200000.0,73.39,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2024-11-15,2024-11,200000.0,75.19,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2024-12-15,2024-12,200000.0,84.36,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2025-01-15,2025-01,225000.0,90.18,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2025-02-15,2025-02,250000.0,96.87,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2025-03-15,2025-03,254091.0,96.18,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2025-04-15,2025-04,250000.0,95.06,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2025-05-15,2025-05,231538.0,86.19,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2025-06-15,2025-06,230000.0,89.37,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2025-07-15,2025-07,230000.0,88.04,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2025-08-15,2025-08,227500.0,87.08,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2025-09-15,2025-09,230000.0,92.74,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2025-10-15,2025-10,231500.0,94.49,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2025-11-15,2025-11,247727.0,101.35,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2025-12-15,2025-12,254000.0,102.32,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2026-01-15,2026-01,273636.0,108.8,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2026-02-15,2026-02,275000.0,105.48,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2026-03-15,2026-03,275000.0,105.58,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2026-04-15,2026-04,275000.0,105.97,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2026-05-15,2026-05,271000.0,104.23,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2026-06-15,2026-06,232692.0,88.48,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2026-07-15,2026-07,229615.0,87.14,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2026-08-15,2026-08,236250.0,89.15,TZS,100 KG,actual,Wholesale
+TZA,85,Iringa Urban,52,Rice,Rice-related,2026-09-15,2026-09,248077.0,93.79,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2023-01-15,2023-01,290909.0,124.82,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2023-02-15,2023-02,295000.0,126.39,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2023-03-15,2023-03,292308.0,125.19,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2023-04-15,2023-04,301500.0,128.75,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2023-05-15,2023-05,295000.0,125.37,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2023-06-15,2023-06,241000.0,101.13,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2023-07-15,2023-07,266111.0,109.18,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2023-08-15,2023-08,254091.0,101.64,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2023-10-15,2023-10,260000.0,104.08,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2023-11-15,2023-11,281154.0,112.46,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2023-12-15,2023-12,281500.0,112.15,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2024-01-15,2024-01,278750.0,111.23,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2024-02-15,2024-02,280000.0,110.24,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2024-03-15,2024-03,274545.0,107.83,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2024-04-15,2024-04,257000.0,99.42,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2024-05-15,2024-05,224615.0,86.72,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2024-06-15,2024-06,215000.0,82.34,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2024-07-15,2024-07,207333.0,78.09,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2024-08-15,2024-08,213500.0,78.8,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2024-09-15,2024-09,220000.0,80.74,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2024-10-15,2024-10,221000.0,81.09,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2024-11-15,2024-11,230000.0,86.47,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2024-12-15,2024-12,230000.0,97.01,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2025-01-15,2025-01,225417.0,90.35,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2025-02-15,2025-02,225000.0,87.18,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2025-03-15,2025-03,225000.0,85.17,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2025-04-15,2025-04,230000.0,87.45,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2025-05-15,2025-05,230000.0,85.61,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2025-06-15,2025-06,230000.0,89.37,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2025-07-15,2025-07,230000.0,88.04,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2025-08-15,2025-08,230000.0,88.04,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2025-09-15,2025-09,230000.0,92.74,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2025-10-15,2025-10,234500.0,95.71,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2025-11-15,2025-11,240000.0,98.18,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2025-12-15,2025-12,230000.0,92.65,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2026-01-15,2026-01,235000.0,93.44,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2026-02-15,2026-02,237500.0,91.09,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2026-03-15,2026-03,245000.0,94.06,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2026-04-15,2026-04,254000.0,97.88,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2026-05-15,2026-05,247500.0,95.19,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2026-06-15,2026-06,221154.0,84.09,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2026-07-15,2026-07,221154.0,83.93,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2026-08-15,2026-08,220000.0,83.02,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,52,Rice,Rice-related,2026-09-15,2026-09,220000.0,83.18,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2023-01-15,2023-01,195909.0,84.06,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2023-02-15,2023-02,195000.0,83.55,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2023-03-15,2023-03,198462.0,84.99,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2023-04-15,2023-04,205000.0,87.54,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2023-05-15,2023-05,225000.0,95.62,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2023-06-15,2023-06,220556.0,92.55,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2023-07-15,2023-07,225000.0,92.31,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2023-08-15,2023-08,225000.0,9.0,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2023-10-15,2023-10,220385.0,88.22,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2023-11-15,2023-11,211154.0,84.46,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2023-12-15,2023-12,209000.0,83.27,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2024-01-15,2024-01,210000.0,83.8,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2024-03-15,2024-03,206364.0,81.05,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2024-04-15,2024-04,197000.0,76.21,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2024-05-15,2024-05,191538.0,73.95,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2024-06-15,2024-06,190000.0,72.77,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2024-07-15,2024-07,191000.0,71.94,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2024-08-15,2024-08,186000.0,68.65,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2024-09-15,2024-09,185000.0,67.9,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2024-10-15,2024-10,190000.0,69.72,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2024-11-15,2024-11,190000.0,71.43,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2024-12-15,2024-12,190000.0,80.14,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2025-01-15,2025-01,190000.0,76.15,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2025-02-15,2025-02,190000.0,73.62,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2025-03-15,2025-03,190000.0,71.92,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2025-04-15,2025-04,190000.0,72.24,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2025-05-15,2025-05,190000.0,70.72,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2025-06-15,2025-06,188182.0,73.12,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2025-07-15,2025-07,185500.0,71.0,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2025-08-15,2025-08,181250.0,69.38,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2025-09-15,2025-09,190000.0,76.61,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2025-10-15,2025-10,190000.0,77.55,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2025-11-15,2025-11,188636.0,77.17,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2025-12-15,2025-12,190000.0,76.54,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2026-01-15,2026-01,190000.0,75.55,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2026-02-15,2026-02,190000.0,72.87,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2026-03-15,2026-03,190000.0,72.94,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2026-04-15,2026-04,190000.0,73.22,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2026-05-15,2026-05,190000.0,73.08,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2026-06-15,2026-06,190000.0,72.24,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2026-07-15,2026-07,190000.0,72.11,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2026-08-15,2026-08,190000.0,71.7,TZS,100 KG,actual,Wholesale
+TZA,82,Bukoba,84,Wheat,Wheat-related,2026-09-15,2026-09,190000.0,71.83,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2023-01-15,2023-01,200000.0,85.81,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2023-02-15,2023-02,201667.0,86.4,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2023-03-15,2023-03,215000.0,92.08,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2023-04-15,2023-04,215000.0,91.81,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2023-05-15,2023-05,215000.0,91.37,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2023-06-15,2023-06,215000.0,90.22,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2023-07-15,2023-07,215000.0,88.21,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2023-08-15,2023-08,211364.0,84.55,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2023-10-15,2023-10,238269.0,95.38,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2023-11-15,2023-11,232500.0,93.0,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2023-12-15,2023-12,232500.0,92.63,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2024-01-15,2024-01,232500.0,92.78,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2024-03-15,2024-03,232955.0,91.5,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2024-04-15,2024-04,190000.0,73.5,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2024-05-15,2024-05,190000.0,73.36,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2024-06-15,2024-06,190000.0,72.77,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2024-07-15,2024-07,129333.0,48.71,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2024-08-15,2024-08,120000.0,44.29,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2024-09-15,2024-09,120000.0,44.04,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2024-10-15,2024-10,120000.0,44.03,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2024-11-15,2024-11,120000.0,45.11,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2024-12-15,2024-12,120000.0,50.62,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2025-01-15,2025-01,120417.0,48.26,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2025-02-15,2025-02,120000.0,46.5,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2025-03-15,2025-03,120000.0,45.42,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2025-04-15,2025-04,120000.0,45.63,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2025-05-15,2025-05,120000.0,44.67,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2025-06-15,2025-06,120000.0,46.63,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2025-07-15,2025-07,120000.0,45.93,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2025-08-15,2025-08,120000.0,45.93,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2025-09-15,2025-09,120000.0,48.39,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2025-11-15,2025-11,120000.0,49.09,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2025-12-15,2025-12,120000.0,48.34,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2026-01-15,2026-01,120000.0,47.71,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2026-02-15,2026-02,133333.0,51.14,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2026-03-15,2026-03,200000.0,76.78,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2026-04-15,2026-04,200000.0,77.07,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2026-05-15,2026-05,200000.0,76.92,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2026-06-15,2026-06,193846.0,73.71,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2026-07-15,2026-07,193846.0,73.57,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2026-08-15,2026-08,200000.0,75.47,TZS,100 KG,actual,Wholesale
+TZA,89,Morogoro,84,Wheat,Wheat-related,2026-09-15,2026-09,217308.0,82.16,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2023-04-15,2023-04,195000.0,83.27,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2023-05-15,2023-05,235000.0,99.87,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2023-06-15,2023-06,235000.0,98.62,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2023-08-15,2023-08,175000.0,7.0,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2023-10-15,2023-10,150000.0,60.05,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2023-11-15,2023-11,169231.0,67.69,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2023-12-15,2023-12,200000.0,79.68,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2024-01-15,2024-01,200000.0,79.81,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2024-03-15,2024-03,200000.0,78.55,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2024-04-15,2024-04,200000.0,77.37,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2024-05-15,2024-05,200000.0,77.22,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2024-06-15,2024-06,200000.0,76.6,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2024-07-15,2024-07,200000.0,75.33,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2024-08-15,2024-08,200000.0,73.82,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2024-09-15,2024-09,200000.0,73.4,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2024-10-15,2024-10,200000.0,73.39,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2024-11-15,2024-11,200000.0,75.19,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2024-12-15,2024-12,181111.0,76.39,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2025-01-15,2025-01,132500.0,53.11,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2025-02-15,2025-02,167500.0,64.9,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2025-03-15,2025-03,176364.0,66.76,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2025-04-15,2025-04,180000.0,68.44,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2025-05-15,2025-05,180000.0,67.0,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2025-06-15,2025-06,177727.0,69.06,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2025-07-15,2025-07,175000.0,66.99,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2025-08-15,2025-08,175000.0,66.99,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2025-09-15,2025-09,175000.0,70.56,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2025-10-15,2025-10,140000.0,57.14,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2025-11-15,2025-11,175000.0,71.59,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2025-12-15,2025-12,179000.0,72.1,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2026-01-15,2026-01,180000.0,71.57,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2026-02-15,2026-02,185000.0,70.96,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2026-03-15,2026-03,188462.0,72.35,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2026-04-15,2026-04,180000.0,69.36,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2026-05-15,2026-05,180000.0,69.23,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2026-06-15,2026-06,178846.0,68.0,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2026-07-15,2026-07,175769.0,66.71,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2026-08-15,2026-08,179583.0,67.77,TZS,100 KG,actual,Wholesale
+TZA,90,Moshi,84,Wheat,Wheat-related,2026-09-15,2026-09,200000.0,75.61,TZS,100 KG,actual,Wholesale

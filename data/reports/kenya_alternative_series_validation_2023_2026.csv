@@ -1,0 +1,7 @@
+﻿countryiso3,market_id,market,commodity_id,commodity,priority_group,records,observed_months,missing_months_48,repeated_months,missing_local_prices,invalid_local_prices,missing_usd_prices,minimum_price,maximum_price,average_price,cv_percent,iqr_flagged_observations,currency,unit,context_review
+KEN,3244,Kalobeyei (Village 1),51,Maize,Maize-related,40,40,8,0,0,0,0,40.0,84.0,58.79,17.67,0,KES,KG,Review integrated settlement market context
+KEN,3244,Kalobeyei (Village 1),76,Maize flour,Maize-related,40,40,8,0,0,0,0,70.0,120.0,91.04,15.43,0,KES,KG,Review integrated settlement market context
+KEN,3246,Kalobeyei (Village 2),51,Maize,Maize-related,37,37,11,0,0,0,0,43.33,93.13,61.67,20.12,0,KES,KG,Review integrated settlement market context
+KEN,3246,Kalobeyei (Village 2),76,Maize flour,Maize-related,37,37,11,0,0,0,0,70.0,115.0,88.67,15.86,0,KES,KG,Review integrated settlement market context
+KEN,3244,Kalobeyei (Village 1),52,Rice,Rice-related,40,40,8,0,0,0,0,105.0,155.0,122.21,10.6,4,KES,KG,Review integrated settlement market context
+KEN,3246,Kalobeyei (Village 2),52,Rice,Rice-related,37,37,11,0,0,0,0,100.0,201.25,138.46,20.91,0,KES,KG,Review integrated settlement market context

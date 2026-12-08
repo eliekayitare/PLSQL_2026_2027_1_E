@@ -1,0 +1,7 @@
+﻿countryiso3,market_id,market,commodity_id,commodity,unit,currency,priceflag,pricetype,observed_months,month_span,missing_months_within_span,span_coverage_percent,full_period_coverage_percent,first_month,last_month,complete_48_months,context_review,context_keywords,priority_group
+KEN,3244,Kalobeyei (Village 1),51,Maize,KG,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,Review integrated settlement market context,kalobeyei,Maize-related
+KEN,3244,Kalobeyei (Village 1),76,Maize flour,KG,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,Review integrated settlement market context,kalobeyei,Maize-related
+KEN,3246,Kalobeyei (Village 2),51,Maize,KG,KES,aggregate,Retail,37,47,10,78.72,77.08,2023-01,2026-11,False,Review integrated settlement market context,kalobeyei,Maize-related
+KEN,3246,Kalobeyei (Village 2),76,Maize flour,KG,KES,aggregate,Retail,37,47,10,78.72,77.08,2023-01,2026-11,False,Review integrated settlement market context,kalobeyei,Maize-related
+KEN,3244,Kalobeyei (Village 1),52,Rice,KG,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,Review integrated settlement market context,kalobeyei,Rice-related
+KEN,3246,Kalobeyei (Village 2),52,Rice,KG,KES,aggregate,Retail,37,47,10,78.72,77.08,2023-01,2026-11,False,Review integrated settlement market context,kalobeyei,Rice-related

@@ -1,0 +1,267 @@
+countryiso3,market_id,market,records,distinct_commodities
+KEN,3255,IFO (Daadab),733,26
+KEN,3251,Kakuma 3,669,26
+KEN,3254,Hagadera (Daadab),667,25
+KEN,3252,Dagahaley (Daadab),583,24
+KEN,3249,Kakuma 4,569,25
+KEN,3244,Kalobeyei (Village 1),560,25
+KEN,3248,Kakuma 2,550,24
+KEN,3250,HongKong (Kakuma),521,25
+KEN,3246,Kalobeyei (Village 2),510,25
+KEN,3253,Ethiopia (Kakuma),498,24
+KEN,3245,Mogadishu (Kakuma),496,24
+KEN,3247,Kalobeyei (Village 3),481,24
+KEN,4626,Kangemi (Nairobi),210,14
+KEN,5669,Wakulima (Nakuru),173,14
+KEN,185,Eldoret town (Uasin Gishu),160,12
+KEN,5666,Kathonzweni (Makueni),157,11
+KEN,5671,Kibuye (Kisumu),121,7
+KEN,5698,Wakulima (Nairobi),107,13
+KEN,3359,Hola town,104,13
+KEN,6644,Griftu,100,13
+KEN,10442,Bura,97,13
+KEN,10371,Modogashe,86,13
+KEN,6645,Eldas,84,13
+KEN,10451,Tarasaa,82,13
+KEN,10378,Merti CENTER,82,13
+KEN,4533,Maralal,81,13
+KEN,4536,Wamba,81,13
+KEN,10438,Bangale,80,13
+KEN,10426,Baragoi,80,13
+KEN,3356,Garissa town (Garissa),78,11
+KEN,10443,Charidende,78,13
+KEN,10448,Garsen,78,13
+KEN,10380,Oldonyiro,76,13
+KEN,6647,Tarbaj,76,12
+KEN,3243,Dadaab town,76,17
+KEN,10445,Makere,74,12
+KEN,3258,Kalokol,74,13
+KEN,5670,Karatina (Nyeri),73,12
+KEN,10353,Saka Town,73,13
+KEN,10368,Benane,72,13
+KEN,6651,Habaswein,71,13
+KEN,10358,Dertu,67,13
+KEN,10450,Kipini,66,13
+KEN,5697,Kitengela (Kajiado),65,11
+KEN,10440,Boka,65,13
+KEN,6226,Loyangalani,65,13
+KEN,10447,Wayu,64,13
+KEN,10379,Ngaremara,64,13
+KEN,4531,Lolkuniyani,64,11
+KEN,3266,Rhamu,63,13
+KEN,6656,Hadado,63,13
+KEN,10375,Bulesa Bulesa,62,13
+KEN,6897,Lokori,62,13
+KEN,10376,Kipsing CENTER,61,10
+KEN,3357,Mandera town,61,13
+KEN,4532,Loosuk,61,13
+KEN,5894,Lokichar (Turkana),61,13
+KEN,5672,Kongowea (Mombasa),59,11
+KEN,3267,Takaba (Mandera),58,21
+KEN,10370,Maalamin,58,13
+KEN,4535,Suguta,58,13
+KEN,10465,Kalemgorok,57,12
+KEN,6887,Kaleng,57,13
+KEN,6891,Lokichoggio,57,13
+KEN,10456,Loturerei,57,12
+KEN,10458,Eliye Centre,57,11
+KEN,6898,Katilia,56,12
+KEN,10374,Biliqo,54,13
+KEN,10384,Garbatulla,54,12
+KEN,10401,Kargi South Horr,53,13
+KEN,3355,Marigat town (Baringo),52,12
+KEN,189,Mandera,52,13
+KEN,3269,Moyale town,51,13
+KEN,6225,Kargi,50,12
+KEN,6224,Korr,50,11
+KEN,10492,Lolupe,50,13
+KEN,10352,Jarajara,50,13
+KEN,5897,Makutano (West Pokot),49,11
+KEN,4526,Kisima,49,13
+KEN,6902,Lokitaung,49,12
+KEN,10496,Naduat,49,12
+KEN,6896,Nakukulas,48,12
+KEN,190,Marsabit,47,13
+KEN,6650,Bute,47,13
+KEN,6899,Naakalei,46,11
+KEN,10402,Ngurunit,45,11
+KEN,10464,Kaeris,45,11
+KEN,6895,Kalemunyang,45,10
+KEN,10468,Kataboi,45,11
+KEN,6903,Letea,45,10
+KEN,10361,Nanigi,45,13
+KEN,6655,Lagbogol,45,13
+KEN,1855,Garissa,44,13
+KEN,10459,Elelea,44,10
+KEN,10493,Lopur,44,12
+KEN,10357,Saretho,44,12
+KEN,6890,Kaikor,44,10
+KEN,10386,Malkadaka,43,11
+KEN,10469,Kokuro,43,9
+KEN,10497,Nakinomet,43,9
+KEN,10498,Napak,43,9
+KEN,6888,Lowarengak,42,10
+KEN,10460,Aposta,41,9
+KEN,10398,Banissa,41,13
+KEN,10383,Boji,40,10
+KEN,10387,Sericho Center,40,12
+KEN,10369,Shanta Abak,40,11
+KEN,10439,Bilbil,40,11
+KEN,6218,Laisamis Town,39,12
+KEN,10423,Lodungokwe,39,11
+KEN,3263,El Wak,39,12
+KEN,10449,Minjila,39,11
+KEN,10457,Alemsekon,38,10
+KEN,6894,Lorugum,38,10
+KEN,10453,Namoruputh,38,10
+KEN,10421,Archers Post,38,13
+KEN,10362,Alinjugur,37,11
+KEN,10454,Turkwel Centre,36,11
+KEN,10366,Masalani,36,13
+KEN,4244,Shauri Yako,35,13
+KEN,4525,Lpus,35,9
+KEN,6893,Lokiriama,35,10
+KEN,10367,Baraki,35,12
+KEN,10489,Lokangae,35,11
+KEN,10490,Lokapel,35,10
+KEN,10491,Lokwii,35,10
+KEN,10495,Morulem,35,11
+KEN,5664,Illbissil Food Market (Kajiado),34,6
+KEN,10377,Malka GALLA,34,11
+KEN,6220,Merille Town,34,12
+KEN,3262,Isiolo town,34,13
+KEN,10404,Loglogo,33,12
+KEN,10409,Dub Goba,32,11
+KEN,10411,Karare,32,11
+KEN,3360,Lodwar town,32,12
+KEN,10408,Dirib,31,11
+KEN,10410,Songa,31,11
+KEN,10354,Alango Arba,31,9
+KEN,10494,Lotubae,31,9
+KEN,10505,Chemolingot,30,11
+KEN,10372,Kiwanja,30,13
+KEN,10399,Kiliwaheri,27,12
+KEN,10417,Ngilai,27,11
+KEN,10435,Porro,27,13
+KEN,6229,Sololo,27,13
+KEN,10428,Lesirkan,26,10
+KEN,10461,Kaakelai,26,9
+KEN,10434,Lolkunono,25,11
+KEN,5896,Lomut (West Pokot),24,7
+KEN,10385,Iresaboru Centre,24,10
+KEN,3256,Kakuma town,24,13
+KEN,10455,Urum,23,9
+KEN,10355,Damajale,22,10
+KEN,10365,Kotile,22,11
+KEN,10503,Lororo Centre,21,12
+KEN,6904,Kibish,21,12
+KEN,10433,Tuum,21,7
+KEN,10466,Kang'akipur,20,11
+KEN,10392,Matanomanne,20,11
+KEN,10446,Waldena,19,13
+KEN,6648,Buna,19,12
+KEN,10506,Nginyang,18,9
+KEN,10359,Liboi,18,11
+KEN,6222,North Horr,18,9
+KEN,10467,Kasuroi,18,10
+KEN,10501,Koriema,17,10
+KEN,10441,Adele Center,17,11
+KEN,10407,Dambala Fachana,17,11
+KEN,10400,Ashabito,16,11
+KEN,4528,Lengusaka,16,10
+KEN,10502,Loboi Center,15,9
+KEN,10389,Dzikunze,15,8
+KEN,10393,Alungu,14,10
+KEN,5668,Kaanwa (Tharaka Nithi),13,9
+KEN,10508,Mtito Andei,13,13
+KEN,10509,Emali,13,13
+KEN,10507,Kibwezi,13,13
+KEN,10431,Nachola,12,12
+KEN,6109,Kalobeyei town,12,12
+KEN,10504,Amaya,11,11
+KEN,10395,Warankara,10,10
+KEN,10500,Kimalel Center,9,9
+KEN,6219,Maikona,9,9
+KEN,10406,Walda,9,9
+KEN,10452,Lorengipi,9,9
+KEN,10499,Todonyang,9,9
+KEN,10360,Korakora,9,9
+KEN,10381,Kinna,8,8
+KEN,10382,Kulamawe,8,8
+KEN,10356,Mathaxgesi,8,8
+KEN,10430,Masikita,8,8
+KEN,10391,Kaembeni,8,8
+KEN,10394,Suq Jini,8,8
+KEN,10390,Kachororoni,7,7
+KEN,6892,Lokipoto,7,7
+KEN,10397,Wargadud,7,7
+KEN,10425,Simale,6,6
+KEN,10363,Hara (Garissa),5,5
+KEN,3259,Bura fafi,3,3
+KEN,187,Kitui,2,1
+KEN,5893,Vanga (Kwale),1,1
+RWA,2368,Mahama (Camp),836,22
+RWA,2359,Kigeme,790,22
+RWA,2374,Mugera,781,22
+RWA,2376,Kiziba (Camp),755,22
+RWA,2377,Karongi,725,22
+RWA,1057,Gasarenda,714,22
+RWA,2372,Nyabiheke (Camp),707,22
+RWA,2367,Mugombwa (Camp),705,21
+RWA,2381,Mugombwa,698,22
+RWA,1095,Nyakarambi,687,22
+RWA,1065,Kabacuzi,684,22
+RWA,2371,Kigeme (Camp),677,21
+RWA,1068,Kabuga,646,22
+RWA,2378,Mubuga,625,22
+RWA,2363,Kabeza,621,22
+RWA,2375,Ntungaruze,571,22
+RWA,2379,Kivuruga,551,22
+RWA,2373,Bubare,547,22
+RWA,1060,Gatore,409,22
+RWA,1073,Kibirizi,391,22
+RWA,2361,Kiyanzi,268,21
+RWA,2360,Nyamugari,257,21
+RWA,2364,Kigufi,218,21
+RWA,8118,Rubengera,178,9
+RWA,2380,Gatunda,147,20
+RWA,7312,Ngarama,138,9
+RWA,7389,Gisagara,122,9
+RWA,8119,Nyagahanga,111,9
+RWA,2365,Munini,99,22
+RWA,1086,Mulindi,97,21
+RWA,2366,Rushonga,61,15
+RWA,2362,Nganda,42,13
+TZA,82,Bukoba,351,8
+TZA,89,Morogoro,350,8
+TZA,85,Iringa Urban,347,8
+TZA,80,Arusha (urban),343,8
+TZA,93,Shinyanga,337,8
+TZA,5527,Tanga,331,8
+TZA,84,Dodoma (Majengo),327,8
+TZA,96,Tabora,323,8
+TZA,99,Musoma,309,8
+TZA,92,Mwanza,303,8
+TZA,90,Moshi,301,8
+TZA,91,Mtwara DC,298,8
+TZA,2800,Kinondoni (Tandale),296,8
+TZA,4601,Mbeya (SIDO),295,8
+TZA,2801,Temeke (Tandika),292,8
+TZA,81,Babati,280,8
+TZA,86,Kigoma,277,8
+TZA,9685,Bariadi TC,269,8
+TZA,1798,Geita,264,8
+TZA,87,Lindi,263,8
+TZA,9686,Kibaha TC,262,8
+TZA,2799,Ilala (Buguruni),258,8
+TZA,100,Sumbawanga,251,6
+TZA,95,Songea,246,8
+TZA,3798,Mwananyamala,240,8
+TZA,9869,Namfua,231,8
+TZA,9761,Mlowo,229,8
+TZA,9647,Mpimbwe DC,215,7
+TZA,1800,Njombe,181,7
+TZA,9760,Ubungo (Mbezi),93,3
+TZA,94,Singida,57,8
+TZA,2820,Kibaigwa,42,8
+TZA,1801,Mpanda,30,5

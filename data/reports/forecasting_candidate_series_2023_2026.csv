@@ -1,0 +1,289 @@
+countryiso3,market_id,market,commodity_id,commodity,unit,currency,priceflag,pricetype,observed_months,month_span,missing_months_within_span,span_coverage_percent,full_period_coverage_percent,first_month,last_month,complete_48_months,context_review,context_keywords
+KEN,3252,Dagahaley (Daadab),76,Maize flour,KG,KES,aggregate,Retail,45,47,2,95.74,93.75,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3252,Dagahaley (Daadab),148,Potatoes (Irish),KG,KES,aggregate,Retail,43,47,4,91.49,89.58,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3252,Dagahaley (Daadab),52,Rice,KG,KES,aggregate,Retail,45,47,2,95.74,93.75,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3252,Dagahaley (Daadab),96,Oil (vegetable),L,KES,aggregate,Retail,45,47,2,95.74,93.75,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3252,Dagahaley (Daadab),262,Beans (dry),KG,KES,aggregate,Retail,45,47,2,95.74,93.75,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3252,Dagahaley (Daadab),254,Bananas,Unit,KES,aggregate,Retail,43,47,4,91.49,89.58,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3254,Hagadera (Daadab),51,Maize,KG,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3254,Hagadera (Daadab),76,Maize flour,KG,KES,aggregate,Retail,45,47,2,95.74,93.75,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3254,Hagadera (Daadab),148,Potatoes (Irish),KG,KES,aggregate,Retail,45,47,2,95.74,93.75,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3254,Hagadera (Daadab),52,Rice,KG,KES,aggregate,Retail,45,47,2,95.74,93.75,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3254,Hagadera (Daadab),344,Meat (camel),KG,KES,aggregate,Retail,44,47,3,93.62,91.67,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3254,Hagadera (Daadab),451,Meat (goat),KG,KES,aggregate,Retail,43,47,4,91.49,89.58,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3254,Hagadera (Daadab),96,Oil (vegetable),L,KES,aggregate,Retail,45,47,2,95.74,93.75,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3254,Hagadera (Daadab),262,Beans (dry),KG,KES,aggregate,Retail,45,47,2,95.74,93.75,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3254,Hagadera (Daadab),254,Bananas,Unit,KES,aggregate,Retail,45,47,2,95.74,93.75,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3255,IFO (Daadab),51,Maize,KG,KES,aggregate,Retail,46,47,1,97.87,95.83,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3255,IFO (Daadab),76,Maize flour,KG,KES,aggregate,Retail,47,47,0,100.0,97.92,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3255,IFO (Daadab),148,Potatoes (Irish),KG,KES,aggregate,Retail,47,47,0,100.0,97.92,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3255,IFO (Daadab),52,Rice,KG,KES,aggregate,Retail,47,47,0,100.0,97.92,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3255,IFO (Daadab),58,Wheat flour,KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3255,IFO (Daadab),344,Meat (camel),KG,KES,aggregate,Retail,46,47,1,97.87,95.83,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3255,IFO (Daadab),451,Meat (goat),KG,KES,aggregate,Retail,46,47,1,97.87,95.83,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3255,IFO (Daadab),817,"Milk (camel, fresh)",L,KES,aggregate,Retail,43,47,4,91.49,89.58,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3255,IFO (Daadab),185,Salt,200 G,KES,aggregate,Retail,37,47,10,78.72,77.08,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3255,IFO (Daadab),97,Sugar,KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3255,IFO (Daadab),96,Oil (vegetable),L,KES,aggregate,Retail,47,47,0,100.0,97.92,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3255,IFO (Daadab),262,Beans (dry),KG,KES,aggregate,Retail,47,47,0,100.0,97.92,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3255,IFO (Daadab),254,Bananas,Unit,KES,aggregate,Retail,47,47,0,100.0,97.92,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,3253,Ethiopia (Kakuma),76,Maize flour,KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3253,Ethiopia (Kakuma),52,Rice,KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3253,Ethiopia (Kakuma),794,Milk (UHT),500 ML,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3253,Ethiopia (Kakuma),96,Oil (vegetable),L,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3253,Ethiopia (Kakuma),262,Beans (dry),KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3250,HongKong (Kakuma),76,Maize flour,KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3250,HongKong (Kakuma),52,Rice,KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3250,HongKong (Kakuma),794,Milk (UHT),500 ML,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3250,HongKong (Kakuma),96,Oil (vegetable),L,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3248,Kakuma 2,51,Maize,KG,KES,aggregate,Retail,37,47,10,78.72,77.08,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3248,Kakuma 2,76,Maize flour,KG,KES,aggregate,Retail,39,47,8,82.98,81.25,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3248,Kakuma 2,52,Rice,KG,KES,aggregate,Retail,39,47,8,82.98,81.25,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3248,Kakuma 2,794,Milk (UHT),500 ML,KES,aggregate,Retail,38,47,9,80.85,79.17,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3248,Kakuma 2,96,Oil (vegetable),L,KES,aggregate,Retail,39,47,8,82.98,81.25,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3248,Kakuma 2,262,Beans (dry),KG,KES,aggregate,Retail,39,47,8,82.98,81.25,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3251,Kakuma 3,51,Maize,KG,KES,aggregate,Retail,43,47,4,91.49,89.58,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3251,Kakuma 3,76,Maize flour,KG,KES,aggregate,Retail,43,47,4,91.49,89.58,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3251,Kakuma 3,148,Potatoes (Irish),KG,KES,aggregate,Retail,38,47,9,80.85,79.17,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3251,Kakuma 3,52,Rice,KG,KES,aggregate,Retail,43,47,4,91.49,89.58,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3251,Kakuma 3,451,Meat (goat),KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3251,Kakuma 3,794,Milk (UHT),500 ML,KES,aggregate,Retail,43,47,4,91.49,89.58,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3251,Kakuma 3,96,Oil (vegetable),L,KES,aggregate,Retail,43,47,4,91.49,89.58,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3251,Kakuma 3,262,Beans (dry),KG,KES,aggregate,Retail,43,47,4,91.49,89.58,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3249,Kakuma 4,51,Maize,KG,KES,aggregate,Retail,39,47,8,82.98,81.25,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3249,Kakuma 4,76,Maize flour,KG,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3249,Kakuma 4,52,Rice,KG,KES,aggregate,Retail,39,47,8,82.98,81.25,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3249,Kakuma 4,794,Milk (UHT),500 ML,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3249,Kakuma 4,96,Oil (vegetable),L,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3249,Kakuma 4,262,Beans (dry),KG,KES,aggregate,Retail,39,47,8,82.98,81.25,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3244,Kalobeyei (Village 1),51,Maize,KG,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,No keyword flag,
+KEN,3244,Kalobeyei (Village 1),76,Maize flour,KG,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,No keyword flag,
+KEN,3244,Kalobeyei (Village 1),52,Rice,KG,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,No keyword flag,
+KEN,3244,Kalobeyei (Village 1),794,Milk (UHT),500 ML,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,No keyword flag,
+KEN,3244,Kalobeyei (Village 1),185,Salt,200 G,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,No keyword flag,
+KEN,3244,Kalobeyei (Village 1),96,Oil (vegetable),L,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,No keyword flag,
+KEN,3244,Kalobeyei (Village 1),262,Beans (dry),KG,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,No keyword flag,
+KEN,3246,Kalobeyei (Village 2),51,Maize,KG,KES,aggregate,Retail,37,47,10,78.72,77.08,2023-01,2026-11,False,No keyword flag,
+KEN,3246,Kalobeyei (Village 2),76,Maize flour,KG,KES,aggregate,Retail,37,47,10,78.72,77.08,2023-01,2026-11,False,No keyword flag,
+KEN,3246,Kalobeyei (Village 2),52,Rice,KG,KES,aggregate,Retail,37,47,10,78.72,77.08,2023-01,2026-11,False,No keyword flag,
+KEN,3246,Kalobeyei (Village 2),794,Milk (UHT),500 ML,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,No keyword flag,
+KEN,3246,Kalobeyei (Village 2),96,Oil (vegetable),L,KES,aggregate,Retail,37,47,10,78.72,77.08,2023-01,2026-11,False,No keyword flag,
+KEN,3246,Kalobeyei (Village 2),262,Beans (dry),KG,KES,aggregate,Retail,37,47,10,78.72,77.08,2023-01,2026-11,False,No keyword flag,
+KEN,3245,Mogadishu (Kakuma),76,Maize flour,KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3245,Mogadishu (Kakuma),52,Rice,KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3245,Mogadishu (Kakuma),794,Milk (UHT),500 ML,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,3245,Mogadishu (Kakuma),96,Oil (vegetable),L,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+RWA,2374,Mugera,68,Cassava,KG,RWF,actual,Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,No keyword flag,
+RWA,2374,Mugera,74,Cassava flour,KG,RWF,actual,Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,No keyword flag,
+RWA,2374,Mugera,83,Potatoes,KG,RWF,actual,Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,No keyword flag,
+RWA,2374,Mugera,148,Potatoes (Irish),KG,RWF,actual,Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,No keyword flag,
+RWA,2374,Mugera,65,Sorghum,KG,RWF,actual,Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,No keyword flag,
+RWA,2374,Mugera,171,Fish (dry),KG,RWF,actual,Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,No keyword flag,
+RWA,2374,Mugera,97,Sugar,KG,RWF,actual,Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,No keyword flag,
+RWA,2374,Mugera,254,Bananas,KG,RWF,actual,Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,No keyword flag,
+RWA,2374,Mugera,181,Cabbage,KG,RWF,actual,Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,No keyword flag,
+RWA,2374,Mugera,455,Cassava leaves,KG,RWF,actual,Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,No keyword flag,
+RWA,2368,Mahama (Camp),74,Cassava flour,KG,RWF,actual,Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2368,Mahama (Camp),83,Potatoes,KG,RWF,actual,Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2368,Mahama (Camp),148,Potatoes (Irish),KG,RWF,actual,Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2368,Mahama (Camp),65,Sorghum,KG,RWF,actual,Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2368,Mahama (Camp),171,Fish (dry),KG,RWF,actual,Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2368,Mahama (Camp),97,Sugar,KG,RWF,actual,Retail,40,43,3,93.02,83.33,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2368,Mahama (Camp),254,Bananas,KG,RWF,actual,Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2368,Mahama (Camp),181,Cabbage,KG,RWF,actual,Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2368,Mahama (Camp),455,Cassava leaves,KG,RWF,actual,Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2381,Mugombwa,74,Cassava flour,KG,RWF,actual,Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,No keyword flag,
+RWA,2381,Mugombwa,148,Potatoes (Irish),KG,RWF,actual,Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,No keyword flag,
+RWA,2381,Mugombwa,65,Sorghum,KG,RWF,actual,Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,No keyword flag,
+RWA,2381,Mugombwa,171,Fish (dry),KG,RWF,actual,Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,No keyword flag,
+RWA,2381,Mugombwa,97,Sugar,KG,RWF,actual,Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,No keyword flag,
+RWA,2367,Mugombwa (Camp),74,Cassava flour,KG,RWF,actual,Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2367,Mugombwa (Camp),83,Potatoes,KG,RWF,actual,Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2367,Mugombwa (Camp),148,Potatoes (Irish),KG,RWF,actual,Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2367,Mugombwa (Camp),65,Sorghum,KG,RWF,actual,Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2367,Mugombwa (Camp),97,Sugar,KG,RWF,actual,Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2367,Mugombwa (Camp),62,Oil (palm),L,RWF,actual,Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2367,Mugombwa (Camp),254,Bananas,KG,RWF,actual,Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2367,Mugombwa (Camp),181,Cabbage,KG,RWF,actual,Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2359,Kigeme,74,Cassava flour,KG,RWF,actual,Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,No keyword flag,
+RWA,2359,Kigeme,148,Potatoes (Irish),KG,RWF,actual,Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,No keyword flag,
+RWA,2359,Kigeme,65,Sorghum,KG,RWF,actual,Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,No keyword flag,
+RWA,2359,Kigeme,171,Fish (dry),KG,RWF,actual,Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,No keyword flag,
+RWA,2359,Kigeme,97,Sugar,KG,RWF,actual,Retail,40,43,3,93.02,83.33,2023-01,2026-07,False,No keyword flag,
+RWA,2359,Kigeme,62,Oil (palm),L,RWF,actual,Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,No keyword flag,
+RWA,2359,Kigeme,254,Bananas,KG,RWF,actual,Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,No keyword flag,
+RWA,2371,Kigeme (Camp),74,Cassava flour,KG,RWF,actual,Retail,40,43,3,93.02,83.33,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2371,Kigeme (Camp),83,Potatoes,KG,RWF,actual,Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2371,Kigeme (Camp),148,Potatoes (Irish),KG,RWF,actual,Retail,40,43,3,93.02,83.33,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2371,Kigeme (Camp),65,Sorghum,KG,RWF,actual,Retail,40,43,3,93.02,83.33,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2371,Kigeme (Camp),97,Sugar,KG,RWF,actual,Retail,40,43,3,93.02,83.33,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2371,Kigeme (Camp),254,Bananas,KG,RWF,actual,Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2371,Kigeme (Camp),181,Cabbage,KG,RWF,actual,Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2376,Kiziba (Camp),171,Fish (dry),KG,RWF,actual,Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2376,Kiziba (Camp),97,Sugar,KG,RWF,actual,Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2368,Mahama (Camp),51,Maize,KG,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2368,Mahama (Camp),76,Maize flour,KG,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2368,Mahama (Camp),71,Rice (local),KG,RWF,"actual,aggregate",Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2368,Mahama (Camp),185,Salt,KG,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2368,Mahama (Camp),137,Oil,L,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2368,Mahama (Camp),262,Beans (dry),KG,RWF,"actual,aggregate",Retail,38,43,5,88.37,79.17,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2381,Mugombwa,76,Maize flour,KG,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,No keyword flag,
+RWA,2381,Mugombwa,379,"Rice (long grain, high quality, local)",KG,RWF,"actual,aggregate",Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,No keyword flag,
+RWA,2381,Mugombwa,185,Salt,KG,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,No keyword flag,
+RWA,2381,Mugombwa,137,Oil,L,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,No keyword flag,
+RWA,2381,Mugombwa,262,Beans (dry),KG,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,No keyword flag,
+RWA,2367,Mugombwa (Camp),51,Maize,KG,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2367,Mugombwa (Camp),76,Maize flour,KG,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2367,Mugombwa (Camp),379,"Rice (long grain, high quality, local)",KG,RWF,"actual,aggregate",Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2367,Mugombwa (Camp),185,Salt,KG,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2367,Mugombwa (Camp),137,Oil,L,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2367,Mugombwa (Camp),262,Beans (dry),KG,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2359,Kigeme,51,Maize,KG,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,No keyword flag,
+RWA,2359,Kigeme,76,Maize flour,KG,RWF,"actual,aggregate",Retail,40,43,3,93.02,83.33,2023-01,2026-07,False,No keyword flag,
+RWA,2359,Kigeme,379,"Rice (long grain, high quality, local)",KG,RWF,"actual,aggregate",Retail,40,43,3,93.02,83.33,2023-01,2026-07,False,No keyword flag,
+RWA,2359,Kigeme,185,Salt,KG,RWF,"actual,aggregate",Retail,40,43,3,93.02,83.33,2023-01,2026-07,False,No keyword flag,
+RWA,2359,Kigeme,137,Oil,L,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,No keyword flag,
+RWA,2359,Kigeme,262,Beans (dry),KG,RWF,"actual,aggregate",Retail,40,43,3,93.02,83.33,2023-01,2026-07,False,No keyword flag,
+RWA,2371,Kigeme (Camp),51,Maize,KG,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2371,Kigeme (Camp),76,Maize flour,KG,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2371,Kigeme (Camp),379,"Rice (long grain, high quality, local)",KG,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2371,Kigeme (Camp),185,Salt,KG,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2371,Kigeme (Camp),137,Oil,L,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2371,Kigeme (Camp),262,Beans (dry),KG,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2376,Kiziba (Camp),51,Maize,KG,RWF,"actual,aggregate",Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2376,Kiziba (Camp),76,Maize flour,KG,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2376,Kiziba (Camp),185,Salt,KG,RWF,"actual,aggregate",Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2376,Kiziba (Camp),137,Oil,L,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2376,Kiziba (Camp),262,Beans (dry),KG,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,2374,Mugera,381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,37,44,7,84.09,77.08,2023-01,2026-08,False,No keyword flag,
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,42,44,2,95.45,87.5,2023-01,2026-08,False,Review specialized market context,camp
+RWA,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,42,44,2,95.45,87.5,2023-01,2026-08,False,Review specialized market context,camp
+RWA,2381,Mugombwa,381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,38,39,1,97.44,79.17,2023-01,2026-03,False,No keyword flag,
+RWA,2359,Kigeme,381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,41,44,3,93.18,85.42,2023-01,2026-08,False,No keyword flag,
+RWA,2377,Karongi,381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,39,44,5,88.64,81.25,2023-01,2026-08,False,No keyword flag,
+RWA,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,42,44,2,95.45,87.5,2023-01,2026-08,False,Review specialized market context,camp
+TZA,80,Arusha (urban),51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,80,Arusha (urban),352,Millet (bulrush),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,80,Arusha (urban),353,Millet (finger),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,80,Arusha (urban),148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,80,Arusha (urban),52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,80,Arusha (urban),65,Sorghum,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,80,Arusha (urban),50,Beans,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,2799,Ilala (Buguruni),51,Maize,100 KG,TZS,actual,Wholesale,41,45,4,91.11,85.42,2023-01,2026-09,False,No keyword flag,
+TZA,2799,Ilala (Buguruni),148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,40,45,5,88.89,83.33,2023-01,2026-09,False,No keyword flag,
+TZA,2799,Ilala (Buguruni),52,Rice,100 KG,TZS,actual,Wholesale,41,45,4,91.11,85.42,2023-01,2026-09,False,No keyword flag,
+TZA,2799,Ilala (Buguruni),50,Beans,100 KG,TZS,actual,Wholesale,41,45,4,91.11,85.42,2023-01,2026-09,False,No keyword flag,
+TZA,2800,Kinondoni (Tandale),51,Maize,100 KG,TZS,actual,Wholesale,37,45,8,82.22,77.08,2023-01,2026-09,False,No keyword flag,
+TZA,2800,Kinondoni (Tandale),352,Millet (bulrush),100 KG,TZS,actual,Wholesale,37,45,8,82.22,77.08,2023-01,2026-09,False,No keyword flag,
+TZA,2800,Kinondoni (Tandale),353,Millet (finger),100 KG,TZS,actual,Wholesale,37,45,8,82.22,77.08,2023-01,2026-09,False,No keyword flag,
+TZA,2800,Kinondoni (Tandale),148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,37,45,8,82.22,77.08,2023-01,2026-09,False,No keyword flag,
+TZA,2800,Kinondoni (Tandale),52,Rice,100 KG,TZS,actual,Wholesale,37,45,8,82.22,77.08,2023-01,2026-09,False,No keyword flag,
+TZA,2800,Kinondoni (Tandale),65,Sorghum,100 KG,TZS,actual,Wholesale,37,45,8,82.22,77.08,2023-01,2026-09,False,No keyword flag,
+TZA,2800,Kinondoni (Tandale),84,Wheat,100 KG,TZS,actual,Wholesale,37,45,8,82.22,77.08,2023-01,2026-09,False,No keyword flag,
+TZA,2800,Kinondoni (Tandale),50,Beans,100 KG,TZS,actual,Wholesale,37,45,8,82.22,77.08,2023-01,2026-09,False,No keyword flag,
+TZA,85,Iringa Urban,51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,85,Iringa Urban,352,Millet (bulrush),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,85,Iringa Urban,353,Millet (finger),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,85,Iringa Urban,148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,85,Iringa Urban,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,85,Iringa Urban,65,Sorghum,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,85,Iringa Urban,84,Wheat,100 KG,TZS,actual,Wholesale,39,45,6,86.67,81.25,2023-01,2026-09,False,No keyword flag,
+TZA,85,Iringa Urban,50,Beans,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,82,Bukoba,51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,82,Bukoba,352,Millet (bulrush),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,82,Bukoba,353,Millet (finger),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,82,Bukoba,148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,82,Bukoba,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,82,Bukoba,65,Sorghum,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,82,Bukoba,84,Wheat,100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,82,Bukoba,50,Beans,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,90,Moshi,51,Maize,100 KG,TZS,actual,Wholesale,42,45,3,93.33,87.5,2023-01,2026-09,False,No keyword flag,
+TZA,90,Moshi,148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,42,45,3,93.33,87.5,2023-01,2026-09,False,No keyword flag,
+TZA,90,Moshi,52,Rice,100 KG,TZS,actual,Wholesale,42,45,3,93.33,87.5,2023-01,2026-09,False,No keyword flag,
+TZA,90,Moshi,50,Beans,100 KG,TZS,actual,Wholesale,42,45,3,93.33,87.5,2023-01,2026-09,False,No keyword flag,
+TZA,87,Lindi,51,Maize,100 KG,TZS,actual,Wholesale,41,45,4,91.11,85.42,2023-01,2026-09,False,No keyword flag,
+TZA,87,Lindi,148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,41,45,4,91.11,85.42,2023-01,2026-09,False,No keyword flag,
+TZA,87,Lindi,52,Rice,100 KG,TZS,actual,Wholesale,41,45,4,91.11,85.42,2023-01,2026-09,False,No keyword flag,
+TZA,87,Lindi,50,Beans,100 KG,TZS,actual,Wholesale,40,45,5,88.89,83.33,2023-01,2026-09,False,No keyword flag,
+TZA,89,Morogoro,51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,89,Morogoro,352,Millet (bulrush),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,89,Morogoro,353,Millet (finger),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,89,Morogoro,148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,89,Morogoro,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,89,Morogoro,65,Sorghum,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,89,Morogoro,84,Wheat,100 KG,TZS,actual,Wholesale,42,45,3,93.33,87.5,2023-01,2026-09,False,No keyword flag,
+TZA,89,Morogoro,50,Beans,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,91,Mtwara DC,51,Maize,100 KG,TZS,actual,Wholesale,42,45,3,93.33,87.5,2023-01,2026-09,False,No keyword flag,
+TZA,91,Mtwara DC,353,Millet (finger),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,91,Mtwara DC,148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,42,45,3,93.33,87.5,2023-01,2026-09,False,No keyword flag,
+TZA,91,Mtwara DC,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,91,Mtwara DC,65,Sorghum,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,91,Mtwara DC,50,Beans,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,92,Mwanza,51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,92,Mwanza,352,Millet (bulrush),100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,92,Mwanza,148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,92,Mwanza,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,92,Mwanza,65,Sorghum,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,92,Mwanza,50,Beans,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,100,Sumbawanga,51,Maize,100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,100,Sumbawanga,353,Millet (finger),100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,100,Sumbawanga,148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,41,45,4,91.11,85.42,2023-01,2026-09,False,No keyword flag,
+TZA,100,Sumbawanga,52,Rice,100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,100,Sumbawanga,84,Wheat,100 KG,TZS,actual,Wholesale,38,45,7,84.44,79.17,2023-01,2026-09,False,No keyword flag,
+TZA,100,Sumbawanga,50,Beans,100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,95,Songea,51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,95,Songea,148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,95,Songea,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,95,Songea,50,Beans,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,93,Shinyanga,51,Maize,100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,93,Shinyanga,352,Millet (bulrush),100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,93,Shinyanga,353,Millet (finger),100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,93,Shinyanga,148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,93,Shinyanga,52,Rice,100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,93,Shinyanga,65,Sorghum,100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,93,Shinyanga,84,Wheat,100 KG,TZS,actual,Wholesale,36,45,9,80.0,75.0,2023-01,2026-09,False,No keyword flag,
+TZA,93,Shinyanga,50,Beans,100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,96,Tabora,51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,96,Tabora,353,Millet (finger),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,96,Tabora,148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,96,Tabora,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,96,Tabora,65,Sorghum,100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,96,Tabora,50,Beans,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,5527,Tanga,51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,5527,Tanga,353,Millet (finger),100 KG,TZS,actual,Wholesale,38,45,7,84.44,79.17,2023-01,2026-09,False,No keyword flag,
+TZA,5527,Tanga,148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,5527,Tanga,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,5527,Tanga,65,Sorghum,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,5527,Tanga,84,Wheat,100 KG,TZS,actual,Wholesale,36,45,9,80.0,75.0,2023-01,2026-09,False,No keyword flag,
+TZA,5527,Tanga,50,Beans,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,2801,Temeke (Tandika),51,Maize,100 KG,TZS,actual,Wholesale,37,44,7,84.09,77.08,2023-02,2026-09,False,No keyword flag,
+TZA,2801,Temeke (Tandika),352,Millet (bulrush),100 KG,TZS,actual,Wholesale,37,44,7,84.09,77.08,2023-02,2026-09,False,No keyword flag,
+TZA,2801,Temeke (Tandika),353,Millet (finger),100 KG,TZS,actual,Wholesale,37,44,7,84.09,77.08,2023-02,2026-09,False,No keyword flag,
+TZA,2801,Temeke (Tandika),148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,37,44,7,84.09,77.08,2023-02,2026-09,False,No keyword flag,
+TZA,2801,Temeke (Tandika),52,Rice,100 KG,TZS,actual,Wholesale,37,44,7,84.09,77.08,2023-02,2026-09,False,No keyword flag,
+TZA,2801,Temeke (Tandika),65,Sorghum,100 KG,TZS,actual,Wholesale,37,44,7,84.09,77.08,2023-02,2026-09,False,No keyword flag,
+TZA,2801,Temeke (Tandika),50,Beans,100 KG,TZS,actual,Wholesale,37,44,7,84.09,77.08,2023-02,2026-09,False,No keyword flag,
+TZA,84,Dodoma (Majengo),51,Maize,100 KG,TZS,actual,Wholesale,43,44,1,97.73,89.58,2023-02,2026-09,False,No keyword flag,
+TZA,84,Dodoma (Majengo),352,Millet (bulrush),100 KG,TZS,actual,Wholesale,43,44,1,97.73,89.58,2023-02,2026-09,False,No keyword flag,
+TZA,84,Dodoma (Majengo),353,Millet (finger),100 KG,TZS,actual,Wholesale,43,44,1,97.73,89.58,2023-02,2026-09,False,No keyword flag,
+TZA,84,Dodoma (Majengo),148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,43,44,1,97.73,89.58,2023-02,2026-09,False,No keyword flag,
+TZA,84,Dodoma (Majengo),52,Rice,100 KG,TZS,actual,Wholesale,43,44,1,97.73,89.58,2023-02,2026-09,False,No keyword flag,
+TZA,84,Dodoma (Majengo),65,Sorghum,100 KG,TZS,actual,Wholesale,43,44,1,97.73,89.58,2023-02,2026-09,False,No keyword flag,
+TZA,84,Dodoma (Majengo),50,Beans,100 KG,TZS,actual,Wholesale,43,44,1,97.73,89.58,2023-02,2026-09,False,No keyword flag,
+TZA,90,Moshi,353,Millet (finger),100 KG,TZS,actual,Wholesale,40,44,4,90.91,83.33,2023-02,2026-09,False,No keyword flag,
+TZA,99,Musoma,51,Maize,100 KG,TZS,actual,Wholesale,42,44,2,95.45,87.5,2023-02,2026-09,False,No keyword flag,
+TZA,99,Musoma,353,Millet (finger),100 KG,TZS,actual,Wholesale,41,44,3,93.18,85.42,2023-02,2026-09,False,No keyword flag,
+TZA,99,Musoma,148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,42,44,2,95.45,87.5,2023-02,2026-09,False,No keyword flag,
+TZA,99,Musoma,52,Rice,100 KG,TZS,actual,Wholesale,39,44,5,88.64,81.25,2023-02,2026-09,False,No keyword flag,
+TZA,99,Musoma,65,Sorghum,100 KG,TZS,actual,Wholesale,41,44,3,93.18,85.42,2023-02,2026-09,False,No keyword flag,
+TZA,4601,Mbeya (SIDO),51,Maize,100 KG,TZS,actual,Wholesale,38,44,6,86.36,79.17,2023-02,2026-09,False,No keyword flag,
+TZA,4601,Mbeya (SIDO),148,Potatoes (Irish),100 KG,TZS,actual,Wholesale,37,44,7,84.09,77.08,2023-02,2026-09,False,No keyword flag,
+TZA,4601,Mbeya (SIDO),52,Rice,100 KG,TZS,actual,Wholesale,38,44,6,86.36,79.17,2023-02,2026-09,False,No keyword flag,
+TZA,4601,Mbeya (SIDO),65,Sorghum,100 KG,TZS,actual,Wholesale,37,44,7,84.09,77.08,2023-02,2026-09,False,No keyword flag,
+TZA,4601,Mbeya (SIDO),84,Wheat,100 KG,TZS,actual,Wholesale,36,44,8,81.82,75.0,2023-02,2026-09,False,No keyword flag,
+TZA,4601,Mbeya (SIDO),50,Beans,100 KG,TZS,actual,Wholesale,38,44,6,86.36,79.17,2023-02,2026-09,False,No keyword flag,
+TZA,99,Musoma,352,Millet (bulrush),100 KG,TZS,actual,Wholesale,37,43,6,86.05,77.08,2023-03,2026-09,False,No keyword flag,
+TZA,90,Moshi,84,Wheat,100 KG,TZS,actual,Wholesale,39,42,3,92.86,81.25,2023-04,2026-09,False,No keyword flag,
+TZA,99,Musoma,50,Beans,100 KG,TZS,actual,Wholesale,39,40,1,97.5,81.25,2023-06,2026-09,False,No keyword flag,
+TZA,4601,Mbeya (SIDO),353,Millet (finger),100 KG,TZS,actual,Wholesale,37,38,1,97.37,77.08,2023-08,2026-09,False,No keyword flag,
+TZA,5527,Tanga,352,Millet (bulrush),100 KG,TZS,actual,Wholesale,37,38,1,97.37,77.08,2023-08,2026-09,False,No keyword flag,

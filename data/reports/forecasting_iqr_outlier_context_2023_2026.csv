@@ -1,0 +1,53 @@
+﻿countryiso3,market_id,market,commodity_id,commodity,unit,currency,priceflag,pricetype,date,month,previous_month,previous_price,flagged_price,change_from_previous_percent,following_month,following_price,change_to_following_percent,series_median,deviation_from_median_percent,iqr_flag_type,iqr_lower_bound,iqr_upper_bound,review_status
+KEN,3252,Dagahaley (Daadab),52,Rice,KG,KES,aggregate,Retail,2023-11-15,2023-11,2023-10,124.22,144.88,16.63,2023-12,157.04,8.39,117.12,23.7,Upper IQR flag,94.24,137.76,Requires manual review
+KEN,3252,Dagahaley (Daadab),52,Rice,KG,KES,aggregate,Retail,2023-12-15,2023-12,2023-11,144.88,157.04,8.39,2024-01,125.85,-19.86,117.12,34.08,Upper IQR flag,94.24,137.76,Requires manual review
+KEN,3252,Dagahaley (Daadab),76,Maize flour,KG,KES,aggregate,Retail,2023-11-15,2023-11,2023-10,109.7,150.47,37.16,2023-12,121.31,-19.38,100.0,50.47,Upper IQR flag,85.26,119.02,Requires manual review
+KEN,3252,Dagahaley (Daadab),76,Maize flour,KG,KES,aggregate,Retail,2023-12-15,2023-12,2023-11,150.47,121.31,-19.38,2024-01,103.86,-14.38,100.0,21.31,Upper IQR flag,85.26,119.02,Requires manual review
+KEN,3254,Hagadera (Daadab),52,Rice,KG,KES,aggregate,Retail,2023-11-15,2023-11,2023-10,118.7,133.94,12.84,2023-12,139.25,3.96,104.38,28.32,Upper IQR flag,86.12,125.64,Requires manual review
+KEN,3254,Hagadera (Daadab),52,Rice,KG,KES,aggregate,Retail,2023-12-15,2023-12,2023-11,133.94,139.25,3.96,2024-01,122.19,-12.25,104.38,33.41,Upper IQR flag,86.12,125.64,Requires manual review
+KEN,3254,Hagadera (Daadab),52,Rice,KG,KES,aggregate,Retail,2024-02-15,2024-02,2024-01,122.19,126.81,3.78,2024-03,123.5,-2.61,104.38,21.49,Upper IQR flag,86.12,125.64,Requires manual review
+KEN,3255,IFO (Daadab),51,Maize,KG,KES,aggregate,Retail,2023-08-15,2023-08,2023-07,67.28,92.89,38.06,2023-09,68.33,-26.44,70.0,32.7,Upper IQR flag,61.75,76.37,Requires manual review
+KEN,3255,IFO (Daadab),51,Maize,KG,KES,aggregate,Retail,2023-11-15,2023-11,2023-10,68.62,88.62,29.15,2023-12,84.73,-4.39,70.0,26.6,Upper IQR flag,61.75,76.37,Requires manual review
+KEN,3255,IFO (Daadab),51,Maize,KG,KES,aggregate,Retail,2023-12-15,2023-12,2023-11,88.62,84.73,-4.39,2024-01,75.88,-10.44,70.0,21.04,Upper IQR flag,61.75,76.37,Requires manual review
+KEN,3255,IFO (Daadab),51,Maize,KG,KES,aggregate,Retail,2024-03-15,2024-03,2024-02,75.84,79.1,4.3,2024-04,77.21,-2.39,70.0,13.0,Upper IQR flag,61.75,76.37,Requires manual review
+KEN,3255,IFO (Daadab),51,Maize,KG,KES,aggregate,Retail,2024-04-15,2024-04,2024-03,79.1,77.21,-2.39,2024-05,80.0,3.61,70.0,10.3,Upper IQR flag,61.75,76.37,Requires manual review
+KEN,3255,IFO (Daadab),51,Maize,KG,KES,aggregate,Retail,2024-05-15,2024-05,2024-04,77.21,80.0,3.61,2024-06,77.36,-3.3,70.0,14.29,Upper IQR flag,61.75,76.37,Requires manual review
+KEN,3255,IFO (Daadab),51,Maize,KG,KES,aggregate,Retail,2024-06-15,2024-06,2024-05,80.0,77.36,-3.3,2024-07,72.45,-6.35,70.0,10.51,Upper IQR flag,61.75,76.37,Requires manual review
+KEN,3255,IFO (Daadab),51,Maize,KG,KES,aggregate,Retail,2025-12-15,2025-12,2025-11,65.18,60.0,-7.95,2026-01,66.46,10.77,70.0,-14.29,Lower IQR flag,61.75,76.37,Requires manual review
+KEN,3255,IFO (Daadab),52,Rice,KG,KES,aggregate,Retail,2023-08-15,2023-08,2023-07,109.9,106.0,-3.55,2023-09,115.06,8.55,117.73,-9.96,Lower IQR flag,106.09,128.95,Requires manual review
+KEN,3255,IFO (Daadab),52,Rice,KG,KES,aggregate,Retail,2023-11-15,2023-11,2023-10,114.26,144.71,26.65,2023-12,161.81,11.82,117.73,22.92,Upper IQR flag,106.09,128.95,Requires manual review
+KEN,3255,IFO (Daadab),52,Rice,KG,KES,aggregate,Retail,2023-12-15,2023-12,2023-11,144.71,161.81,11.82,2024-01,127.67,-21.1,117.73,37.44,Upper IQR flag,106.09,128.95,Requires manual review
+KEN,3255,IFO (Daadab),52,Rice,KG,KES,aggregate,Retail,2024-03-15,2024-03,2024-02,121.05,148.71,22.85,2024-04,149.08,0.25,117.73,26.31,Upper IQR flag,106.09,128.95,Requires manual review
+KEN,3255,IFO (Daadab),52,Rice,KG,KES,aggregate,Retail,2024-04-15,2024-04,2024-03,148.71,149.08,0.25,2024-05,126.84,-14.92,117.73,26.63,Upper IQR flag,106.09,128.95,Requires manual review
+KEN,3255,IFO (Daadab),52,Rice,KG,KES,aggregate,Retail,2024-06-15,2024-06,2024-05,126.84,132.72,4.64,2024-07,127.78,-3.72,117.73,12.73,Upper IQR flag,106.09,128.95,Requires manual review
+KEN,3255,IFO (Daadab),58,Wheat flour,KG,KES,aggregate,Retail,2023-01-15,2023-01,2022-12,,118.64,,2023-02,116.8,-1.55,100.53,18.01,Upper IQR flag,89.84,116.93,Requires manual review
+KEN,3255,IFO (Daadab),58,Wheat flour,KG,KES,aggregate,Retail,2023-11-15,2023-11,2023-10,105.79,137.47,29.95,2023-12,,,100.53,36.74,Upper IQR flag,89.84,116.93,Requires manual review
+KEN,3255,IFO (Daadab),76,Maize flour,KG,KES,aggregate,Retail,2023-04-15,2023-04,2023-03,110.3,115.93,5.1,2023-05,109.63,-5.43,100.82,14.99,Upper IQR flag,91.45,114.25,Requires manual review
+KEN,3255,IFO (Daadab),76,Maize flour,KG,KES,aggregate,Retail,2023-09-15,2023-09,2023-08,107.22,117.28,9.38,2023-10,104.18,-11.17,100.82,16.33,Upper IQR flag,91.45,114.25,Requires manual review
+KEN,3255,IFO (Daadab),76,Maize flour,KG,KES,aggregate,Retail,2023-11-15,2023-11,2023-10,104.18,137.8,32.27,2023-12,127.98,-7.13,100.82,36.68,Upper IQR flag,91.45,114.25,Requires manual review
+KEN,3255,IFO (Daadab),76,Maize flour,KG,KES,aggregate,Retail,2023-12-15,2023-12,2023-11,137.8,127.98,-7.13,2024-01,108.62,-15.13,100.82,26.94,Upper IQR flag,91.45,114.25,Requires manual review
+RWA,2359,Kigeme,76,Maize flour,KG,RWF,"actual,aggregate",Retail,2024-07-15,2024-07,2024-06,647.5,533.33,-17.63,2024-08,600.0,12.5,846.49,-37.0,Lower IQR flag,544.84,1153.21,Requires manual review
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,2024-02-15,2024-02,2024-01,993.55,622.22,-37.37,2024-03,500.0,-19.64,1243.86,-49.98,Lower IQR flag,677.29,2014.51,Requires manual review
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,2024-03-15,2024-03,2024-02,622.22,500.0,-19.64,2024-04,1195.65,139.13,1243.86,-59.8,Lower IQR flag,677.29,2014.51,Requires manual review
+RWA,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,2026-03-15,2026-03,2026-02,1742.86,2035.42,16.79,2026-04,,,1243.86,63.64,Upper IQR flag,677.29,2014.51,Requires manual review
+TZA,80,Arusha (urban),51,Maize,100 KG,TZS,actual,Wholesale,2023-03-15,2023-03,2023-02,108667.0,122615.0,12.84,2023-04,111444.0,-9.11,73335.5,67.2,Upper IQR flag,36673.75,114245.75,Requires manual review
+TZA,80,Arusha (urban),52,Rice,100 KG,TZS,actual,Wholesale,2024-06-15,2024-06,2024-05,270000.0,215000.0,-20.37,2024-07,215000.0,0.0,280000.0,-23.21,Lower IQR flag,223317.5,338009.5,Requires manual review
+TZA,80,Arusha (urban),52,Rice,100 KG,TZS,actual,Wholesale,2024-07-15,2024-07,2024-06,215000.0,215000.0,0.0,2024-08,215000.0,0.0,280000.0,-23.21,Lower IQR flag,223317.5,338009.5,Requires manual review
+TZA,80,Arusha (urban),52,Rice,100 KG,TZS,actual,Wholesale,2024-08-15,2024-08,2024-07,215000.0,215000.0,0.0,2024-09,223462.0,3.94,280000.0,-23.21,Lower IQR flag,223317.5,338009.5,Requires manual review
+TZA,80,Arusha (urban),52,Rice,100 KG,TZS,actual,Wholesale,2024-12-15,2024-12,2024-11,228333.0,216667.0,-5.11,2025-01,272083.0,25.58,280000.0,-22.62,Lower IQR flag,223317.5,338009.5,Requires manual review
+TZA,80,Arusha (urban),52,Rice,100 KG,TZS,actual,Wholesale,2026-04-15,2026-04,2026-03,280000.0,216500.0,-22.68,2026-05,210250.0,-2.89,280000.0,-22.68,Lower IQR flag,223317.5,338009.5,Requires manual review
+TZA,80,Arusha (urban),52,Rice,100 KG,TZS,actual,Wholesale,2026-05-15,2026-05,2026-04,216500.0,210250.0,-2.89,2026-06,259808.0,23.57,280000.0,-24.91,Lower IQR flag,223317.5,338009.5,Requires manual review
+TZA,82,Bukoba,51,Maize,100 KG,TZS,actual,Wholesale,2024-04-15,2024-04,2024-03,76591.0,55000.0,-28.19,2024-05,51577.0,-6.22,87887.5,-37.42,Lower IQR flag,57119.12,122092.12,Requires manual review
+TZA,82,Bukoba,51,Maize,100 KG,TZS,actual,Wholesale,2024-05-15,2024-05,2024-04,55000.0,51577.0,-6.22,2024-06,53818.0,4.34,87887.5,-41.31,Lower IQR flag,57119.12,122092.12,Requires manual review
+TZA,82,Bukoba,51,Maize,100 KG,TZS,actual,Wholesale,2024-06-15,2024-06,2024-05,51577.0,53818.0,4.34,2024-07,60467.0,12.35,87887.5,-38.76,Lower IQR flag,57119.12,122092.12,Requires manual review
+TZA,82,Bukoba,84,Wheat,100 KG,TZS,actual,Wholesale,2023-05-15,2023-05,2023-04,205000.0,225000.0,9.76,2023-06,220556.0,-1.98,190000.0,18.42,Upper IQR flag,178403.5,209327.5,Requires manual review
+TZA,82,Bukoba,84,Wheat,100 KG,TZS,actual,Wholesale,2023-06-15,2023-06,2023-05,225000.0,220556.0,-1.98,2023-07,225000.0,2.01,190000.0,16.08,Upper IQR flag,178403.5,209327.5,Requires manual review
+TZA,82,Bukoba,84,Wheat,100 KG,TZS,actual,Wholesale,2023-07-15,2023-07,2023-06,220556.0,225000.0,2.01,2023-08,225000.0,0.0,190000.0,18.42,Upper IQR flag,178403.5,209327.5,Requires manual review
+TZA,82,Bukoba,84,Wheat,100 KG,TZS,actual,Wholesale,2023-08-15,2023-08,2023-07,225000.0,225000.0,0.0,2023-09,,,190000.0,18.42,Upper IQR flag,178403.5,209327.5,Requires manual review
+TZA,82,Bukoba,84,Wheat,100 KG,TZS,actual,Wholesale,2023-10-15,2023-10,2023-09,,220385.0,,2023-11,211154.0,-4.19,190000.0,15.99,Upper IQR flag,178403.5,209327.5,Requires manual review
+TZA,82,Bukoba,84,Wheat,100 KG,TZS,actual,Wholesale,2023-11-15,2023-11,2023-10,220385.0,211154.0,-4.19,2023-12,209000.0,-1.02,190000.0,11.13,Upper IQR flag,178403.5,209327.5,Requires manual review
+TZA,82,Bukoba,84,Wheat,100 KG,TZS,actual,Wholesale,2024-01-15,2024-01,2023-12,209000.0,210000.0,0.48,2024-02,,,190000.0,10.53,Upper IQR flag,178403.5,209327.5,Requires manual review
+TZA,85,Iringa Urban,51,Maize,100 KG,TZS,actual,Wholesale,2023-03-15,2023-03,2023-02,100000.0,115000.0,15.0,2023-04,120000.0,4.35,69633.5,65.15,Upper IQR flag,25336.5,106084.5,Requires manual review
+TZA,85,Iringa Urban,51,Maize,100 KG,TZS,actual,Wholesale,2023-04-15,2023-04,2023-03,115000.0,120000.0,4.35,2023-05,93333.0,-22.22,69633.5,72.33,Upper IQR flag,25336.5,106084.5,Requires manual review
+TZA,85,Iringa Urban,52,Rice,100 KG,TZS,actual,Wholesale,2024-08-15,2024-08,2024-07,195000.0,167500.0,-14.1,2024-09,184615.0,10.22,247902.0,-32.43,Lower IQR flag,172412.88,325721.88,Requires manual review
+TZA,90,Moshi,84,Wheat,100 KG,TZS,actual,Wholesale,2025-01-15,2025-01,2024-12,181111.0,132500.0,-26.84,2025-02,167500.0,26.42,180000.0,-26.39,Lower IQR flag,138461.25,236923.25,Requires manual review

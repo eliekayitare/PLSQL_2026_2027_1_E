@@ -1,0 +1,23 @@
+﻿countryiso3,priority_group,market_id,market,commodity,currency,unit,observed_months,missing_months_48,full_period_coverage_percent,average_price,standard_deviation,cv_percent,iqr_flagged_observations,iqr_flag_rate_percent,context_review
+KEN,Maize-related,3255,IFO (Daadab),Maize flour,KES,KG,47,1,97.92,104.37,7.88,7.55,4,8.51,Review specialized market context
+KEN,Maize-related,3255,IFO (Daadab),Maize,KES,KG,46,2,95.83,70.86,6.27,8.85,8,17.39,Review specialized market context
+KEN,Maize-related,3252,Dagahaley (Daadab),Maize flour,KES,KG,45,3,93.75,102.72,10.67,10.39,2,4.44,Review specialized market context
+KEN,Rice-related,3255,IFO (Daadab),Rice,KES,KG,47,1,97.92,120.25,11.01,9.15,6,12.77,Review specialized market context
+KEN,Rice-related,3252,Dagahaley (Daadab),Rice,KES,KG,45,3,93.75,117.4,10.29,8.76,2,4.44,Review specialized market context
+KEN,Rice-related,3254,Hagadera (Daadab),Rice,KES,KG,45,3,93.75,108.14,9.4,8.69,3,6.67,Review specialized market context
+KEN,Wheat-related,3255,IFO (Daadab),Wheat flour,KES,KG,36,12,75.0,104.75,7.92,7.57,2,5.56,Review specialized market context
+RWA,Maize-related,2359,Kigeme,Maize flour,RWF,KG,40,8,83.33,833.6,121.4,14.56,1,2.5,No keyword flag
+RWA,Maize-related,2368,Mahama (Camp),Maize,RWF,KG,39,9,81.25,538.05,127.56,23.71,0,0.0,Review specialized market context
+RWA,Maize-related,2368,Mahama (Camp),Maize flour,RWF,KG,39,9,81.25,938.13,65.39,6.97,0,0.0,Review specialized market context
+RWA,Rice-related,2372,Nyabiheke (Camp),"Rice (imported, Tanzanian)",RWF,KG,42,6,87.5,1307.95,332.59,25.43,3,7.14,Review specialized market context
+RWA,Rice-related,2368,Mahama (Camp),"Rice (imported, Tanzanian)",RWF,KG,42,6,87.5,1295.39,188.79,14.57,0,0.0,Review specialized market context
+RWA,Rice-related,2376,Kiziba (Camp),"Rice (imported, Tanzanian)",RWF,KG,42,6,87.5,1485.98,231.67,15.59,0,0.0,Review specialized market context
+TZA,Maize-related,80,Arusha (urban),Maize,TZS,100 KG,44,4,91.67,78771.5,16182.98,20.54,1,2.27,No keyword flag
+TZA,Maize-related,85,Iringa Urban,Maize,TZS,100 KG,44,4,91.67,68616.25,18726.31,27.29,2,4.55,No keyword flag
+TZA,Maize-related,82,Bukoba,Maize,TZS,100 KG,44,4,91.67,87503.45,15579.7,17.8,3,6.82,No keyword flag
+TZA,Rice-related,80,Arusha (urban),Rice,TZS,100 KG,44,4,91.67,271991.5,28470.47,10.47,6,13.64,No keyword flag
+TZA,Rice-related,85,Iringa Urban,Rice,TZS,100 KG,44,4,91.67,245003.45,32457.02,13.25,1,2.27,No keyword flag
+TZA,Rice-related,82,Bukoba,Rice,TZS,100 KG,44,4,91.67,244807.75,26513.74,10.83,0,0.0,No keyword flag
+TZA,Wheat-related,82,Bukoba,Wheat,TZS,100 KG,43,5,89.58,196068.28,11928.98,6.08,7,16.28,No keyword flag
+TZA,Wheat-related,89,Morogoro,Wheat,TZS,100 KG,42,6,87.5,169877.1,46253.0,27.23,0,0.0,No keyword flag
+TZA,Wheat-related,90,Moshi,Wheat,TZS,100 KG,39,9,81.25,185156.23,20084.18,10.85,1,2.56,No keyword flag

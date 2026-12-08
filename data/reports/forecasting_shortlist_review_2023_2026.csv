@@ -1,0 +1,23 @@
+﻿countryiso3,priority_group,market,commodity,observed_months,full_period_coverage_percent,currency,unit,priceflag,pricetype,context_review
+KEN,Maize-related,IFO (Daadab),Maize flour,47,97.92,KES,KG,aggregate,Retail,Review specialized market context
+KEN,Maize-related,IFO (Daadab),Maize,46,95.83,KES,KG,aggregate,Retail,Review specialized market context
+KEN,Maize-related,Dagahaley (Daadab),Maize flour,45,93.75,KES,KG,aggregate,Retail,Review specialized market context
+KEN,Rice-related,IFO (Daadab),Rice,47,97.92,KES,KG,aggregate,Retail,Review specialized market context
+KEN,Rice-related,Dagahaley (Daadab),Rice,45,93.75,KES,KG,aggregate,Retail,Review specialized market context
+KEN,Rice-related,Hagadera (Daadab),Rice,45,93.75,KES,KG,aggregate,Retail,Review specialized market context
+KEN,Wheat-related,IFO (Daadab),Wheat flour,36,75.0,KES,KG,aggregate,Retail,Review specialized market context
+RWA,Maize-related,Kigeme,Maize flour,40,83.33,RWF,KG,"actual,aggregate",Retail,No keyword flag
+RWA,Maize-related,Mahama (Camp),Maize,39,81.25,RWF,KG,"actual,aggregate",Retail,Review specialized market context
+RWA,Maize-related,Mahama (Camp),Maize flour,39,81.25,RWF,KG,"actual,aggregate",Retail,Review specialized market context
+RWA,Rice-related,Nyabiheke (Camp),"Rice (imported, Tanzanian)",42,87.5,RWF,KG,aggregate,Retail,Review specialized market context
+RWA,Rice-related,Mahama (Camp),"Rice (imported, Tanzanian)",42,87.5,RWF,KG,aggregate,Retail,Review specialized market context
+RWA,Rice-related,Kiziba (Camp),"Rice (imported, Tanzanian)",42,87.5,RWF,KG,aggregate,Retail,Review specialized market context
+TZA,Maize-related,Arusha (urban),Maize,44,91.67,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Maize-related,Iringa Urban,Maize,44,91.67,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Maize-related,Bukoba,Maize,44,91.67,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Rice-related,Arusha (urban),Rice,44,91.67,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Rice-related,Iringa Urban,Rice,44,91.67,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Rice-related,Bukoba,Rice,44,91.67,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Wheat-related,Bukoba,Wheat,43,89.58,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Wheat-related,Morogoro,Wheat,42,87.5,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Wheat-related,Moshi,Wheat,39,81.25,TZS,100 KG,actual,Wholesale,No keyword flag

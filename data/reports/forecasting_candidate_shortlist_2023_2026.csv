@@ -1,0 +1,23 @@
+countryiso3,priority_group,market_id,market,commodity_id,commodity,unit,currency,priceflag,pricetype,observed_months,full_period_coverage_percent,span_coverage_percent,first_month,last_month,complete_48_months,context_review,context_keywords
+RWA,Maize-related,2359,Kigeme,76,Maize flour,KG,RWF,"actual,aggregate",Retail,40,83.33,93.02,2023-01,2026-07,False,No keyword flag,
+RWA,Maize-related,2368,Mahama (Camp),51,Maize,KG,RWF,"actual,aggregate",Retail,39,81.25,90.7,2023-01,2026-07,False,Review specialized market context,camp
+RWA,Maize-related,2368,Mahama (Camp),76,Maize flour,KG,RWF,"actual,aggregate",Retail,39,81.25,90.7,2023-01,2026-07,False,Review specialized market context,camp
+RWA,Rice-related,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,42,87.5,95.45,2023-01,2026-08,False,Review specialized market context,camp
+RWA,Rice-related,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,42,87.5,95.45,2023-01,2026-08,False,Review specialized market context,camp
+RWA,Rice-related,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,42,87.5,95.45,2023-01,2026-08,False,Review specialized market context,camp
+KEN,Maize-related,3255,IFO (Daadab),76,Maize flour,KG,KES,aggregate,Retail,47,97.92,100.0,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,Maize-related,3255,IFO (Daadab),51,Maize,KG,KES,aggregate,Retail,46,95.83,97.87,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,Maize-related,3252,Dagahaley (Daadab),76,Maize flour,KG,KES,aggregate,Retail,45,93.75,95.74,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,Rice-related,3255,IFO (Daadab),52,Rice,KG,KES,aggregate,Retail,47,97.92,100.0,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,Rice-related,3252,Dagahaley (Daadab),52,Rice,KG,KES,aggregate,Retail,45,93.75,95.74,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,Rice-related,3254,Hagadera (Daadab),52,Rice,KG,KES,aggregate,Retail,45,93.75,95.74,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,Wheat-related,3255,IFO (Daadab),58,Wheat flour,KG,KES,aggregate,Retail,36,75.0,76.6,2023-01,2026-11,False,Review specialized market context,daadab
+TZA,Maize-related,80,Arusha (urban),51,Maize,100 KG,TZS,actual,Wholesale,44,91.67,97.78,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,85,Iringa Urban,51,Maize,100 KG,TZS,actual,Wholesale,44,91.67,97.78,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,82,Bukoba,51,Maize,100 KG,TZS,actual,Wholesale,44,91.67,97.78,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,80,Arusha (urban),52,Rice,100 KG,TZS,actual,Wholesale,44,91.67,97.78,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,85,Iringa Urban,52,Rice,100 KG,TZS,actual,Wholesale,44,91.67,97.78,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,82,Bukoba,52,Rice,100 KG,TZS,actual,Wholesale,44,91.67,97.78,2023-01,2026-09,False,No keyword flag,
+TZA,Wheat-related,82,Bukoba,84,Wheat,100 KG,TZS,actual,Wholesale,43,89.58,95.56,2023-01,2026-09,False,No keyword flag,
+TZA,Wheat-related,89,Morogoro,84,Wheat,100 KG,TZS,actual,Wholesale,42,87.5,93.33,2023-01,2026-09,False,No keyword flag,
+TZA,Wheat-related,90,Moshi,84,Wheat,100 KG,TZS,actual,Wholesale,39,81.25,92.86,2023-04,2026-09,False,No keyword flag,

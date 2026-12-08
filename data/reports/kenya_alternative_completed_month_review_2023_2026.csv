@@ -1,0 +1,7 @@
+﻿market,commodity,records_through_nov_2026,observed_months_through_nov,missing_months_through_nov,repeated_months,missing_local_prices,missing_usd_prices,average_local_price,cv_percent,iqr_flagged_observations,last_observed_month
+Kalobeyei (Village 1),Maize,40,40,7,0,0,0,58.79,17.67,0,2026-11
+Kalobeyei (Village 1),Maize flour,40,40,7,0,0,0,91.04,15.43,0,2026-11
+Kalobeyei (Village 2),Maize,37,37,10,0,0,0,61.67,20.12,0,2026-11
+Kalobeyei (Village 2),Maize flour,37,37,10,0,0,0,88.67,15.86,0,2026-11
+Kalobeyei (Village 1),Rice,40,40,7,0,0,0,122.21,10.6,4,2026-11
+Kalobeyei (Village 2),Rice,37,37,10,0,0,0,138.46,20.91,0,2026-11

@@ -1,0 +1,101 @@
+countryiso3,priority_group,market_id,market,commodity_id,commodity,unit,currency,priceflag,pricetype,observed_months,month_span,missing_months_within_span,span_coverage_percent,full_period_coverage_percent,first_month,last_month,complete_48_months,context_review,context_keywords
+KEN,Maize-related,3252,Dagahaley (Daadab),76,Maize flour,KG,KES,aggregate,Retail,45,47,2,95.74,93.75,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,Rice-related,3252,Dagahaley (Daadab),52,Rice,KG,KES,aggregate,Retail,45,47,2,95.74,93.75,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,Maize-related,3254,Hagadera (Daadab),51,Maize,KG,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,Maize-related,3254,Hagadera (Daadab),76,Maize flour,KG,KES,aggregate,Retail,45,47,2,95.74,93.75,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,Rice-related,3254,Hagadera (Daadab),52,Rice,KG,KES,aggregate,Retail,45,47,2,95.74,93.75,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,Maize-related,3255,IFO (Daadab),51,Maize,KG,KES,aggregate,Retail,46,47,1,97.87,95.83,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,Maize-related,3255,IFO (Daadab),76,Maize flour,KG,KES,aggregate,Retail,47,47,0,100.0,97.92,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,Rice-related,3255,IFO (Daadab),52,Rice,KG,KES,aggregate,Retail,47,47,0,100.0,97.92,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,Wheat-related,3255,IFO (Daadab),58,Wheat flour,KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,daadab
+KEN,Maize-related,3253,Ethiopia (Kakuma),76,Maize flour,KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,Rice-related,3253,Ethiopia (Kakuma),52,Rice,KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,Maize-related,3250,HongKong (Kakuma),76,Maize flour,KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,Rice-related,3250,HongKong (Kakuma),52,Rice,KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,Maize-related,3248,Kakuma 2,51,Maize,KG,KES,aggregate,Retail,37,47,10,78.72,77.08,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,Maize-related,3248,Kakuma 2,76,Maize flour,KG,KES,aggregate,Retail,39,47,8,82.98,81.25,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,Rice-related,3248,Kakuma 2,52,Rice,KG,KES,aggregate,Retail,39,47,8,82.98,81.25,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,Maize-related,3251,Kakuma 3,51,Maize,KG,KES,aggregate,Retail,43,47,4,91.49,89.58,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,Maize-related,3251,Kakuma 3,76,Maize flour,KG,KES,aggregate,Retail,43,47,4,91.49,89.58,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,Rice-related,3251,Kakuma 3,52,Rice,KG,KES,aggregate,Retail,43,47,4,91.49,89.58,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,Maize-related,3249,Kakuma 4,51,Maize,KG,KES,aggregate,Retail,39,47,8,82.98,81.25,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,Maize-related,3249,Kakuma 4,76,Maize flour,KG,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,Rice-related,3249,Kakuma 4,52,Rice,KG,KES,aggregate,Retail,39,47,8,82.98,81.25,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,Maize-related,3244,Kalobeyei (Village 1),51,Maize,KG,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,No keyword flag,
+KEN,Maize-related,3244,Kalobeyei (Village 1),76,Maize flour,KG,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,No keyword flag,
+KEN,Rice-related,3244,Kalobeyei (Village 1),52,Rice,KG,KES,aggregate,Retail,40,47,7,85.11,83.33,2023-01,2026-11,False,No keyword flag,
+KEN,Maize-related,3246,Kalobeyei (Village 2),51,Maize,KG,KES,aggregate,Retail,37,47,10,78.72,77.08,2023-01,2026-11,False,No keyword flag,
+KEN,Maize-related,3246,Kalobeyei (Village 2),76,Maize flour,KG,KES,aggregate,Retail,37,47,10,78.72,77.08,2023-01,2026-11,False,No keyword flag,
+KEN,Rice-related,3246,Kalobeyei (Village 2),52,Rice,KG,KES,aggregate,Retail,37,47,10,78.72,77.08,2023-01,2026-11,False,No keyword flag,
+KEN,Maize-related,3245,Mogadishu (Kakuma),76,Maize flour,KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+KEN,Rice-related,3245,Mogadishu (Kakuma),52,Rice,KG,KES,aggregate,Retail,36,47,11,76.6,75.0,2023-01,2026-11,False,Review specialized market context,kakuma
+RWA,Maize-related,2368,Mahama (Camp),51,Maize,KG,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,Maize-related,2368,Mahama (Camp),76,Maize flour,KG,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,Rice-related,2368,Mahama (Camp),71,Rice (local),KG,RWF,"actual,aggregate",Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,Review specialized market context,camp
+RWA,Maize-related,2381,Mugombwa,76,Maize flour,KG,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,No keyword flag,
+RWA,Rice-related,2381,Mugombwa,379,"Rice (long grain, high quality, local)",KG,RWF,"actual,aggregate",Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,No keyword flag,
+RWA,Maize-related,2367,Mugombwa (Camp),51,Maize,KG,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,Maize-related,2367,Mugombwa (Camp),76,Maize flour,KG,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,Rice-related,2367,Mugombwa (Camp),379,"Rice (long grain, high quality, local)",KG,RWF,"actual,aggregate",Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,Review specialized market context,camp
+RWA,Maize-related,2359,Kigeme,51,Maize,KG,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,No keyword flag,
+RWA,Maize-related,2359,Kigeme,76,Maize flour,KG,RWF,"actual,aggregate",Retail,40,43,3,93.02,83.33,2023-01,2026-07,False,No keyword flag,
+RWA,Rice-related,2359,Kigeme,379,"Rice (long grain, high quality, local)",KG,RWF,"actual,aggregate",Retail,40,43,3,93.02,83.33,2023-01,2026-07,False,No keyword flag,
+RWA,Maize-related,2371,Kigeme (Camp),51,Maize,KG,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,Maize-related,2371,Kigeme (Camp),76,Maize flour,KG,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,Rice-related,2371,Kigeme (Camp),379,"Rice (long grain, high quality, local)",KG,RWF,"actual,aggregate",Retail,39,43,4,90.7,81.25,2023-01,2026-07,False,Review specialized market context,camp
+RWA,Maize-related,2376,Kiziba (Camp),51,Maize,KG,RWF,"actual,aggregate",Retail,36,43,7,83.72,75.0,2023-01,2026-07,False,Review specialized market context,camp
+RWA,Maize-related,2376,Kiziba (Camp),76,Maize flour,KG,RWF,"actual,aggregate",Retail,37,43,6,86.05,77.08,2023-01,2026-07,False,Review specialized market context,camp
+RWA,Rice-related,2374,Mugera,381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,37,44,7,84.09,77.08,2023-01,2026-08,False,No keyword flag,
+RWA,Rice-related,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,42,44,2,95.45,87.5,2023-01,2026-08,False,Review specialized market context,camp
+RWA,Rice-related,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,42,44,2,95.45,87.5,2023-01,2026-08,False,Review specialized market context,camp
+RWA,Rice-related,2381,Mugombwa,381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,38,39,1,97.44,79.17,2023-01,2026-03,False,No keyword flag,
+RWA,Rice-related,2359,Kigeme,381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,41,44,3,93.18,85.42,2023-01,2026-08,False,No keyword flag,
+RWA,Rice-related,2377,Karongi,381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,39,44,5,88.64,81.25,2023-01,2026-08,False,No keyword flag,
+RWA,Rice-related,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",KG,RWF,aggregate,Retail,42,44,2,95.45,87.5,2023-01,2026-08,False,Review specialized market context,camp
+TZA,Maize-related,80,Arusha (urban),51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,80,Arusha (urban),52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,2799,Ilala (Buguruni),51,Maize,100 KG,TZS,actual,Wholesale,41,45,4,91.11,85.42,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,2799,Ilala (Buguruni),52,Rice,100 KG,TZS,actual,Wholesale,41,45,4,91.11,85.42,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,2800,Kinondoni (Tandale),51,Maize,100 KG,TZS,actual,Wholesale,37,45,8,82.22,77.08,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,2800,Kinondoni (Tandale),52,Rice,100 KG,TZS,actual,Wholesale,37,45,8,82.22,77.08,2023-01,2026-09,False,No keyword flag,
+TZA,Wheat-related,2800,Kinondoni (Tandale),84,Wheat,100 KG,TZS,actual,Wholesale,37,45,8,82.22,77.08,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,85,Iringa Urban,51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,85,Iringa Urban,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Wheat-related,85,Iringa Urban,84,Wheat,100 KG,TZS,actual,Wholesale,39,45,6,86.67,81.25,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,82,Bukoba,51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,82,Bukoba,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Wheat-related,82,Bukoba,84,Wheat,100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,90,Moshi,51,Maize,100 KG,TZS,actual,Wholesale,42,45,3,93.33,87.5,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,90,Moshi,52,Rice,100 KG,TZS,actual,Wholesale,42,45,3,93.33,87.5,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,87,Lindi,51,Maize,100 KG,TZS,actual,Wholesale,41,45,4,91.11,85.42,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,87,Lindi,52,Rice,100 KG,TZS,actual,Wholesale,41,45,4,91.11,85.42,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,89,Morogoro,51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,89,Morogoro,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Wheat-related,89,Morogoro,84,Wheat,100 KG,TZS,actual,Wholesale,42,45,3,93.33,87.5,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,91,Mtwara DC,51,Maize,100 KG,TZS,actual,Wholesale,42,45,3,93.33,87.5,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,91,Mtwara DC,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,92,Mwanza,51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,92,Mwanza,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,100,Sumbawanga,51,Maize,100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,100,Sumbawanga,52,Rice,100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,Wheat-related,100,Sumbawanga,84,Wheat,100 KG,TZS,actual,Wholesale,38,45,7,84.44,79.17,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,95,Songea,51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,95,Songea,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,93,Shinyanga,51,Maize,100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,93,Shinyanga,52,Rice,100 KG,TZS,actual,Wholesale,43,45,2,95.56,89.58,2023-01,2026-09,False,No keyword flag,
+TZA,Wheat-related,93,Shinyanga,84,Wheat,100 KG,TZS,actual,Wholesale,36,45,9,80.0,75.0,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,96,Tabora,51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,96,Tabora,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,5527,Tanga,51,Maize,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Rice-related,5527,Tanga,52,Rice,100 KG,TZS,actual,Wholesale,44,45,1,97.78,91.67,2023-01,2026-09,False,No keyword flag,
+TZA,Wheat-related,5527,Tanga,84,Wheat,100 KG,TZS,actual,Wholesale,36,45,9,80.0,75.0,2023-01,2026-09,False,No keyword flag,
+TZA,Maize-related,2801,Temeke (Tandika),51,Maize,100 KG,TZS,actual,Wholesale,37,44,7,84.09,77.08,2023-02,2026-09,False,No keyword flag,
+TZA,Rice-related,2801,Temeke (Tandika),52,Rice,100 KG,TZS,actual,Wholesale,37,44,7,84.09,77.08,2023-02,2026-09,False,No keyword flag,
+TZA,Maize-related,84,Dodoma (Majengo),51,Maize,100 KG,TZS,actual,Wholesale,43,44,1,97.73,89.58,2023-02,2026-09,False,No keyword flag,
+TZA,Rice-related,84,Dodoma (Majengo),52,Rice,100 KG,TZS,actual,Wholesale,43,44,1,97.73,89.58,2023-02,2026-09,False,No keyword flag,
+TZA,Maize-related,99,Musoma,51,Maize,100 KG,TZS,actual,Wholesale,42,44,2,95.45,87.5,2023-02,2026-09,False,No keyword flag,
+TZA,Rice-related,99,Musoma,52,Rice,100 KG,TZS,actual,Wholesale,39,44,5,88.64,81.25,2023-02,2026-09,False,No keyword flag,
+TZA,Maize-related,4601,Mbeya (SIDO),51,Maize,100 KG,TZS,actual,Wholesale,38,44,6,86.36,79.17,2023-02,2026-09,False,No keyword flag,
+TZA,Rice-related,4601,Mbeya (SIDO),52,Rice,100 KG,TZS,actual,Wholesale,38,44,6,86.36,79.17,2023-02,2026-09,False,No keyword flag,
+TZA,Wheat-related,4601,Mbeya (SIDO),84,Wheat,100 KG,TZS,actual,Wholesale,36,44,8,81.82,75.0,2023-02,2026-09,False,No keyword flag,
+TZA,Wheat-related,90,Moshi,84,Wheat,100 KG,TZS,actual,Wholesale,39,42,3,92.86,81.25,2023-04,2026-09,False,No keyword flag,
