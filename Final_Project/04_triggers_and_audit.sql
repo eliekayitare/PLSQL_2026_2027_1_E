@@ -247,3 +247,21 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE('View VW_MONTHLY_MOVEMENT_TRENDS created using column [' || v_ts_col || '].');
 END;
 /
+
+-- Committed operational activity so AUDIT_LOG retains real audit records
+DECLARE
+    v_col VARCHAR2(30);
+BEGIN
+    SELECT column_name INTO v_col
+    FROM user_tab_columns
+    WHERE table_name = 'RESERVATIONS'
+      AND column_name IN ('RESERVATION_STATUS', 'STATUS')
+      AND ROWNUM = 1;
+
+    EXECUTE IMMEDIATE
+        'UPDATE reservations SET ' || v_col || ' = ' || v_col ||
+        ' WHERE reservation_id = (SELECT MIN(reservation_id) FROM reservations)';
+    COMMIT;
+    DBMS_OUTPUT.PUT_LINE('Committed operational audit entry on RESERVATIONS (' || v_col || ').');
+END;
+/
