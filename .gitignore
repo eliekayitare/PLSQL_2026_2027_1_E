@@ -39,3 +39,7 @@ data/private/
 # Temporary files
 *.tmp
 *.bak
+
+# Raw datasets
+data/raw/
+*.csv
