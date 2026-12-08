@@ -8,7 +8,9 @@ DECLARE
                          || RPAD(p_name, 34) || p_detail);
   END;
 BEGIN
-  SELECT COUNT(*) INTO n FROM user_tables;
+  -- external tables (STG_*, phase 2) are listed in USER_TABLES too: count only real tables
+  SELECT COUNT(*) INTO n FROM user_tables
+   WHERE table_name NOT IN (SELECT table_name FROM user_external_tables);
   check_it('Tables created', n = 26, n || ' of 26');
 
   SELECT COUNT(*) INTO n FROM user_constraints WHERE constraint_type = 'P';
