@@ -107,3 +107,38 @@ highest rate (first run, 10 billion RWF: Nyagatare, rank 6, 718.4 M; Gisagara, r
   +11.2 %; Gatsibo -13.5 %, Kirehe -13.7 %, Muhanga -13.1 %.
 - Workflow: creator's own approval refused (-20023); change of an approved scenario
   refused (-20106); new_version gave a DRAFT v2 with parent_id = v1.
+
+## Mutuelle simulator (`pkg_mutuelle.simulate`, question Q3, rule R4)
+
+A pipelined table function: a "what if" that stores nothing (one audit row per call).
+Inputs: the contribution per person for each consumption quintile (default
+MUTUELLE_CONTRIBUTION_PP for all five) and the most the government pays per household
+(default and maximum MAX_SUBSIDY_PER_HH; above it: R4, -20104).
+
+| Metric (per district, weighted households) | Formula |
+|---|---|
+| contribution | tier of the household's quintile x `hh_size` |
+| can pay | AFFORDABILITY_THRESHOLD x GREATEST(`capacity_to_pay_rwf`, 0): nothing below the food poverty line |
+| gap | GREATEST(contribution - can pay, 0) |
+| `priced_out` | gap > 0. With a flat 3,000 RWF it equals the D11 rule of V_DISTRICT_NEED (1,594 sample households, 10.5 % of households) |
+| `covered_by_subsidy` | 0 < gap <= subsidy offered |
+| `still_priced_out` | gap > subsidy offered: the household does not enrol and pays nothing |
+| `subsidy_cost_rwf` | SUM(weight x gap) over covered households: the government pays exactly the gap |
+| `revenue_rwf` | SUM(weight x (contribution - gap)) over enrolled households (gap <= subsidy) |
+
+Assumptions: households that can afford it all enrol; a priced-out household that the
+subsidy does not cover does not enrol. Tiers by quintile in the demo are **example
+values**, not the official Mutuelle categories.
+
+First result (8 Dec 2026, flat 3,000 RWF): 343,816 households priced out (10.5 %). A
+subsidy of up to 30,000 RWF per household covers 341,411 of them for about 3,563 million
+RWF a year, and revenue rises from 35,338 to 37,003 million because more households enrol;
+2,403 large households remain priced out.
+
+What each subsidy level buys (flat 3,000 RWF per person): up to 5,000 RWF covers 92,934
+households for 215 M; 10,000 covers 182,659 for 885 M; 20,000 covers 298,162 (87 %) for
+2,568 M; 30,000 covers 341,411 (99.3 %) for 3,563 M. Diminishing returns: the last
+households are the poorest and largest. Example tiers by quintile (0 / 2,000 / 3,000 /
+5,000 / 7,000) price **no** household out and raise revenue to 46,060 M without any
+subsidy: every household priced out at a flat 3,000 is in quintile 1. Most priced out
+(flat 3,000): Rubavu 20.6 %, Nyamasheke 20.1 %, Nyanza 20.0 %.

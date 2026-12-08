@@ -216,6 +216,25 @@ CREATE OR REPLACE PACKAGE BODY pkg_security AS
     COMMIT;
   END set_status;
 
+  PROCEDURE reset_password (p_username VARCHAR2, p_new_password VARCHAR2) IS
+    l_user system_user.username%TYPE := LOWER(TRIM(p_username));
+    l_hash system_user.password_hash%TYPE;
+  BEGIN
+    require_role('ADMIN');
+    -- an administrator changes their own password with change_password (old password needed)
+    IF l_user = g_username THEN
+      pkg_errors.raise_error(pkg_errors.c_bad_user_data, 'use change_password for your own account');
+    END IF;
+    check_strength(p_new_password);
+    l_hash := new_hash(p_new_password);              -- hash first (PLS-00231)
+    UPDATE system_user SET password_hash = l_hash WHERE username = l_user;
+    IF SQL%ROWCOUNT = 0 THEN
+      pkg_errors.raise_error(pkg_errors.c_bad_user_data, 'unknown user ' || p_username);
+    END IF;
+    pkg_audit.log_action('PASSWORD_RESET', 'SYSTEM_USER', l_user, NULL, 'by ' || g_username);  -- never the password
+    COMMIT;
+  END reset_password;
+
   PROCEDURE change_password (p_old_password VARCHAR2, p_new_password VARCHAR2) IS
     l_stored system_user.password_hash%TYPE;
   BEGIN

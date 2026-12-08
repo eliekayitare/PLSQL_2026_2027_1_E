@@ -23,6 +23,8 @@ CREATE OR REPLACE PACKAGE pkg_security AS
   PROCEDURE create_user (p_username VARCHAR2, p_password VARCHAR2, p_full_name VARCHAR2,
                          p_role VARCHAR2, p_district_code NUMBER DEFAULT NULL);
   PROCEDURE set_status  (p_username VARCHAR2, p_status VARCHAR2);
+  -- ADMIN sets a new password for another user who has forgotten theirs
+  PROCEDURE reset_password (p_username VARCHAR2, p_new_password VARCHAR2);
 
   -- any logged-in user, for their own account
   PROCEDURE change_password (p_old_password VARCHAR2, p_new_password VARCHAR2);

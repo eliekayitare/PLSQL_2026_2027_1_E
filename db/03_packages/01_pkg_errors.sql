@@ -20,6 +20,7 @@ CREATE OR REPLACE PACKAGE pkg_errors AS
   c_no_assessment     CONSTANT PLS_INTEGER := -20022;
   c_own_approval      CONSTANT PLS_INTEGER := -20023;
   c_wrong_status      CONSTANT PLS_INTEGER := -20024;
+  c_bad_simulation    CONSTANT PLS_INTEGER := -20025;
   -- business rules R1-R6
   c_no_district       CONSTANT PLS_INTEGER := -20101;   -- R1
   c_duplicate_benefit CONSTANT PLS_INTEGER := -20102;   -- R2
@@ -43,6 +44,7 @@ CREATE OR REPLACE PACKAGE pkg_errors AS
   e_no_assessment     EXCEPTION;  PRAGMA EXCEPTION_INIT (e_no_assessment,     -20022);
   e_own_approval      EXCEPTION;  PRAGMA EXCEPTION_INIT (e_own_approval,      -20023);
   e_wrong_status      EXCEPTION;  PRAGMA EXCEPTION_INIT (e_wrong_status,      -20024);
+  e_bad_simulation    EXCEPTION;  PRAGMA EXCEPTION_INIT (e_bad_simulation,    -20025);
   e_no_district       EXCEPTION;  PRAGMA EXCEPTION_INIT (e_no_district,       -20101);
   e_duplicate_benefit EXCEPTION;  PRAGMA EXCEPTION_INIT (e_duplicate_benefit, -20102);
   e_budget_exceeded   EXCEPTION;  PRAGMA EXCEPTION_INIT (e_budget_exceeded,   -20103);
@@ -73,6 +75,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_errors AS
       WHEN c_bad_scenario      THEN 'Invalid scenario'
       WHEN c_no_assessment     THEN 'No household assessment: run pkg_assessment.assess_households first'
       WHEN c_own_approval      THEN 'Four-eyes rule: you cannot approve your own scenario'
+      WHEN c_bad_simulation    THEN 'Invalid simulation values'
       WHEN c_wrong_status      THEN 'This step is not allowed in the scenario''s current status'
       WHEN c_no_district       THEN 'R1: the household has no valid district'
       WHEN c_duplicate_benefit THEN 'R2: the household already receives this benefit in this period'

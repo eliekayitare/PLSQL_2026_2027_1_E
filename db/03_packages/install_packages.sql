@@ -8,3 +8,4 @@
 @@05_pkg_security_body.sql
 @@06_pkg_assessment.sql
 @@07_pkg_scenario.sql
+@@08_pkg_mutuelle.sql

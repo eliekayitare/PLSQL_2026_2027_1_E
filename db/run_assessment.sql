@@ -3,11 +3,14 @@
 SET SERVEROUTPUT ON FEEDBACK OFF VERIFY OFF LINESIZE 200 PAGESIZE 100
 ACCEPT app_user CHAR DEFAULT 'admin' PROMPT 'UHIS username (ANALYST or ADMIN) [admin]: '
 ACCEPT app_pw   CHAR PROMPT 'Password: ' HIDE
+-- stop at once if the login fails (no point running the rest)
+WHENEVER SQLERROR EXIT FAILURE
 BEGIN
   pkg_security.login('&app_user', '&app_pw');
   pkg_assessment.assess_households;
 END;
 /
+WHENEVER SQLERROR CONTINUE
 UNDEFINE app_pw
 
 PROMPT ===== Rwanda (population-weighted, %)
