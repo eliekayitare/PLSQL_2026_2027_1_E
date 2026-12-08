@@ -56,4 +56,22 @@ INSERT INTO education_level (education_level_id, education_name) VALUES (6, 'Upp
 INSERT INTO education_level (education_level_id, education_name) VALUES (7, 'Tertiary');
 COMMIT;
 
+--
+INSERT INTO water_source (water_source_id, source_name, is_clean) VALUES (1,  'Piped into dwelling', 1);
+INSERT INTO water_source (water_source_id, source_name, is_clean) VALUES (2,  'Piped into compound/yard', 1);
+INSERT INTO water_source (water_source_id, source_name, is_clean) VALUES (3,  'Piped to neighbour household', 1);
+INSERT INTO water_source (water_source_id, source_name, is_clean) VALUES (4,  'Public tap/standpipe', 1);
+INSERT INTO water_source (water_source_id, source_name, is_clean) VALUES (5,  'Tube well/borehole', 1);
+INSERT INTO water_source (water_source_id, source_name, is_clean) VALUES (6,  'Protected spring', 1);
+INSERT INTO water_source (water_source_id, source_name, is_clean) VALUES (7,  'Unprotected spring', 0);
+INSERT INTO water_source (water_source_id, source_name, is_clean) VALUES (8,  'Protected well', 1);
+INSERT INTO water_source (water_source_id, source_name, is_clean) VALUES (9,  'Unprotected well', 0);
+INSERT INTO water_source (water_source_id, source_name, is_clean) VALUES (10, 'Rain water', 1);
+INSERT INTO water_source (water_source_id, source_name, is_clean) VALUES (11, 'Tanker truck', 1);
+INSERT INTO water_source (water_source_id, source_name, is_clean) VALUES (12, 'River/stream/irrigation channel', 0);
+INSERT INTO water_source (water_source_id, source_name, is_clean) VALUES (13, 'Lake/pond/surface water', 0);
+INSERT INTO water_source (water_source_id, source_name, is_clean) VALUES (14, 'Bottled water', 1);
+INSERT INTO water_source (water_source_id, source_name, is_clean) VALUES (99, 'Other', 0);
+COMMIT;
+
 COMMIT;
