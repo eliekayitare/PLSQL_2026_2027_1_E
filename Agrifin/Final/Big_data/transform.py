@@ -6,6 +6,7 @@ import pandas as pd
 
 DATA_DIR = Path(__file__).resolve().parents[3] / "Data_Set"
 DEFAULT_CSV_PATH = DATA_DIR / "wfp_food_prices_rwa.csv"
+DEFAULT_MARKETS_CSV_PATH = DATA_DIR / "wfp_markets_rwa.csv"
 SCREENING_THRESHOLD_RWF = Decimal("1685")
 
 REQUIRED_COLUMNS = {
@@ -32,6 +33,16 @@ UNIT_TYPES = {
     "L": "VOLUME",
     "SACK": "PACKAGE",
     "UNIT": "COUNT",
+}
+
+REQUIRED_MARKET_COLUMNS = {
+    "market_id",
+    "market",
+    "countryiso3",
+    "admin1",
+    "admin2",
+    "latitude",
+    "longitude",
 }
 
 
@@ -125,8 +136,9 @@ def _parse_coordinate_values(
 
 def transform_wfp_csv(
     csv_path: str | Path = DEFAULT_CSV_PATH,
+    markets_csv_path: str | Path = DEFAULT_MARKETS_CSV_PATH,
 ) -> dict[str, pd.DataFrame]:
-    """Preserve raw source rows and return their normalized table representations."""
+    """Preserve both WFP source files and return normalized table representations."""
     source_path = Path(csv_path)
     raw = pd.read_csv(csv_path, encoding="utf-8", dtype="string", keep_default_na=False)
     missing_columns = REQUIRED_COLUMNS - set(raw.columns)
@@ -160,6 +172,59 @@ def transform_wfp_csv(
             "currency": "raw_currency",
             "price": "raw_price",
             "usdprice": "raw_usdprice",
+        }
+    )
+
+    markets_path = Path(markets_csv_path)
+    raw_markets = pd.read_csv(
+        markets_path, encoding="utf-8", dtype="string", keep_default_na=False
+    )
+    missing_market_columns = REQUIRED_MARKET_COLUMNS - set(raw_markets.columns)
+    if missing_market_columns:
+        raise ValueError(
+            "Markets CSV is missing required columns: "
+            + ", ".join(sorted(missing_market_columns))
+        )
+    if raw_markets.empty:
+        raise ValueError("The WFP markets CSV contains no data rows.")
+
+    raw_markets["_source_row_id"] = range(2, len(raw_markets) + 2)
+    country_codes = _clean_text(raw_markets, "countryiso3").str.upper()
+    if not country_codes.eq("RWA").all():
+        unexpected = sorted(country_codes.loc[~country_codes.eq("RWA")].unique())
+        raise ValueError(f"Only Rwanda markets are supported; found: {unexpected}")
+
+    market_source = pd.DataFrame(
+        {
+            "_source_row_id": raw_markets["_source_row_id"],
+            "market_id": _parse_integer_values(raw_markets, "market_id"),
+            "market_name": _clean_text(raw_markets, "market"),
+            "province_name": _clean_text(raw_markets, "admin1"),
+            "district_name": _clean_text(raw_markets, "admin2"),
+            "latitude": _parse_coordinate_values(
+                raw_markets, "latitude", minimum=-90, maximum=90
+            ),
+            "longitude": _parse_coordinate_values(
+                raw_markets, "longitude", minimum=-180, maximum=180
+            ),
+        }
+    )
+    if market_source["market_id"].duplicated().any():
+        raise ValueError("The WFP markets CSV contains duplicate market_id values.")
+
+    raw_market_rows = raw_markets.drop(columns=["_source_row_id"]).copy()
+    raw_market_rows.insert(0, "source_row_id", raw_markets["_source_row_id"])
+    raw_market_rows.insert(0, "source_file_name", markets_path.name)
+    raw_market_rows.insert(1, "source_file_hash", _file_sha256(markets_path))
+    raw_market_rows = raw_market_rows.rename(
+        columns={
+            "market_id": "raw_market_id",
+            "market": "raw_market",
+            "countryiso3": "raw_countryiso3",
+            "admin1": "raw_admin1",
+            "admin2": "raw_admin2",
+            "latitude": "raw_latitude",
+            "longitude": "raw_longitude",
         }
     )
 
@@ -213,6 +278,47 @@ def transform_wfp_csv(
         {True: "Y", False: "N"}
     )
 
+    price_market_columns = [
+        "market_id",
+        "market_name",
+        "district_name",
+        "province_name",
+        "latitude",
+        "longitude",
+    ]
+    price_markets = base[price_market_columns].drop_duplicates()
+    if price_markets["market_id"].duplicated().any():
+        raise ValueError("A WFP market_id maps to conflicting market details.")
+    registry_by_id = market_source.set_index("market_id")
+    for market in price_markets.itertuples(index=False):
+        if market.market_id not in registry_by_id.index:
+            raise ValueError(
+                f"Price data references market_id {market.market_id} missing "
+                "from the WFP markets CSV."
+            )
+        registered = registry_by_id.loc[market.market_id]
+        for column, price_value in (
+            ("market_name", market.market_name),
+            ("district_name", market.district_name),
+            ("province_name", market.province_name),
+        ):
+            if str(registered[column]).strip() != str(price_value).strip():
+                raise ValueError(
+                    f"Market {market.market_id} has conflicting {column} values "
+                    "between the WFP source files."
+                )
+        for column, price_value in (
+            ("latitude", market.latitude),
+            ("longitude", market.longitude),
+        ):
+            registry_value = registered[column]
+            if pd.notna(registry_value) and pd.notna(price_value):
+                if abs(float(registry_value) - float(price_value)) > 0.000001:
+                    raise ValueError(
+                        f"Market {market.market_id} has conflicting {column} "
+                        "values between the WFP source files."
+                    )
+
     market_columns = [
         "market_id",
         "market_name",
@@ -221,9 +327,9 @@ def transform_wfp_csv(
         "latitude",
         "longitude",
     ]
-    markets = base[market_columns].drop_duplicates()
-    if markets["market_id"].duplicated().any():
-        raise ValueError("A WFP market_id maps to conflicting market details.")
+    markets = market_source[market_columns].copy()
+    markets["market_id"] = markets["market_id"].astype("int64")
+    markets = markets.sort_values("market_id").reset_index(drop=True)
 
     commodity_columns = [
         "commodity_id",
@@ -249,19 +355,32 @@ def transform_wfp_csv(
 
     return {
         "wfp_raw_prices": raw_prices.reset_index(drop=True),
+        "wfp_raw_markets": raw_market_rows.reset_index(drop=True),
         "provinces": (
-            base[["province_name"]]
+            pd.concat(
+                [
+                    base[["province_name"]],
+                    market_source[["province_name"]],
+                ],
+                ignore_index=True,
+            )
             .drop_duplicates()
             .sort_values("province_name")
             .reset_index(drop=True)
         ),
         "districts": (
-            base[["district_name", "province_name"]]
+            pd.concat(
+                [
+                    base[["district_name", "province_name"]],
+                    market_source[["district_name", "province_name"]],
+                ],
+                ignore_index=True,
+            )
             .drop_duplicates()
             .sort_values(["province_name", "district_name"])
             .reset_index(drop=True)
         ),
-        "markets": markets.sort_values("market_id").reset_index(drop=True),
+        "markets": markets,
         "commodity_categories": (
             base[["category_name"]]
             .drop_duplicates()

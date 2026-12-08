@@ -27,6 +27,15 @@ CSV_COLUMNS = [
     "price",
     "usdprice",
 ]
+MARKET_CSV_COLUMNS = [
+    "market_id",
+    "market",
+    "countryiso3",
+    "admin1",
+    "admin2",
+    "latitude",
+    "longitude",
+]
 
 
 class TransformWfpCsvTests(unittest.TestCase):
@@ -34,6 +43,7 @@ class TransformWfpCsvTests(unittest.TestCase):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)
         self.csv_path = Path(self.temp_dir.name) / "wfp_test.csv"
+        self.markets_csv_path = Path(self.temp_dir.name) / "wfp_markets_test.csv"
         rows = [
             [
                 "2000-01-15", "Kigali City", "Nyarugenge", "Kigali", "1076",
@@ -60,9 +70,17 @@ class TransformWfpCsvTests(unittest.TestCase):
             writer = csv.writer(csv_file)
             writer.writerow(CSV_COLUMNS)
             writer.writerows(rows)
+        with self.markets_csv_path.open(
+            "w", newline="", encoding="utf-8"
+        ) as csv_file:
+            writer = csv.writer(csv_file)
+            writer.writerow(MARKET_CSV_COLUMNS)
+            writer.writerow(
+                ["1076", "Kigali", "RWA", "Kigali City", "Nyarugenge", "-1.95", "30.06"]
+            )
 
     def test_preserves_rows_and_wfp_commodity_names(self) -> None:
-        result = transform_wfp_csv(self.csv_path)
+        result = transform_wfp_csv(self.csv_path, self.markets_csv_path)
 
         self.assertEqual(len(result["food_prices"]), 4)
         self.assertEqual(
@@ -72,8 +90,31 @@ class TransformWfpCsvTests(unittest.TestCase):
         self.assertEqual(names.loc[83], "Potatoes")
         self.assertEqual(names.loc[148], "Potatoes (Irish)")
 
+    def test_preserves_original_csv_values_in_raw_rows(self) -> None:
+        raw_rows = transform_wfp_csv(
+            self.csv_path, self.markets_csv_path
+        )["wfp_raw_prices"]
+
+        self.assertEqual(len(raw_rows), 4)
+        self.assertEqual(raw_rows.loc[0, "source_file_name"], "wfp_test.csv")
+        self.assertEqual(len(raw_rows.loc[0, "source_file_hash"]), 64)
+        self.assertEqual(raw_rows.loc[0, "source_row_id"], 2)
+        self.assertEqual(raw_rows.loc[0, "raw_date"], "2000-01-15")
+        self.assertEqual(raw_rows.loc[0, "raw_market_id"], "1076")
+        self.assertEqual(raw_rows.loc[0, "raw_price"], "1685")
+
+    def test_uses_markets_directory_as_full_market_dimension(self) -> None:
+        result = transform_wfp_csv(self.csv_path, self.markets_csv_path)
+
+        self.assertEqual(len(result["markets"]), 1)
+        self.assertEqual(result["markets"].loc[0, "market_id"], 1076)
+        self.assertEqual(len(result["wfp_raw_markets"]), 1)
+        self.assertEqual(
+            result["wfp_raw_markets"].loc[0, "raw_countryiso3"], "RWA"
+        )
+
     def test_classifies_units_and_marks_count_prices_non_comparable(self) -> None:
-        result = transform_wfp_csv(self.csv_path)
+        result = transform_wfp_csv(self.csv_path, self.markets_csv_path)
 
         commodities = result["commodities"].set_index("commodity_id")
         self.assertEqual(commodities.loc[287, "unit_type"], "COUNT")
@@ -82,7 +123,7 @@ class TransformWfpCsvTests(unittest.TestCase):
         self.assertEqual(commodities.loc[446, "is_non_comparable"], "N")
 
     def test_threshold_is_non_destructive_and_excludes_count_unit_rows(self) -> None:
-        result = transform_wfp_csv(self.csv_path)
+        result = transform_wfp_csv(self.csv_path, self.markets_csv_path)
 
         flags = result["price_outliers_log"]
         self.assertEqual(flags["source_row_id"].tolist(), [3, 5])
@@ -90,7 +131,7 @@ class TransformWfpCsvTests(unittest.TestCase):
         self.assertTrue(result["food_prices"]["price_rwf"].map(lambda p: p > 0).all())
 
     def test_transforms_dates_to_python_date_values(self) -> None:
-        result = transform_wfp_csv(self.csv_path)
+        result = transform_wfp_csv(self.csv_path, self.markets_csv_path)
 
         self.assertEqual(result["food_prices"].loc[0, "price_date"], date(2000, 1, 15))
 

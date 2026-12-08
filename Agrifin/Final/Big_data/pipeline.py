@@ -20,6 +20,7 @@ _REQUIRED_TABLES = {
     "commodity_categories",
     "commodities",
     "wfp_raw_prices",
+    "wfp_raw_markets",
     "food_prices",
     "price_outliers_log",
 }
@@ -68,15 +69,17 @@ def _validate_tables(tables: dict[str, pd.DataFrame]) -> None:
         raise ValueError("The transformed WFP data contains no price rows.")
 
 
-def _database_totals(connection: oracledb.Connection) -> tuple[int, int, int]:
+def _database_totals(connection: oracledb.Connection) -> tuple[int, int, int, int]:
     with connection.cursor() as cursor:
         cursor.execute("SELECT COUNT(*) FROM wfp_raw_prices")
         raw_count = int(cursor.fetchone()[0])
+        cursor.execute("SELECT COUNT(*) FROM wfp_raw_markets")
+        raw_market_count = int(cursor.fetchone()[0])
         cursor.execute("SELECT COUNT(*) FROM food_prices")
         price_count = int(cursor.fetchone()[0])
         cursor.execute("SELECT COUNT(*) FROM price_outliers_log")
         flag_count = int(cursor.fetchone()[0])
-    return raw_count, price_count, flag_count
+    return raw_count, raw_market_count, price_count, flag_count
 
 
 def run_pipeline(*, incremental: bool = True) -> dict[str, int]:
@@ -106,8 +109,10 @@ def run_pipeline(*, incremental: bool = True) -> dict[str, int]:
         if price_rows == 0:
             logger.info("No price rows are newer than the latest loaded date.")
         logger.info(
-            "Loading %s raw source rows, %s price rows, and %s screening flags",
+            "Loading %s raw price rows, %s raw market rows, %s price rows, "
+            "and %s screening flags",
             f"{len(tables['wfp_raw_prices']):,}",
+            f"{len(tables['wfp_raw_markets']):,}",
             f"{price_rows:,}",
             f"{len(tables['price_outliers_log']):,}",
         )
@@ -117,26 +122,32 @@ def run_pipeline(*, incremental: bool = True) -> dict[str, int]:
             allow_incremental=max_loaded_date is not None,
         )
 
-        total_raw_rows, total_prices, total_flags = _database_totals(connection)
+        total_raw_rows, total_raw_market_rows, total_prices, total_flags = (
+            _database_totals(connection)
+        )
         elapsed_seconds = time.perf_counter() - started_at
         summary = {
             "raw_rows_loaded": load_result["raw_rows"],
+            "raw_market_rows_loaded": load_result["raw_market_rows"],
             "price_rows_loaded": load_result["price_rows"],
             "screening_flags_logged": load_result["screening_flags"],
             "database_rejections": load_result["database_rejections"],
             "total_raw_rows": total_raw_rows,
+            "total_raw_market_rows": total_raw_market_rows,
             "total_price_rows": total_prices,
             "total_screening_flags": total_flags,
         }
         logger.info(
-            "Pipeline completed: raw_loaded=%s, prices_loaded=%s, flags=%s, "
-            "db_rejections=%s, total_raw=%s, total_prices=%s, total_flags=%s, "
-            "elapsed=%.1fs",
+            "Pipeline completed: raw_prices_loaded=%s, raw_markets_loaded=%s, "
+            "prices_loaded=%s, flags=%s, db_rejections=%s, total_raw_prices=%s, "
+            "total_raw_markets=%s, total_prices=%s, total_flags=%s, elapsed=%.1fs",
             f"{summary['raw_rows_loaded']:,}",
+            f"{summary['raw_market_rows_loaded']:,}",
             f"{summary['price_rows_loaded']:,}",
             f"{summary['screening_flags_logged']:,}",
             f"{summary['database_rejections']:,}",
             f"{total_raw_rows:,}",
+            f"{total_raw_market_rows:,}",
             f"{total_prices:,}",
             f"{total_flags:,}",
             elapsed_seconds,

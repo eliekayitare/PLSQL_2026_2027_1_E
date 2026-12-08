@@ -13,6 +13,12 @@ from pipeline import _filter_newer_rows
 class FilterNewerRowsTests(unittest.TestCase):
     def test_keeps_only_later_prices_and_their_screening_flags(self) -> None:
         tables = {
+            "wfp_raw_prices": pd.DataFrame(
+                [{"source_row_id": 2, "raw_price": "1685.00"}]
+            ),
+            "wfp_raw_markets": pd.DataFrame(
+                [{"source_row_id": 2, "raw_market": "Kigali"}]
+            ),
             "food_prices": pd.DataFrame(
                 [
                     {"source_row_id": 2, "price_date": date(2026, 1, 1)},
@@ -33,6 +39,10 @@ class FilterNewerRowsTests(unittest.TestCase):
         self.assertEqual(result["food_prices"]["source_row_id"].tolist(), [4])
         self.assertEqual(
             result["price_outliers_log"]["source_row_id"].tolist(), [4]
+        )
+        self.assertEqual(result["wfp_raw_prices"]["source_row_id"].tolist(), [2])
+        self.assertEqual(
+            result["wfp_raw_markets"]["source_row_id"].tolist(), [2]
         )
         self.assertEqual(len(tables["food_prices"]), 3)
 

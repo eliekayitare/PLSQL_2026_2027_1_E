@@ -1,4 +1,5 @@
 import json
+from collections.abc import Callable
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -321,6 +322,67 @@ _RAW_WFP_COLUMNS = (
     "raw_usdprice",
 )
 
+_MERGE_RAW_WFP_MARKET = """
+MERGE INTO wfp_raw_markets target
+USING (
+    SELECT
+        :source_file_name AS source_file_name,
+        :source_file_hash AS source_file_hash,
+        :source_row_id AS source_row_id,
+        :raw_market_id AS raw_market_id,
+        :raw_market AS raw_market,
+        :raw_countryiso3 AS raw_countryiso3,
+        :raw_admin1 AS raw_admin1,
+        :raw_admin2 AS raw_admin2,
+        :raw_latitude AS raw_latitude,
+        :raw_longitude AS raw_longitude
+    FROM dual
+) source
+ON (
+    target.source_file_name = source.source_file_name
+    AND target.source_file_hash = source.source_file_hash
+    AND target.source_row_id = source.source_row_id
+)
+WHEN NOT MATCHED THEN
+    INSERT (
+        source_file_name,
+        source_file_hash,
+        source_row_id,
+        raw_market_id,
+        raw_market,
+        raw_countryiso3,
+        raw_admin1,
+        raw_admin2,
+        raw_latitude,
+        raw_longitude
+    )
+    VALUES (
+        source.source_file_name,
+        source.source_file_hash,
+        source.source_row_id,
+        source.raw_market_id,
+        source.raw_market,
+        source.raw_countryiso3,
+        source.raw_admin1,
+        source.raw_admin2,
+        source.raw_latitude,
+        source.raw_longitude
+    )
+"""
+
+_RAW_WFP_MARKET_COLUMNS = (
+    "source_file_name",
+    "source_file_hash",
+    "source_row_id",
+    "raw_market_id",
+    "raw_market",
+    "raw_countryiso3",
+    "raw_admin1",
+    "raw_admin2",
+    "raw_latitude",
+    "raw_longitude",
+)
+
 
 def _batches(frame: pd.DataFrame, batch_size: int):
     for start in range(0, len(frame), batch_size):
@@ -492,24 +554,54 @@ def _serialize_raw_batch(batch: pd.DataFrame) -> list[dict[str, object]]:
     return records
 
 
-def _merge_raw_prices(
-    cursor: oracledb.Cursor, raw_rows: pd.DataFrame, batch_size: int
+def _serialize_raw_market_batch(
+    batch: pd.DataFrame,
+) -> list[dict[str, object]]:
+    missing_columns = set(_RAW_WFP_MARKET_COLUMNS) - set(batch.columns)
+    if missing_columns:
+        raise ValueError(
+            "Raw WFP market rows are missing columns: "
+            + ", ".join(sorted(missing_columns))
+        )
+
+    records = []
+    for row in batch[list(_RAW_WFP_MARKET_COLUMNS)].itertuples(
+        index=False, name=None
+    ):
+        record = {}
+        for column, value in zip(_RAW_WFP_MARKET_COLUMNS, row):
+            if column == "source_row_id":
+                record[column] = int(value)
+            else:
+                record[column] = None if pd.isna(value) else str(value)
+        records.append(record)
+    return records
+
+
+def _merge_raw_snapshot(
+    cursor: oracledb.Cursor,
+    rows: pd.DataFrame,
+    batch_size: int,
+    *,
+    table_name: str,
+    merge_sql: str,
+    serializer: Callable[[pd.DataFrame], list[dict[str, object]]],
 ) -> int:
-    if raw_rows.empty:
+    if rows.empty:
         return 0
 
-    file_names = raw_rows["source_file_name"].drop_duplicates().tolist()
-    file_hashes = raw_rows["source_file_hash"].drop_duplicates().tolist()
+    file_names = rows["source_file_name"].drop_duplicates().tolist()
+    file_hashes = rows["source_file_hash"].drop_duplicates().tolist()
     if len(file_names) != 1 or len(file_hashes) != 1:
         raise ValueError("A raw WFP load must contain exactly one source file snapshot.")
 
     source_file_name = str(file_names[0])
     source_file_hash = str(file_hashes[0])
-    expected_count = len(raw_rows)
+    expected_count = len(rows)
     cursor.execute(
-        """
+        f"""
         SELECT COUNT(*)
-        FROM wfp_raw_prices
+        FROM {table_name}
         WHERE source_file_name = :source_file_name
           AND source_file_hash = :source_file_hash
         """,
@@ -521,20 +613,20 @@ def _merge_raw_prices(
     existing_count = int(cursor.fetchone()[0])
     if existing_count > expected_count:
         raise RuntimeError(
-            "Raw WFP snapshot row count exceeds the source CSV row count."
+            f"Raw WFP snapshot row count in {table_name} exceeds the source CSV."
         )
     if existing_count == expected_count:
         return 0
 
-    for batch in _batches(raw_rows, batch_size):
-        records = _serialize_raw_batch(batch)
+    for batch in _batches(rows, batch_size):
+        records = serializer(batch)
         if records:
-            cursor.executemany(_MERGE_RAW_WFP_PRICE, records)
+            cursor.executemany(merge_sql, records)
 
     cursor.execute(
-        """
+        f"""
         SELECT COUNT(*)
-        FROM wfp_raw_prices
+        FROM {table_name}
         WHERE source_file_name = :source_file_name
           AND source_file_hash = :source_file_hash
         """,
@@ -546,10 +638,36 @@ def _merge_raw_prices(
     loaded_count = int(cursor.fetchone()[0])
     if loaded_count != expected_count:
         raise RuntimeError(
-            f"Raw WFP snapshot is incomplete: expected {expected_count}, "
-            f"found {loaded_count}."
+            f"Raw WFP snapshot in {table_name} is incomplete: "
+            f"expected {expected_count}, found {loaded_count}."
         )
     return loaded_count - existing_count
+
+
+def _merge_raw_prices(
+    cursor: oracledb.Cursor, raw_rows: pd.DataFrame, batch_size: int
+) -> int:
+    return _merge_raw_snapshot(
+        cursor,
+        raw_rows,
+        batch_size,
+        table_name="wfp_raw_prices",
+        merge_sql=_MERGE_RAW_WFP_PRICE,
+        serializer=_serialize_raw_batch,
+    )
+
+
+def _merge_raw_markets(
+    cursor: oracledb.Cursor, raw_rows: pd.DataFrame, batch_size: int
+) -> int:
+    return _merge_raw_snapshot(
+        cursor,
+        raw_rows,
+        batch_size,
+        table_name="wfp_raw_markets",
+        merge_sql=_MERGE_RAW_WFP_MARKET,
+        serializer=_serialize_raw_market_batch,
+    )
 
 
 def _insert_price_batch(
@@ -596,8 +714,9 @@ def load_transformed_data(
 
     price_rows = tables["food_prices"]
     raw_rows = tables["wfp_raw_prices"]
+    raw_market_rows = tables["wfp_raw_markets"]
     screening_flags = tables["price_outliers_log"]
-    if price_rows.empty and raw_rows.empty:
+    if price_rows.empty and raw_rows.empty and raw_market_rows.empty:
         raise ValueError("There are no raw or normalized WFP rows to load.")
     if price_rows.empty and not screening_flags.empty:
         raise ValueError("Screening flags cannot be loaded without price rows.")
@@ -628,10 +747,13 @@ def load_transformed_data(
                     )
 
             raw_rows_loaded = _merge_raw_prices(cursor, raw_rows, batch_size)
+            raw_market_rows_loaded = _merge_raw_markets(
+                cursor, raw_market_rows, batch_size
+            )
+            _merge_dimensions(cursor, tables)
 
             database_rejections = 0
             if not price_rows.empty:
-                _merge_dimensions(cursor, tables)
                 for batch in _batches(price_rows, batch_size):
                     database_rejections += _insert_price_batch(cursor, batch)
 
@@ -644,6 +766,7 @@ def load_transformed_data(
 
     return {
         "raw_rows": raw_rows_loaded,
+        "raw_market_rows": raw_market_rows_loaded,
         "price_rows": len(price_rows) - database_rejections,
         "screening_flags": len(screening_flags),
         "database_rejections": database_rejections,
@@ -660,6 +783,7 @@ def main() -> None:
 
     print(f"Inserted price rows: {result['price_rows']:,}")
     print(f"Preserved raw source rows: {result['raw_rows']:,}")
+    print(f"Preserved raw market rows: {result['raw_market_rows']:,}")
     print(f"Screening flags recorded: {result['screening_flags']:,}")
     print(f"Database rejections logged: {result['database_rejections']:,}")
 
