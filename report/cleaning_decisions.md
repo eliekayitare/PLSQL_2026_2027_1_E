@@ -71,6 +71,3 @@ The results show that all 15,054 household records were successfully processed a
 
 This indicates a successful household data loading operation, with a 100% loading success rate.
 
-### Person Data Cleaning Decision
-
-The only rejected person record belongs to household **307523**. This person is the household head and also the only member of the household. The household record was retained in the clean household data, but the person record was excluded from the clean person data because it did not meet the age validation rule. As a result, household 307523 has no corresponding person record in the clean data.
