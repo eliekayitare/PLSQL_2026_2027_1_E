@@ -1,0 +1,162 @@
+erDiagram
+  AI_PROMPT |o--o{ AI_QUERY_LOG : "prompt_id"
+  BENEFIT_EXCEPTION |o--o{ BENEFICIARY_SUPPORT : "exception_id"
+  GOVERNMENT_PROGRAM ||--o{ BENEFICIARY_SUPPORT : "program_id"
+  GOVERNMENT_PROGRAM ||--o{ BENEFIT_EXCEPTION : "program_id"
+  GOVERNMENT_PROGRAM ||--o{ POLICY_SCENARIO : "program_id"
+  GOVERNMENT_PROGRAM ||--o{ PROGRAM_ELIGIBILITY_RULE : "program_id"
+  HOUSEHOLD ||--o{ BENEFICIARY_SUPPORT : "household_id"
+  HOUSEHOLD ||--o{ BENEFIT_EXCEPTION : "household_id"
+  HOUSEHOLD ||--o{ HOUSEHOLD_ASSET : "household_id"
+  HOUSEHOLD ||--o{ HOUSEHOLD_EXPENDITURE : "household_id"
+  HOUSEHOLD ||--o{ HOUSEHOLD_INCOME : "household_id"
+  HOUSEHOLD ||--o{ HOUSEHOLD_MEMBER : "household_id"
+  HOUSEHOLD ||--o{ SERVICE_ACCESS : "household_id"
+  HOUSEHOLD ||--o| VULNERABILITY_ASSESSMENT : "household_id"
+  IMPORT_RUN ||--o{ REJECTED_RECORD : "run_id"
+  LOCATION |o--o{ ALERT : "location_id"
+  LOCATION ||--o{ HOUSEHOLD : "location_id"
+  LOCATION |o--o{ LOCATION : "parent_id"
+  LOCATION ||--o{ POVERTY_FORECAST : "location_id"
+  LOCATION ||--o{ POVERTY_HISTORY : "location_id"
+  LOCATION ||--o{ SCENARIO_ALLOCATION : "location_id"
+  LOCATION |o--o{ SYSTEM_USER : "district_id"
+  POLICY_SCENARIO |o--o{ ALERT : "scenario_id"
+  POLICY_SCENARIO |o--o{ POLICY_SCENARIO : "parent_id"
+  POLICY_SCENARIO ||--o{ SCENARIO_ALLOCATION : "scenario_id"
+  POLICY_SCENARIO |o--o{ SCENARIO_PARAMETER : "scenario_id"
+  SERVICE_CATEGORY ||--o{ SERVICE_ACCESS : "service_category_id"
+  SERVICE_CATEGORY ||--o{ SERVICE_COST : "service_category_id"
+  SYSTEM_USER ||--o{ BENEFIT_EXCEPTION : "approved_by"
+  SYSTEM_USER |o--o{ POLICY_SCENARIO : "approved_by"
+  SYSTEM_USER ||--o{ POLICY_SCENARIO : "created_by"
+  AI_PROMPT {
+    NUMBER prompt_id PK
+    VARCHAR2 prompt_name UK
+    NUMBER version_no UK
+  }
+  AI_QUERY_LOG {
+    NUMBER query_id PK
+    NUMBER prompt_id FK
+  }
+  ALERT {
+    NUMBER alert_id PK
+    NUMBER location_id FK
+    NUMBER scenario_id FK
+  }
+  AUDIT_LOG {
+    NUMBER audit_id PK
+  }
+  BENEFICIARY_SUPPORT {
+    NUMBER support_id PK
+    NUMBER household_id FK, UK
+    NUMBER program_id FK, UK
+    NUMBER period_year UK
+    NUMBER exception_id FK, UK
+  }
+  BENEFIT_EXCEPTION {
+    NUMBER exception_id PK
+    NUMBER household_id FK
+    NUMBER program_id FK
+    NUMBER approved_by FK
+  }
+  GOVERNMENT_PROGRAM {
+    NUMBER program_id PK
+    VARCHAR2 code UK
+  }
+  HOUSEHOLD {
+    NUMBER household_id PK
+    VARCHAR2 eicv_hhid UK
+    NUMBER location_id FK
+  }
+  HOUSEHOLD_ASSET {
+    NUMBER asset_id PK
+    NUMBER household_id FK
+  }
+  HOUSEHOLD_EXPENDITURE {
+    NUMBER expenditure_id PK
+    NUMBER household_id FK
+  }
+  HOUSEHOLD_INCOME {
+    NUMBER income_id PK
+    NUMBER household_id FK
+  }
+  HOUSEHOLD_MEMBER {
+    NUMBER member_id PK
+    NUMBER household_id FK, UK
+    NUMBER eicv_pid UK
+  }
+  IMPORT_RUN {
+    NUMBER run_id PK
+  }
+  LOCATION {
+    NUMBER location_id PK
+    NUMBER location_code UK
+    NUMBER parent_id FK
+  }
+  POLICY_SCENARIO {
+    NUMBER scenario_id PK
+    NUMBER program_id FK
+    VARCHAR2 name UK
+    NUMBER version_no UK
+    NUMBER parent_id FK
+    NUMBER created_by FK
+    NUMBER approved_by FK
+  }
+  POVERTY_FORECAST {
+    NUMBER forecast_id PK
+    NUMBER location_id FK, UK
+    VARCHAR2 method UK
+    NUMBER target_year UK
+  }
+  POVERTY_HISTORY {
+    NUMBER history_id PK
+    NUMBER location_id FK, UK
+    NUMBER eicv_round UK
+    VARCHAR2 poverty_line UK
+  }
+  PROGRAM_ELIGIBILITY_RULE {
+    NUMBER rule_id PK
+    NUMBER program_id FK, UK
+    VARCHAR2 rule_type UK
+  }
+  REJECTED_RECORD {
+    NUMBER rejected_id PK
+    NUMBER run_id FK
+  }
+  SCENARIO_ALLOCATION {
+    NUMBER allocation_id PK
+    NUMBER scenario_id FK, UK
+    NUMBER location_id FK, UK
+    VARCHAR2 service_group UK
+  }
+  SCENARIO_PARAMETER {
+    NUMBER parameter_id PK
+    NUMBER scenario_id FK, UK
+    VARCHAR2 param_name UK
+  }
+  SERVICE_ACCESS {
+    NUMBER access_id PK
+    NUMBER household_id FK, UK
+    NUMBER service_category_id FK, UK
+  }
+  SERVICE_CATEGORY {
+    NUMBER service_category_id PK
+    VARCHAR2 code UK
+    NUMBER eicv_service_code UK
+  }
+  SERVICE_COST {
+    NUMBER service_cost_id PK
+    NUMBER service_category_id FK, UK
+    VARCHAR2 cost_type UK
+    DATE valid_from UK
+  }
+  SYSTEM_USER {
+    NUMBER user_id PK
+    VARCHAR2 username UK
+    NUMBER district_id FK
+  }
+  VULNERABILITY_ASSESSMENT {
+    NUMBER assessment_id PK
+    NUMBER household_id FK, UK
+  }
