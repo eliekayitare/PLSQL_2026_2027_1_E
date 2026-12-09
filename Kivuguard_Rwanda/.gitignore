@@ -1,0 +1,22 @@
+# Virtual environment
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Passwords and credentials
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Automatically generated live weather
+data/live/
+
+# Temporary files
+*.tmp
+*.log
+
+# Notebook checkpoints
+.ipynb_checkpoints/
