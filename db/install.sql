@@ -46,6 +46,7 @@ PROMPT ===== Reference data
 @@07_seed/04_scenario_parameter.sql
 @@07_seed/05_service_cost.sql
 @@07_seed/06_poverty_history.sql
+@@07_seed/07_ai_prompt.sql
 
 PROMPT ===== Views (phase 4): before the packages, which read some of them
 @@05_views/01_v_district_need.sql

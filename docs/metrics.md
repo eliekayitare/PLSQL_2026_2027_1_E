@@ -236,3 +236,33 @@ The forecast therefore shows **direction, not a reliable number**. On the new li
 districts fell from 2017 to 2024, so no district is forecast to rise; with RELATIVE_CHANGE, five
 are flagged as stalling (falling less than 0.5 point a year): Nyanza, Ngoma, Burera, Kicukiro,
 Nyarugenge.
+
+## Ask UHIS (phase 8, `PKG_ASK`, `PKG_ASK_DATA`)
+
+| Metric | Definition |
+|---|---|
+| data area | one of 7 fixed areas chosen by the model (CLASSIFY prompt); NONE = refused without a second model call |
+| facts | the live data of that area as JSON, read at the moment of the question, role-filtered (officer: own district only) |
+| narrowing (D24) | named districts → only those rows; `sort_by` a numeric column → the top 5 by that column (`order` highest/lowest), district + that column only; unknown names/columns ignored |
+| refused | `AI_QUERY_LOG.refused` = 'Y': area NONE, a role that may not see the area, or Ollama failed |
+| model accuracy | answers containing the right district(s) **and** the exact value(s) from the live data, out of the 4 graded questions of `tests/phase8_checks.sql` (greatest need, worst water, compare Huye/Musanze, officer's own water gap) |
+| latency | seconds per answer on this laptop's CPU (qwen2.5:3b, Q4, `num_ctx` 8192): two model calls |
+
+Measured 9 Dec 2026 (qwen2.5:3b, temperature 0):
+- **Prompts v1, the whole 30-row table sent:** 3 of 4 right in one run, and the
+  wrong answers were plausible. "Greatest need" once gave Gisagara with Nyamagabe's index (0.3232)
+  and "8th"; "worst water" named the 2nd district; the officer's "my district" was not
+  recognised. The **same prompt gave different answers on different runs**: on CPU even
+  temperature 0 is not fully repeatable.
+- **Highest/lowest per column added to the 30 rows:** worse (the model read "highest need_rank =
+  30" as the greatest need).
+- **Prompts v2 + narrowing (D24):** routing (area, districts, column, direction) right in every
+  run; ranking and comparison answers right and repeated identically over 2 runs; the
+  officer question routed correctly 3 of 3 after the water/connection wording.
+- **Latency:** first call about 20 s (model loading, hence `warm_up`), then about 20 to 45 s per
+  answered question; a refusal needs one model call only.
+
+Lesson: a small local model is reliable at **choosing** (area, names, a column) but not at
+**reading** 30 rows or finding a maximum, so the database does the reading and computing and
+the model only phrases the result. Every answer stays checkable against `facts_used` in
+`AI_QUERY_LOG`.

@@ -14,7 +14,7 @@
 --         analyst/budget/admin/auditor   the list of scenarios, comparisons
 --         analyst/budget       Mutuelle simulation, connection ranking (checked again inside)
 --         admin/analyst/auditor  load report, rejected rows
---         admin/auditor        audit log, users
+--         admin/auditor        audit log, users, Ask UHIS log
 
 CREATE OR REPLACE PACKAGE pkg_reports AS
   FUNCTION district_need                      RETURN SYS_REFCURSOR;
@@ -36,6 +36,7 @@ CREATE OR REPLACE PACKAGE pkg_reports AS
   FUNCTION rejected_summary    (p_run_id NUMBER DEFAULT NULL) RETURN SYS_REFCURSOR;
   FUNCTION audit_log           (p_rows NUMBER DEFAULT 30) RETURN SYS_REFCURSOR;
   FUNCTION users                              RETURN SYS_REFCURSOR;
+  FUNCTION ai_questions        (p_rows NUMBER DEFAULT 20) RETURN SYS_REFCURSOR;   -- phase 8
 END pkg_reports;
 /
 SHOW ERRORS PACKAGE pkg_reports
@@ -263,6 +264,22 @@ CREATE OR REPLACE PACKAGE BODY pkg_reports AS
        ORDER BY u.role, u.username;                      -- never the password hash
     RETURN c;
   END users;
+
+  FUNCTION ai_questions (p_rows NUMBER DEFAULT 20) RETURN SYS_REFCURSOR IS
+    c SYS_REFCURSOR;
+  BEGIN
+    pkg_security.require_role('ADMIN,AUDITOR');
+    OPEN c FOR
+      SELECT q.query_id AS id, TO_CHAR(q.asked_at, 'DD-MON HH24:MI') AS asked, q.username,
+             q.intent AS area, q.refused, p.prompt_name || ' v' || p.version_no AS prompt,
+             SUBSTR(q.question, 1, 60) AS question,
+             SUBSTR(REPLACE(DBMS_LOB.SUBSTR(q.answer, 200, 1), CHR(10), ' '), 1, 90) AS answer
+        FROM ai_query_log q
+        LEFT JOIN ai_prompt p ON p.prompt_id = q.prompt_id
+       ORDER BY q.query_id DESC
+       FETCH FIRST LEAST(GREATEST(NVL(p_rows, 20), 1), 200) ROWS ONLY;
+    RETURN c;
+  END ai_questions;
 
 END pkg_reports;
 /

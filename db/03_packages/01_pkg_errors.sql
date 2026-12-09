@@ -30,6 +30,9 @@ CREATE OR REPLACE PACKAGE pkg_errors AS
   -- import
   c_already_loaded    CONSTANT PLS_INTEGER := -20201;
   c_no_households     CONSTANT PLS_INTEGER := -20202;
+  -- Ask UHIS (phase 8)
+  c_ai_unavailable    CONSTANT PLS_INTEGER := -20301;
+  c_ai_bad_question   CONSTANT PLS_INTEGER := -20302;
 
   e_login_failed      EXCEPTION;  PRAGMA EXCEPTION_INIT (e_login_failed,      -20010);
   e_not_logged_in     EXCEPTION;  PRAGMA EXCEPTION_INIT (e_not_logged_in,     -20011);
@@ -84,6 +87,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_errors AS
       WHEN c_scenario_locked   THEN 'R6: the scenario is no longer a DRAFT and is locked; create a new version'
       WHEN c_already_loaded    THEN 'Data already loaded: run pkg_import.reset_loaded_data first'
       WHEN c_no_households     THEN 'No households loaded: run pkg_import.load_households first'
+      WHEN c_ai_unavailable    THEN 'Ask UHIS: the AI service (Ollama) did not answer'
+      WHEN c_ai_bad_question   THEN 'Ask UHIS: invalid question or data area'
       ELSE 'UHIS error ' || p_code
     END;
   END message;

@@ -12,4 +12,5 @@
 @@09_pkg_infrastructure.sql
 @@10_pkg_forecast.sql
 @@11_pkg_reports.sql
+@@12_pkg_ask_data.sql
 @@99_api_grants.sql

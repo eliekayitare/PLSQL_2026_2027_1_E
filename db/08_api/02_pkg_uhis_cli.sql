@@ -53,6 +53,10 @@ CREATE OR REPLACE PACKAGE pkg_uhis_cli AS
   PROCEDURE forecast;
   PROCEDURE alerts;
 
+  PROCEDURE ask (p_question VARCHAR2);              -- Ask UHIS (phase 8)
+  PROCEDURE warm_up;
+  PROCEDURE ai_log (p_rows NUMBER DEFAULT 20);
+
   PROCEDURE load_report;                            -- administration and audit
   PROCEDURE rejected    (p_run_id NUMBER DEFAULT NULL);
   PROCEDURE audit_log   (p_rows NUMBER DEFAULT 30);
@@ -181,6 +185,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_uhis_cli AS
   BEGIN
     say('UHIS - Option B. Logged in: ' || NVL(pkg_uhis_api.current_username || ' (' || l_role || ')', 'nobody'));
     say('  login(user, password)  logout  whoami  change_password(old, new)');
+    say('  ask(''your question'')  warm_up                                                   (all roles, after login)');
     IF l_role IS NULL THEN
       say('Log in first; every command checks your role.');
       RETURN;
@@ -203,7 +208,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_uhis_cli AS
       say('  load_report  rejected([run_id])');
     END IF;
     IF l_role IN ('ADMIN', 'AUDITOR') THEN
-      say('  audit_log([rows])  users');
+      say('  audit_log([rows])  users  ai_log([rows])');
     END IF;
     IF l_role = 'ADMIN' THEN
       say('  create_user(user, password, full_name, role [, district_code])  set_status(user, ''ACTIVE''|''INACTIVE'')');
@@ -382,6 +387,45 @@ CREATE OR REPLACE PACKAGE BODY pkg_uhis_cli AS
     show(pkg_uhis_api.alerts, 'Alerts written by the triggers, newest first');
   EXCEPTION WHEN OTHERS THEN report_error(SQLCODE, SQLERRM);
   END alerts;
+
+  ---------------------------------------------------------------------------- Ask UHIS
+  PROCEDURE ask (p_question VARCHAR2) IS
+    l_answer CLOB;
+    l_text   VARCHAR2(32767);
+    l_cut    PLS_INTEGER;
+  BEGIN
+    say(' ');
+    say('Q: ' || p_question);
+    l_answer := pkg_uhis_api.ask(p_question);
+    l_text   := REPLACE(DBMS_LOB.SUBSTR(l_answer, 32000, 1), CHR(13));
+    -- print in lines of at most 100 characters: at a line break, else at the last space
+    WHILE l_text IS NOT NULL LOOP
+      l_cut := INSTR(SUBSTR(l_text, 1, 101), CHR(10));         -- a line break within reach
+      IF l_cut = 0 AND LENGTH(l_text) > 100 THEN
+        l_cut := INSTR(SUBSTR(l_text, 1, 101), ' ', -1);       -- the last space within reach
+      END IF;
+      IF l_cut > 0 THEN                                        -- print before it, drop it
+        say('A: ' || RTRIM(SUBSTR(l_text, 1, l_cut - 1)));
+        l_text := SUBSTR(l_text, l_cut + 1);
+      ELSE                                                     -- short text, or no space at all
+        say('A: ' || SUBSTR(l_text, 1, 100));
+        l_text := SUBSTR(l_text, 101);
+      END IF;
+    END LOOP;
+  EXCEPTION WHEN OTHERS THEN report_error(SQLCODE, SQLERRM);
+  END ask;
+
+  PROCEDURE warm_up IS
+  BEGIN
+    pkg_uhis_api.warm_up;
+  EXCEPTION WHEN OTHERS THEN report_error(SQLCODE, SQLERRM);
+  END warm_up;
+
+  PROCEDURE ai_log (p_rows NUMBER DEFAULT 20) IS
+  BEGIN
+    show(pkg_uhis_api.ai_questions(p_rows), 'Ask UHIS log: questions, data area used, refused or not, prompt version');
+  EXCEPTION WHEN OTHERS THEN report_error(SQLCODE, SQLERRM);
+  END ai_log;
 
   ---------------------------------------------------------------------------- administration
   PROCEDURE load_report IS

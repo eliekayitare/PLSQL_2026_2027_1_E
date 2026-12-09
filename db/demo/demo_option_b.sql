@@ -96,6 +96,13 @@ EXEC pkg_uhis_cli.forecast
 EXEC pkg_uhis_cli.alerts
 
 PROMPT
+PROMPT ===== 7b. Ask UHIS: questions in normal words, answered by the local model from the live data
+EXEC pkg_uhis_cli.warm_up
+EXEC pkg_uhis_cli.ask('Which districts have the greatest need?')
+EXEC pkg_uhis_cli.ask('Which districts are improving too slowly according to the forecast?')
+EXEC pkg_uhis_cli.ask('What is the average salary of teachers in Huye?')
+
+PROMPT
 PROMPT ===== 8. Inactive account: the ADMIN deactivates the officer, whose next login is refused
 EXEC pkg_uhis_cli.login('&admin_user', '&admin_pw')
 EXEC pkg_uhis_cli.set_status('demo_nyagatare', 'INACTIVE')
@@ -106,6 +113,7 @@ PROMPT ===== 9. Audit log: who did what, including every refusal above
 EXEC pkg_uhis_cli.login('&admin_user', '&admin_pw')
 EXEC pkg_uhis_cli.delete_user('demo_nyagatare')
 EXEC pkg_uhis_cli.audit_log(40)
+EXEC pkg_uhis_cli.ai_log(5)
 EXEC pkg_uhis_cli.logout
 UNDEFINE admin_pw
 UNDEFINE a1_pw

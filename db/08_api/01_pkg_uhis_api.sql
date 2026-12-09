@@ -58,6 +58,11 @@ CREATE OR REPLACE PACKAGE pkg_uhis_api AS
   FUNCTION audit_log           (p_rows NUMBER DEFAULT 30) RETURN SYS_REFCURSOR;
   FUNCTION users               RETURN SYS_REFCURSOR;
 
+  ------------------------------------------------------------------ Ask UHIS (phase 8)
+  FUNCTION  ask (p_question VARCHAR2) RETURN CLOB;
+  PROCEDURE warm_up;
+  FUNCTION  ai_questions (p_rows NUMBER DEFAULT 20) RETURN SYS_REFCURSOR;
+
   -- An error as a user should read it: the first line of SQLERRM without "ORA-20106: ".
   FUNCTION error_text (p_sqlerrm VARCHAR2) RETURN VARCHAR2;
 END pkg_uhis_api;
@@ -153,6 +158,13 @@ CREATE OR REPLACE PACKAGE BODY pkg_uhis_api AS
   BEGIN RETURN urugo.pkg_reports.audit_log(p_rows); END;
   FUNCTION users RETURN SYS_REFCURSOR IS
   BEGIN RETURN urugo.pkg_reports.users; END;
+
+  FUNCTION ask (p_question VARCHAR2) RETURN CLOB IS
+  BEGIN RETURN pkg_ask.ask(p_question); END;
+  PROCEDURE warm_up IS
+  BEGIN pkg_ask.warm_up; END;
+  FUNCTION ai_questions (p_rows NUMBER DEFAULT 20) RETURN SYS_REFCURSOR IS
+  BEGIN RETURN urugo.pkg_reports.ai_questions(p_rows); END;
 
   FUNCTION error_text (p_sqlerrm VARCHAR2) RETURN VARCHAR2 IS
   BEGIN
