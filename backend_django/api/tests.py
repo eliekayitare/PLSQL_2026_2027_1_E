@@ -484,3 +484,156 @@ class ReadEndpointTests(SimpleTestCase):
         mock_auth_fetch.return_value = customer
         deny_resp = self.client.get('/api/audit-history', HTTP_AUTHORIZATION=self._auth_header(customer))
         self.assertEqual(deny_resp.status_code, 403)
+
+
+class OrderAndShipmentActionTests(SimpleTestCase):
+    def setUp(self) -> None:
+        self.client = Client()
+        auth_service.clear_revoked_tokens()
+
+    def _auth_header(self, user: dict) -> str:
+        return f'Bearer {auth_service.issue_token(user)}'
+
+    @patch('api.services.write_service.oracle_service.call_proc')
+    @patch('api.services.write_service.oracle_service.fetch_one')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_place_order_calls_pkg_crud_ops_and_returns_201(
+        self, mock_auth: MagicMock, mock_fetch_one: MagicMock, mock_call_proc: MagicMock
+    ) -> None:
+        customer = _make_user(5, 'CUSTOMER', entity_id=14, username='buyer1')
+        mock_auth.return_value = customer
+        mock_fetch_one.return_value = {'seller_id': 7}
+        mock_call_proc.return_value = {'o_order_id': 321.0}
+
+        resp = self.client.post(
+            '/api/orders',
+            data=json.dumps({'product_id': 10, 'quantity': 1}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(customer),
+        )
+        self.assertEqual(resp.status_code, 201)
+        self.assertEqual(resp.json()['order_id'], 321)
+        mock_call_proc.assert_called_once_with(
+            'pkg_crud_ops.place_order',
+            in_params={
+                'p_actor_user_id': 5,
+                'p_customer_id': 14,
+                'p_product_id': 10,
+                'p_seller_id': 7,
+                'p_promised_days': 5,
+            },
+            out_types={'o_order_id': oracledb.NUMBER},
+            commit=True,
+        )
+
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_place_order_blocks_seller_role_403(self, mock_auth: MagicMock) -> None:
+        seller = _make_user(3, 'SELLER', entity_id=7, username='seller1')
+        mock_auth.return_value = seller
+
+        resp = self.client.post(
+            '/api/orders',
+            data=json.dumps({'product_id': 10}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(seller),
+        )
+        self.assertEqual(resp.status_code, 403)
+
+    @patch('api.services.write_service.oracle_service.call_proc')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_place_order_surfaces_ora_20002_for_suspended_seller(
+        self, mock_auth: MagicMock, mock_call_proc: MagicMock
+    ) -> None:
+        customer = _make_user(5, 'CUSTOMER', entity_id=14, username='buyer1')
+        mock_auth.return_value = customer
+        mock_call_proc.side_effect = oracle_service.OracleServiceError(
+            'Order Blocked: Selected seller is currently SUSPENDED.', code='ORA-20002', status=400
+        )
+
+        resp = self.client.post(
+            '/api/orders',
+            data=json.dumps({'product_id': 10, 'seller_id': 7}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(customer),
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()['code'], 'ORA-20002')
+
+    @patch('api.services.write_service.oracle_service.execute_plsql')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_cancel_order_executes_plsql_with_customer_scope(
+        self, mock_auth: MagicMock, mock_plsql: MagicMock
+    ) -> None:
+        customer = _make_user(5, 'CUSTOMER', entity_id=14, username='buyer1')
+        mock_auth.return_value = customer
+
+        resp = self.client.post('/api/orders/99/cancel', HTTP_AUTHORIZATION=self._auth_header(customer))
+        self.assertEqual(resp.status_code, 200)
+        plsql, kwargs = mock_plsql.call_args.args[0], mock_plsql.call_args.kwargs
+        self.assertIn("pkg_auth.assert_role(:p_actor_user_id, 'CUSTOMER')", plsql)
+        self.assertEqual(kwargs['bind_params'], {'p_actor_user_id': 5, 'p_order_id': 99, 'p_scoped_cust_id': 14})
+
+    @patch('api.services.write_service.oracle_service.execute_plsql')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_pack_shipment_executes_plsql_with_seller_scope(
+        self, mock_auth: MagicMock, mock_plsql: MagicMock
+    ) -> None:
+        seller = _make_user(3, 'SELLER', entity_id=7, username='seller1')
+        mock_auth.return_value = seller
+
+        resp = self.client.post('/api/shipments/99/pack', HTTP_AUTHORIZATION=self._auth_header(seller))
+        self.assertEqual(resp.status_code, 200)
+        plsql, kwargs = mock_plsql.call_args.args[0], mock_plsql.call_args.kwargs
+        self.assertIn("pkg_auth.assert_role(:p_actor_user_id, 'SELLER')", plsql)
+        self.assertEqual(kwargs['bind_params'], {'p_actor_user_id': 3, 'p_order_id': 99, 'p_scoped_seller_id': 7})
+
+    @patch('api.services.write_service.oracle_service.call_proc')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_assign_courier_surfaces_ora_20003_weight_limit(
+        self, mock_auth: MagicMock, mock_call_proc: MagicMock
+    ) -> None:
+        officer = _make_user(2, 'OFFICER', username='officer1')
+        mock_auth.return_value = officer
+        mock_call_proc.side_effect = oracle_service.OracleServiceError(
+            'Rule Violation: Package weight (25000g) exceeds 20,000g motorbike limit.',
+            code='ORA-20003',
+            status=400,
+        )
+
+        resp = self.client.post(
+            '/api/shipments/99/assign-courier',
+            data=json.dumps({'courier_id': 1, 'vehicle_type': 'MOTORBIKE'}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(officer),
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()['code'], 'ORA-20003')
+        mock_call_proc.assert_called_once_with(
+            'pkg_sla_ops.assign_courier_to_order',
+            in_params={'p_actor_user_id': 2, 'p_order_id': 99, 'p_courier_id': 1},
+            commit=True,
+        )
+
+    @patch('api.services.write_service.oracle_service.call_proc')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_pickup_and_deliver_call_pkg_sla_ops(
+        self, mock_auth: MagicMock, mock_call_proc: MagicMock
+    ) -> None:
+        courier = _make_user(4, 'COURIER', entity_id=1, username='courier1')
+        mock_auth.return_value = courier
+
+        p_resp = self.client.post('/api/shipments/99/pickup', HTTP_AUTHORIZATION=self._auth_header(courier))
+        self.assertEqual(p_resp.status_code, 200)
+        mock_call_proc.assert_called_with(
+            'pkg_sla_ops.confirm_carrier_pickup',
+            in_params={'p_actor_user_id': 4, 'p_order_id': 99},
+            commit=True,
+        )
+
+        d_resp = self.client.post('/api/shipments/99/deliver', HTTP_AUTHORIZATION=self._auth_header(courier))
+        self.assertEqual(d_resp.status_code, 200)
+        mock_call_proc.assert_called_with(
+            'pkg_sla_ops.record_customer_delivery',
+            in_params={'p_actor_user_id': 4, 'p_order_id': 99},
+            commit=True,
+        )

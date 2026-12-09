@@ -6,9 +6,9 @@ from typing import Any
 
 from django.http import HttpRequest, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from api.services import auth_service, oracle_service, read_service
+from api.services import auth_service, oracle_service, read_service, write_service
 
 
 def json_ok(data: Any = None, status: int = 200) -> JsonResponse:
@@ -26,7 +26,10 @@ def json_error(message: str, code: str = 'BAD_REQUEST', status: int = 400, detai
 
 def parse_json_body(request: HttpRequest) -> dict[str, Any]:
     """Safely parse a JSON object request body."""
-    if not request.body:
+    if not request.body or not request.body.strip():
+        return {}
+    content_type = (request.content_type or '').lower()
+    if content_type.startswith('multipart/form-data') and not request.POST:
         return {}
     try:
         parsed = json.loads(request.body.decode('utf-8'))
@@ -96,18 +99,112 @@ def overview_view(request: HttpRequest) -> JsonResponse:
 
 
 @csrf_exempt
-@require_GET
+@require_http_methods(['GET', 'POST'])
 @auth_service.require_auth(roles=('ADMIN', 'OFFICER', 'SELLER', 'COURIER', 'CUSTOMER'))
-def orders_list_view(request: HttpRequest) -> JsonResponse:
-    """Return role-scoped orders and shipment statuses."""
-    try:
-        rows = read_service.get_orders(
-            getattr(request, 'auth_user'),
-            limit=read_service._safe_limit(request.GET.get('limit'), default=200),
+def orders_view(request: HttpRequest) -> JsonResponse:
+    """List role-scoped orders (GET) or place a new order via PKG_CRUD_OPS (POST)."""
+    user = getattr(request, 'auth_user')
+    if request.method == 'GET':
+        try:
+            rows = read_service.get_orders(
+                user,
+                limit=read_service._safe_limit(request.GET.get('limit'), default=200),
+            )
+        except oracle_service.OracleServiceError as exc:
+            return JsonResponse(exc.to_payload(), status=exc.status)
+        return json_ok(rows)
+
+    if user['user_role'] not in ('CUSTOMER', 'ADMIN'):
+        return json_error(
+            f"Access Denied: Role {user['user_role']} is not permitted to place orders.",
+            code='FORBIDDEN',
+            status=403,
         )
+    try:
+        body = parse_json_body(request)
+        result = write_service.place_order(user, body)
+    except ValueError as exc:
+        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
+    except write_service.ValidationError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
     except oracle_service.OracleServiceError as exc:
         return JsonResponse(exc.to_payload(), status=exc.status)
-    return json_ok(rows)
+    return json_ok(result, status=201)
+
+
+@csrf_exempt
+@require_POST
+@auth_service.require_auth(roles=('CUSTOMER', 'ADMIN'))
+def order_cancel_view(request: HttpRequest, order_id: int) -> JsonResponse:
+    """Cancel an order via Oracle PL/SQL."""
+    try:
+        result = write_service.cancel_order(getattr(request, 'auth_user'), order_id)
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    return json_ok(result)
+
+
+@csrf_exempt
+@require_POST
+@auth_service.require_auth(roles=('SELLER', 'ADMIN'))
+def shipment_pack_view(request: HttpRequest, order_id: int) -> JsonResponse:
+    """Mark an order packed/ready via Oracle PL/SQL."""
+    try:
+        result = write_service.pack_shipment(getattr(request, 'auth_user'), order_id)
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    return json_ok(result)
+
+
+@csrf_exempt
+@require_POST
+@auth_service.require_auth(roles=('OFFICER', 'ADMIN'))
+def shipment_assign_courier_view(request: HttpRequest, order_id: int) -> JsonResponse:
+    """Assign a courier via PKG_SLA_OPS.assign_courier_to_order."""
+    try:
+        body = parse_json_body(request)
+        result = write_service.assign_courier(getattr(request, 'auth_user'), order_id, body)
+    except ValueError as exc:
+        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
+    except write_service.ValidationError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    return json_ok(result)
+
+
+@csrf_exempt
+@require_POST
+@auth_service.require_auth(roles=('COURIER', 'ADMIN'))
+def shipment_pickup_view(request: HttpRequest, order_id: int) -> JsonResponse:
+    """Confirm carrier pickup via PKG_SLA_OPS.confirm_carrier_pickup."""
+    try:
+        body = parse_json_body(request)
+        result = write_service.pickup_shipment(getattr(request, 'auth_user'), order_id, body)
+    except ValueError as exc:
+        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
+    except write_service.ValidationError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    return json_ok(result)
+
+
+@csrf_exempt
+@require_POST
+@auth_service.require_auth(roles=('COURIER', 'ADMIN'))
+def shipment_deliver_view(request: HttpRequest, order_id: int) -> JsonResponse:
+    """Record customer delivery via PKG_SLA_OPS.record_customer_delivery."""
+    try:
+        body = parse_json_body(request)
+        result = write_service.deliver_shipment(getattr(request, 'auth_user'), order_id, body)
+    except ValueError as exc:
+        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
+    except write_service.ValidationError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    return json_ok(result)
 
 
 @csrf_exempt
