@@ -56,16 +56,18 @@ CREATE OR REPLACE PACKAGE BODY pkg_admin AS
 
   -- ------------------------------------------------------------------
   PROCEDURE bootstrap_admin (p_username IN VARCHAR2, p_full_name IN VARCHAR2, p_password IN VARCHAR2) IS
-    l_n PLS_INTEGER;
+    l_n    PLS_INTEGER;
+    l_role NUMBER;
   BEGIN
     SELECT COUNT(*) INTO l_n FROM app_users;
     IF l_n > 0 THEN
       pkg_err.raise_error(pkg_err.c_user_rule, 'Bootstrap refused: users already exist. Log in as an administrator.');
     END IF;
     check_password(p_password);
+    l_role := role_id_of('ADMIN');   -- private function: call it in PL/SQL, not inside the SQL
     INSERT INTO app_users (username, full_name, password_hash, role_id)
     VALUES (LOWER(TRIM(p_username)), p_full_name,
-            pkg_security.hash_password(p_username, p_password), role_id_of('ADMIN'));
+            pkg_security.hash_password(p_username, p_password), l_role);
     COMMIT;
     DBMS_OUTPUT.PUT_LINE('OK: first administrator "' || LOWER(p_username) || '" created.');
   END bootstrap_admin;
