@@ -219,7 +219,7 @@ CREATE TABLE etl_rejects (                                                     -
   source_table   VARCHAR2(30) NOT NULL,
   source_line    NUMBER,
   source_key     VARCHAR2(60),
-  action_taken   VARCHAR2(10) NOT NULL CONSTRAINT ck_etl_rejects_action CHECK (action_taken IN ('REJECTED','CLEANED')),
+  action_taken   VARCHAR2(10) NOT NULL CONSTRAINT ck_etl_rejects_action CHECK (action_taken IN ('REJECTED','CLEANED','FLAGGED')),
   reason_code    VARCHAR2(40) NOT NULL,
   reason_text    VARCHAR2(400) NOT NULL,
   raw_record     VARCHAR2(4000),
