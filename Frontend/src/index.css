@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --c-canvas: #F8FAFC;
+  --c-card: #FFFFFF;
+  --c-text: #1E293B;
+  --c-text-muted: #64748B;
+  --c-border: #E2E8F0;
+  --c-hover: #F1F5F9;
+  --c-primary: #0F2942;
+  --c-primary-hover: #1B3A5C;
+  --c-primary-contrast: #FFFFFF;
+  --c-primary-soft: #EEF2F7;
+}
+
+.dark {
+  --c-canvas: #0B1120;
+  --c-card: #111827;
+  --c-text: #F1F5F9;
+  --c-text-muted: #94A3B8;
+  --c-border: #1E293B;
+  --c-hover: #16213A;
+  --c-primary: #3B82F6;
+  --c-primary-hover: #2563EB;
+  --c-primary-contrast: #FFFFFF;
+  --c-primary-soft: #16213A;
+}
+
+html {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+body {
+  background-color: var(--c-canvas);
+  color: var(--c-text);
+  line-height: 1.5;
+}
+
+h1, h2, h3, h4 {
+  line-height: 1.2;
+}
+
+* {
+  border-color: var(--c-border);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--c-border);
+  border-radius: 8px;
+}
