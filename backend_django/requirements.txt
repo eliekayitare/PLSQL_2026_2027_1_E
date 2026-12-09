@@ -1,0 +1,7 @@
+django>=5.1,<6.0
+django-cors-headers>=4.6,<5.0
+oracledb>=2.5,<4.0
+pandas>=2.2
+scikit-learn>=1.5
+requests>=2.32
+python-dotenv>=1.0
