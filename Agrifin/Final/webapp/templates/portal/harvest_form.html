@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Add harvest{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-7">
+    <a class="small link-success fw-semibold" href="{% url 'dashboard' %}">&larr; Back to overview</a>
+    <div class="mt-3 mb-4">
+      <span class="eyebrow">HARVEST RECORD</span>
+      <h1 class="h2 fw-bold mt-2">Add a harvest</h1>
+      <p class="text-secondary">AgriFin selects the latest comparable WFP retail benchmark in your district. The benchmark is never supplied by the browser.</p>
+    </div>
+    <div class="card app-card border-0">
+      <div class="card-body p-4 p-lg-5">
+        {% if not commodities_available or not seasons_available %}
+        <div class="alert alert-warning" role="status">
+          {% if not commodities_available %}No comparable per-kilogram commodities are available.{% endif %}
+          {% if not seasons_available %}No configured season is active today.{% endif %}
+          Harvest submission is unavailable until the database has the required data.
+        </div>
+        {% endif %}
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+          {% for field in form %}
+          <div class="mb-4">
+            <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          {% endfor %}
+          {% if benchmark_preview %}
+          <div class="benchmark-preview mb-4">
+            <span class="stat-label">Trusted district benchmark</span>
+            <strong>{{ benchmark_preview.price_rwf|floatformat:0 }} RWF/kg</strong>
+            <span class="small text-secondary">WFP retail observation dated {{ benchmark_preview.price_date|date:"d M Y" }}</span>
+          </div>
+          {% else %}
+          <div class="rule-note mb-4">Select a commodity to check whether a district benchmark is available. If no benchmark is found, the harvest cannot be submitted.</div>
+          {% endif %}
+          <button class="btn btn-success btn-lg" type="submit" {% if not commodities_available or not seasons_available %}disabled{% endif %}>Submit harvest</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

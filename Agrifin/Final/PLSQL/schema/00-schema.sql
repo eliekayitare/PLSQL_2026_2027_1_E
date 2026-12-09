@@ -109,12 +109,18 @@ CREATE TABLE harvests (
     listing_price       NUMBER(12,2),
     wfp_benchmark_price NUMBER(12,2),
     deviation_flag      CHAR(1) DEFAULT 'N' NOT NULL,
+    verification_status VARCHAR2(20) DEFAULT 'PENDING' NOT NULL,
+    verified_by         VARCHAR2(100),
+    verified_at         TIMESTAMP,
+    review_notes        VARCHAR2(1000),
     CONSTRAINT chk_harvest_quantity CHECK (quantity_kg > 0),
     CONSTRAINT chk_harvest_listing_price
         CHECK (listing_price IS NULL OR listing_price > 0),
     CONSTRAINT chk_harvest_benchmark_price
         CHECK (wfp_benchmark_price IS NULL OR wfp_benchmark_price > 0),
-    CONSTRAINT chk_harvest_deviation_flag CHECK (deviation_flag IN ('Y', 'N'))
+    CONSTRAINT chk_harvest_deviation_flag CHECK (deviation_flag IN ('Y', 'N')),
+    CONSTRAINT chk_harvest_verification_status
+        CHECK (verification_status IN ('PENDING', 'VERIFIED', 'REJECTED'))
 );
 
 CREATE TABLE loans (
@@ -125,6 +131,10 @@ CREATE TABLE loans (
     status        VARCHAR2(20) DEFAULT 'PENDING' NOT NULL,
     applied_at    TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
     approved_at   TIMESTAMP,
+    reviewed_by   VARCHAR2(100),
+    reviewed_at   TIMESTAMP,
+    review_notes  VARCHAR2(1000),
+    disbursed_at  TIMESTAMP,
     CONSTRAINT chk_loan_amount CHECK (amount > 0),
     CONSTRAINT chk_loan_interest_rate CHECK (interest_rate BETWEEN 0 AND 100),
     CONSTRAINT chk_loan_status

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Price forecasts{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <span class="eyebrow">PLANNING INSIGHT</span>
+  <h1 class="h2 fw-bold mt-2 mb-1">Maize price forecast</h1>
+  <p class="text-secondary mb-0">Forecasts and chronological holdout metrics saved by the AgriFin analytics pipeline. Predictions are estimates, not guaranteed prices.</p>
+</div>
+<section class="card app-card mb-4">
+  <div class="card-header">
+    <h2 class="h5 fw-bold mb-1">Model forecast comparison</h2>
+    <p class="small text-secondary mb-0">Predicted monthly maize retail prices, RWF per kg</p>
+  </div>
+  <div class="card-body">
+    <div class="chart-container"><canvas id="forecastChart" aria-label="Maize price forecasts by model"></canvas></div>
+    {% if not predictions %}<p class="empty-state mb-0">No saved maize forecasts are available yet. Run the existing prediction pipeline to publish forecasts.</p>{% endif %}
+  </div>
+</section>
+<section class="card app-card mb-4">
+  <div class="card-header">
+    <h2 class="h5 fw-bold mb-1">Chronological holdout performance</h2>
+    <p class="small text-secondary mb-0">Lower error values indicate better fit on the held-out historical months; this is not a guarantee of future accuracy.</p>
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Model</th><th>MAE (RWF)</th><th>RMSE (RWF)</th><th>MAPE</th><th>Holdout months</th><th>Training through</th></tr></thead>
+      <tbody>
+        {% for model_name, metric in model_metrics %}
+        <tr>
+          <td class="fw-semibold">{{ model_name }}</td>
+          <td>{{ metric.holdout_mae_rwf|floatformat:2 }}</td>
+          <td>{{ metric.holdout_rmse_rwf|floatformat:2 }}</td>
+          <td>{{ metric.holdout_mape_pct|floatformat:2 }}%</td>
+          <td>{{ metric.holdout_observations }}</td>
+          <td>{{ metric.training_end_month|date:"M Y" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-state">No model metrics are available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="card app-card">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Forecast month</th><th>Commodity</th><th>Predicted price</th><th>Model</th><th>Generated</th></tr></thead>
+      <tbody>
+        {% for item in predictions %}
+        <tr><td class="fw-semibold">{{ item.forecast_month|date:"F Y" }}</td><td>{{ item.commodity_name }} / {{ item.unit }}</td><td>{{ item.predicted_price_rwf|floatformat:0 }} RWF</td><td>{{ item.model_name }}</td><td>{{ item.generated_at|date:"d M Y" }}</td></tr>
+        {% empty %}
+        <tr><td colspan="5" class="empty-state">No saved maize forecasts are available yet. Run the existing prediction pipeline to publish forecasts.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{ chart_data|json_script:"forecast-chart-data" }}
+{% endblock %}
+{% block page_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+  (() => {
+    const canvas = document.getElementById("forecastChart");
+    const data = JSON.parse(document.getElementById("forecast-chart-data").textContent);
+    if (!canvas || !data.labels.length) return;
+    const colors = ["#287c4d", "#d18b2c", "#486fb5", "#9d5a82"];
+    const datasets = Object.entries(data.series).map(([label, values], index) => ({
+      label,
+      data: values,
+      borderColor: colors[index % colors.length],
+      backgroundColor: colors[index % colors.length],
+      tension: .2
+    }));
+    new Chart(canvas, {
+      type: "line",
+      data: { labels: data.labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { beginAtZero: false, title: { display: true, text: "RWF/kg" } } }
+      }
+    });
+  })();
+</script>
+{% endblock %}

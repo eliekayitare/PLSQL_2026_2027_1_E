@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}AgriFin assistant{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <span class="eyebrow">LOCAL AI · DATABASE-AWARE</span>
+  <h1 class="h2 fw-bold mt-2 mb-1">AgriFin assistant</h1>
+  {% if "FARMER" in request.principal.roles and "SYSTEM_ADMIN" not in request.principal.roles and "MARKET_OFFICER" not in request.principal.roles %}
+  <p class="text-secondary mb-0">Answers use only your own account records, shared district prices, and published forecasts.</p>
+  {% else %}
+  <p class="text-secondary mb-0">Answers use the dedicated read-only AgriFin database account and the local Ollama model.</p>
+  {% endif %}
+</div>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <section class="card app-card assistant-card">
+      <div class="card-body p-4">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ form.question.id_for_label }}">Your question</label>
+            {{ form.question }}
+            {% for error in form.question.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+          <button class="btn btn-success" type="submit">
+            <span class="button-label">Ask AgriFin</span>
+            <span class="button-progress d-none">
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+              Checking your data…
+            </span>
+          </button>
+        </form>
+      </div>
+    </section>
+    {% if answer_text %}
+    <section class="card app-card mt-4">
+      <div class="card-header"><h2 class="h5 fw-bold mb-0">Answer</h2></div>
+      <div class="card-body"><div class="assistant-answer">{{ answer_text|linebreaksbr }}</div></div>
+    </section>
+    {% endif %}
+  </div>
+  <div class="col-lg-5">
+    <div class="rule-note">
+      <strong>What it can do</strong>
+      <ul class="mb-0 mt-2">
+        <li>Summarize available AgriFin records and price trends.</li>
+        <li>Explain saved forecasts as estimates, not guaranteed prices.</li>
+        <li>It cannot submit, approve, or change records.</li>
+      </ul>
+    </div>
+    <p class="small text-secondary mt-3">The assistant runs through the local Ollama service. Farmer questions are answered from a server-built context containing only that farmer’s own records and shared data.</p>
+  </div>
+</div>
+{% endblock %}
+{% block page_scripts %}
+<script>
+  (() => {
+    const form = document.querySelector(".assistant-card form");
+    if (!form) return;
+    form.addEventListener("submit", () => {
+      const button = form.querySelector('button[type="submit"]');
+      button.disabled = true;
+      button.querySelector(".button-label").classList.add("d-none");
+      button.querySelector(".button-progress").classList.remove("d-none");
+    });
+  })();
+</script>
+{% endblock %}

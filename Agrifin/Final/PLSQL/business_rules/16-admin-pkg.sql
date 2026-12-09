@@ -1,0 +1,286 @@
+CREATE OR REPLACE PACKAGE agrifin_admin_pkg AUTHID DEFINER AS
+    PROCEDURE create_app_user(
+        p_username      IN VARCHAR2,
+        p_password_hash IN VARCHAR2,
+        p_farmer_id     IN NUMBER,
+        p_role_name     IN VARCHAR2,
+        p_app_user_id   OUT NUMBER
+    );
+
+    PROCEDURE create_farmer_account(
+        p_name          IN VARCHAR2,
+        p_district_id   IN NUMBER,
+        p_username      IN VARCHAR2,
+        p_password_hash IN VARCHAR2,
+        p_farmer_id     OUT NUMBER,
+        p_app_user_id   OUT NUMBER
+    );
+
+    PROCEDURE set_user_status(
+        p_app_user_id IN NUMBER,
+        p_status      IN VARCHAR2
+    );
+
+    PROCEDURE set_user_role(
+        p_app_user_id IN NUMBER,
+        p_role_name   IN VARCHAR2,
+        p_is_active   IN CHAR
+    );
+END agrifin_admin_pkg;
+/
+
+CREATE OR REPLACE PACKAGE BODY agrifin_admin_pkg AS
+    PROCEDURE require_admin IS
+    BEGIN
+        agrifin_auth_pkg.require_role('SYSTEM_ADMIN');
+    END require_admin;
+
+    PROCEDURE ensure_last_admin_remains(p_app_user_id IN NUMBER) IS
+        l_active_admin_count PLS_INTEGER;
+    BEGIN
+        SELECT COUNT(DISTINCT u.app_user_id)
+        INTO l_active_admin_count
+        FROM app_users u
+        JOIN app_user_roles ur ON ur.app_user_id = u.app_user_id
+        JOIN app_roles r ON r.role_id = ur.role_id
+        WHERE u.status = 'ACTIVE'
+          AND ur.is_active = 'Y'
+          AND r.role_name = 'SYSTEM_ADMIN'
+          AND u.app_user_id <> p_app_user_id;
+
+        IF l_active_admin_count = 0 THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'At least one other active System Admin must remain.'
+            );
+        END IF;
+    END ensure_last_admin_remains;
+
+    PROCEDURE create_app_user(
+        p_username      IN VARCHAR2,
+        p_password_hash IN VARCHAR2,
+        p_farmer_id     IN NUMBER,
+        p_role_name     IN VARCHAR2,
+        p_app_user_id   OUT NUMBER
+    ) IS
+        l_role_id app_roles.role_id%TYPE;
+        l_farmer_status farmers.status%TYPE;
+        l_role_name app_roles.role_name%TYPE := UPPER(TRIM(p_role_name));
+    BEGIN
+        require_admin;
+
+        IF p_username IS NULL
+           OR NOT REGEXP_LIKE(TRIM(p_username), '^[A-Za-z0-9._-]{3,100}$')
+           OR p_password_hash IS NULL
+           OR LENGTH(p_password_hash) > 255
+        THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'A valid username and encoded password hash are required.'
+            );
+        END IF;
+
+        IF l_role_name = 'FARMER' THEN
+            IF p_farmer_id IS NULL THEN
+                agrifin_exceptions_pkg.raise_error(
+                    -20009,
+                    'A farmer login must be linked to a farmer record.'
+                );
+            END IF;
+            SELECT status
+            INTO l_farmer_status
+            FROM farmers
+            WHERE farmer_id = p_farmer_id
+            FOR UPDATE;
+            IF l_farmer_status <> 'ACTIVE' THEN
+                agrifin_exceptions_pkg.raise_error(
+                    -20001,
+                    'Only an active farmer can receive a login.'
+                );
+            END IF;
+        ELSIF p_farmer_id IS NOT NULL THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'Staff logins cannot be linked to a farmer record.'
+            );
+        END IF;
+
+        SELECT role_id
+        INTO l_role_id
+        FROM app_roles
+        WHERE role_name = l_role_name;
+
+        INSERT INTO app_users (username, password_hash, farmer_id)
+        VALUES (TRIM(p_username), p_password_hash, p_farmer_id)
+        RETURNING app_user_id INTO p_app_user_id;
+
+        INSERT INTO app_user_roles (app_user_id, role_id, is_active)
+        VALUES (p_app_user_id, l_role_id, 'Y');
+
+        IF l_role_name = 'FARMER' THEN
+            MERGE INTO farmer_pseudonyms target
+            USING (SELECT p_farmer_id AS farmer_id FROM dual) source
+               ON (target.farmer_id = source.farmer_id)
+            WHEN NOT MATCHED THEN
+                INSERT (farmer_id) VALUES (source.farmer_id);
+        END IF;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'The requested farmer or application role was not found.'
+            );
+    END create_app_user;
+
+    PROCEDURE create_farmer_account(
+        p_name          IN VARCHAR2,
+        p_district_id   IN NUMBER,
+        p_username      IN VARCHAR2,
+        p_password_hash IN VARCHAR2,
+        p_farmer_id     OUT NUMBER,
+        p_app_user_id   OUT NUMBER
+    ) IS
+    BEGIN
+        require_admin;
+        IF p_name IS NULL OR LENGTH(TRIM(p_name)) > 200 THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'A farmer display name is required.'
+            );
+        END IF;
+
+        INSERT INTO farmers (name, district_id, status)
+        VALUES (TRIM(p_name), p_district_id, 'ACTIVE')
+        RETURNING farmer_id INTO p_farmer_id;
+
+        create_app_user(
+            p_username,
+            p_password_hash,
+            p_farmer_id,
+            'FARMER',
+            p_app_user_id
+        );
+    END create_farmer_account;
+
+    PROCEDURE set_user_status(
+        p_app_user_id IN NUMBER,
+        p_status      IN VARCHAR2
+    ) IS
+        l_status app_users.status%TYPE := UPPER(TRIM(p_status));
+        l_is_admin PLS_INTEGER;
+    BEGIN
+        require_admin;
+        IF l_status IS NULL OR l_status NOT IN ('ACTIVE', 'INACTIVE') THEN
+            agrifin_exceptions_pkg.raise_error(-20009, 'Invalid account status.');
+        END IF;
+
+        IF l_status = 'INACTIVE' THEN
+            SELECT COUNT(*)
+            INTO l_is_admin
+            FROM app_users u
+            JOIN app_user_roles ur ON ur.app_user_id = u.app_user_id
+            JOIN app_roles r ON r.role_id = ur.role_id
+            WHERE u.app_user_id = p_app_user_id
+              AND u.status = 'ACTIVE'
+              AND ur.is_active = 'Y'
+              AND r.role_name = 'SYSTEM_ADMIN';
+            IF l_is_admin > 0 THEN
+                ensure_last_admin_remains(p_app_user_id);
+            END IF;
+        END IF;
+
+        UPDATE app_users
+        SET status = l_status
+        WHERE app_user_id = p_app_user_id;
+
+        IF SQL%ROWCOUNT = 0 THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'Application user was not found.'
+            );
+        END IF;
+
+        IF l_status = 'INACTIVE' THEN
+            UPDATE app_sessions
+            SET revoked_at = SYSTIMESTAMP
+            WHERE app_user_id = p_app_user_id
+              AND revoked_at IS NULL;
+        END IF;
+    END set_user_status;
+
+    PROCEDURE set_user_role(
+        p_app_user_id IN NUMBER,
+        p_role_name   IN VARCHAR2,
+        p_is_active   IN CHAR
+    ) IS
+        l_role_id app_roles.role_id%TYPE;
+        l_role_name app_roles.role_name%TYPE := UPPER(TRIM(p_role_name));
+        l_active CHAR(1) := UPPER(TRIM(p_is_active));
+        l_farmer_id app_users.farmer_id%TYPE;
+        l_farmer_status farmers.status%TYPE;
+    BEGIN
+        require_admin;
+        IF l_active NOT IN ('Y', 'N') THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'Role assignment state must be Y or N.'
+            );
+        END IF;
+
+        SELECT role_id
+        INTO l_role_id
+        FROM app_roles
+        WHERE role_name = l_role_name;
+
+        IF l_role_name = 'FARMER' AND l_active = 'Y' THEN
+            SELECT farmer_id
+            INTO l_farmer_id
+            FROM app_users
+            WHERE app_user_id = p_app_user_id;
+
+            IF l_farmer_id IS NULL THEN
+                agrifin_exceptions_pkg.raise_error(
+                    -20009,
+                    'A FARMER role requires a linked farmer record.'
+                );
+            END IF;
+
+            SELECT status
+            INTO l_farmer_status
+            FROM farmers
+            WHERE farmer_id = l_farmer_id;
+            IF l_farmer_status <> 'ACTIVE' THEN
+                agrifin_exceptions_pkg.raise_error(
+                    -20001,
+                    'An inactive farmer cannot receive an active FARMER role.'
+                );
+            END IF;
+        END IF;
+
+        IF l_role_name = 'SYSTEM_ADMIN' AND l_active = 'N' THEN
+            ensure_last_admin_remains(p_app_user_id);
+        END IF;
+
+        UPDATE app_user_roles
+        SET is_active = l_active
+        WHERE app_user_id = p_app_user_id
+          AND role_id = l_role_id;
+
+        IF SQL%ROWCOUNT = 0 AND l_active = 'Y' THEN
+            INSERT INTO app_user_roles (app_user_id, role_id, is_active)
+            VALUES (p_app_user_id, l_role_id, 'Y');
+        ELSIF SQL%ROWCOUNT = 0 THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'The requested application user or role assignment was not found.'
+            );
+        END IF;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'The requested application user or role was not found.'
+            );
+    END set_user_role;
+END agrifin_admin_pkg;
+/

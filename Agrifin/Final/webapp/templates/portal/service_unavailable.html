@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Service unavailable{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+  <div class="card app-card border-0"><div class="card-body p-5 text-center">
+    <span class="eyebrow">TEMPORARY SERVICE ISSUE</span>
+    <h1 class="h3 fw-bold mt-3">AgriFin could not reach its database</h1>
+    <p class="text-secondary">Your request was not completed. Please try again later or contact the system administrator.</p>
+    <a class="btn btn-outline-success mt-2" href="{% url 'home' %}">Return to AgriFin</a>
+  </div></div>
+</div></div>
+{% endblock %}

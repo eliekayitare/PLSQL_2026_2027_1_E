@@ -224,26 +224,27 @@ SELECT
     'BR1' AS rule_id,
     'Only ACTIVE farmers may apply for a loan' AS policy_description,
     'farmer_status = ACTIVE' AS policy_parameter,
-    'APPROVED POLICY; PL/SQL ENFORCEMENT PENDING' AS implementation_status
+    'PL/SQL ENFORCEMENT SCRIPTS PREPARED; VERIFY LIVE OBJECTS'
+        AS implementation_status
 FROM dual
 UNION ALL
 SELECT
     'BR2',
     'Harvest listing price must be within 20 percent of the WFP benchmark',
     '0.80 <= listing_price / wfp_benchmark_price <= 1.20',
-    'APPROVED POLICY; PL/SQL ENFORCEMENT PENDING'
+    'PL/SQL ENFORCEMENT SCRIPTS PREPARED; VERIFY LIVE OBJECTS'
 FROM dual
 UNION ALL
 SELECT
     'BR3',
     'Maximum loan is 50 percent of benchmarked harvest value in the two most recent configured seasons',
     'loan_amount <= 0.50 * two_season_benchmark_value_rwf',
-    'APPROVED POLICY; PL/SQL ENFORCEMENT PENDING'
+    'PL/SQL ENFORCEMENT SCRIPTS PREPARED; VERIFY LIVE OBJECTS'
 FROM dual
 UNION ALL
 SELECT
     'BR4',
     'Loan interest rate must not exceed 15 percent',
     'interest_rate <= 15',
-    'APPROVED POLICY; PL/SQL ENFORCEMENT PENDING'
+    'PL/SQL ENFORCEMENT SCRIPTS PREPARED; VERIFY LIVE OBJECTS'
 FROM dual;

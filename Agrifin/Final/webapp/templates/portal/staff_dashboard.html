@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}{{ role_title }} workspace{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <span class="eyebrow">{{ role_title|upper }} WORKSPACE</span>
+  <h1 class="h2 fw-bold mt-2 mb-1">{{ role_title }} dashboard</h1>
+  <p class="text-secondary mb-0">This page reads the current AgriFin Oracle database. Data is shown only after the application role check.</p>
+</div>
+{% if role_title == "Market Officer" %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6">
+    <div class="card stat-card h-100"><div class="card-body">
+      <span class="stat-label">Pending loan applications</span>
+      <div class="stat-value">{{ overview.loan_summary.pending_loan_count }}</div>
+      <div class="stat-note">Awaiting staff review</div>
+    </div></div>
+  </div>
+  <div class="col-sm-6">
+    <div class="card stat-card h-100"><div class="card-body">
+      <span class="stat-label">Pending principal</span>
+      <div class="stat-value">{{ overview.loan_summary.pending_loan_amount|floatformat:0 }} <small>RWF</small></div>
+      <div class="stat-note">Requested amounts; not outstanding balances</div>
+    </div></div>
+  </div>
+</div>
+<section class="card app-card mb-4">
+  <div class="card-header"><h2 class="h5 fw-bold mb-1">Loan review queue</h2><p class="small text-secondary mb-0">Live pending applications from Oracle</p></div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Application</th><th>Farmer</th><th>Requested</th><th>Rate</th><th>Submitted</th></tr></thead>
+      <tbody>
+        {% for loan in overview.pending_loans %}
+        <tr><td>#{{ loan.loan_id }}</td><td>{{ loan.farmer_name }} <span class="text-secondary small">(#{{ loan.farmer_id }})</span></td><td>{{ loan.amount|floatformat:0 }} RWF</td><td>{{ loan.interest_rate|floatformat:2 }}%</td><td>{{ loan.applied_at|date:"d M Y H:i" }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="empty-state">There are no pending loan applications.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="card app-card">
+  <div class="card-header"><h2 class="h5 fw-bold mb-1">Harvest price flags</h2><p class="small text-secondary mb-0">Recorded deviations for review</p></div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Harvest</th><th>Farmer</th><th>Commodity</th><th>Listing price</th><th>WFP benchmark</th><th>Flag</th></tr></thead>
+      <tbody>
+        {% for harvest in overview.flagged_harvests %}
+        <tr><td>#{{ harvest.harvest_id }}</td><td>{{ harvest.farmer_name }} (#{{ harvest.farmer_id }})</td><td>{{ harvest.commodity_name }}</td><td>{{ harvest.listing_price|floatformat:2 }}</td><td>{{ harvest.wfp_benchmark_price|floatformat:2 }}</td><td>{{ harvest.deviation_flag }}</td></tr>
+        {% empty %}<tr><td colspan="6" class="empty-state">No flagged harvests are recorded.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<p class="small text-secondary mt-3 mb-0">Review queues are live and read-only. Approval, rejection, and harvest-verification procedures are not present in the current PL/SQL API, so this page does not fake or directly update those records.</p>
+{% else %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl">
+    <div class="card stat-card h-100"><div class="card-body"><span class="stat-label">Farmers</span><div class="stat-value">{{ overview.totals.farmer_count }}</div></div></div>
+  </div>
+  <div class="col-sm-6 col-xl">
+    <div class="card stat-card h-100"><div class="card-body"><span class="stat-label">Harvests</span><div class="stat-value">{{ overview.totals.harvest_count }}</div></div></div>
+  </div>
+  <div class="col-sm-6 col-xl">
+    <div class="card stat-card h-100"><div class="card-body"><span class="stat-label">Loans</span><div class="stat-value">{{ overview.totals.loan_count }}</div></div></div>
+  </div>
+  <div class="col-sm-6 col-xl">
+    <div class="card stat-card h-100"><div class="card-body"><span class="stat-label">WFP price rows</span><div class="stat-value">{{ overview.totals.food_price_count }}</div></div></div>
+  </div>
+  <div class="col-sm-6 col-xl">
+    <div class="card stat-card h-100"><div class="card-body"><span class="stat-label">Audit events</span><div class="stat-value">{{ overview.totals.audit_count }}</div></div></div>
+  </div>
+  <div class="col-sm-6 col-xl">
+    <div class="card stat-card h-100"><div class="card-body"><span class="stat-label">Active app logins</span><div class="stat-value">{{ overview.totals.active_login_count }}</div></div></div>
+  </div>
+</div>
+<section class="card app-card mb-4">
+  <div class="card-header"><h2 class="h5 fw-bold mb-1">Active users by application role</h2><p class="small text-secondary mb-0">Roles assigned in APP_USER_ROLES; this is the portal's application-level access control</p></div>
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Application role</th><th>Active users</th></tr></thead>
+    <tbody>{% for item in overview.role_counts %}<tr><td class="fw-semibold">{{ item.role_name }}</td><td>{{ item.active_user_count }}</td></tr>{% empty %}<tr><td colspan="2" class="empty-state">No application roles are configured.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="card app-card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center gap-3">
+    <div><h2 class="h5 fw-bold mb-1">PL/SQL rules and trigger status</h2><p class="small text-secondary mb-0">Live Oracle compilation state for AgriFin security, business-rule, and audit objects</p></div>
+    {% if overview.missing_or_invalid_objects %}<span class="badge text-bg-danger">Needs attention</span>{% else %}<span class="badge text-bg-success">Expected objects valid</span>{% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Database object</th><th>Type</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for object in overview.objects %}
+        <tr><td class="fw-semibold">{{ object.object_name }}</td><td>{{ object.object_type|title }}</td><td>{% if object.status == "VALID" %}<span class="badge text-bg-success">VALID</span>{% else %}<span class="badge text-bg-danger">{{ object.status }}</span>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="3" class="empty-state">No expected AgriFin packages or triggers were found in this Oracle schema.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if overview.missing_or_invalid_objects %}
+  <div class="card-footer text-danger">Missing or invalid: {{ overview.missing_or_invalid_objects|join:", " }}</div>
+  {% endif %}
+</section>
+<section class="card app-card mb-4">
+  <div class="card-header"><h2 class="h5 fw-bold mb-1">Recent audit trail</h2><p class="small text-secondary mb-0">Immutable records written by the database audit triggers</p></div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Audit ID</th><th>Table</th><th>Action</th><th>Actor</th><th>Changed at</th></tr></thead>
+      <tbody>
+        {% for item in overview.recent_audit %}
+        <tr><td>#{{ item.audit_id }}</td><td>{{ item.table_name }}</td><td>{{ item.action }}</td><td>{{ item.changed_by }}</td><td>{{ item.changed_at|date:"d M Y H:i:s" }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="empty-state">No audit events have been recorded.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% if overview.errors %}
+<section class="card app-card border-danger mb-4">
+  <div class="card-header"><h2 class="h5 fw-bold text-danger mb-0">Compiler errors</h2></div>
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Object</th><th>Type</th><th>Line</th><th>Error</th></tr></thead>
+    <tbody>{% for error in overview.errors %}<tr><td>{{ error.name }}</td><td>{{ error.type }}</td><td>{{ error.line }}</td><td>{{ error.text }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+<p class="small text-secondary mb-0">User and role administration still uses the trusted local provisioning command. The portal does not grant itself direct DML on financial records.</p>
+{% endif %}
+{% endblock %}

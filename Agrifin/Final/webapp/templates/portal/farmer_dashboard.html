@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Farmer overview{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-4">
+  <div>
+    <span class="eyebrow">FARMER DASHBOARD</span>
+    <h1 class="h2 fw-bold mt-2 mb-1">Muraho, {{ request.principal.farmer_name|default:request.principal.username }}</h1>
+    <p class="text-secondary mb-0">
+      {{ request.principal.district_name|default:"District not assigned" }}
+      · Farmer account {{ request.principal.farmer_status|default:"unlinked" }}
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-success" href="{% url 'loan_application' %}">Apply for a loan</a>
+    <a class="btn btn-outline-success" href="{% url 'harvest_create' %}">Add harvest</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <span class="stat-label">Active loan requests</span>
+      <div class="stat-value">{{ summary.active_loan_count }}</div>
+      <div class="stat-note">Pending, approved, or disbursed</div>
+    </div></div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <span class="stat-label">Active principal</span>
+      <div class="stat-value">{{ summary.active_loan_amount|floatformat:0 }} <small>RWF</small></div>
+      <div class="stat-note">Across active loan records</div>
+    </div></div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <span class="stat-label">Total repayments recorded</span>
+      <div class="stat-value">{{ summary.total_repaid|floatformat:0 }} <small>RWF</small></div>
+      <div class="stat-note">Recorded payments to date</div>
+    </div></div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card stat-card stat-card-highlight h-100"><div class="card-body">
+      <span class="stat-label">Current loan ceiling</span>
+      {% if summary.max_loan != None %}
+      <div class="stat-value">{{ summary.max_loan|floatformat:0 }} <small>RWF</small></div>
+      <div class="stat-note">Calculated by AgriFin PL/SQL rules</div>
+      {% else %}
+      <div class="stat-value stat-value-muted">Not available yet</div>
+      <div class="stat-note">Benchmarked harvests are needed in both latest seasons</div>
+      {% endif %}
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <section class="card app-card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <div><h2 class="h5 fw-bold mb-1">Recent harvests</h2><p class="small text-secondary mb-0">Your recorded production</p></div>
+        <a class="small fw-semibold link-success" href="{% url 'harvest_create' %}">Add harvest</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Commodity</th><th>Harvest date</th><th>Quantity</th><th>Benchmark</th></tr></thead>
+          <tbody>
+            {% for item in summary.recent_harvests %}
+            <tr>
+              <td class="fw-semibold">{{ item.commodity_name }}<span class="d-block text-secondary small">{{ item.season_code }}</span></td>
+              <td>{{ item.harvest_date|date:"d M Y" }}</td>
+              <td>{{ item.quantity_kg|floatformat:2 }} kg</td>
+              <td>{% if item.wfp_benchmark_price %}{{ item.wfp_benchmark_price|floatformat:0 }} RWF/kg{% else %}<span class="text-secondary">Not set</span>{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="empty-state">No harvests have been recorded for your account yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  <div class="col-xl-5">
+    <section class="card app-card h-100">
+      <div class="card-header"><h2 class="h5 fw-bold mb-1">Loan activity</h2><p class="small text-secondary mb-0">Applications linked to your account</p></div>
+      <div class="list-group list-group-flush">
+        {% for loan in summary.recent_loans %}
+        <div class="list-group-item px-4 py-3 d-flex justify-content-between gap-3">
+          <div><span class="fw-semibold">{{ loan.amount|floatformat:0 }} RWF</span><span class="d-block text-secondary small">Applied {{ loan.applied_at|date:"d M Y" }}</span></div>
+          <span class="badge status-badge status-{{ loan.status|lower }}">{{ loan.status|title }}</span>
+        </div>
+        {% empty %}
+        <div class="empty-state">No loan applications yet.</div>
+        {% endfor %}
+      </div>
+      <div class="card-footer bg-white"><a class="small fw-semibold link-success" href="{% url 'loan_application' %}">Start a loan application</a></div>
+    </section>
+  </div>
+  <div class="col-12">
+    <section class="card app-card">
+      <div class="card-header"><h2 class="h5 fw-bold mb-1">Repayment history</h2><p class="small text-secondary mb-0">Payments recorded against your loans</p></div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Loan</th><th>Payment date</th><th>Amount paid</th></tr></thead>
+          <tbody>
+            {% for payment in summary.recent_repayments %}
+            <tr><td>#{{ payment.loan_id }}</td><td>{{ payment.payment_date|date:"d M Y" }}</td><td>{{ payment.amount_paid|floatformat:0 }} RWF</td></tr>
+            {% empty %}
+            <tr><td colspan="3" class="empty-state">No repayment records are available.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -16,6 +16,7 @@ from ai_assistant.ai_chatbot import (
     _ollama_chat,
     _schema_owner,
     answer_question,
+    answer_farmer_question,
     chat,
     generate_query,
     get_ai_connection,
@@ -201,6 +202,60 @@ class NaturalLanguageQueryTests(unittest.TestCase):
 
         self.assertIn("outside my scope", answer)
         self.assertNotIn("SELECT", answer)
+
+    def test_farmer_assistant_uses_only_the_supplied_personal_context(self) -> None:
+        context = {
+            "farmer": {"name": "Demo Farmer"},
+            "recent_loans": [{"amount": 1000, "status": "PENDING"}],
+        }
+        with patch(
+            "ai_assistant.ai_chatbot._ollama_chat",
+            return_value="Your loan application is pending.",
+        ) as chat:
+            answer = answer_farmer_question("What is my loan status?", context)
+
+        self.assertEqual(answer, "Your loan application is pending.")
+        system_message, user_message = chat.call_args.args[0]
+        self.assertIn(
+            "Do not reveal or infer another farmer's data",
+            system_message["content"],
+        )
+        self.assertEqual(
+            json.loads(user_message["content"])["farmer_context"],
+            context,
+        )
+        self.assertEqual(chat.call_args.kwargs["num_predict"], 128)
+
+    def test_loan_limit_question_uses_enforced_cap_without_model_call(self) -> None:
+        context = {
+            "farmer": {"status": "ACTIVE"},
+            "summary": {"maximum_loan_rwf": 12500.5},
+        }
+        with patch("ai_assistant.ai_chatbot._ollama_chat") as chat:
+            answer = answer_farmer_question(
+                "How much can I apply for a loan?",
+                context,
+            )
+
+        self.assertIn("RWF 12,500.50", answer)
+        self.assertIn("BR3 cap", answer)
+        self.assertIn("does not subtract existing loan principal", answer)
+        chat.assert_not_called()
+
+    def test_loan_limit_question_explains_missing_two_season_history(self) -> None:
+        context = {
+            "farmer": {"status": "ACTIVE"},
+            "summary": {"maximum_loan_rwf": None},
+        }
+        with patch("ai_assistant.ai_chatbot._ollama_chat") as chat:
+            answer = answer_farmer_question(
+                "How much can I apply for a loan?",
+                context,
+            )
+
+        self.assertIn("two latest configured seasons", answer)
+        self.assertIn("can’t calculate or accept", answer)
+        chat.assert_not_called()
 
     def test_interactive_chat_accepts_question_and_exit_command(self) -> None:
         question = "Count farmers by status"

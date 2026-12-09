@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <span class="eyebrow">EXPORTS</span>
+  <h1 class="h2 fw-bold mt-2 mb-1">Download reports</h1>
+  {% if is_staff %}
+  <p class="text-secondary mb-0">Staff exports include the portfolio records visible to your assigned role. Files are read-only CSV snapshots from Oracle.</p>
+  {% else %}
+  <p class="text-secondary mb-0">Your exports contain only records linked to your signed-in farmer account.</p>
+  {% endif %}
+</div>
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card app-card h-100"><div class="card-body">
+      <h2 class="h5 fw-bold">Harvest report</h2>
+      <p class="text-secondary">Harvest quantities, dates, listing prices, WFP benchmarks, and deviation flags.</p>
+      <a class="btn btn-outline-success" href="{% url 'download_report' 'harvests' %}">Download CSV</a>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card app-card h-100"><div class="card-body">
+      <h2 class="h5 fw-bold">Loan report</h2>
+      <p class="text-secondary">Loan amounts, interest rates, status, and application dates.</p>
+      <a class="btn btn-outline-success" href="{% url 'download_report' 'loans' %}">Download CSV</a>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card app-card h-100"><div class="card-body">
+      <h2 class="h5 fw-bold">Repayment report</h2>
+      <p class="text-secondary">Payments recorded against linked loan applications.</p>
+      <a class="btn btn-outline-success" href="{% url 'download_report' 'repayments' %}">Download CSV</a>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

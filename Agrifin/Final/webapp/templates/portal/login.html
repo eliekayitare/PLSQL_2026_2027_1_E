@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="row justify-content-center align-items-center login-layout">
+  <div class="col-lg-5 col-xl-4">
+    <div class="mb-4 text-center text-lg-start">
+      <span class="eyebrow">AGRI FINANCE FOR RWANDA</span>
+      <h1 class="display-6 fw-bold mt-2">Your farm. Your next step.</h1>
+      <p class="text-secondary">Sign in to review your harvests, track loan requests, and explore local market prices.</p>
+    </div>
+    <div class="card app-card border-0">
+      <div class="card-body p-4 p-lg-5">
+        <h2 class="h4 fw-bold mb-1">Welcome back</h2>
+        <p class="text-secondary mb-4">Use the AgriFin account provided to you.</p>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+          <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+          {% endif %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="{{ form.username.id_for_label }}">Username</label>
+            {{ form.username }}
+            {% for error in form.username.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold" for="{{ form.password.id_for_label }}">Password</label>
+            {{ form.password }}
+            {% for error in form.password.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          </div>
+          <button class="btn btn-success btn-lg w-100" type="submit">Sign in securely</button>
+        </form>
+        <p class="small text-secondary mt-4 mb-0">Need an account? Contact your AgriFin administrator.</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6 offset-lg-1 d-none d-lg-block">
+    <div class="login-art">
+      <div class="art-sun"></div>
+      <div class="art-hill art-hill-back"></div>
+      <div class="art-hill art-hill-front"></div>
+      <div class="art-copy">
+        <span class="badge rounded-pill text-bg-light mb-3">FARMER-FIRST FINANCE</span>
+        <h2 class="display-6 fw-bold">Clear information.<br>Confident decisions.</h2>
+        <p class="mb-0">A single place for harvest records, loan applications, and trusted local market information.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

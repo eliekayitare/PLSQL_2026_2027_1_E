@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Harvest unavailable{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+  <div class="card app-card border-0"><div class="card-body p-5 text-center">
+    <span class="eyebrow">HARVEST RECORD</span>
+    <h1 class="h3 fw-bold mt-3">We can’t submit a harvest yet</h1>
+    <p class="text-secondary">{{ reason }}</p>
+    <a class="btn btn-success mt-2" href="{% url 'dashboard' %}">Return to overview</a>
+  </div></div>
+</div></div>
+{% endblock %}

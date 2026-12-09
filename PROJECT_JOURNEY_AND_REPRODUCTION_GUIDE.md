@@ -10,12 +10,15 @@ must not be copied as if they applied to another project. Each student needs
 their own approved topic and evidence from their own files and database.
 
 > **Current status at a glance:** the WFP Rwanda ETL data, analysis, forecast
-> prototype, and interactive local chatbot have been run and checked. The
-> chatbot has answered a live market-count question and rejected a worldwide
-> general-knowledge question as out of scope. Before calling the AI requirement
-> fully rubric-compliant, close the read-only-views gap described in
+> prototype, interactive local chatbot, and role-based React web application
+> have been run and checked. The chatbot has answered a live market-count
+> question and rejected a worldwide general-knowledge question as out of scope.
+> Before calling the AI requirement fully rubric-compliant, close the
+> read-only-views gap described in
 > [AI: what works and what still needs checking](#step-9-design-ai-data-access-and-protect-oracle-credentials).
-> The PL/SQL business-rule implementation is the next major project phase.
+> The PL/SQL packages and triggers compile as `VALID` in the development
+> schema; authenticated harvest, loan, disbursement, repayment, and account
+> workflows have also passed a live temporary-data integration check.
 
 ## 1. Start with the actual requirements
 
@@ -569,6 +572,54 @@ turn can still happen; if repeat warm turns are also taking minutes, measure
 the planner and summary calls separately and check local CPU/RAM usage, the
 model tag, and Ollama server health before changing model size or query logic.
 
+### Step 13 — Build the authenticated role-based web application
+
+The live-schema checks supplied for this phase confirmed `HARVESTS.SEASON_CODE`
+and `FARMER_PSEUDONYMS` exist, with five farmer rows. The core schema script
+also defines these objects, so do not run the older
+[05-ai-farmer-context.sql](./Agrifin/Final/PLSQL/ai_assistant/05-ai-farmer-context.sql)
+unless a later schema check proves the live database is missing them.
+
+The web interface is a React/TypeScript single-page application backed by a
+Django 5.2 JSON API. It supports three database-backed roles: `FARMER`,
+`MARKET_OFFICER`, and `SYSTEM_ADMIN`. Because the API uses a shared Oracle
+connection pool, Oracle's `SESSION_ROLES` cannot distinguish the end users. The
+[app authentication tables](./Agrifin/Final/PLSQL/schema/01-app-auth-tables.sql)
+and [authorization package](./Agrifin/Final/PLSQL/business_rules/09-auth-pkg.sql)
+instead map expiring, revocable session-token hashes to app users and roles;
+the browser receives only a signed, HttpOnly cookie and never connects to
+Oracle.
+The [exceptions package](./Agrifin/Final/PLSQL/business_rules/08-exceptions-pkg.sql)
+centralizes business error codes.
+
+The portal source and setup guide are in
+[Agrifin/Final/webapp](./Agrifin/Final/webapp/README.md). It uses the auth and
+business-rule packages for sign-in, farmer harvest and loan submissions, and
+the governed staff workflows. Farmers see their own harvests, loans, and
+repayments; Market Officers verify harvests and approve or reject pending
+loans; System Admins disburse approved loans and manage app accounts. Staff can
+record repayment receipts against disbursed loans. Oracle-backed market
+analytics, saved forecasts, scoped CSV reports, and the local Ollama assistant
+are available in the role-aware UI. The assistant uses its separately
+configured read-only Oracle account; farmer context and reports are scoped to
+the signed-in farmer. Harvest benchmarks are selected server-side from the
+latest comparable per-kilogram retail price in the farmer's district.
+
+Financial records do not expose arbitrary edit/delete operations: state
+changes go through role-checked PL/SQL packages and guarded triggers. The
+current repayment schema has no schedule, fee, or interest-allocation policy,
+so the UI records dated payments without inventing an outstanding balance.
+
+On 2026-12-09, the latest workflow packages and guard triggers compiled with no
+related `USER_ERRORS`; all checked auth, business, workflow, and admin objects
+were `VALID`. A live temporary-data test verified harvest creation and review,
+the two-season BR3 cap, loan approval, farmer role denial, admin disbursement,
+repayment receipt entry, admin account creation, farmer pseudonym creation,
+and last-admin protection. The test cleaned up its temporary accounts and
+business rows. The live schema has one active account for each app role. The
+Django suite passes 37 tests, and the frontend passes strict lint and a
+production TypeScript/Vite build.
+
 ## 4. What is complete, what is not, and what comes next
 
 ### Demonstrated for this project
@@ -584,27 +635,43 @@ model tag, and Ollama server health before changing model size or query logic.
   forecast rows.
 - A locally running interactive chatbot with a dedicated AI account and
   answer-only UI.
-- An idempotent synthetic-data script prepared for testing transactional
-  PL/SQL objects; the live execution and resulting counts still need
-  confirmation.
+- A React/TypeScript web application with a Django JSON API, role-based
+  dashboards, package-backed business workflows, scoped analytics/reports,
+  assistant integration, and an admin audit/trigger monitor.
+- A live temporary-data Oracle integration check covering staff review,
+  disbursement, repayment, account provisioning, and authorization boundaries.
 
 ### Still required before the full project is finished
 
 1. **Close view-only AI access** as described in Step 9; the tested dynamic
    chatbot currently queried a base table.
-2. **Implement and test business rules in PL/SQL.** The approved proposal lists
-   rules for active farmers, harvest-price deviation, the two-season loan cap,
-   interest-rate limits, audit logging, and credit-score updates. Confirm the
-   authoritative approved list and reconcile it with the current AI business
-   rule view, which currently describes BR1–BR4.
-3. Implement required procedures, functions, packages, custom exceptions,
-   role checks, and at least four meaningful triggers. Keep the business
-   rules in PL/SQL, not Python or browser code.
-4. Verify immutable audit behavior, invalid-action errors, and each user role
-   with positive and negative test cases.
-5. Complete the selected interface option and prepare a demo that explains
-   schema, data lineage, ETL, findings, model comparison, AI safeguards, and
-   PL/SQL enforcement.
+2. **Complete the broader PL/SQL regression testing.** Scripts are in
+   `Agrifin/Final/PLSQL/business_rules/10-business-rules-pkg.sql` and
+   `11-business-rule-triggers.sql`. They implement the documented BR1–BR4
+   behavior, farmer-facing package operations, harvest-price and loan checks,
+   autonomous auditing, and protection from audit-row updates/deletes.
+   The current BR4 implementation enforces the 15% cap; risk-tier pricing is
+   not implemented because the live loan schema has no risk-tier field or
+   approved tier mapping. The live workflow smoke test passed, but still run
+   the dedicated boundary and audit-immutability scripts.
+3. Run
+   `Agrifin/Final/PLSQL/business_rules/13-authenticated-integration-tests.sql`
+   to test actual harvest and loan DML, including two-season eligibility,
+   inactive-farmer rejection, loan-cap boundaries, interest-rate rejection,
+   and audit immutability. Demo fixtures should be loaded before the
+   business-rule triggers because some are intentionally ineligible for a new
+   loan. The integration script itself commits temporary setup and cleanup;
+   immutable autonomous audit entries remain as test evidence.
+4. Verify audit INSERT/UPDATE/DELETE entries, audit-row immutability, and each
+   user role with positive and negative cases. The app service account should
+   use package operations and have no direct DML grants on guarded tables.
+5. Use the developer-only PL/SQL rule menu in
+   `Agrifin/Final/PLSQL/demo_menu/run_menu.sql` for interactive BR1-BR4
+   demonstrations, then show the corresponding role-based browser workflows.
+   The live schema currently has an active account for each app role; keep
+   their credentials private and verify them before the demo. Prepare a
+   walkthrough explaining schema, data lineage, ETL, findings, model
+   comparison, AI safeguards, audit evidence, and PL/SQL enforcement.
 6. Finish the README and short report with screenshots and actual, reproducible
    results. Push work progressively to the student's own required branch.
 
