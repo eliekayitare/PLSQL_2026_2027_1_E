@@ -7,3 +7,4 @@ data/*.csv
 *.log
 .venv/
 venv/
+logs/
