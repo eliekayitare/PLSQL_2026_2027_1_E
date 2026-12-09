@@ -6,4 +6,6 @@ if ((Test-Path $ollama) -and -not (Get-Process ollama -ErrorAction SilentlyConti
   Start-Process $ollama -ArgumentList 'serve' -WindowStyle Hidden
 }
 Set-Location $Root
-& "$venv\Scripts\python.exe" -m streamlit run app\streamlit_app.py --server.headless false 2>&1 | Tee-Object -FilePath (Join-Path $LogDir 'app.log')
+Start-Job { Start-Sleep 6; Start-Process 'http://localhost:8501' } | Out-Null
+Write-Host 'RSAMS website: http://localhost:8501  (keep this window open; Ctrl+C stops it)' -ForegroundColor Green
+& "$venv\Scripts\python.exe" -m streamlit run app\streamlit_app.py 2>&1 | Tee-Object -FilePath (Join-Path $LogDir 'app.log')
