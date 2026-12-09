@@ -6,8 +6,8 @@ from decimal import Decimal
 import oracledb
 import pandas as pd
 
-from config import get_connection
-from transform import transform_wfp_csv
+from .config import get_connection
+from .transform import transform_wfp_csv
 
 DEFAULT_BATCH_SIZE = 1000
 

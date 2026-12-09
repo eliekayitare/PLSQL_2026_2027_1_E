@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
-DATA_DIR = Path(__file__).resolve().parents[3] / "Data_Set"
+DATA_DIR = Path(__file__).resolve().parents[4] / "Data_Set"
 DEFAULT_CSV_PATH = DATA_DIR / "wfp_food_prices_rwa.csv"
 DEFAULT_MARKETS_CSV_PATH = DATA_DIR / "wfp_markets_rwa.csv"
 SCREENING_THRESHOLD_RWF = Decimal("1685")

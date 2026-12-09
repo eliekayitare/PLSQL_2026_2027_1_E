@@ -7,7 +7,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from pipeline import _filter_newer_rows
+from etl.pipeline import _filter_newer_rows
 
 
 class FilterNewerRowsTests(unittest.TestCase):

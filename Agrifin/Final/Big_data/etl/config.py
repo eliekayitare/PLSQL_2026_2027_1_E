@@ -4,7 +4,7 @@ from pathlib import Path
 import oracledb
 from dotenv import load_dotenv
 
-ENV_FILE = Path(__file__).resolve().with_name(".env")
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
 load_dotenv(dotenv_path=ENV_FILE, override=False)
 
 

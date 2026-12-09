@@ -83,10 +83,54 @@ GROUP BY
     mp.holdout_observations,
     mp.generated_at;
 
+CREATE OR REPLACE VIEW v_ai_market_intelligence AS
+SELECT
+    'ACTUAL' AS record_type,
+    price_month,
+    'PROVINCE' AS geography_level,
+    province_name AS geography_name,
+    category_name,
+    commodity_name,
+    unit,
+    price_type,
+    observation_count,
+    average_price_rwf,
+    median_price_rwf,
+    CAST(NULL AS VARCHAR2(40)) AS model_name,
+    CAST(NULL AS NUMBER(12,2)) AS predicted_price_rwf,
+    CAST(NULL AS DATE) AS training_end_month,
+    CAST(NULL AS NUMBER(12,2)) AS holdout_mae_rwf,
+    CAST(NULL AS NUMBER(12,2)) AS holdout_rmse_rwf,
+    CAST(NULL AS NUMBER(8,4)) AS holdout_mape_pct
+FROM v_ai_food_prices
+WHERE price_month >= ADD_MONTHS(TRUNC(SYSDATE, 'MM'), -6)
+UNION ALL
+SELECT
+    'FORECAST',
+    forecast_month,
+    'NATIONAL',
+    'Rwanda',
+    CAST(NULL AS VARCHAR2(100)),
+    commodity_name,
+    unit,
+    CAST(NULL AS VARCHAR2(20)),
+    CAST(0 AS NUMBER),
+    CAST(NULL AS NUMBER(12,2)),
+    CAST(NULL AS NUMBER(12,2)),
+    model_name,
+    predicted_price_rwf,
+    training_end_month,
+    holdout_mae_rwf,
+    holdout_rmse_rwf,
+    holdout_mape_pct
+FROM v_ai_maize_predictions;
+
 CREATE OR REPLACE VIEW v_ai_farmer_eligibility AS
 WITH ranked_seasons AS (
     SELECT
         season_code,
+        season_start_date,
+        season_end_date,
         DENSE_RANK() OVER (ORDER BY season_start_date DESC) AS season_rank
     FROM harvest_seasons
 ),
@@ -97,10 +141,18 @@ recent_harvests AS (
         COUNT(h.harvest_id) AS recent_harvest_count,
         COUNT(h.wfp_benchmark_price) AS benchmarked_harvest_count,
         SUM(h.quantity_kg * h.wfp_benchmark_price)
-            AS two_season_benchmark_value_rwf
+            AS two_season_benchmark_value_rwf,
+        SUM(CASE
+            WHEN h.commodity_id = 51 THEN 1
+            ELSE 0
+        END) AS maize_harvest_count,
+        SUM(CASE
+            WHEN h.commodity_id = 51 THEN h.quantity_kg * h.wfp_benchmark_price
+        END) AS two_season_maize_value_rwf
     FROM harvests h
     JOIN ranked_seasons rs ON rs.season_code = h.season_code
     WHERE rs.season_rank <= 2
+      AND h.harvest_date BETWEEN rs.season_start_date AND rs.season_end_date
     GROUP BY h.farmer_id
 ),
 loan_summary AS (
@@ -132,7 +184,7 @@ SELECT
     f.status AS farmer_status,
     NVL(ls.loan_count, 0) AS loan_count,
     NVL(ls.active_loan_count, 0) AS active_loan_count,
-    NVL(ls.active_loan_amount_rwf, 0) AS active_loan_amount_rwf,
+    NVL(ls.active_loan_amount_rwf, 0) AS active_loan_principal_rwf,
     NVL(rs.repayment_count, 0) AS repayment_count,
     NVL(rs.total_repaid_rwf, 0) AS total_repaid_rwf,
     NVL(rh.recent_season_count, 0) AS recent_season_count,
@@ -141,7 +193,12 @@ SELECT
     NVL(rh.two_season_benchmark_value_rwf, 0)
         AS two_season_benchmark_value_rwf,
     ROUND(NVL(rh.two_season_benchmark_value_rwf, 0) * 0.50, 2)
-        AS indicative_max_loan_rwf
+        AS indicative_max_loan_rwf,
+    NVL(rh.maize_harvest_count, 0) AS maize_harvest_count,
+    NVL(rh.two_season_maize_value_rwf, 0)
+        AS two_season_maize_value_rwf,
+    ROUND(NVL(rh.two_season_maize_value_rwf, 0) * 0.50, 2)
+        AS indicative_maize_loan_cap_rwf
 FROM farmers f
 JOIN farmer_pseudonyms fpseud ON fpseud.farmer_id = f.farmer_id
 LEFT JOIN recent_harvests rh ON rh.farmer_id = f.farmer_id
@@ -158,7 +215,9 @@ GROUP BY
     NVL(rh.recent_season_count, 0),
     NVL(rh.recent_harvest_count, 0),
     NVL(rh.benchmarked_harvest_count, 0),
-    NVL(rh.two_season_benchmark_value_rwf, 0);
+    NVL(rh.two_season_benchmark_value_rwf, 0),
+    NVL(rh.maize_harvest_count, 0),
+    NVL(rh.two_season_maize_value_rwf, 0);
 
 CREATE OR REPLACE VIEW v_ai_business_rules AS
 SELECT

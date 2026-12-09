@@ -3,7 +3,7 @@ import numpy as np
 from pathlib import Path
 
 # Configuration
-DATA_DIR = Path(__file__).resolve().parents[3] / "Data_Set"
+DATA_DIR = Path(__file__).resolve().parents[4] / "Data_Set"
 CSV_PATH = DATA_DIR / "wfp_food_prices_rwa.csv"
 MARKETS_CSV_PATH = DATA_DIR / "wfp_markets_rwa.csv"
 

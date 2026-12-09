@@ -8,9 +8,9 @@ from datetime import date, datetime
 import pandas as pd
 import oracledb
 
-from config import get_connection
-from load import load_transformed_data
-from transform import transform_wfp_csv
+from .config import get_connection
+from .load import load_transformed_data
+from .transform import transform_wfp_csv
 
 logger = logging.getLogger("agrifin_etl")
 _REQUIRED_TABLES = {
