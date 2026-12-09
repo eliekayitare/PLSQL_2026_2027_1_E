@@ -1,0 +1,13 @@
+Java compiled files
+*.class
+Private API keys and environment files
+.env
+.env.*
+Logs
+*.log
+Temporary files
+*.tmp
+*.bak
+IDE settings
+.idea/
+.vscode/
