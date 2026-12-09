@@ -186,7 +186,7 @@ Notebook: `notebooks/02_answers_charts_findings.ipynb` (charts in `reports/figur
 | Question | Answer (2025) |
 |---|---|
 | Q1 Areas | Metropolitan Police records the most collisions (20.4 %, 20 692); Birmingham is the busiest local authority (2 307) |
-| Q2 Months | see `q2_months.png`; also a day × hour heat-map (17:00 is the peak hour) |
+| Q2 Months | November has the most collisions (9 186, 306 per day), February the fewest (7 155); 17:00 on weekdays is the peak hour |
 | Q3 Factors | speed limit, rural roads, darkness without lighting and junction type drive **severity** |
 | Q4 Vehicles | cars are 67 % of vehicles (123 211); heavy goods vehicles of 7.5 t or more (6.3 %) and motorcycles over 500cc (5.8 %) are the types most often in a fatal collision, against 1.2 % for cars |
 | Q5 Severity | 1 538 killed · 27 757 seriously injured · 98 586 slightly injured |
