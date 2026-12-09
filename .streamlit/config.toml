@@ -8,3 +8,6 @@ port = 8501
 [theme]
 base = "light"
 primaryColor = "#B2182B"
+
+[client]
+toolbarMode = "minimal"

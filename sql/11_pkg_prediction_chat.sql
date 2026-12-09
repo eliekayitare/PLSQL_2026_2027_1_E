@@ -17,13 +17,17 @@ CREATE OR REPLACE PACKAGE pkg_prediction AS
                              p_period_start IN DATE,
                              p_model_name   IN VARCHAR2,
                              p_value        IN NUMBER,
-                             p_threshold    IN NUMBER,
+                             p_threshold    IN NUMBER DEFAULT NULL,   -- NULL = PL/SQL works it out
                              p_metric       IN VARCHAR2 DEFAULT 'WEEKLY_COLLISIONS');
 
   PROCEDURE save_evaluation (p_model_name IN VARCHAR2, p_test_period IN VARCHAR2,
                              p_mae IN NUMBER, p_rmse IN NUMBER, p_mape IN NUMBER,
                              p_selected IN VARCHAR2 DEFAULT 'N',
                              p_metric IN VARCHAR2 DEFAULT 'WEEKLY_COLLISIONS');
+
+  -- Warning level for a force = its 75th-percentile 7-day collision count in the
+  -- loaded data (7-day periods counted back from the last loaded date)
+  FUNCTION weekly_threshold (p_police_force IN NUMBER) RETURN NUMBER;
 
   -- 'ABOVE THRESHOLD' / 'NORMAL' / 'NO FORECAST' for the next forecast week
   FUNCTION forecast_status (p_police_force IN NUMBER) RETURN VARCHAR2;
@@ -53,16 +57,35 @@ CREATE OR REPLACE PACKAGE BODY pkg_prediction AS
     COMMIT;
   END clear_model;
 
+  FUNCTION weekly_threshold (p_police_force IN NUMBER) RETURN NUMBER IS
+    l_last  DATE;
+    l_first DATE;
+    l_thr   NUMBER;
+  BEGIN
+    SELECT MAX(collision_date) INTO l_last FROM collisions;
+    l_first := l_last - 52 * 7 + 1;            -- 52 full 7-day periods ending on the last loaded day
+    WITH weeks AS (SELECT LEVEL - 1 AS wk FROM dual CONNECT BY LEVEL <= 52),
+         counts AS (SELECT FLOOR((collision_date - l_first) / 7) AS wk, COUNT(*) AS n
+                      FROM collisions
+                     WHERE police_force_code = p_police_force AND collision_date >= l_first
+                     GROUP BY FLOOR((collision_date - l_first) / 7))
+    SELECT PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY NVL(c.n, 0))
+      INTO l_thr
+      FROM weeks w LEFT JOIN counts c ON c.wk = w.wk;
+    RETURN ROUND(l_thr, 2);
+  END weekly_threshold;
+
   PROCEDURE save_prediction (p_police_force IN NUMBER, p_period_start IN DATE, p_model_name IN VARCHAR2,
-                             p_value IN NUMBER, p_threshold IN NUMBER,
+                             p_value IN NUMBER, p_threshold IN NUMBER DEFAULT NULL,
                              p_metric IN VARCHAR2 DEFAULT 'WEEKLY_COLLISIONS') IS
-    l_n PLS_INTEGER;
+    l_n   PLS_INTEGER;
+    l_thr NUMBER;
   BEGIN
     pkg_security.require_role(c_roles);
     IF p_value IS NULL OR p_value < 0 THEN
       pkg_err.raise_error(pkg_err.c_prediction_invalid, 'Predicted value must be zero or more.');
     END IF;
-    IF p_threshold IS NOT NULL AND p_threshold <= 0 THEN
+    IF p_threshold IS NOT NULL AND p_threshold <= 0 THEN   -- optional override must be positive
       pkg_err.raise_error(pkg_err.c_prediction_invalid, 'Threshold must be positive.');
     END IF;
     IF p_model_name IS NULL THEN
@@ -78,14 +101,16 @@ CREATE OR REPLACE PACKAGE BODY pkg_prediction AS
         'Week ' || TO_CHAR(p_period_start, 'DD-MON-YYYY') || ' is not in the future of the loaded data.');
     END IF;
 
+    l_thr := NVL(p_threshold, weekly_threshold(p_police_force));   -- warning level is a PL/SQL rule
+
     MERGE INTO predictions p
     USING (SELECT p_police_force f, p_metric m, TRUNC(p_period_start) d, p_model_name mn FROM dual) s
        ON (p.police_force_code = s.f AND p.target_metric = s.m AND p.period_start = s.d AND p.model_name = s.mn)
-     WHEN MATCHED THEN UPDATE SET p.predicted_value = p_value, p.threshold_value = p_threshold
+     WHEN MATCHED THEN UPDATE SET p.predicted_value = p_value, p.threshold_value = l_thr
      WHEN NOT MATCHED THEN INSERT (police_force_code, target_metric, period_start, period_end, model_name,
                                    predicted_value, threshold_value)
           VALUES (p_police_force, p_metric, TRUNC(p_period_start), TRUNC(p_period_start) + 6, p_model_name,
-                  p_value, p_threshold);
+                  p_value, l_thr);
   END save_prediction;
 
   PROCEDURE save_evaluation (p_model_name IN VARCHAR2, p_test_period IN VARCHAR2,
