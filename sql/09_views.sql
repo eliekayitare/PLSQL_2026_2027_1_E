@@ -176,12 +176,16 @@ SELECT casualty_severity, casualty_class, casualty_type, sex, age_band, police_f
  GROUP BY casualty_severity, casualty_class, casualty_type, sex, age_band, police_force
 WITH READ ONLY;
 
--- Prediction results + comparison
+-- Prediction results: only the CHOSEN model's forecasts (the official forecast);
+-- all three models stay visible in v_ai_model_comparison
 CREATE OR REPLACE VIEW v_ai_forecasts AS
 SELECT f.force_name AS police_force, p.target_metric, p.period_start AS week_start, p.period_end AS week_end,
        p.model_name, ROUND(p.predicted_value, 1) AS predicted_collisions,
        ROUND(p.threshold_value, 1) AS warning_threshold, p.exceeds_threshold
-  FROM predictions p JOIN police_forces f ON f.police_force_code = p.police_force_code
+  FROM predictions p
+  JOIN police_forces f ON f.police_force_code = p.police_force_code
+  JOIN model_evaluations e ON e.model_name = p.model_name AND e.target_metric = p.target_metric
+                          AND e.is_selected = 'Y'
 WITH READ ONLY;
 
 CREATE OR REPLACE VIEW v_ai_model_comparison AS
