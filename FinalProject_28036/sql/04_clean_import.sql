@@ -1,5 +1,7 @@
--- INSY 8311 Final Project | ISIMBI KABERA Ghislaine | 28036
+-- Name: ISIMBI KABERA Ghislaine | Student ID: 28036
+-- Course: INSY 8311 Database Development with PL/SQL
 -- Run as SOCIAL_28036 in XEPDB1.
+-- Purpose: Validate staged tweets and preserve each rejected row and its reason.
 
 CREATE OR REPLACE PROCEDURE clean_import (
     p_batch_id IN NUMBER
@@ -43,9 +45,10 @@ AS
             AND REGEXP_LIKE(p_value, '^[0-9]{1,38}$');
     END valid_count;
 BEGIN
+    -- Task 1: Save a point so a failed run can undo its own changes.
     SAVEPOINT before_clean_import;
 
-    -- Check who is running the procedure.
+    --Task 2: Check who is running the procedure.
     BEGIN
         SELECT role_code, active_flag
         INTO v_role, v_active
@@ -64,7 +67,7 @@ BEGIN
         RAISE_APPLICATION_ERROR(-20011, 'Only administrators can clean imports.');
     END IF;
 
-    -- Lock the batch while processing it.
+    --Task 3: Lock the batch while processing it.
     BEGIN
         SELECT batch_status
         INTO v_batch_status
@@ -80,6 +83,7 @@ BEGIN
         RAISE_APPLICATION_ERROR(-20012, 'Only an approved batch can be cleaned.');
     END IF;
 
+  -- Task 4: Read the cursor in groups of up to 500 rows.
     OPEN c_staged_rows;
 
     LOOP
@@ -93,7 +97,7 @@ BEGIN
         FOR i IN 1 .. v_rows.COUNT LOOP
             v_reason := NULL;
 
-            -- Check the ID, text, and engagement counts.
+        --Task 5: Check the ID, text, and engagement counts.
             IF TRIM(v_rows(i).raw_tweet_id) IS NULL
                OR NOT REGEXP_LIKE(
                    TRIM(v_rows(i).raw_tweet_id), '^[0-9]{1,30}$'
@@ -121,7 +125,7 @@ BEGIN
                     v_reason := 'Missing or invalid posting date and time';
                 END IF;
             END IF;
-
+            -- Task 6: Save a valid tweet and keep the first valid copy of an ID.
             IF v_reason IS NULL THEN
                 v_tweet_id := TRIM(v_rows(i).raw_tweet_id);
                 v_language := LOWER(TRIM(v_rows(i).raw_language));
@@ -167,7 +171,7 @@ BEGIN
             END IF;
         END LOOP;
 
-        -- Insert this group's rejection records together.
+         -- Task 7: Use FORALL to save this group's rejections together.
         IF v_rejected_ids.COUNT > 0 THEN
             FORALL i IN 1 .. v_rejected_ids.COUNT
                 INSERT INTO import_rejections (staging_id, rejection_reason)
@@ -177,6 +181,7 @@ BEGIN
 
     CLOSE c_staged_rows;
 
+    -- Task 8: Mark the batch processed and audit its totals.
     UPDATE import_batches
     SET batch_status = 'PROCESSED'
     WHERE batch_id = p_batch_id;
