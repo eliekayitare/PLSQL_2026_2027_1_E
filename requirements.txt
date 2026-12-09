@@ -1,0 +1,12 @@
+oracledb>=2.0
+pandas>=2.0
+numpy
+matplotlib
+seaborn
+plotly
+scikit-learn
+openpyxl
+python-dotenv
+requests
+streamlit>=1.40
+jupyter

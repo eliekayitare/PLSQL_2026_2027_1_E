@@ -53,6 +53,8 @@ RSAMS_APP_USER=rsams_app
 RSAMS_APP_PASSWORD=$pw
 RSAMS_AI_USER=rsams_ai
 RSAMS_AI_PASSWORD=$pw
+RSAMS_ANALYST_USER=analyst1
+RSAMS_ANALYST_PASSWORD=$pw
 OLLAMA_URL=http://localhost:11434
 OLLAMA_MODEL=qwen2.5:3b
 "@ | Set-Content -Path (Join-Path $Root '.env') -Encoding ascii
