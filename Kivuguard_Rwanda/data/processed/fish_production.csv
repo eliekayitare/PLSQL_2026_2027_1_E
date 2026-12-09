@@ -1,0 +1,10 @@
+period,period_type,scope,metric,value,unit,comparison,source,publication_date,source_url,source_page,notes
+2017,calendar_year,Lake Kivu - Rwanda,fish_production,24199,tonnes,EQ,ISS ENACT,2022-01-31,https://issafrica.org/enactafrica/enact-observer/tipping-the-scales-of-illicit-fishing-in-lake-kivu,2,
+2020,calendar_year,Lake Kivu - Rwanda,fish_production,16194,tonnes,EQ,ISS ENACT,2022-01-31,https://issafrica.org/enactafrica/enact-observer/tipping-the-scales-of-illicit-fishing-in-lake-kivu,2,
+2020/2021,financial_year,Lake Kivu - Rwanda,fish_production,18756,tonnes,EQ,The New Times,2022-11-17,https://www.newtimes.co.rw/article/2750/news/rwanda/over-30000-illegal-fishing-nets-confiscated-report/amp,3,
+2020/2021,financial_year,Rwanda national,fish_production,41664,tonnes,EQ,The New Times,2022-11-17,https://www.newtimes.co.rw/article/2750/news/rwanda/over-30000-illegal-fishing-nets-confiscated-report/amp,3,
+2021/2022,financial_year,Lake Kivu - Rwanda,fish_production,19479,tonnes,EQ,The New Times,2022-11-17,https://www.newtimes.co.rw/article/2750/news/rwanda/over-30000-illegal-fishing-nets-confiscated-report/amp,3,
+2021/2022,financial_year,Rwanda national,fish_production,43650,tonnes,EQ,The New Times,2022-11-17,https://www.newtimes.co.rw/article/2750/news/rwanda/over-30000-illegal-fishing-nets-confiscated-report/amp,3,
+2020,calendar_year,Kibuye Fishing Project,sardine_monthly_collection,14,tonnes/month,EQ,The New Times,2022-11-17,https://www.newtimes.co.rw/article/2750/news/rwanda/over-30000-illegal-fishing-nets-confiscated-report/amp,5,"Reported monthly collection, not annual production"
+2021,calendar_year,Kibuye Fishing Project,sardine_monthly_collection,8,tonnes/month,EQ,The New Times,2022-11-17,https://www.newtimes.co.rw/article/2750/news/rwanda/over-30000-illegal-fishing-nets-confiscated-report/amp,5,"Reported monthly collection, not annual production"
+2022,calendar_year,Kibuye Fishing Project,sardine_monthly_collection,5,tonnes/month,LT,The New Times,2022-11-17,https://www.newtimes.co.rw/article/2750/news/rwanda/over-30000-illegal-fishing-nets-confiscated-report/amp,5,"Reported monthly collection, not annual production"
