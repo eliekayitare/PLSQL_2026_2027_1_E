@@ -52,6 +52,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_security AS
         IF v_allowed = 0 THEN
             RAISE_APPLICATION_ERROR(-20012, 'Access denied: role ' || v_role_name || ' is not allowed to perform ' || UPPER(TRIM(p_action)) || '.');
         END IF;
+
+        DBMS_SESSION.SET_IDENTIFIER(LOWER(TRIM(p_username)));
     END check_access;
 
 END pkg_security;
