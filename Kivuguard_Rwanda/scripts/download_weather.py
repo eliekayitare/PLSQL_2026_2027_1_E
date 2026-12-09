@@ -9,10 +9,12 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 URL = "https://archive-api.open-meteo.com/v1/archive"
 
-locations = {
+DISTRICTS = {
     "Rubavu": (-1.70, 29.25),
     "Karongi": (-2.06, 29.35),
-    "Rusizi": (-2.48, 28.90)
+    "Rusizi": (-2.48, 28.90),
+    "Rutsiro": (-1.95, 29.32),
+    "Nyamasheke": (-2.32, 29.14)
 }
 
 variables = [
@@ -28,7 +30,7 @@ variables = [
 
 rows = []
 
-for district, coordinates in locations.items():
+for district, coordinates in DISTRICTS.items():
 
     print(f"Downloading {district} weather data...")
 
