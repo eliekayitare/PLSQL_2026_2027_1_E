@@ -11,7 +11,7 @@ import oracledb
 from django.http import JsonResponse
 from django.test import Client, RequestFactory, SimpleTestCase, override_settings
 
-from api.services import auth_service, oracle_service
+from api.services import ai_chat_service, auth_service, oracle_service
 
 
 class CoreHealthTests(SimpleTestCase):
@@ -1071,3 +1071,156 @@ class AnalyticsEndpointTests(SimpleTestCase):
         self.assertEqual(body['data_source'], 'oracle+olist_csv_fallback')
         self.assertEqual(len(body['models']), 2)
         mock_csv_loader.assert_called_once()
+
+
+class AiChatTests(SimpleTestCase):
+    def setUp(self) -> None:
+        self.client = Client()
+        auth_service.clear_revoked_tokens()
+
+    def _auth_header(self, user: dict) -> str:
+        return f'Bearer {auth_service.issue_token(user)}'
+
+    def test_sql_firewall_rejects_mutations_semicolons_and_non_view_tables(self) -> None:
+        unsafe_queries = [
+            'DELETE FROM V_SELLER_SLA_SUMMARY',
+            'INSERT INTO V_SELLER_SLA_SUMMARY VALUES (1)',
+            'UPDATE V_ORDER_TRACKING_SUMMARY SET order_status = \'PAID\'',
+            'DROP TABLE orders',
+            'ALTER TABLE sellers ADD x NUMBER',
+            'TRUNCATE TABLE orders',
+            'MERGE INTO orders USING dual ON (1=1) WHEN MATCHED THEN DELETE',
+            'CREATE TABLE foo (id NUMBER)',
+            'BEGIN pkg_sla_ops.reinstate_seller(1, 7); END',
+            'EXEC pkg_etl_olist.run_etl_cleaning(1)',
+            'SELECT * FROM V_SELLER_SLA_SUMMARY; DROP TABLE orders',
+            'SELECT * FROM V_SELLER_SLA_SUMMARY -- comment',
+            'SELECT * FROM app_users',
+            'SELECT * FROM orders',
+            'SELECT 1 FROM dual',
+        ]
+        for sql in unsafe_queries:
+            with self.assertRaises(ai_chat_service.SqlFirewallError, msg=f'Should reject: {sql}'):
+                ai_chat_service.validate_readonly_sql(sql)
+
+    def test_sql_firewall_accepts_valid_v_view_select_and_adds_limit(self) -> None:
+        sql, views = ai_chat_service.validate_readonly_sql(
+            'SELECT seller_id, shop_name, monthly_strikes FROM V_SELLER_SLA_SUMMARY ORDER BY monthly_strikes DESC'
+        )
+        self.assertEqual(views, ['V_SELLER_SLA_SUMMARY'])
+        self.assertIn('FETCH FIRST 50 ROWS ONLY', sql)
+
+    def test_role_scope_filters_and_restricts_views(self) -> None:
+        seller = _make_user(3, 'SELLER', entity_id=7, username='seller1')
+        scoped_sql, params = ai_chat_service.apply_role_scope(
+            'SELECT seller_id, shop_name FROM V_SELLER_SLA_SUMMARY FETCH FIRST 50 ROWS ONLY',
+            ['V_SELLER_SLA_SUMMARY'],
+            seller,
+        )
+        self.assertIn('WHERE seller_id = :scope_eid', scoped_sql)
+        self.assertEqual(params, {'scope_eid': 7})
+
+        customer = _make_user(5, 'CUSTOMER', entity_id=14, username='buyer1')
+        cust_sql, cust_params = ai_chat_service.apply_role_scope(
+            'SELECT order_id, order_status FROM V_ORDER_TRACKING_SUMMARY FETCH FIRST 50 ROWS ONLY',
+            ['V_ORDER_TRACKING_SUMMARY'],
+            customer,
+        )
+        self.assertIn('WHERE customer_id = :scope_eid', cust_sql)
+        self.assertEqual(cust_params, {'scope_eid': 14})
+
+        # CUSTOMER cannot query V_SELLER_SLA_SUMMARY or V_ETL_REJECT_SUMMARY
+        with self.assertRaises(ai_chat_service.SqlFirewallError):
+            ai_chat_service.apply_role_scope(
+                'SELECT * FROM V_SELLER_SLA_SUMMARY', ['V_SELLER_SLA_SUMMARY'], customer
+            )
+        with self.assertRaises(ai_chat_service.SqlFirewallError):
+            ai_chat_service.apply_role_scope(
+                'SELECT * FROM V_ETL_REJECT_SUMMARY', ['V_ETL_REJECT_SUMMARY'], customer
+            )
+
+    @patch('api.services.ai_chat_service.oracle_service.fetch_all')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_chat_out_of_database_question_returns_explicit_fallback(
+        self, mock_auth: MagicMock, mock_fetch_all: MagicMock
+    ) -> None:
+        admin = _make_user(1, 'ADMIN', username='admin1')
+        mock_auth.return_value = admin
+
+        resp = self.client.post(
+            '/api/chat',
+            data=json.dumps({'prompt': 'What is the capital of France and weather tomorrow?'}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(admin),
+        )
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertEqual(body['answer'], ai_chat_service.NOT_AVAILABLE_MSG)
+        self.assertIsNone(body['table'])
+        mock_fetch_all.assert_not_called()
+
+    @patch('api.services.ai_chat_service.oracle_service.fetch_all')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_chat_empty_oracle_result_returns_explicit_fallback(
+        self, mock_auth: MagicMock, mock_fetch_all: MagicMock
+    ) -> None:
+        officer = _make_user(2, 'OFFICER', username='officer1')
+        mock_auth.return_value = officer
+        mock_fetch_all.return_value = []
+
+        resp = self.client.post(
+            '/api/chat',
+            data=json.dumps({'prompt': 'Which sellers have the most late handovers?'}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(officer),
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()['answer'], ai_chat_service.NOT_AVAILABLE_MSG)
+        self.assertIsNone(resp.json()['table'])
+
+    @patch('api.services.ai_chat_service.oracle_service.fetch_all')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_chat_returns_grounded_answer_and_table_scoped_to_seller(
+        self, mock_auth: MagicMock, mock_fetch_all: MagicMock
+    ) -> None:
+        seller = _make_user(3, 'SELLER', entity_id=7, username='seller1')
+        mock_auth.return_value = seller
+        mock_fetch_all.return_value = [
+            {'seller_id': 7, 'shop_name': 'Prime Shop', 'monthly_strikes': 2, 'total_fines': 40.0}
+        ]
+
+        resp = self.client.post(
+            '/api/chat',
+            data=json.dumps({'prompt': 'Show my seller strikes and fines'}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(seller),
+        )
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertIn('Prime Shop', body['answer'])
+        self.assertEqual(body['table']['columns'], ['seller_id', 'shop_name', 'monthly_strikes', 'total_fines'])
+        self.assertEqual(body['table']['rows'], [[7, 'Prime Shop', 2, 40.0]])
+
+        sql, params = mock_fetch_all.call_args.args
+        self.assertIn('WHERE seller_id = :scope_eid', sql)
+        self.assertEqual(params, {'scope_eid': 7})
+
+    @patch('api.services.ai_chat_service._try_llm_nl_to_sql')
+    @patch('api.services.ai_chat_service.oracle_service.fetch_all')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_chat_blocks_unsafe_llm_generated_sql_via_firewall(
+        self, mock_auth: MagicMock, mock_fetch_all: MagicMock, mock_llm: MagicMock
+    ) -> None:
+        admin = _make_user(1, 'ADMIN', username='admin1')
+        mock_auth.return_value = admin
+        mock_llm.return_value = 'SELECT username, password_hash FROM app_users'
+
+        resp = self.client.post(
+            '/api/chat',
+            data=json.dumps({'prompt': 'Show me user passwords'}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(admin),
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()['answer'], ai_chat_service.NOT_AVAILABLE_MSG)
+        mock_fetch_all.assert_not_called()

@@ -8,7 +8,7 @@ from django.http import HttpRequest, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from api.services import analytics_service, auth_service, oracle_service, read_service, write_service
+from api.services import ai_chat_service, analytics_service, auth_service, oracle_service, read_service, write_service
 
 
 def json_ok(data: Any = None, status: int = 200) -> JsonResponse:
@@ -322,3 +322,17 @@ def user_status_view(request: HttpRequest, user_id: int) -> JsonResponse:
 def analytics_view(request: HttpRequest) -> JsonResponse:
     """Compute delivery analytics and ML transit-day predictions."""
     return _exec_read(lambda: analytics_service.get_analytics(getattr(request, 'auth_user')))
+
+
+@csrf_exempt
+@require_POST
+@auth_service.require_auth(roles=('ADMIN', 'OFFICER', 'SELLER', 'COURIER', 'CUSTOMER'))
+def chat_view(request: HttpRequest) -> JsonResponse:
+    """Answer database-only natural-language questions over V_* views."""
+    try:
+        body = parse_json_body(request)
+    except ValueError as exc:
+        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
+
+    prompt = str(body.get('prompt') or body.get('question') or '')
+    return _exec_read(lambda: ai_chat_service.answer_question(getattr(request, 'auth_user'), prompt))
