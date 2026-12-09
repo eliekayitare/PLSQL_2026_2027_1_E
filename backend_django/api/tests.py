@@ -319,3 +319,168 @@ class AuthEndpointTests(SimpleTestCase):
         resp = admin_only_view(req)
         self.assertEqual(resp.status_code, 403)
         self.assertEqual(json.loads(resp.content)['code'], 'FORBIDDEN')
+
+
+def _make_user(user_id: int, role: str, entity_id: int | None = None, username: str = 'u1') -> dict:
+    return {
+        'user_id': user_id,
+        'username': username,
+        'full_name': f'{role} User',
+        'email': f'{username}@sla-market.local',
+        'user_role': role,
+        'account_status': 'ACTIVE',
+        'entity_id': entity_id,
+    }
+
+
+class ReadEndpointTests(SimpleTestCase):
+    def setUp(self) -> None:
+        self.client = Client()
+        auth_service.clear_revoked_tokens()
+
+    def _auth_header(self, user: dict) -> str:
+        token = auth_service.issue_token(user)
+        return f'Bearer {token}'
+
+    @patch('api.services.read_service.oracle_service.fetch_one')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_overview_scopes_by_seller_entity_id(self, mock_auth_user: MagicMock, mock_read_fetch: MagicMock) -> None:
+        seller = _make_user(3, 'SELLER', entity_id=7, username='seller1')
+        mock_auth_user.return_value = seller
+        mock_read_fetch.side_effect = [
+            {'total_orders': 10, 'late_orders': 2, 'delay_risk_warnings': 1},
+            {'total_strikes': 2, 'total_fines': 45.5, 'buyer_vouchers': 1},
+        ]
+
+        resp = self.client.get('/api/overview', HTTP_AUTHORIZATION=self._auth_header(seller))
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertEqual(body['total_orders'], 10)
+        self.assertEqual(body['late_orders'], 2)
+        self.assertEqual(body['late_rate'], 20.0)
+        self.assertEqual(body['total_strikes'], 2)
+        self.assertEqual(body['total_fines'], 45.5)
+
+        first_sql, first_params = mock_read_fetch.call_args_list[0].args
+        self.assertIn('v.seller_id = :eid', first_sql)
+        self.assertEqual(first_params, {'eid': 7})
+
+    @patch('api.services.read_service.oracle_service.fetch_all')
+    @patch('api.services.auth_service.oracle_service.fetch_one')
+    def test_orders_scopes_by_customer_entity_id(self, mock_auth_fetch: MagicMock, mock_fetch_all: MagicMock) -> None:
+        customer = _make_user(5, 'CUSTOMER', entity_id=14, username='buyer1')
+        mock_auth_fetch.return_value = customer
+        mock_fetch_all.return_value = [
+            {
+                'order_id': 99.0,
+                'customer_id': 14.0,
+                'customer_name': 'CUSTOMER User',
+                'seller_id': 7.0,
+                'seller_name': 'Prime Shop',
+                'product_name': 'electronics #1',
+                'status': 'PAID',
+                'shipment_status': 'PAID',
+                'placed_at': '2026-12-09T08:00:00',
+                'promised_at': '2026-12-14',
+                'delivered_at': None,
+                'total_amount': 125.0,
+                'courier_name': None,
+                'delay_risk': 'NORMAL',
+            }
+        ]
+
+        resp = self.client.get('/api/orders?limit=50', HTTP_AUTHORIZATION=self._auth_header(customer))
+        self.assertEqual(resp.status_code, 200)
+        rows = resp.json()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['order_id'], 99)
+        sql, params = mock_fetch_all.call_args.args
+        self.assertIn('o.customer_id = :eid', sql)
+        self.assertEqual(params, {'lim': 50, 'eid': 14})
+
+    @patch('api.services.auth_service.oracle_service.fetch_one')
+    def test_sla_ledger_blocks_courier_403(self, mock_auth_fetch: MagicMock) -> None:
+        courier = _make_user(4, 'COURIER', entity_id=2, username='courier1')
+        mock_auth_fetch.return_value = courier
+
+        resp = self.client.get('/api/sla-ledger', HTTP_AUTHORIZATION=self._auth_header(courier))
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.json()['code'], 'FORBIDDEN')
+
+    @patch('api.services.read_service.oracle_service.fetch_all')
+    @patch('api.services.auth_service.oracle_service.fetch_one')
+    def test_sla_ledger_scopes_seller(self, mock_auth_fetch: MagicMock, mock_fetch_all: MagicMock) -> None:
+        seller = _make_user(3, 'SELLER', entity_id=7, username='seller1')
+        mock_auth_fetch.return_value = seller
+        mock_fetch_all.return_value = [
+            {
+                'entry_id': 12.0,
+                'type': 'SELLER_STRIKE_FINE',
+                'seller_id': 7.0,
+                'seller_name': 'Prime Shop',
+                'order_id': 99.0,
+                'reason': 'Handover exceeded 48-hour SLA',
+                'amount': 10.0,
+                'strike_delta': 1.0,
+                'status': 'ACTIVE',
+                'created_at': '2026-12-09T09:00:00',
+            }
+        ]
+
+        resp = self.client.get('/api/sla-ledger', HTTP_AUTHORIZATION=self._auth_header(seller))
+        self.assertEqual(resp.status_code, 200)
+        rows = resp.json()
+        self.assertEqual(rows[0]['entry_id'], 12)
+        sql, params = mock_fetch_all.call_args.args
+        self.assertIn('l.seller_id = :eid', sql)
+        self.assertEqual(params['eid'], 7)
+
+    @patch('api.services.read_service.oracle_service.fetch_all')
+    @patch('api.services.auth_service.oracle_service.fetch_one')
+    def test_etl_rejections_allows_officer_and_blocks_seller(self, mock_auth_fetch: MagicMock, mock_fetch_all: MagicMock) -> None:
+        officer = _make_user(2, 'OFFICER', username='officer1')
+        mock_auth_fetch.return_value = officer
+        mock_fetch_all.return_value = [
+            {
+                'rejection_id': 1.0,
+                'source_table': 'STG_OLIST_ORDERS',
+                'row_ref': 'RAW-001',
+                'reason': 'INVALID_NUMERIC_PRICE_OR_WEIGHT',
+                'raw_data': 'Price=-5',
+                'created_at': '2026-12-09T09:00:00',
+            }
+        ]
+
+        ok_resp = self.client.get('/api/etl/rejections', HTTP_AUTHORIZATION=self._auth_header(officer))
+        self.assertEqual(ok_resp.status_code, 200)
+        self.assertEqual(ok_resp.json()[0]['rejection_id'], 1)
+
+        seller = _make_user(3, 'SELLER', entity_id=7, username='seller1')
+        mock_auth_fetch.return_value = seller
+        deny_resp = self.client.get('/api/etl/rejections', HTTP_AUTHORIZATION=self._auth_header(seller))
+        self.assertEqual(deny_resp.status_code, 403)
+
+    @patch('api.services.read_service.oracle_service.fetch_all')
+    @patch('api.services.auth_service.oracle_service.fetch_one')
+    def test_audit_history_applies_query_filters_and_blocks_customer(
+        self, mock_auth_fetch: MagicMock, mock_fetch_all: MagicMock
+    ) -> None:
+        admin = _make_user(1, 'ADMIN', username='admin1')
+        mock_auth_fetch.return_value = admin
+        mock_fetch_all.return_value = []
+
+        resp = self.client.get(
+            '/api/audit-history?table=orders&action=update',
+            HTTP_AUTHORIZATION=self._auth_header(admin),
+        )
+        self.assertEqual(resp.status_code, 200)
+        sql, params = mock_fetch_all.call_args.args
+        self.assertIn('UPPER(h.table_name) = :tname', sql)
+        self.assertIn('UPPER(h.action_type) = :act', sql)
+        self.assertEqual(params['tname'], 'ORDERS')
+        self.assertEqual(params['act'], 'UPDATE')
+
+        customer = _make_user(5, 'CUSTOMER', entity_id=14, username='buyer1')
+        mock_auth_fetch.return_value = customer
+        deny_resp = self.client.get('/api/audit-history', HTTP_AUTHORIZATION=self._auth_header(customer))
+        self.assertEqual(deny_resp.status_code, 403)

@@ -8,7 +8,7 @@ from django.http import HttpRequest, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from api.services import auth_service, oracle_service
+from api.services import auth_service, oracle_service, read_service
 
 
 def json_ok(data: Any = None, status: int = 200) -> JsonResponse:
@@ -81,3 +81,77 @@ def auth_logout_view(request: HttpRequest) -> JsonResponse:
 def auth_me_view(request: HttpRequest) -> JsonResponse:
     """Return the authenticated active user's profile."""
     return json_ok({'ok': True, 'user': getattr(request, 'auth_user')})
+
+
+@csrf_exempt
+@require_GET
+@auth_service.require_auth(roles=('ADMIN', 'OFFICER', 'SELLER', 'COURIER', 'CUSTOMER'))
+def overview_view(request: HttpRequest) -> JsonResponse:
+    """Return role-scoped delivery and SLA penalty KPIs."""
+    try:
+        data = read_service.get_overview(getattr(request, 'auth_user'))
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    return json_ok(data)
+
+
+@csrf_exempt
+@require_GET
+@auth_service.require_auth(roles=('ADMIN', 'OFFICER', 'SELLER', 'COURIER', 'CUSTOMER'))
+def orders_list_view(request: HttpRequest) -> JsonResponse:
+    """Return role-scoped orders and shipment statuses."""
+    try:
+        rows = read_service.get_orders(
+            getattr(request, 'auth_user'),
+            limit=read_service._safe_limit(request.GET.get('limit'), default=200),
+        )
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    return json_ok(rows)
+
+
+@csrf_exempt
+@require_GET
+@auth_service.require_auth(roles=('ADMIN', 'OFFICER', 'SELLER', 'CUSTOMER'))
+def sla_ledger_view(request: HttpRequest) -> JsonResponse:
+    """Return role-scoped SLA strikes, fines, risk alerts, and buyer vouchers."""
+    try:
+        rows = read_service.get_sla_ledger(
+            getattr(request, 'auth_user'),
+            limit=read_service._safe_limit(request.GET.get('limit'), default=200),
+        )
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    return json_ok(rows)
+
+
+@csrf_exempt
+@require_GET
+@auth_service.require_auth(roles=('ADMIN', 'OFFICER'))
+def etl_rejections_view(request: HttpRequest) -> JsonResponse:
+    """Return quarantined staging ETL rows for ADMIN / OFFICER."""
+    try:
+        rows = read_service.get_etl_rejections(
+            limit=read_service._safe_limit(request.GET.get('limit'), default=200),
+        )
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    return json_ok(rows)
+
+
+@csrf_exempt
+@require_GET
+@auth_service.require_auth(roles=('ADMIN', 'OFFICER'))
+def audit_history_view(request: HttpRequest) -> JsonResponse:
+    """Return system audit trail entries for ADMIN / OFFICER."""
+    table_name = request.GET.get('table_name') or request.GET.get('table') or ''
+    action = request.GET.get('action') or ''
+    try:
+        rows = read_service.get_audit_history(
+            table_name=table_name,
+            action=action,
+            limit=read_service._safe_limit(request.GET.get('limit'), default=200),
+        )
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    return json_ok(rows)
