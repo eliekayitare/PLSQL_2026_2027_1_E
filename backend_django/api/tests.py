@@ -3,13 +3,15 @@ from __future__ import annotations
 
 import datetime
 import decimal
+import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import oracledb
-from django.test import Client, SimpleTestCase, override_settings
+from django.http import JsonResponse
+from django.test import Client, RequestFactory, SimpleTestCase, override_settings
 
-from api.services import oracle_service
+from api.services import auth_service, oracle_service
 
 
 class CoreHealthTests(SimpleTestCase):
@@ -159,3 +161,161 @@ class OracleServiceTests(SimpleTestCase):
         mock_conn.commit.assert_not_called()
         mock_conn.rollback.assert_called_once()
         mock_conn.close.assert_called_once()
+
+
+class AuthEndpointTests(SimpleTestCase):
+    def setUp(self) -> None:
+        self.client = Client()
+        auth_service.clear_revoked_tokens()
+
+    def tearDown(self) -> None:
+        auth_service.clear_revoked_tokens()
+
+    @patch('api.services.auth_service.oracle_service.call_proc')
+    def test_login_calls_pkg_auth_with_sha256_and_returns_token_and_user(self, mock_call_proc: MagicMock) -> None:
+        mock_call_proc.return_value = {
+            'o_user_id': 3.0,
+            'o_user_role': 'SELLER',
+            'o_full_name': 'Prime Shop Seller',
+            'o_entity_id': 7.0,
+        }
+
+        resp = self.client.post(
+            '/api/auth/login',
+            data=json.dumps({'username': 'seller1', 'password': 'Pass123!'}),
+            content_type='application/json',
+        )
+
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertTrue(body['ok'])
+        self.assertTrue(body['token'])
+        self.assertEqual(
+            body['user'],
+            {
+                'user_id': 3,
+                'full_name': 'Prime Shop Seller',
+                'user_role': 'SELLER',
+                'account_status': 'ACTIVE',
+                'entity_id': 7,
+            },
+        )
+        mock_call_proc.assert_called_once_with(
+            'pkg_auth.authenticate_user',
+            in_params={
+                'p_username': 'seller1',
+                'p_password_hash': auth_service.hash_password_sha256('Pass123!'),
+            },
+            out_types={
+                'o_user_id': oracledb.NUMBER,
+                'o_user_role': oracledb.STRING,
+                'o_full_name': oracledb.STRING,
+                'o_entity_id': oracledb.NUMBER,
+            },
+            commit=True,
+        )
+
+    def test_login_missing_fields_returns_400(self) -> None:
+        resp = self.client.post('/api/auth/login', data=json.dumps({'username': ''}), content_type='application/json')
+        self.assertEqual(resp.status_code, 400)
+        self.assertFalse(resp.json()['ok'])
+
+    @patch('api.services.auth_service.oracle_service.call_proc')
+    def test_login_invalid_credentials_surfaces_ora_20001_401(self, mock_call_proc: MagicMock) -> None:
+        mock_call_proc.side_effect = oracle_service.OracleServiceError(
+            'Login Failed: Invalid credentials.', code='ORA-20001', status=401
+        )
+        resp = self.client.post(
+            '/api/auth/login',
+            data=json.dumps({'username': 'seller1', 'password': 'wrong'}),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 401)
+        self.assertEqual(resp.json()['code'], 'ORA-20001')
+
+    @patch('api.services.auth_service.oracle_service.call_proc')
+    def test_login_inactive_user_surfaces_ora_20001_403(self, mock_call_proc: MagicMock) -> None:
+        mock_call_proc.side_effect = oracle_service.OracleServiceError(
+            'Login Blocked: Account status is INACTIVE.', code='ORA-20001', status=403
+        )
+        resp = self.client.post(
+            '/api/auth/login',
+            data=json.dumps({'username': 'inactive_user', 'password': 'Pass123!'}),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.json()['code'], 'ORA-20001')
+
+    def test_auth_me_requires_token(self) -> None:
+        resp = self.client.get('/api/auth/me')
+        self.assertEqual(resp.status_code, 401)
+        self.assertEqual(resp.json()['code'], 'UNAUTHORIZED')
+
+    @patch('api.services.auth_service.oracle_service.fetch_one')
+    def test_auth_me_returns_active_user_and_logout_revokes_token(self, mock_fetch_one: MagicMock) -> None:
+        mock_fetch_one.return_value = {
+            'user_id': 1,
+            'username': 'admin1',
+            'full_name': 'System Admin',
+            'email': 'admin@sla-market.local',
+            'user_role': 'ADMIN',
+            'account_status': 'ACTIVE',
+            'entity_id': None,
+        }
+        token = auth_service.issue_token(
+            {'user_id': 1, 'full_name': 'System Admin', 'user_role': 'ADMIN', 'entity_id': None}
+        )
+
+        me_resp = self.client.get('/api/auth/me', HTTP_AUTHORIZATION=f'Bearer {token}')
+        self.assertEqual(me_resp.status_code, 200)
+        self.assertEqual(me_resp.json()['user']['user_role'], 'ADMIN')
+
+        logout_resp = self.client.post('/api/auth/logout', HTTP_AUTHORIZATION=f'Bearer {token}')
+        self.assertEqual(logout_resp.status_code, 200)
+
+        after_resp = self.client.get('/api/auth/me', HTTP_AUTHORIZATION=f'Bearer {token}')
+        self.assertEqual(after_resp.status_code, 401)
+        self.assertEqual(after_resp.json()['code'], 'TOKEN_REVOKED')
+
+    @patch('api.services.auth_service.oracle_service.fetch_one')
+    def test_auth_me_blocks_inactive_user_403(self, mock_fetch_one: MagicMock) -> None:
+        mock_fetch_one.return_value = {
+            'user_id': 6,
+            'username': 'inactive_user',
+            'full_name': 'Blocked User',
+            'email': 'blocked@sla-market.local',
+            'user_role': 'SELLER',
+            'account_status': 'INACTIVE',
+            'entity_id': 9,
+        }
+        token = auth_service.issue_token(
+            {'user_id': 6, 'full_name': 'Blocked User', 'user_role': 'SELLER', 'entity_id': 9}
+        )
+
+        resp = self.client.get('/api/auth/me', HTTP_AUTHORIZATION=f'Bearer {token}')
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.json()['code'], 'ORA-20001')
+
+    @patch('api.services.auth_service.oracle_service.fetch_one')
+    def test_require_auth_enforces_role_rbac(self, mock_fetch_one: MagicMock) -> None:
+        mock_fetch_one.return_value = {
+            'user_id': 3,
+            'username': 'seller1',
+            'full_name': 'Prime Shop Seller',
+            'email': 'seller1@sla-market.local',
+            'user_role': 'SELLER',
+            'account_status': 'ACTIVE',
+            'entity_id': 7,
+        }
+        token = auth_service.issue_token(
+            {'user_id': 3, 'full_name': 'Prime Shop Seller', 'user_role': 'SELLER', 'entity_id': 7}
+        )
+
+        @auth_service.require_auth(roles=('ADMIN',))
+        def admin_only_view(_request):
+            return JsonResponse({'ok': True})
+
+        req = RequestFactory().get('/api/users', HTTP_AUTHORIZATION=f'Bearer {token}')
+        resp = admin_only_view(req)
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(json.loads(resp.content)['code'], 'FORBIDDEN')

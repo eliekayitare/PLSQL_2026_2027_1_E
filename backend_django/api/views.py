@@ -1,4 +1,4 @@
-"""Core HTTP helpers and health endpoint for the Delivery Delay & Seller Penalty API."""
+"""Core HTTP helpers, health probe, and authentication views."""
 from __future__ import annotations
 
 import json
@@ -6,7 +6,9 @@ from typing import Any
 
 from django.http import HttpRequest, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
+
+from api.services import auth_service, oracle_service
 
 
 def json_ok(data: Any = None, status: int = 200) -> JsonResponse:
@@ -40,3 +42,42 @@ def parse_json_body(request: HttpRequest) -> dict[str, Any]:
 def health_view(request: HttpRequest) -> JsonResponse:
     """Lightweight readiness probe for the Django API process."""
     return json_ok({'ok': True, 'service': 'delivery-delay-penalty-api', 'database': 'oracle-thin'})
+
+
+@csrf_exempt
+@require_POST
+def auth_login_view(request: HttpRequest) -> JsonResponse:
+    """Authenticate a user via Oracle PKG_AUTH.authenticate_user."""
+    try:
+        body = parse_json_body(request)
+    except ValueError as exc:
+        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
+
+    username = str(body.get('username') or '')
+    password = str(body.get('password') or '')
+
+    try:
+        token, user = auth_service.login_with_oracle(username, password)
+    except auth_service.AuthError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+
+    return json_ok({'ok': True, 'token': token, 'user': user})
+
+
+@csrf_exempt
+@require_POST
+def auth_logout_view(request: HttpRequest) -> JsonResponse:
+    """Revoke the caller's current bearer token."""
+    token = auth_service.extract_bearer_token(request)
+    auth_service.revoke_token(token)
+    return json_ok({'ok': True, 'message': 'Signed out.'})
+
+
+@csrf_exempt
+@require_GET
+@auth_service.require_auth()
+def auth_me_view(request: HttpRequest) -> JsonResponse:
+    """Return the authenticated active user's profile."""
+    return json_ok({'ok': True, 'user': getattr(request, 'auth_user')})
