@@ -637,3 +637,175 @@ class OrderAndShipmentActionTests(SimpleTestCase):
             in_params={'p_actor_user_id': 4, 'p_order_id': 99},
             commit=True,
         )
+
+
+class ProductAndReviewTests(SimpleTestCase):
+    def setUp(self) -> None:
+        self.client = Client()
+        auth_service.clear_revoked_tokens()
+
+    def _auth_header(self, user: dict) -> str:
+        return f'Bearer {auth_service.issue_token(user)}'
+
+    @patch('api.services.read_service.oracle_service.fetch_all')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_get_products_returns_catalog_rows(self, mock_auth: MagicMock, mock_fetch_all: MagicMock) -> None:
+        customer = _make_user(5, 'CUSTOMER', entity_id=14, username='buyer1')
+        mock_auth.return_value = customer
+        mock_fetch_all.return_value = [
+            {
+                'product_id': 11.0,
+                'name': 'PRD-11',
+                'category_id': 2.0,
+                'category': 'electronics',
+                'weight_g': 450.0,
+                'price': 99.9,
+                'unit_price': 99.9,
+                'seller_id': 7.0,
+                'seller_name': 'Prime Shop',
+                'status': 'ACTIVE',
+            }
+        ]
+
+        resp = self.client.get('/api/products', HTTP_AUTHORIZATION=self._auth_header(customer))
+        self.assertEqual(resp.status_code, 200)
+        rows = resp.json()
+        self.assertEqual(rows[0]['product_id'], 11)
+        self.assertEqual(rows[0]['category'], 'electronics')
+
+    @patch('api.services.write_service.oracle_service.call_proc')
+    @patch('api.services.write_service.oracle_service.fetch_one')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_create_product_calls_pkg_crud_ops_and_blocks_customer(
+        self, mock_auth: MagicMock, mock_fetch_one: MagicMock, mock_call_proc: MagicMock
+    ) -> None:
+        seller = _make_user(3, 'SELLER', entity_id=7, username='seller1')
+        mock_auth.return_value = seller
+        mock_fetch_one.return_value = {'category_id': 4}
+        mock_call_proc.return_value = {'o_product_id': 88.0}
+
+        resp = self.client.post(
+            '/api/products',
+            data=json.dumps({'name': 'Widget', 'category': 'electronics', 'price': 49.5, 'weight_g': 800}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(seller),
+        )
+        self.assertEqual(resp.status_code, 201)
+        self.assertEqual(resp.json()['product_id'], 88)
+        mock_call_proc.assert_called_once_with(
+            'pkg_crud_ops.create_product',
+            in_params={
+                'p_actor_user_id': 3,
+                'p_seller_id': 7,
+                'p_category_id': 4,
+                'p_weight_g': 800.0,
+                'p_unit_price': 49.5,
+            },
+            out_types={'o_product_id': oracledb.NUMBER},
+            commit=True,
+        )
+
+        customer = _make_user(5, 'CUSTOMER', entity_id=14, username='buyer1')
+        mock_auth.return_value = customer
+        deny_resp = self.client.post(
+            '/api/products',
+            data=json.dumps({'price': 20}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(customer),
+        )
+        self.assertEqual(deny_resp.status_code, 403)
+
+    @patch('api.services.write_service.oracle_service.call_proc')
+    @patch('api.services.write_service.oracle_service.fetch_one')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_create_product_surfaces_ora_20002_suspended_seller(
+        self, mock_auth: MagicMock, mock_fetch_one: MagicMock, mock_call_proc: MagicMock
+    ) -> None:
+        seller = _make_user(3, 'SELLER', entity_id=7, username='seller1')
+        mock_auth.return_value = seller
+        mock_fetch_one.return_value = {'category_id': 4}
+        mock_call_proc.side_effect = oracle_service.OracleServiceError(
+            'Rule Violation: Suspended sellers cannot list new products.', code='ORA-20002', status=400
+        )
+
+        resp = self.client.post(
+            '/api/products',
+            data=json.dumps({'category': 'electronics', 'price': 25.0}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(seller),
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()['code'], 'ORA-20002')
+
+    @patch('api.services.write_service.oracle_service.call_proc')
+    @patch('api.services.write_service.oracle_service.fetch_one')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_update_product_preserves_existing_weight_when_omitted(
+        self, mock_auth: MagicMock, mock_fetch_one: MagicMock, mock_call_proc: MagicMock
+    ) -> None:
+        seller = _make_user(3, 'SELLER', entity_id=7, username='seller1')
+        mock_auth.return_value = seller
+        mock_fetch_one.return_value = {'weight_g': 1250.0, 'unit_price': 40.0}
+
+        resp = self.client.put(
+            '/api/products/11',
+            data=json.dumps({'price': 55.0}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(seller),
+        )
+        self.assertEqual(resp.status_code, 200)
+        mock_call_proc.assert_called_once_with(
+            'pkg_crud_ops.update_product_price_weight',
+            in_params={'p_actor_user_id': 3, 'p_product_id': 11, 'p_weight_g': 1250.0, 'p_unit_price': 55.0},
+            commit=True,
+        )
+
+    @patch('api.services.write_service.oracle_service.execute_plsql')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_delete_product_surfaces_ora_02292_conflict(
+        self, mock_auth: MagicMock, mock_plsql: MagicMock
+    ) -> None:
+        seller = _make_user(3, 'SELLER', entity_id=7, username='seller1')
+        mock_auth.return_value = seller
+        mock_plsql.side_effect = oracle_service.OracleServiceError(
+            'integrity constraint violated - child record found', code='ORA-02292', status=409
+        )
+
+        resp = self.client.delete('/api/products/11', HTTP_AUTHORIZATION=self._auth_header(seller))
+        self.assertEqual(resp.status_code, 409)
+        self.assertEqual(resp.json()['code'], 'ORA-02292')
+
+    @patch('api.services.write_service.oracle_service.call_proc')
+    @patch('api.services.write_service.oracle_service.fetch_one')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_submit_review_resolves_order_from_product_and_surfaces_ora_20005(
+        self, mock_auth: MagicMock, mock_fetch_one: MagicMock, mock_call_proc: MagicMock
+    ) -> None:
+        customer = _make_user(5, 'CUSTOMER', entity_id=14, username='buyer1')
+        mock_auth.return_value = customer
+        mock_fetch_one.return_value = {'order_id': 99}
+
+        ok_resp = self.client.post(
+            '/api/reviews',
+            data=json.dumps({'product_id': 11, 'rating': 5, 'comment': 'Fast delivery'}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(customer),
+        )
+        self.assertEqual(ok_resp.status_code, 200)
+        mock_call_proc.assert_called_once_with(
+            'pkg_crud_ops.submit_review',
+            in_params={'p_actor_user_id': 5, 'p_order_id': 99, 'p_review_score': 5, 'p_comment': 'Fast delivery'},
+            commit=True,
+        )
+
+        mock_call_proc.side_effect = oracle_service.OracleServiceError(
+            'Cannot review an order before delivery.', code='ORA-20005', status=400
+        )
+        err_resp = self.client.post(
+            '/api/reviews',
+            data=json.dumps({'order_id': 99, 'review_score': 4}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(customer),
+        )
+        self.assertEqual(err_resp.status_code, 400)
+        self.assertEqual(err_resp.json()['code'], 'ORA-20005')

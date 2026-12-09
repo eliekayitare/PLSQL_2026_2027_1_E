@@ -272,3 +272,184 @@ def deliver_shipment(user: dict[str, Any], order_id: int, body: dict[str, Any]) 
 
     oracle_service.call_proc('pkg_sla_ops.record_customer_delivery', in_params=in_params, commit=True)
     return {'ok': True, 'order_id': int(order_id), 'message': f'Delivery recorded for order #{order_id}.'}
+
+
+def _resolve_category_id(body: dict[str, Any]) -> int:
+    if body.get('category_id') is not None and str(body.get('category_id')).strip() != '':
+        return _to_int(body.get('category_id'), 'category_id')
+
+    cat_name = str(body.get('category') or 'general').strip() or 'general'
+    row = oracle_service.fetch_one(
+        'SELECT category_id FROM product_categories WHERE LOWER(category_name) = LOWER(:cname)',
+        {'cname': cat_name},
+    )
+    if row and row.get('category_id') is not None:
+        return int(row['category_id'])
+
+    out = oracle_service.execute_plsql(
+        """
+        BEGIN
+            INSERT INTO product_categories (category_name)
+            VALUES (:cname)
+            RETURNING category_id INTO :o_cat_id;
+        END;
+        """,
+        bind_params={'cname': cat_name},
+        out_types={'o_cat_id': oracledb.NUMBER},
+        commit=True,
+    )
+    return int(out['o_cat_id'])
+
+
+def create_product(user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """Call PKG_CRUD_OPS.create_product (enforces role, suspension, and positive price/weight)."""
+    actor_user_id = int(user['user_id'])
+    if user['user_role'] == 'SELLER':
+        seller_id = user.get('entity_id')
+        if seller_id is None:
+            raise ValidationError('Seller profile is not linked to this user.')
+        seller_id = int(seller_id)
+    else:
+        raw_sid = body.get('seller_id')
+        if raw_sid is not None and str(raw_sid).strip() != '':
+            seller_id = _to_int(raw_sid, 'seller_id')
+        else:
+            row = oracle_service.fetch_one('SELECT seller_id FROM sellers ORDER BY seller_id ASC FETCH FIRST 1 ROWS ONLY')
+            if not row:
+                raise ValidationError('seller_id is required.')
+            seller_id = int(row['seller_id'])
+
+    raw_price = body.get('unit_price') if body.get('unit_price') is not None else body.get('price')
+    if raw_price is None or raw_price == '':
+        raise ValidationError('unit_price (or price) is required.')
+    try:
+        unit_price = float(raw_price)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError('unit_price must be a valid number.') from exc
+
+    raw_weight = body.get('weight_g')
+    try:
+        weight_g = float(raw_weight) if raw_weight is not None and raw_weight != '' else 500.0
+    except (TypeError, ValueError) as exc:
+        raise ValidationError('weight_g must be a valid number.') from exc
+
+    category_id = _resolve_category_id(body)
+    out = oracle_service.call_proc(
+        'pkg_crud_ops.create_product',
+        in_params={
+            'p_actor_user_id': actor_user_id,
+            'p_seller_id': seller_id,
+            'p_category_id': category_id,
+            'p_weight_g': weight_g,
+            'p_unit_price': unit_price,
+        },
+        out_types={'o_product_id': oracledb.NUMBER},
+        commit=True,
+    )
+    return {
+        'ok': True,
+        'product_id': int(out['o_product_id']),
+        'message': 'Product created.',
+    }
+
+
+def update_product(user: dict[str, Any], product_id: int, body: dict[str, Any]) -> dict[str, Any]:
+    """Call PKG_CRUD_OPS.update_product_price_weight."""
+    actor_user_id = int(user['user_id'])
+    raw_price = body.get('unit_price') if body.get('unit_price') is not None else body.get('price')
+    raw_weight = body.get('weight_g')
+
+    if raw_price is None or raw_price == '' or raw_weight is None or raw_weight == '':
+        existing = oracle_service.fetch_one(
+            'SELECT weight_g, unit_price FROM products WHERE product_id = :pid',
+            {'pid': int(product_id)},
+        )
+        if existing is None:
+            raise ValidationError(f'Product not found: {product_id}', code='NOT_FOUND', status=404)
+        if raw_price is None or raw_price == '':
+            raw_price = existing['unit_price']
+        if raw_weight is None or raw_weight == '':
+            raw_weight = existing['weight_g']
+
+    try:
+        unit_price = float(raw_price)
+        weight_g = float(raw_weight)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError('unit_price and weight_g must be valid numbers.') from exc
+
+    oracle_service.call_proc(
+        'pkg_crud_ops.update_product_price_weight',
+        in_params={
+            'p_actor_user_id': actor_user_id,
+            'p_product_id': int(product_id),
+            'p_weight_g': weight_g,
+            'p_unit_price': unit_price,
+        },
+        commit=True,
+    )
+    return {'ok': True, 'product_id': int(product_id), 'message': 'Product updated.'}
+
+
+def delete_product(user: dict[str, Any], product_id: int) -> dict[str, Any]:
+    """Delete a product via Oracle PL/SQL enforcing role and FK constraints."""
+    actor_user_id = int(user['user_id'])
+    plsql = """
+    BEGIN
+        pkg_auth.assert_role(:p_actor_user_id, 'SELLER');
+        DELETE FROM products WHERE product_id = :p_product_id;
+        IF SQL%ROWCOUNT = 0 THEN
+            RAISE_APPLICATION_ERROR(-20005, 'Product not found: ' || :p_product_id);
+        END IF;
+    END;
+    """
+    oracle_service.execute_plsql(
+        plsql,
+        bind_params={'p_actor_user_id': actor_user_id, 'p_product_id': int(product_id)},
+        commit=True,
+    )
+    return {'ok': True, 'product_id': int(product_id), 'message': 'Product deleted.'}
+
+
+def submit_review(user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """Call PKG_CRUD_OPS.submit_review (surfaces ORA-20005 if order is not delivered)."""
+    actor_user_id = int(user['user_id'])
+    raw_score = body.get('review_score') if body.get('review_score') is not None else body.get('rating')
+    score = _to_int(raw_score, 'review_score')
+    comment = str(body.get('comment') if body.get('comment') is not None else body.get('review_comment') or '').strip()
+
+    raw_order_id = body.get('order_id')
+    if raw_order_id is not None and str(raw_order_id).strip() != '':
+        order_id = _to_int(raw_order_id, 'order_id')
+    elif body.get('product_id') is not None and str(body.get('product_id')).strip() != '':
+        product_id = _to_int(body.get('product_id'), 'product_id')
+        cust_id = user.get('entity_id')
+        row = oracle_service.fetch_one(
+            """
+            SELECT o.order_id
+            FROM orders o
+            JOIN order_items oi ON oi.order_id = o.order_id
+            WHERE oi.product_id = :pid
+              AND (:cid IS NULL OR o.customer_id = :cid)
+            ORDER BY CASE WHEN o.order_status IN ('DELIVERED', 'DELAYED') THEN 0 ELSE 1 END,
+                     o.order_id DESC
+            FETCH FIRST 1 ROWS ONLY
+            """,
+            {'pid': product_id, 'cid': int(cust_id) if cust_id is not None else None},
+        )
+        if not row or row.get('order_id') is None:
+            raise ValidationError('No order found for this product to review.')
+        order_id = int(row['order_id'])
+    else:
+        raise ValidationError('order_id (or product_id) is required.')
+
+    oracle_service.call_proc(
+        'pkg_crud_ops.submit_review',
+        in_params={
+            'p_actor_user_id': actor_user_id,
+            'p_order_id': order_id,
+            'p_review_score': score,
+            'p_comment': comment,
+        },
+        commit=True,
+    )
+    return {'ok': True, 'order_id': order_id, 'review_score': score, 'message': 'Review submitted.'}

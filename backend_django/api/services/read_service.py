@@ -285,3 +285,45 @@ def get_audit_history(
         if row.get('audit_id') is not None:
             row['audit_id'] = int(row['audit_id'])
     return rows
+
+
+def get_products(limit: int = 200) -> list[dict[str, Any]]:
+    """Return marketplace product catalog joined with categories and latest seller."""
+    safe_lim = _safe_limit(limit)
+    rows = oracle_service.fetch_all(
+        """
+        SELECT
+            p.product_id,
+            COALESCE(p.external_prod_key, pc.category_name || ' #' || p.product_id) AS name,
+            pc.category_id,
+            pc.category_name AS category,
+            p.weight_g,
+            p.unit_price AS price,
+            p.unit_price,
+            ls.seller_id,
+            ls.shop_name AS seller_name,
+            'ACTIVE' AS status
+        FROM products p
+        JOIN product_categories pc ON pc.category_id = p.category_id
+        LEFT JOIN (
+            SELECT
+                oi.product_id,
+                MAX(oi.seller_id) KEEP (DENSE_RANK LAST ORDER BY oi.order_item_id) AS seller_id,
+                MAX(s.shop_name) KEEP (DENSE_RANK LAST ORDER BY oi.order_item_id) AS shop_name
+            FROM order_items oi
+            JOIN sellers s ON s.seller_id = oi.seller_id
+            GROUP BY oi.product_id
+        ) ls ON ls.product_id = p.product_id
+        ORDER BY p.product_id DESC
+        FETCH FIRST :lim ROWS ONLY
+        """,
+        {'lim': safe_lim},
+    )
+    for row in rows:
+        if row.get('product_id') is not None:
+            row['product_id'] = int(row['product_id'])
+        if row.get('category_id') is not None:
+            row['category_id'] = int(row['category_id'])
+        if row.get('seller_id') is not None:
+            row['seller_id'] = int(row['seller_id'])
+    return rows

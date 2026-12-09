@@ -252,3 +252,74 @@ def audit_history_view(request: HttpRequest) -> JsonResponse:
     except oracle_service.OracleServiceError as exc:
         return JsonResponse(exc.to_payload(), status=exc.status)
     return json_ok(rows)
+
+
+@csrf_exempt
+@require_http_methods(['GET', 'POST'])
+@auth_service.require_auth(roles=('ADMIN', 'OFFICER', 'SELLER', 'COURIER', 'CUSTOMER'))
+def products_view(request: HttpRequest) -> JsonResponse:
+    """List marketplace products (GET) or create via PKG_CRUD_OPS (POST)."""
+    user = getattr(request, 'auth_user')
+    if request.method == 'GET':
+        try:
+            rows = read_service.get_products(
+                limit=read_service._safe_limit(request.GET.get('limit'), default=200),
+            )
+        except oracle_service.OracleServiceError as exc:
+            return JsonResponse(exc.to_payload(), status=exc.status)
+        return json_ok(rows)
+
+    if user['user_role'] not in ('SELLER', 'ADMIN'):
+        return json_error(
+            f"Access Denied: Role {user['user_role']} is not permitted to create products.",
+            code='FORBIDDEN',
+            status=403,
+        )
+    try:
+        body = parse_json_body(request)
+        result = write_service.create_product(user, body)
+    except ValueError as exc:
+        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
+    except write_service.ValidationError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    return json_ok(result, status=201)
+
+
+@csrf_exempt
+@require_http_methods(['PUT', 'PATCH', 'DELETE'])
+@auth_service.require_auth(roles=('SELLER', 'ADMIN'))
+def product_detail_view(request: HttpRequest, product_id: int) -> JsonResponse:
+    """Update product price/weight via PKG_CRUD_OPS or delete product via Oracle PL/SQL."""
+    user = getattr(request, 'auth_user')
+    try:
+        if request.method in ('PUT', 'PATCH'):
+            body = parse_json_body(request)
+            result = write_service.update_product(user, product_id, body)
+        else:
+            result = write_service.delete_product(user, product_id)
+    except ValueError as exc:
+        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
+    except write_service.ValidationError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    return json_ok(result)
+
+
+@csrf_exempt
+@require_POST
+@auth_service.require_auth(roles=('CUSTOMER', 'ADMIN'))
+def reviews_view(request: HttpRequest) -> JsonResponse:
+    """Submit a 1-5 order review via PKG_CRUD_OPS.submit_review."""
+    try:
+        body = parse_json_body(request)
+        result = write_service.submit_review(getattr(request, 'auth_user'), body)
+    except ValueError as exc:
+        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
+    except write_service.ValidationError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    return json_ok(result)
