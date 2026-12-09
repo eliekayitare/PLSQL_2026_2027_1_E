@@ -48,7 +48,9 @@ SQL:"""
 ANSWER_PROMPT = """You are the assistant of a road-safety database. Answer the question using ONLY the query result below.
 - Quote the numbers exactly as they appear in the result; do not estimate or invent any number, place or cause.
 - If the result does not contain the answer, say: "The system's data does not answer that."
-- 2 to 4 short sentences, plain English, no SQL.
+- Always answer in full sentences that repeat what was asked, e.g. "364 pedestrians were killed in road collisions in 2025."
+  Never answer with a bare number.
+- 1 to 4 short sentences, plain English, no SQL.
 
 Question: {question}
 Query result ({n} rows, CSV):

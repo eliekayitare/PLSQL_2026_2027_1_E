@@ -18,13 +18,22 @@ All business logic is written in **PL/SQL**. Python is used only for charts, the
 
 ## 1. Screenshots
 
+**"Ask your system" chatbot.** The answer is computed from the read-only views; 364 pedestrians killed matches the raw data.
+![Chatbot](docs/screenshots/05_chatbot.png)
+
+**Data Officer.** A PL/SQL business rule rejects a location outside Great Britain (`ORA-20012`).
+![Data officer rule error](docs/screenshots/06_officer_rule_error.png)
+
+**Administrator.** Users, roles and access; `analyst2` is inactive and cannot log in.
+![Admin users](docs/screenshots/07_admin_users.png)
+
 | Dashboard (analyst) | Q1: areas with most collisions |
 |---|---|
 | ![](docs/screenshots/01_dashboard_analyst.jpg) | ![](docs/screenshots/02_q1_areas.jpg) |
 | **Q3: factors (speed limit)** | **Forecasts and model comparison** |
 | ![](docs/screenshots/03_q3_factors.jpg) | ![](docs/screenshots/04_forecasts.jpg) |
 
-More screenshots are in [`docs/screenshots/`](docs/screenshots). The charts from the analysis notebook are in [`reports/figures/`](reports/figures).
+The charts from the analysis notebook are in [`reports/figures/`](reports/figures).
 
 ---
 
