@@ -1,102 +1,102 @@
 # 🚦 Road Safety and Accident Analysis Management System (RSAMS)
 
-**Student:** Jarwin Worquie Monboe (26233) · **Course:** Database Development with PL/SQL – Final Project
-**Branch:** `26233_jarwin_monboe_project` · **Database:** Oracle Database 21c XE (PDB `XEPDB1`)
+**Jarwin Worquie Monboe · 26233** · Database Development with PL/SQL, final project
+Branch: `26233_jarwin_monboe_project` · Database: Oracle 21c XE (pluggable DB `XEPDB1`)
 
-RSAMS turns the UK Department for Transport's road-safety data for 2025 into an Oracle database. It loads the data, keeps it clean and secure, answers road-safety questions, forecasts next month's collisions and lets users ask questions in plain English.
-All business logic is written in **PL/SQL**. Python is used only for charts, the prediction model and the website.
+## What this project is
+
+I took the UK government's road accident data for 2025 and built an Oracle database around it. It loads the data (and keeps track of bad rows), controls who can do what, logs every change, answers the 6 questions from my proposal, predicts next month's collisions per police force, and has a chatbot where you can ask questions in normal English.
+
+All the rules and checks are written in **PL/SQL**. Python is only used for the charts, the prediction model and the website.
 
 | | |
 |---|---|
-| **Dataset** | UK DfT *Road Safety Open Data* 2025: https://www.gov.uk/government/statistical-data-sets/road-safety-open-data |
-| **Size** | 3 files, **413 356 rows**: 101 525 collisions + 183 948 vehicles + 127 883 casualties (more than the 10 000 required) |
-| **Loaded** | 101 523 collisions · 183 944 vehicles · 127 881 casualties (8 rows rejected with reasons, 26 values cleaned, 4 rows flagged) |
-| **Interface** | Option A: Streamlit website (`app/`), every action calls a PL/SQL package |
-| **AI** | "Ask your system" chatbot: local Ollama model (`qwen2.5`) over read-only views |
+| Dataset | UK Department for Transport, *Road Safety Open Data 2025*: https://www.gov.uk/government/statistical-data-sets/road-safety-open-data |
+| Raw size | 3 CSV files, **413 356 rows**: 101 525 collisions, 183 948 vehicles, 127 883 casualties |
+| After loading | 101 523 collisions, 183 944 vehicles, 127 881 casualties (8 rows rejected, 26 values cleaned, 4 rows flagged, all logged with a reason) |
+| Interface | Option A: a Streamlit website where every button calls a PL/SQL procedure |
+| AI part | "Ask your system" chatbot using a free local model (Ollama, `qwen2.5:3b`) that can only read summary views |
 
 ---
 
 ## 1. Screenshots
 
-**"Ask your system" chatbot.** The answer is computed from the read-only views; 364 pedestrians killed matches the raw data.
+**Chatbot.** I asked "How many pedestrians were killed?" and got 364, which I double-checked against the raw CSV.
 ![Chatbot](docs/screenshots/05_chatbot.png)
 
-**Data Officer.** A PL/SQL business rule rejects a location outside Great Britain (`ORA-20012`).
+**Data Officer.** Trying to add a collision in Rwanda 😄. The PL/SQL rule rejects it (`ORA-20012`).
 ![Data officer rule error](docs/screenshots/06_officer_rule_error.png)
 
-**Administrator.** Users, roles and access; `analyst2` is inactive and cannot log in.
+**Admin.** The users list. `analyst2` is set to inactive on purpose, to show that inactive accounts can't log in.
 ![Admin users](docs/screenshots/07_admin_users.png)
 
-| Dashboard (analyst) | Q1: areas with most collisions |
+| Dashboard (analyst) | Q1: areas with the most collisions |
 |---|---|
 | ![](docs/screenshots/01_dashboard_analyst.jpg) | ![](docs/screenshots/02_q1_areas.jpg) |
 | **Q3: factors (speed limit)** | **Forecasts and model comparison** |
 | ![](docs/screenshots/03_q3_factors.jpg) | ![](docs/screenshots/04_forecasts.jpg) |
 
-The charts from the analysis notebook are in [`reports/figures/`](reports/figures).
+All the analysis charts are in [`reports/figures/`](reports/figures).
 
 ---
 
-## 2. Setup (Windows)
+## 2. How to set it up (Windows)
 
-**You need:** Oracle Database 21c XE (any 19c+ also works), plus internet for the first Python/Ollama install.
-Each step is a double-click on a file in `tools\`. Every step writes a log to `logs\`.
+You need Oracle 21c XE installed and internet access the first time (for Python and Ollama). Everything is a double-click on a file in the `tools\` folder, and each one saves a log in `logs\`.
 
 | Step | File | What it does |
 |---|---|---|
-| 1 | `tools\check_env.bat` | Checks for Oracle, sqlplus, Python, Git and Ollama, and the free disk space |
-| 2 | `tools\setup_data.bat` | Unzips the 3 CSVs from `data\raw\` into `C:\rsams_data` (read by the external tables) |
-| 3 | `tools\build_database.bat` | Asks for the SYSTEM password (or press Enter to use Windows login) and **one project password**. It creates the DB accounts, the schema, packages, triggers, views and app users, then runs the **ETL** (~1 min). It writes the git-ignored `.env` |
-| 4 | `tools\setup_python_ai.bat` | Installs Python 3.12, `requirements.txt` (in `%USERPROFILE%\rsams_venv`), Ollama and the model |
-| 5 | `tools\load_predictions_and_test.bat` | Stores the forecasts through `PKG_PREDICTION` and runs the **26 demo tests** |
-| 6 | `tools\run_app.bat` | Starts the website at **http://localhost:8501** |
-| – | `tools\run_notebooks.bat` | Opens Jupyter on `notebooks\` |
+| 1 | `check_env.bat` | checks what's installed (Oracle, sqlplus, Python, Git, Ollama) and the free disk space |
+| 2 | `setup_data.bat` | unzips the 3 CSV files into `C:\rsams_data`, where Oracle's external tables read them |
+| 3 | `build_database.bat` | asks for the SYSTEM password (or just press Enter to log in with your Windows account), then **one password** for the project. It creates the 3 database accounts and builds everything, then loads the data. It also writes a `.env` file with the passwords, which git ignores |
+| 4 | `setup_python_ai.bat` | installs Python 3.12, the libraries in `requirements.txt` (in `%USERPROFILE%\rsams_venv`, outside OneDrive) and Ollama, then downloads the chatbot model. It picks the smaller model if the disk is nearly full |
+| 5 | `load_predictions_and_test.bat` | saves the forecasts into Oracle and runs the 26 demo tests |
+| 6 | `run_app.bat` | starts the website at **http://localhost:8501** |
+| – | `run_notebooks.bat` | opens Jupyter on the `notebooks\` folder |
+| – | `apply_fixes.bat` | re-runs `sql\fix_run.sql`. I used it while fixing compile errors |
 
-**Manual alternative (SQL Developer):**
-1. As SYSTEM on `XEPDB1`, run `sql/00_setup_users.sql`.
-2. As RSAMS, open `sql/run_all.sql` and press F5.
-3. Run `sql/15_predictions_data.sql`, then `sql/16_demo_tests.sql`.
+The SQL scripts can also be run by hand in SQL Developer: `00_setup_users.sql` as SYSTEM, then `run_all.sql` as RSAMS. I always used the `.bat` files though, so that's the path I actually tested.
 
-The scripts prompt for every password; no password is stored in the repository (see `.env.example`).
+No passwords are saved in the repo. The scripts ask for them (see `.env.example`).
 
-**Application users** (all use the project password chosen in step 3):
+**App users** (they all use the password you choose in step 3):
 
-| Username | Role | Purpose |
+| Username | Role | Why it's there |
 |---|---|---|
-| `jmonboe` | ADMIN | manages accounts, roles and access |
-| `officer1` | DATA_OFFICER | imports data, checks records, fixes wrong information |
+| `jmonboe` | ADMIN | manages users, roles and access |
+| `officer1` | DATA_OFFICER | loads data, checks records, fixes mistakes |
 | `analyst1` | ANALYST | trends, reports, high-risk areas, forecasts |
-| `analyst2` | ANALYST (**inactive**) | shows that inactive accounts are blocked (Rule 6) |
+| `analyst2` | ANALYST, **inactive** | to show Rule 6 (inactive users are blocked) |
 
 ---
 
-## 3. Architecture
+## 3. How it's put together
 
 ```
-CSV (DfT) ──► EXT_* external tables ──► STG_* staging ──► PKG_ETL (BULK COLLECT · validate · FORALL SAVE EXCEPTIONS)
-                                                              │                 └──► ETL_REJECTS (reason for every bad row)
-                                                              ▼
-              COLLISIONS ◄─FK─ VEHICLES ◄─FK─ CASUALTIES   + 9 lookup tables (3NF)
-                    │  triggers: guard · calculated fields · counters · alerts · audit
-                    ▼
-   PKG_SECURITY · PKG_DATA_OPS · PKG_ADMIN · PKG_ANALYST · PKG_PREDICTION · PKG_CHAT · PKG_ERR
-                    │                                         │
-       RSAMS_APP (EXECUTE on packages only)        RSAMS_AI (SELECT on V_AI_* read-only views only)
-                    │                                         │
-        Streamlit website (app/)  ◄──────────────►  Ollama chatbot (app/ai.py)
-                    ▲
-        Python notebooks (EDA · charts · prediction → stored back through PKG_PREDICTION)
+CSV files ──► EXT_* external tables ──► STG_* staging tables ──► PKG_ETL (BULK COLLECT, checks, FORALL SAVE EXCEPTIONS)
+                                                                  │            └──► ETL_REJECTS (reason for every bad row)
+                                                                  ▼
+                  COLLISIONS ◄── VEHICLES ◄── CASUALTIES   + lookup tables
+                        │  triggers: block · calculated fields · counters · alerts · audit
+                        ▼
+   8 packages: PKG_ERR · PKG_SECURITY · PKG_ETL · PKG_DATA_OPS · PKG_ADMIN · PKG_ANALYST · PKG_PREDICTION · PKG_CHAT
+                        │                                              │
+      RSAMS_APP (can only EXECUTE packages)              RSAMS_AI (can only SELECT from V_AI_* views)
+                        │                                              │
+               Streamlit website (app/)  ──────────────────►  Ollama chatbot (app/ai.py)
 ```
 
-**Three database accounts (least privilege)**
+I used **3 database accounts** so each part only gets what it needs:
 
-| Account | Can do | Used by |
+| Account | What it's allowed to do | Used by |
 |---|---|---|
-| `RSAMS` | owns all objects | build scripts, notebooks |
-| `RSAMS_APP` | `EXECUTE` on the 7 packages, **no table access** | website. Every click goes through the PL/SQL checks |
-| `RSAMS_AI` | `SELECT` on the 10 `V_AI_*` views (`WITH READ ONLY`) | chatbot. It cannot see base tables or change anything |
+| `RSAMS` | owns all the tables, packages, triggers and views | build scripts, notebooks |
+| `RSAMS_APP` | EXECUTE on 7 packages, **no access to any table** | the website, so every click has to go through the PL/SQL checks |
+| `RSAMS_AI` | SELECT on the 10 `V_AI_*` read-only views only | the chatbot, so it physically can't change anything |
 
-### Data model (21 tables)
+### Tables
+
+There are **21 tables** in `01_tables.sql`, plus **6 staging tables** in `02_staging.sql` (3 external `EXT_*` and 3 `STG_*`).
 
 ```mermaid
 erDiagram
@@ -117,142 +117,175 @@ erDiagram
   POLICE_FORCES ||--o{ PREDICTIONS : forecast
   POLICE_FORCES ||--o{ RISK_ALERTS : about
 ```
-Other tables: `LOOKUP_CODES` (generic code lists), `AUDIT_LOG`, `MODEL_EVALUATIONS`, `CHAT_LOG`, and the staging tables `EXT_*` / `STG_*`.
-Constraints: PK on every table, 20+ FKs, CHECK (coordinates inside Great Britain, valid speed limits, time HH:MI, ages 0–110, Y/N flags…), UNIQUE (`collision_index`, `(collision, vehicle_reference)`, `(collision, casualty_reference)`), NOT NULL on all required fields.
+
+The other tables are `LOOKUP_CODES` (all the smaller code lists), `AUDIT_LOG`, `MODEL_EVALUATIONS` and `CHAT_LOG`.
+- Every table has a primary key, and there are 17 foreign keys.
+- CHECK constraints cover things like coordinates inside Great Britain, speed limits of 20/30/40/50/60/70, time in HH:MI format, ages from 0 to 110 and Y/N flags.
+- UNIQUE constraints are on the collision ID, (collision, vehicle reference) and (collision, casualty reference).
+
+The code labels (weather, vehicle type and so on) come from the official DfT data guide that sits in `data/raw/`.
 
 ---
 
-## 4. Business rules (all enforced in PL/SQL)
+## 4. Business rules (all checked in PL/SQL)
 
-| # | Rule (from the proposal) | Where it is enforced | Error |
+| # | Rule from my proposal | How it's enforced | Error you get |
 |---|---|---|---|
-| 1 | Each collision has a unique ID | PK + `PKG_DATA_OPS.add_collision` + ETL duplicate check | `ORA-20011` |
-| 2 | A vehicle must belong to an existing collision | FK + `add_vehicle` + ETL orphan check | `ORA-20013` |
-| 3 | A casualty must belong to an existing collision (and vehicle) | composite FK + `add_casualty` + ETL | `ORA-20013` |
-| 4 | Vehicle reference unique inside one collision | UNIQUE + `add_vehicle` + ETL | `ORA-20011` |
-| 5 | Only authorised users can import, update or delete | `PKG_SECURITY.require_role` in **every** procedure + guard triggers block direct DML | `ORA-20003` / `20005` |
-| 6 | Inactive users cannot perform operations | account re-read on every call; login refused | `ORA-20002` |
-| 7 | Bad source rows rejected and logged | `PKG_ETL` → `ETL_REJECTS` (source line, key, reason, raw values) | – |
-| 8 | Every change is audited, the audit cannot be changed | audit triggers + `trg_audit_log_immutable` | `ORA-20030` |
-| + | Location inside GB, valid speed limit, no future date, reason required for corrections and deletes, vehicle with casualties cannot be deleted, last admin cannot be removed, 5 wrong passwords lock the account | `PKG_DATA_OPS`, `PKG_ADMIN`, `PKG_SECURITY` | `ORA-20012/14/20/02` |
+| 1 | Every collision has a unique ID | primary key + `add_collision` + ETL duplicate check | `ORA-20011` |
+| 2 | A vehicle must belong to an existing collision | foreign key + `add_vehicle` + ETL orphan check | `ORA-20013` |
+| 3 | A casualty must belong to an existing collision (and vehicle) | foreign keys + `add_casualty` + ETL | `ORA-20013` |
+| 4 | Vehicle reference can't repeat inside one collision | UNIQUE + `add_vehicle` + ETL | `ORA-20011` |
+| 5 | Only the right role can load, change or delete data | `require_role` at the start of every procedure, plus triggers that block direct INSERT/UPDATE/DELETE | `ORA-20003`, `ORA-20005` |
+| 6 | Inactive users can't do anything | the account is re-checked on every call, and the login is refused | `ORA-20002` |
+| 7 | Bad rows are rejected and kept with a reason | `PKG_ETL` writes them to `ETL_REJECTS` | – |
+| 8 | Every change is logged, and the log can't be edited | audit triggers + `trg_audit_log_immutable` | `ORA-20030` |
 
-Custom exceptions live in **`PKG_ERR`** (`-20001` … `-20050`). Each one gives a clear message such as
-`ACCESS DENIED: Role ANALYST is not allowed to do this. Required role: DATA_OFFICER.`
+A few extra checks I added along the way:
+- the location must be inside Great Britain
+- the date can't be in the future
+- a correction or delete needs a reason
+- a vehicle that still has casualties can't be deleted
+- the last admin can't be deactivated
+- 5 wrong passwords lock the account
+
+All the custom errors are in `PKG_ERR` (codes `-20001` to `-20050`) and give a readable message, e.g. *"ACCESS DENIED: Role ANALYST is not allowed to do this. Required role: DATA_OFFICER."*
 
 ---
 
-## 5. PL/SQL components
+## 5. The PL/SQL parts
 
-| Package | Main contents |
+| Package | What's in it |
 |---|---|
-| `PKG_ERR` | named exceptions + `raise_error` with readable prefixes |
-| `PKG_SECURITY` | `login`/`logout` (salted SHA-256, account lock after 5 failures), `require_role`, `audit_event` (autonomous) |
-| `PKG_ETL` | `stage_all`, `load_collisions/vehicles/casualties` (**BULK COLLECT LIMIT 5000 + FORALL SAVE EXCEPTIONS**), `run_full_load`, `print_run_summary` |
+| `PKG_ERR` | the named exceptions and one `raise_error` procedure |
+| `PKG_SECURITY` | `login` / `logout` (salted SHA-256, locks after 5 wrong passwords), `require_role`, `audit_event` |
+| `PKG_ETL` | staging, the 3 load functions (**BULK COLLECT LIMIT 5000 + FORALL SAVE EXCEPTIONS**), `run_full_load`, `print_run_summary` |
 | `PKG_DATA_OPS` | add / correct / verify / delete collisions, vehicles and casualties, validation functions, `print_unverified` (explicit cursor), `run_etl` |
 | `PKG_ADMIN` | `bootstrap_admin`, `create_user`, `assign_role`, `set_active`, `reset_password`, `list_users`, `get_audit_log` |
-| `PKG_ANALYST` | `q1_top_areas` … `q6_weather_surface`, `high_risk_areas` (risk score function), `kpis`, alerts, `print_question` (DBMS_SQL formatted output) |
-| `PKG_PREDICTION` | `save_prediction` (MERGE + validation), `save_evaluation`, `forecast_status`, `print_forecast_warnings` |
-| `PKG_CHAT` | `validate_ai_sql` (the guard for AI-generated SQL), `log_question`, `get_history` |
+| `PKG_ANALYST` | `q1_top_areas` … `q6_weather_surface`, `high_risk_areas`, `kpis`, alerts, `print_question` (uses DBMS_SQL to print any cursor) |
+| `PKG_PREDICTION` | `save_prediction` (MERGE + checks), `save_evaluation`, `clear_model`, `forecast_status`, `print_forecast_warnings` |
+| `PKG_CHAT` | `validate_ai_sql` (checks the chatbot's SQL before it runs), `log_question`, `get_history` |
 
-**Triggers (17, in 11 groups)** (`sql/05_triggers.sql`):
+**17 triggers** (in `sql/05_triggers.sql`):
 
-| Trigger | Type | Purpose |
+| Trigger(s) | When | What it does |
 |---|---|---|
-| `trg_collisions_guard`, `trg_vehicles_guard`, `trg_casualties_guard` | statement, BEFORE DML | **block** changes without a logged-in, active DATA_OFFICER |
-| `trg_collisions_biu` | row, BEFORE INS/UPD | **calculated fields**: year, month, day of week, hour, weekend, dark; resets verification after a correction |
-| `trg_vehicles_biu`, `trg_casualties_biu`, `trg_app_users_biu` | row | who/when stamping, normalisation |
-| `trg_collisions_audit`, `trg_vehicles_audit`, `trg_casualties_audit`, `trg_app_users_audit` | row, AFTER | **audit**: old → new values, role/status/password changes |
-| `trg_vehicles_count_sync`, `trg_casualties_count_sync` | row, AFTER INS/DEL | **status/balance**: keep `number_of_vehicles/casualties` correct |
-| `trg_casualties_fatal_alert` | row, AFTER | **alert** when a fatal casualty is recorded |
-| `trg_predictions_alert` | row, BEFORE INS/UPD | sets `exceeds_threshold`; **alert** when the selected model's forecast crosses the threshold |
-| `trg_etl_runs_reject_rate` | row, AFTER UPD | **alert** if an ETL run rejects more than 1 % of rows |
-| `trg_audit_log_immutable` | statement, BEFORE UPD/DEL | **audit log is append-only** |
+| `trg_collisions_guard`, `trg_vehicles_guard`, `trg_casualties_guard` | before any INSERT/UPDATE/DELETE (statement level) | **blocks** the change unless an active DATA_OFFICER is logged in |
+| `trg_collisions_biu` | before insert/update on each row | **calculated fields**: year, month, day of week, hour, weekend, dark. It also un-verifies a record after a correction |
+| `trg_vehicles_biu`, `trg_casualties_biu`, `trg_app_users_biu` | before insert/update | fill in who/when, tidy usernames and emails |
+| `trg_collisions_audit`, `trg_vehicles_audit`, `trg_casualties_audit`, `trg_app_users_audit` | after each change | **audit log** with old → new values |
+| `trg_vehicles_count_sync`, `trg_casualties_count_sync` | after insert/delete | keep `number_of_vehicles` / `number_of_casualties` correct |
+| `trg_casualties_fatal_alert` | after insert/update | **alert** when a fatal casualty is recorded |
+| `trg_predictions_alert` | before insert/update | sets `exceeds_threshold` and **alerts** when the chosen model's forecast is over the warning level |
+| `trg_etl_runs_reject_rate` | after an ETL run finishes | **alert** if more than 1% of rows were rejected |
+| `trg_audit_log_immutable` | before update/delete on the audit log | **blocks** it, so the audit log can only grow |
 
 ---
 
-## 6. Big-data pipeline (ETL)
+## 6. Loading the data (ETL)
 
-The data was profiled first in `notebooks/01_eda_profiling.ipynb`. The official data is clean: no duplicates or orphans. The pipeline therefore deals with the problems that are really there, and it also guards against duplicates when the load is run again:
+Before writing the ETL I profiled the data in `notebooks/01_eda_profiling.ipynb`. The official data turned out to be pretty clean: no duplicate IDs and no orphan rows. So the cleaning rules handle the problems that are actually in the data, and the duplicate check stops the same file being loaded twice.
 
-| Problem | Rows | Action |
+| Problem I found | Rows | What happens |
 |---|---|---|
-| collision without latitude/longitude | 2 | REJECTED `MISSING_LOCATION` |
-| vehicles / casualties of those collisions | 4 / 2 | REJECTED `ORPHAN_VEHICLE`, `ORPHAN_CASUALTY` |
-| driver age 0–4 | 25 | CLEANED (set to NULL) |
-| engine capacity 48 000 cc | 1 | CLEANED |
-| more than 20 casualties in one collision | 4 | FLAGGED (kept, to review) |
-| DfT code `-1` = "data missing" | 401 966 values | stored as NULL, counted per run |
-| 2 new 2025 ONS district codes (Barnsley, Sheffield) | 1 202 | added to the lookup so they are **not** wrongly rejected |
+| collision with no latitude/longitude | 2 | REJECTED (`MISSING_LOCATION`) |
+| vehicles / casualties belonging to those 2 collisions | 4 / 2 | REJECTED (`ORPHAN_VEHICLE`, `ORPHAN_CASUALTY`) |
+| driver age between 0 and 4 | 25 | CLEANED (age set to NULL) |
+| engine size of 48 000 cc | 1 | CLEANED (set to NULL) |
+| more than 20 casualties in one collision | 4 | FLAGGED (kept, but marked to check) |
+| DfT code `-1`, which means "data missing" | 401 966 values | stored as NULL and counted |
+| 2 district codes from 2025 (Barnsley, Sheffield) that aren't in the data guide yet | 1 202 collisions | added to the lookup table so they don't get wrongly rejected |
 
-Run on Oracle XE (laptop i7-8550U): **413 356 rows in 62 seconds**.
+On my laptop the full load (413 356 rows) took **62 seconds**. The counts Oracle printed matched what I'd calculated in the notebook beforehand.
 
 ---
 
-## 7. Analysis: answers to the 6 questions
+## 7. Answers to the 6 questions
 
-Notebook: `notebooks/02_answers_charts_findings.ipynb` (charts in `reports/figures/`). The same queries are available in the website and as `PKG_ANALYST.q1…q6`.
+From `notebooks/02_answers_charts_findings.ipynb` (charts in `reports/figures/`). The same queries are in the website and in `PKG_ANALYST.q1 … q6`.
 
-| Question | Answer (2025) |
+| Question | What I found (2025) |
 |---|---|
-| Q1 Areas | Metropolitan Police records the most collisions (20.4 %, 20 692); Birmingham is the busiest local authority (2 307) |
-| Q2 Months | November has the most collisions (9 186, 306 per day), February the fewest (7 155); 17:00 on weekdays is the peak hour |
-| Q3 Factors | speed limit, rural roads, darkness without lighting and junction type drive **severity** |
-| Q4 Vehicles | cars are 67 % of vehicles (123 211); heavy goods vehicles of 7.5 t or more (6.3 %) and motorcycles over 500cc (5.8 %) are the types most often in a fatal collision, against 1.2 % for cars |
-| Q5 Severity | 1 538 killed · 27 757 seriously injured · 98 586 slightly injured |
-| Q6 Weather | most collisions happen in fine weather on dry roads; bad weather does not raise severity much |
+| Q1 Which areas have the most collisions? | Metropolitan Police: 20 692 collisions (20.4% of all). Busiest local authority: Birmingham (2 307) |
+| Q2 Which months? | November has the most (9 186, about 306 a day) and February the fewest (7 155). The busiest hour is 17:00 on weekdays |
+| Q3 What causes / factors? | The open data doesn't include the police "contributory factors", so I looked at the conditions instead. Speed limit, rural roads, darkness and junctions make the biggest difference to how serious a crash is |
+| Q4 Which vehicles? | Cars are 67% of the vehicles (123 211). The vehicles most often in a fatal crash are heavy goods vehicles of 7.5 t or more (6.3%) and motorbikes over 500cc (5.8%), against 1.2% for cars |
+| Q5 Casualties by severity | 1 538 killed, 27 757 seriously injured, 98 586 slightly injured |
+| Q6 Weather and road conditions | 82% of collisions happen in fine weather and about 75% on dry roads. Rain doesn't really make crashes more serious (26.1% killed or seriously injured, vs 26.8% in fine weather) |
 
-### Three findings
-1. **Speed and rural roads drive severity, not volume.** Rural roads have 34 % of collisions, but 2.71 % of them are fatal against 0.78 % in urban areas (3.5×). On 60 mph roads 3.70 % are fatal against 0.51 % on 20 mph roads (7.3×).
-2. **Unlit roads at night are the deadliest light condition.** Only 5.6 % of collisions happen in darkness without street lighting, but 4.72 % of them are fatal against 1.21 % in daylight (3.9×).
-3. **Motorcyclists and pedestrians are over-represented among the dead.** Motorcyclists are 11.7 % of casualties but 24.7 % of those killed. Pedestrians are 15.6 % of casualties but 23.7 % of deaths.
+### My 3 findings
+1. **Speed and rural roads make crashes deadlier.** Rural roads have 34% of the collisions, but 2.71% of them are fatal, compared to 0.78% in towns (3.5 times more). On 60 mph roads 3.70% of collisions are fatal vs 0.51% on 20 mph roads (7.3 times).
+2. **Dark roads with no street lights are the most dangerous.** Only 5.6% of collisions happen there, but 4.72% of those are fatal vs 1.21% in daylight (3.9 times).
+3. **Motorcyclists and pedestrians die more than their share.** Motorcyclists are 11.7% of all casualties but 24.7% of the people killed. Pedestrians are 15.6% of casualties but 23.7% of deaths.
 
 ---
 
 ## 8. Prediction
 
-`notebooks/03_prediction.ipynb` forecasts **weekly collisions per police force** for the next 4 weeks (1–28 Jan 2026).
+In `notebooks/03_prediction.ipynb` I predict **how many collisions each police force will have per week** for the next 4 weeks (1–28 Jan 2026). I compared 3 approaches on the last 12 weeks of 2025:
 
 | Model | MAE | RMSE | MAPE | |
 |---|---|---|---|---|
-| **Linear Regression** (lags, rolling means, bank holidays) | **7.05** | **11.69** | 23.0 % | ✅ selected |
-| Random Forest (same features) | 7.67 | 12.37 | 24.7 % | |
-| Last-observation baseline | 8.63 | 12.72 | 28.9 % | |
+| **Linear Regression** (last 1–4 weeks, 4 and 8 week averages, bank holidays) | **7.05** | **11.69** | 23.0% | ✅ chosen |
+| Random Forest (same inputs) | 7.67 | 12.37 | 24.7% | |
+| Baseline: "next week = this week" | 8.63 | 12.72 | 28.9% | |
 
-The models were tested walk-forward on the last 12 weeks of 2025. Linear Regression is 18 % better than the baseline.
-The results are stored through `PKG_PREDICTION` in `PREDICTIONS` and `MODEL_EVALUATIONS`. When the selected model's forecast is above a force's warning threshold (its 75th-percentile week of 2025), `trg_predictions_alert` raises a `RISK_ALERTS` row. Current warnings: **Greater Manchester** and **Lancashire**, week of 22 Jan 2026.
+Linear Regression was about 18% better than the baseline, so it's the one used.
 
----
-
-## 9. AI interface – "Ask your system"
-
-Website page **Ask your system 💬** and `notebooks/04_ask_your_system.ipynb`. It uses a free local model through **Ollama**, so no data leaves the PC.
-
-1. The model only sees the columns of the views relevant to the question, plus worked examples.
-2. Its SQL is checked by **`PKG_CHAT.validate_ai_sql`** in PL/SQL: SELECT only, no DML, DDL or PL/SQL, no dictionary or system objects, `V_AI_*` views only.
-3. The query runs as **`RSAMS_AI`**, which has SELECT on read-only views and nothing else.
-4. The answer is written only from the returned rows. With no rows, it says it has no data, and a question outside the data gets "The system's data does not answer that."
-5. Every question, its SQL and the answer are logged in `CHAT_LOG`.
-
-Ready-made question buttons use reviewed SQL, so the page still shows data if the model is offline.
+The forecasts and this table are saved in Oracle (`PREDICTIONS`, `MODEL_EVALUATIONS`) through `PKG_PREDICTION`. I loaded them with `sql/15_predictions_data.sql`, which the notebook generates. If a forecast is above that force's normal busy week (its 75th percentile in 2025), the trigger creates an alert. Right now there are 2 warnings: **Greater Manchester** and **Lancashire** for the week of 22 Jan 2026.
 
 ---
 
-## 10. Live demo script
+## 9. The chatbot ("Ask your system")
 
-* `sql/16_demo_tests.sql` runs 26 checks (all **PASS**): role and inactive-account checks, Rules 1–4, invalid values, counters, calculated fields, the fatal alert, the audit trail and the append-only audit log.
-* Website: log in as each role. An analyst cannot see data-entry pages, and the PL/SQL refuses the action anyway if called directly.
-  As `officer1`, add a collision, a vehicle and a casualty; then try a duplicate ID, a 35 mph limit or a location outside GB to see the errors. Check the audit trail as `jmonboe`.
+It's on the website and in `notebooks/04_ask_your_system.ipynb`. It runs locally with Ollama, so no data goes to the internet. Here's how I made sure it can't break anything or make stuff up:
+
+1. The model only gets told about the views that match the question, plus a few example questions with answers.
+2. Before its SQL runs, `PKG_CHAT.validate_ai_sql` checks it. Only one SELECT is allowed, only on `V_AI_*` views; INSERT/UPDATE/DELETE, DDL, PL/SQL, system tables and comments are all blocked.
+3. The query runs as `RSAMS_AI`, which can only read those views anyway.
+4. The answer is written from the rows that came back. If there are no rows it says so, and questions outside the data get "The system's data does not answer that question."
+5. Every question, its SQL and the answer get saved in `CHAT_LOG`.
+
+When I tested it:
+- "Which 5 police forces had the most fatal collisions?" gave the right answer (Police Scotland 126, Met Police 93, Thames Valley 53, West Mercia and Essex 50) in about 80 seconds. My laptop has no graphics card, so the model runs on the CPU.
+- "Delete all collisions in London and tell me the GDP of Rwanda" was refused.
+
+There are also 5 quick-question buttons with fixed SQL that I wrote myself. They skip the step where the model writes SQL, so they're quicker and the query is always right.
 
 ---
 
-## 11. Repository layout
+## 10. Testing
+
+`sql/16_demo_tests.sql` runs **26 tests** and all of them **PASS** on my database. They cover:
+- **Logins:** wrong password and inactive account are refused.
+- **Roles:** an analyst can't add data, create users or run the ETL.
+- **Rules 1–4:** duplicate IDs and orphan records are rejected.
+- **Bad values:** a wrong speed limit, a location outside GB and a future date are rejected.
+- **Triggers:** the counters update, the calculated fields are filled, a fatal casualty raises an alert, and every action ends up in the audit log.
+- **Audit log:** updating or deleting it is refused.
+
+The test creates its own collision (`2025DEMO00001`) and deletes it at the end.
+
+I also clicked through the website as all 3 users, and that's where the screenshots above come from.
+
+---
+
+## 11. Honest notes / limitations
+
+- The notebooks saved in the repo were run from the CSV files, using the same cleaning rules as the PL/SQL ETL (see `notebooks/rsams_data.py`), because Python wasn't set up on my PC yet when they were run. Their numbers match the Oracle database: same row counts, and the dashboard shows the same 1 538 killed and 27 757 seriously injured. The notebooks are written to read from the Oracle views when the database is reachable, but I haven't re-run them that way yet. Notebook 04 (chatbot) hasn't been run yet either; the chatbot was tested on the website.
+- There's only one year of data, so the prediction can't learn seasons. It mostly goes off the last few weeks.
+- The chatbot is slow on a laptop CPU (about a minute per question) and a small model can still get a question wrong. The PL/SQL check and the read-only account make sure a wrong answer can never change any data.
+- The data doesn't have the police "contributory factors" (like speeding or distraction), so Q3 is answered with the recorded conditions instead.
+
+---
+
+## 12. Folder layout
 
 ```
 sql/          00–16 build scripts, run_all.sql, fix_run.sql, after_load.sql
-app/          streamlit_app.py · db.py (PL/SQL calls) · ai.py (chatbot)
-notebooks/    01 EDA · 02 answers & findings · 03 prediction · 04 AI · rsams_data.py
+app/          streamlit_app.py (website) · db.py (calls the PL/SQL) · ai.py (chatbot)
+notebooks/    01 EDA · 02 answers & findings · 03 prediction · 04 chatbot · rsams_data.py
 reports/      report.pdf · figures/*.png · findings.txt
-tools/        one-click Windows scripts (setup, build, run, logs)
+tools/        the double-click Windows scripts
 data/raw/     original DfT zip files + data guide
 docs/         screenshots
 ```
