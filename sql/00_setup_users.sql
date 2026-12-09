@@ -7,7 +7,7 @@
 --         (e.g. sqlplus system@localhost:1521/XEPDB1)
 --
 -- Creates three database accounts (no passwords are hard-coded, you are
--- prompted for them):
+-- prompted for them, or tools\build_database.bat passes them in):
 --   RSAMS      owner of every table, package, trigger and view
 --   RSAMS_APP  used by the website: may ONLY execute the PL/SQL packages
 --   RSAMS_AI   used by the chatbot: may ONLY select from read-only AI views
@@ -15,11 +15,9 @@
 -- =====================================================================
 SET VERIFY OFF
 WHENEVER SQLERROR CONTINUE
+-- Prompts (SQL Developer shows a dialog): owner_pw, app_pw, ai_pw and
+-- data_dir = the folder that holds the 3 CSV files, e.g. C:\rsams_data
 
-ACCEPT owner_pw PROMPT 'Password for RSAMS (owner): ' HIDE
-ACCEPT app_pw   PROMPT 'Password for RSAMS_APP (website): ' HIDE
-ACCEPT ai_pw    PROMPT 'Password for RSAMS_AI (chatbot, read-only): ' HIDE
-ACCEPT data_dir DEFAULT 'C:\rsams_data' PROMPT 'Folder holding the 3 CSV files [C:\rsams_data]: '
 
 -- Clean re-run support
 BEGIN EXECUTE IMMEDIATE 'DROP USER rsams_ai CASCADE';  EXCEPTION WHEN OTHERS THEN NULL; END;
@@ -31,19 +29,19 @@ BEGIN EXECUTE IMMEDIATE 'DROP USER rsams CASCADE';     EXCEPTION WHEN OTHERS THE
 
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 
-CREATE USER rsams IDENTIFIED BY "&owner_pw"
+CREATE USER rsams IDENTIFIED BY "&&owner_pw"
   DEFAULT TABLESPACE users QUOTA UNLIMITED ON users;
 GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE,
       CREATE PROCEDURE, CREATE TRIGGER, CREATE TYPE, CREATE SYNONYM TO rsams;
 
-CREATE USER rsams_app IDENTIFIED BY "&app_pw";
+CREATE USER rsams_app IDENTIFIED BY "&&app_pw";
 GRANT CREATE SESSION, CREATE SYNONYM TO rsams_app;
 
-CREATE USER rsams_ai IDENTIFIED BY "&ai_pw";
+CREATE USER rsams_ai IDENTIFIED BY "&&ai_pw";
 GRANT CREATE SESSION, CREATE SYNONYM TO rsams_ai;
 
 -- Directory object for the external tables (staging layer)
-CREATE OR REPLACE DIRECTORY rsams_data_dir AS '&data_dir';
+CREATE OR REPLACE DIRECTORY rsams_data_dir AS '&&data_dir';
 GRANT READ, WRITE ON DIRECTORY rsams_data_dir TO rsams;
 
 PROMPT

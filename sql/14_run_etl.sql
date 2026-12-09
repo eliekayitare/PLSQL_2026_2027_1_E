@@ -7,10 +7,9 @@
 SET SERVEROUTPUT ON SIZE UNLIMITED
 SET VERIFY OFF
 SET TIMING ON
-ACCEPT officer_pw PROMPT 'Password for officer "officer1": ' HIDE
 
 BEGIN
-  pkg_security.login('officer1', '&officer_pw');
+  pkg_security.login('officer1', '&&officer_pw');
   pkg_etl.run_full_load(p_stage => TRUE);
   pkg_security.logout;
 END;
