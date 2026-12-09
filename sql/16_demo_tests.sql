@@ -119,6 +119,14 @@ END;
 DROP PROCEDURE demo_expect;
 
 PROMPT ================= Audit trail of the demo =================
+SET LINESIZE 220
+SET PAGESIZE 100
+COLUMN t FORMAT A8
+COLUMN actor FORMAT A10
+COLUMN action FORMAT A18
+COLUMN object_name FORMAT A12
+COLUMN object_key FORMAT A18
+COLUMN what FORMAT A70
 SELECT audit_id, TO_CHAR(event_time, 'HH24:MI:SS') t, actor, action, object_name, object_key,
        SUBSTR(NVL(new_values, details), 1, 70) what
   FROM audit_log

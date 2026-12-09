@@ -10,3 +10,4 @@ python-dotenv
 requests
 streamlit>=1.40
 jupyter
+ipykernel
