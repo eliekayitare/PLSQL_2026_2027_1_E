@@ -38,10 +38,15 @@ Q: Which month had the most casualties?
 SQL: SELECT month_name, SUM(casualties) AS casualties FROM v_ai_monthly_trend GROUP BY month_number, month_name ORDER BY casualties DESC FETCH FIRST 1 ROWS ONLY
 Q: How many pedestrians were killed?
 SQL: SELECT SUM(casualties) AS killed_pedestrians FROM v_ai_casualty_summary WHERE casualty_class = 'Pedestrian' AND casualty_severity = 'Fatal'
+Q: Are crashes on wet roads more deadly than on dry roads?
+SQL: SELECT road_surface, SUM(collisions) AS collisions, ROUND(100 * SUM(fatal_collisions) / SUM(collisions), 2) AS fatal_pct FROM v_ai_conditions WHERE road_surface IN ('Dry', 'Wet or damp') GROUP BY road_surface
+Q: Which police forces does the chosen model warn about?
+SQL: SELECT f.police_force, f.week_start, f.predicted_collisions, f.warning_threshold FROM v_ai_forecasts f JOIN v_ai_model_comparison m ON m.model_name = f.model_name AND m.is_selected = 'Y' WHERE f.exceeds_threshold = 'Y' ORDER BY f.week_start
 Q: What is the capital of France?
 SQL: NO_ANSWER
 {error_hint}
 Write only the SQL (no explanation, no semicolon). Oracle syntax: FETCH FIRST n ROWS ONLY, never LIMIT.
+Only use FETCH FIRST when the question asks for a number of items or for "the most"/"the least"; to compare things, return every group being compared.
 Q: {question}
 SQL:"""
 
@@ -100,7 +105,7 @@ TOPICS = {
                                  "taxi", "driver", "manoeuvre", "skid", "overturn"],
     "V_AI_CASUALTY_SUMMARY": ["casualt", "killed", "injur", "pedestrian", "passenger", "child", "age", "male",
                               "female", "women", "men", "died", "death", "hurt"],
-    "V_AI_FORECASTS": ["forecast", "predict", "next week", "threshold", "future", "warning"],
+    "V_AI_FORECASTS": ["forecast", "predict", "next week", "threshold", "future", "warning", "warn"],
     "V_AI_MODEL_COMPARISON": ["model", "mae", "rmse", "accuracy", "error"],
     "V_AI_RISK_ALERTS": ["alert"],
 }
@@ -113,7 +118,9 @@ def pick_views(question: str, schema: dict) -> list[str]:
     views = [v for v, words in TOPICS.items() if v in schema and hit(words)]
     if not views or hit(["area", "where", "force", "authorit", "region", "city", "place", "council", "county"]):
         views.insert(0, "V_AI_AREA_SUMMARY")
-    return views[:3]
+    if "V_AI_FORECASTS" in views and "V_AI_MODEL_COMPARISON" not in views:
+        views.append("V_AI_MODEL_COMPARISON")   # needed to keep only the chosen model
+    return views[:4]
 
 
 def schema_text(schema: dict, views: list[str] | None = None) -> str:
