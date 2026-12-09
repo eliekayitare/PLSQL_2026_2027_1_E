@@ -235,6 +235,29 @@ CREATE OR REPLACE PACKAGE BODY pkg_security AS
     COMMIT;
   END reset_password;
 
+  PROCEDURE delete_user (p_username VARCHAR2) IS
+    l_user system_user.username%TYPE := LOWER(TRIM(p_username));
+    -- a named exception for Oracle's "child record found": a foreign key points to this user
+    e_has_records EXCEPTION;
+    PRAGMA EXCEPTION_INIT(e_has_records, -2292);
+  BEGIN
+    require_role('ADMIN');
+    IF l_user = g_username THEN
+      pkg_errors.raise_error(pkg_errors.c_bad_user_data, 'an administrator cannot delete their own account');
+    END IF;
+    DELETE FROM system_user WHERE username = l_user;
+    IF SQL%ROWCOUNT = 0 THEN
+      pkg_errors.raise_error(pkg_errors.c_bad_user_data, 'unknown user ' || p_username);
+    END IF;
+    pkg_audit.log_action('USER_DELETE', 'SYSTEM_USER', l_user, NULL, 'by ' || g_username);
+    COMMIT;
+  EXCEPTION
+    WHEN e_has_records THEN
+      ROLLBACK;
+      pkg_errors.raise_error(pkg_errors.c_bad_user_data,
+        l_user || ' has records in UHIS (scenarios, approvals...): deactivate the account instead');
+  END delete_user;
+
   PROCEDURE change_password (p_old_password VARCHAR2, p_new_password VARCHAR2) IS
     l_stored system_user.password_hash%TYPE;
   BEGIN

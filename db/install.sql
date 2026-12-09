@@ -66,4 +66,5 @@ SELECT location_type, COUNT(*) AS n FROM location GROUP BY location_type ORDER B
 
 SPOOL OFF
 PROMPT UHIS install finished.
+PROMPT Next, as URUGO_API: @08_api/install_api.sql (the interface packages, Option B)
 EXIT

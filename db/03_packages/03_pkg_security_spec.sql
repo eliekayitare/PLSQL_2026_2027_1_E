@@ -25,6 +25,9 @@ CREATE OR REPLACE PACKAGE pkg_security AS
   PROCEDURE set_status  (p_username VARCHAR2, p_status VARCHAR2);
   -- ADMIN sets a new password for another user who has forgotten theirs
   PROCEDURE reset_password (p_username VARCHAR2, p_new_password VARCHAR2);
+  -- ADMIN only: removes an account that has no records (a test account, a typing mistake).
+  -- An account that created or approved anything is kept for the history: deactivate it.
+  PROCEDURE delete_user (p_username VARCHAR2);
 
   -- any logged-in user, for their own account
   PROCEDURE change_password (p_old_password VARCHAR2, p_new_password VARCHAR2);

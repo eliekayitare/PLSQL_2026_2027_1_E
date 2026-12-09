@@ -11,3 +11,5 @@
 @@08_pkg_mutuelle.sql
 @@09_pkg_infrastructure.sql
 @@10_pkg_forecast.sql
+@@11_pkg_reports.sql
+@@99_api_grants.sql
