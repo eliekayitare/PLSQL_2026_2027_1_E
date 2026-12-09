@@ -631,7 +631,9 @@ INSERT INTO lookup_codes VALUES ('casualty_type',19,'Van / Goods vehicle (3.5 to
 INSERT INTO lookup_codes VALUES ('casualty_type',20,'Goods vehicle (over 3.5t. and under 7.5t.) occupant');
 INSERT INTO lookup_codes VALUES ('casualty_type',21,'Goods vehicle (7.5 tonnes mgw and over) occupant');
 INSERT INTO lookup_codes VALUES ('casualty_type',22,'Mobility scooter rider');
-INSERT INTO lookup_codes VALUES ('casualty_type',23,'Electric motorcycle rider or passenger');
+-- code 23 was 'Electric motorcycle rider or passenger' until the 2024 specification;
+-- from 2024 (so in the 2025 data) it means 'Personal Powered Transporter'
+INSERT INTO lookup_codes VALUES ('casualty_type',23,'Personal Powered Transporter');
 INSERT INTO lookup_codes VALUES ('casualty_type',90,'Other vehicle occupant');
 INSERT INTO lookup_codes VALUES ('casualty_type',97,'Motorcycle - unknown cc rider or passenger');
 INSERT INTO lookup_codes VALUES ('casualty_type',98,'Goods vehicle (unknown weight) occupant');

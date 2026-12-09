@@ -54,6 +54,7 @@ You need Oracle 21c XE installed and internet access the first time (for Python 
 | 6 | `run_app.bat` | starts the website at **http://localhost:8501** |
 | – | `run_notebooks.bat` | opens Jupyter on the `notebooks\` folder |
 | – | `apply_fixes.bat` | re-runs `sql\fix_run.sql`. I used it while fixing compile errors |
+| – | `run_all_notebooks.bat` | runs all 4 notebooks against the database and saves their outputs (about 10–15 min) |
 
 The SQL scripts can also be run by hand in SQL Developer: `00_setup_users.sql` as SYSTEM, then `run_all.sql` as RSAMS. I always used the `.bat` files though, so that's the path I actually tested.
 
@@ -162,7 +163,7 @@ All the custom errors are in `PKG_ERR` (codes `-20001` to `-20050`) and give a r
 | `PKG_DATA_OPS` | add / correct / verify / delete collisions, vehicles and casualties, validation functions, `print_unverified` (explicit cursor), `run_etl` |
 | `PKG_ADMIN` | `bootstrap_admin`, `create_user`, `assign_role`, `set_active`, `reset_password`, `list_users`, `get_audit_log` |
 | `PKG_ANALYST` | `q1_top_areas` … `q6_weather_surface`, `high_risk_areas`, `kpis`, alerts, `print_question` (uses DBMS_SQL to print any cursor) |
-| `PKG_PREDICTION` | `save_prediction` (MERGE + checks), `save_evaluation`, `clear_model`, `forecast_status`, `print_forecast_warnings` |
+| `PKG_PREDICTION` | `save_prediction` (MERGE + checks), `weekly_threshold` (the warning level), `save_evaluation`, `clear_model`, `forecast_status`, `print_forecast_warnings` |
 | `PKG_CHAT` | `validate_ai_sql` (checks the chatbot's SQL before it runs), `log_question`, `get_history` |
 
 **17 triggers** (in `sql/05_triggers.sql`):
@@ -231,7 +232,7 @@ In `notebooks/03_prediction.ipynb` I predict **how many collisions each police f
 
 Linear Regression was about 18% better than the baseline, so it's the one used.
 
-The forecasts and this table are saved in Oracle (`PREDICTIONS`, `MODEL_EVALUATIONS`) through `PKG_PREDICTION`. I loaded them with `sql/15_predictions_data.sql`, which the notebook generates. If a forecast is above that force's normal busy week (its 75th percentile in 2025), the trigger creates an alert. Right now there are 2 warnings: **Greater Manchester** and **Lancashire** for the week of 22 Jan 2026.
+The forecasts and this table are saved in Oracle (`PREDICTIONS`, `MODEL_EVALUATIONS`) through `PKG_PREDICTION`, either straight from the notebook or with `sql/15_predictions_data.sql`, which the notebook generates. The warning level is worked out in PL/SQL by `PKG_PREDICTION.weekly_threshold`: each force's 75th-percentile week of 2025. If the chosen model's forecast is above it, the trigger creates an alert. Right now there are 2 warnings: **Greater Manchester** and **Lancashire** for the week of 22 Jan 2026.
 
 ---
 
