@@ -6,7 +6,7 @@ if (-not $sqlplus) { Write-Host 'sqlplus.exe not found - is Oracle XE installed?
 $dsn = if ($env:ORACLE_DSN) { $env:ORACLE_DSN } else { 'localhost:1521/XEPDB1' }
 
 Write-Host "RSAMS database build  (database: $dsn)" -ForegroundColor Cyan
-$sysPw = Read-Plain 'Oracle SYSTEM password'
+$sysPw = Read-Plain 'Oracle SYSTEM password (just press Enter if you do not know it: Windows login is used instead)'
 do {
   $pw = Read-Plain 'Choose ONE password for the RSAMS accounts and app users (8+ chars, letters AND digits, no symbols)'
   $ok = $pw -match '^[A-Za-z][A-Za-z0-9]{7,29}$' -and $pw -match '[0-9]'
@@ -14,8 +14,10 @@ do {
 } until ($ok)
 
 $step1 = Join-Path $env:TEMP 'rsams_step1.sql'
+$container = if ([string]::IsNullOrEmpty($sysPw)) { 'ALTER SESSION SET CONTAINER = XEPDB1;' } else { '' }
 @"
 SET VERIFY OFF
+$container
 SET DEFINE ON
 DEFINE owner_pw = "$pw"
 DEFINE app_pw   = "$pw"
@@ -37,7 +39,13 @@ EXIT
 "@ | Set-Content -Path $step2 -Encoding ascii
 
 Write-Host 'Step 1/2: creating database users (SYSTEM)...' -ForegroundColor Cyan
-& $sqlplus -L -S "system/$sysPw@$dsn" "@$step1" 2>&1 | Tee-Object -FilePath (Join-Path $LogDir 'build_00_users.log')
+if ([string]::IsNullOrEmpty($sysPw)) {
+  # OS authentication: works for the Windows user that installed Oracle (member of ORA_DBA)
+  $env:ORACLE_SID = 'XE'
+  & $sqlplus -L -S "/ as sysdba" "@$step1" 2>&1 | Tee-Object -FilePath (Join-Path $LogDir 'build_00_users.log')
+} else {
+  & $sqlplus -L -S "system/$sysPw@$dsn" "@$step1" 2>&1 | Tee-Object -FilePath (Join-Path $LogDir 'build_00_users.log')
+}
 if ($LASTEXITCODE -ne 0) { Write-Host 'Step 1 failed - see logs\build_00_users.log' -ForegroundColor Red; Remove-Item $step1,$step2; exit 1 }
 
 Write-Host 'Step 2/2: schema, PL/SQL, views, users and ETL load (2-5 minutes)...' -ForegroundColor Cyan
