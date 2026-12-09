@@ -55,16 +55,21 @@ DECLARE
     RETURN l_n;
   END audit_count;
 
-  -- test scenarios first (they point to the test users), then the users
+  -- test scenarios first (they point to the test users), then the users. Since phase 5 the
+  -- triggers lock submitted and approved scenarios, so only an ADMIN purge may delete them:
+  -- newest first, because a version points to its parent. Purging an approved scenario
+  -- gives its money back to the programme (T4).
   PROCEDURE remove_test_data IS
   BEGIN
-    DELETE FROM scenario_allocation WHERE scenario_id IN
-      (SELECT scenario_id FROM policy_scenario WHERE created_by IN
-         (SELECT user_id FROM system_user WHERE username IN ('t_analyst', 't_analyst2', 't_budget', 't_auditor')));
-    DELETE FROM policy_scenario WHERE created_by IN
-      (SELECT user_id FROM system_user WHERE username IN ('t_analyst', 't_analyst2', 't_budget', 't_auditor'));
+    pkg_security.login(l_admin, l_admin_pw);
+    FOR r IN (SELECT scenario_id FROM policy_scenario WHERE created_by IN
+                (SELECT user_id FROM system_user WHERE username IN ('t_analyst', 't_analyst2', 't_budget', 't_auditor'))
+               ORDER BY scenario_id DESC) LOOP
+      pkg_scenario.purge_scenario(r.scenario_id);
+    END LOOP;
     DELETE FROM system_user WHERE username IN ('t_analyst', 't_analyst2', 't_budget', 't_auditor');
     COMMIT;
+    pkg_security.logout;
   END remove_test_data;
 BEGIN
   remove_test_data;                                 -- leftovers of an earlier, interrupted run
@@ -264,7 +269,11 @@ EXCEPTION
     DBMS_OUTPUT.PUT_LINE(DBMS_UTILITY.FORMAT_ERROR_BACKTRACE);
     ROLLBACK;
     pkg_security.logout;
-    remove_test_data;
+    BEGIN
+      remove_test_data;
+    EXCEPTION
+      WHEN OTHERS THEN DBMS_OUTPUT.PUT_LINE('Clean-up failed too: ' || SQLERRM);
+    END;
     DBMS_OUTPUT.PUT_LINE('--- so far: ' || l_pass || ' PASS, ' || l_fail || ' FAIL');
 END;
 /

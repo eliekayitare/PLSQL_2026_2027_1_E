@@ -55,6 +55,9 @@ PROMPT ===== Views (phase 4): before the packages, which read some of them
 PROMPT ===== Packages (phases 3 and 4)
 @@03_packages/install_packages.sql
 
+PROMPT ===== Triggers (after the packages they call)
+@@04_triggers/install_triggers.sql
+
 PROMPT ===== Check
 SELECT COUNT(*) AS tables_created FROM user_tables;
 SELECT location_type, COUNT(*) AS n FROM location GROUP BY location_type ORDER BY 1;

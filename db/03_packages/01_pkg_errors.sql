@@ -79,9 +79,9 @@ CREATE OR REPLACE PACKAGE BODY pkg_errors AS
       WHEN c_wrong_status      THEN 'This step is not allowed in the scenario''s current status'
       WHEN c_no_district       THEN 'R1: the household has no valid district'
       WHEN c_duplicate_benefit THEN 'R2: the household already receives this benefit in this period'
-      WHEN c_budget_exceeded   THEN 'R3: the allocations exceed the approved budget'
+      WHEN c_budget_exceeded   THEN 'R3: the amount exceeds the approved or available budget'
       WHEN c_subsidy_too_high  THEN 'R4: the subsidy exceeds the maximum per household'
-      WHEN c_scenario_locked   THEN 'R6: the scenario is submitted or approved and locked; create a new version'
+      WHEN c_scenario_locked   THEN 'R6: the scenario is no longer a DRAFT and is locked; create a new version'
       WHEN c_already_loaded    THEN 'Data already loaded: run pkg_import.reset_loaded_data first'
       WHEN c_no_households     THEN 'No households loaded: run pkg_import.load_households first'
       ELSE 'UHIS error ' || p_code

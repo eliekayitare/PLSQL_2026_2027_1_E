@@ -9,6 +9,9 @@
 -- R6: only a DRAFT can change; SUBMITTED and APPROVED are locked (-20106).
 -- R3: the allocations never add up to more than the budget (-20103).
 -- Four-eyes: nobody approves their own scenario (-20023, and the table CHECK behind it).
+-- Phase 5: triggers T1, T2, T4 enforce the same rules for SQL typed outside this package.
+-- Only purge_scenario (ADMIN) may delete a locked scenario; while it runs, a private flag
+-- tells the triggers to let its deletes through. Nothing outside this body can set it.
 -- The allocation formula (D12) is in docs/metrics.md.
 
 CREATE OR REPLACE PACKAGE pkg_scenario AS
@@ -46,12 +49,28 @@ CREATE OR REPLACE PACKAGE pkg_scenario AS
 
   -- A DRAFT copy of a submitted, approved or rejected scenario (same name, next version).
   PROCEDURE new_version (p_scenario_id NUMBER, p_new_id OUT NUMBER);
+
+  -- ADMIN only: deletes a scenario of any status with its allocations and alerts (test data,
+  -- a mistake). An APPROVED scenario gives its money back to the programme (trigger T4).
+  -- A scenario with newer versions must wait until they are purged (their parent_id).
+  PROCEDURE purge_scenario (p_scenario_id NUMBER);
+
+  -- Read by triggers T1 and T2: TRUE only while purge_scenario is running in this session.
+  FUNCTION is_purging RETURN BOOLEAN;
 END pkg_scenario;
 /
 
 CREATE OR REPLACE PACKAGE BODY pkg_scenario AS
 
   c_groups CONSTANT PLS_INTEGER := 3;
+
+  -- Private (declared in the body, not the spec): only purge_scenario can change it.
+  g_purging BOOLEAN := FALSE;
+
+  FUNCTION is_purging RETURN BOOLEAN IS
+  BEGIN
+    RETURN g_purging;
+  END is_purging;
 
   -- Read a scenario and LOCK its row (FOR UPDATE): if two analysts act on the same
   -- scenario at once, the second waits until the first commits, then sees the new status.
@@ -375,6 +394,37 @@ CREATE OR REPLACE PACKAGE BODY pkg_scenario AS
       ROLLBACK;   -- undo this unit of work and release the row lock; then report the error
       RAISE;
   END new_version;
+
+  ----------------------------------------------------------------------------------------
+  PROCEDURE purge_scenario (p_scenario_id NUMBER) IS
+    l_row      policy_scenario%ROWTYPE;
+    l_children PLS_INTEGER;
+  BEGIN
+    pkg_security.require_role('ADMIN');
+    l_row := lock_scenario(p_scenario_id);
+    SELECT COUNT(*) INTO l_children FROM policy_scenario WHERE parent_id = p_scenario_id;
+    IF l_children > 0 THEN
+      pkg_errors.raise_error(pkg_errors.c_bad_scenario,
+        'scenario ' || p_scenario_id || ' has newer versions: purge them first');
+    END IF;
+
+    g_purging := TRUE;
+    DELETE FROM alert               WHERE scenario_id = p_scenario_id;
+    DELETE FROM scenario_parameter  WHERE scenario_id = p_scenario_id;
+    DELETE FROM scenario_allocation WHERE scenario_id = p_scenario_id;
+    DELETE FROM policy_scenario     WHERE scenario_id = p_scenario_id;   -- T4 returns approved money
+    g_purging := FALSE;
+
+    pkg_audit.log_action('SCENARIO_PURGE', 'POLICY_SCENARIO', p_scenario_id,
+                         l_row.name || ' v' || l_row.version_no || ' ' || l_row.status || ', ' || describe(l_row),
+                         'deleted');
+    COMMIT;
+  EXCEPTION
+    WHEN OTHERS THEN
+      g_purging := FALSE;   -- never leave the door open after an error
+      ROLLBACK;
+      RAISE;
+  END purge_scenario;
 
 END pkg_scenario;
 /

@@ -42,7 +42,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_assessment AS
     -- One set-based INSERT ... SELECT for 15,054 households: the database does the work in
     -- one statement (no row-by-row loop is needed, and no row can be forgotten).
     INSERT INTO vulnerability_assessment
-      (household_id, poor_flag, health_gap, water_gap, sanitation_gap, need_score,
+      (household_id, poor_flag, health_gap, water_gap, sanitation_gap,      -- need_score: trigger T5
        health_spend_rwf, capacity_to_pay_rwf, affordability_ratio, is_catastrophic, needs_review)
     WITH nearest_health AS (       -- minutes to the nearest hospital, health centre or health post
       SELECT s.household_id, MIN(s.minutes_to_service) AS minutes
@@ -76,8 +76,6 @@ CREATE OR REPLACE PACKAGE BODY pkg_assessment AS
         LEFT JOIN out_of_pocket  op ON op.household_id = h.household_id
     )
     SELECT household_id, poor_flag, health_gap, water_gap, sanitation_gap,
-           -- neutral need score: the three needs with equal weight (scenarios use their own)
-           ROUND((poor_flag + health_gap + GREATEST(water_gap, sanitation_gap)) / 3, 4),
            health_spend,
            ROUND(capacity, 2),
            -- contribution / capacity to pay; no ratio when nothing is left after food
