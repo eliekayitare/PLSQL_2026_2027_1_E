@@ -71,7 +71,7 @@ def login_page():
         with st.form("login"):
             u = st.text_input("Username")
             p = st.text_input("Password", type="password")
-            ok = st.form_submit_button("Log in", type="primary", use_container_width=True)
+            ok = st.form_submit_button("Log in", type="primary", width="stretch")
         if ok:
             try:
                 db.call(conn(), "pkg_security.login", [u, p])
@@ -113,7 +113,7 @@ def page_dashboard():
             st.info("No open alerts.")
         else:
             st.dataframe(a[["alert_id", "alert_level", "alert_type", "police_force", "message", "created_at"]],
-                         use_container_width=True, hide_index=True)
+                         width="stretch", hide_index=True)
             if st.session_state.role in ("ANALYST", "ADMIN"):
                 c1, c2 = st.columns([1, 3])
                 aid = c1.number_input("Alert id", min_value=1, step=1, value=int(a.alert_id.iloc[0]))
@@ -132,45 +132,45 @@ def page_questions():
         d = table("pkg_analyst.q1_top_areas", [lvl or "LA", n])
         if d is not None:
             st.plotly_chart(px.bar(d.iloc[::-1], x="collisions", y="area", orientation="h", hover_data=["fatal", "serious", "casualties"],
-                                   title="Areas with the most collisions"), use_container_width=True)
-            st.dataframe(d, hide_index=True, use_container_width=True)
+                                   title="Areas with the most collisions"), width="stretch")
+            st.dataframe(d, hide_index=True, width="stretch")
     elif q.startswith("2"):
         d = table("pkg_analyst.q2_by_month")
         if d is not None:
             c1, c2 = st.columns(2)
-            c1.plotly_chart(px.bar(d, x="month_name", y="collisions", title="Collisions per month"), use_container_width=True)
-            c2.plotly_chart(px.line(d, x="month_name", y="per_day", markers=True, title="Average per day"), use_container_width=True)
+            c1.plotly_chart(px.bar(d, x="month_name", y="collisions", title="Collisions per month"), width="stretch")
+            c2.plotly_chart(px.line(d, x="month_name", y="per_day", markers=True, title="Average per day"), width="stretch")
             h = table("pkg_analyst.time_heatmap")
             if h is not None and not h.empty:
                 piv = h.pivot_table(index="day_name", columns="hour_of_day", values="collisions", aggfunc="sum")
                 piv = piv.reindex(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"])
-                st.plotly_chart(px.imshow(piv, aspect="auto", color_continuous_scale="YlOrRd", title="Day × hour"), use_container_width=True)
+                st.plotly_chart(px.imshow(piv, aspect="auto", color_continuous_scale="YlOrRd", title="Day × hour"), width="stretch")
     elif q.startswith("3"):
         fac = st.selectbox("Factor", ["SPEED", "LIGHT", "URBAN", "ROAD_TYPE", "JUNCTION", "HAZARD", "SPECIAL", "DAY", "MANOEUVRE"])
         d = table("pkg_analyst.q3_factors", [fac])
         if d is not None:
             d["factor"] = d["factor"].astype(str)
             c1, c2 = st.columns(2)
-            c1.plotly_chart(px.bar(d, x="factor", y="collisions", title="How often"), use_container_width=True)
+            c1.plotly_chart(px.bar(d, x="factor", y="collisions", title="How often"), width="stretch")
             c2.plotly_chart(px.bar(d, x="factor", y="fatal_pct", title="How deadly (fatal %)", color_discrete_sequence=["#B2182B"]),
-                            use_container_width=True)
-            st.dataframe(d, hide_index=True, use_container_width=True)
+                            width="stretch")
+            st.dataframe(d, hide_index=True, width="stretch")
             st.caption("The open data has no police 'contributory factors'; these are the recorded circumstances of each collision.")
     elif q.startswith("4"):
         d = table("pkg_analyst.q4_vehicle_types")
         if d is not None:
             st.plotly_chart(px.bar(d.head(15).iloc[::-1], x="vehicles", y="vehicle_type", orientation="h", log_x=True,
-                                   color="vehicle_group", title="Vehicles involved (log scale)"), use_container_width=True)
-            st.dataframe(d, hide_index=True, use_container_width=True)
+                                   color="vehicle_group", title="Vehicles involved (log scale)"), width="stretch")
+            st.dataframe(d, hide_index=True, width="stretch")
     elif q.startswith("5"):
         d = table("pkg_analyst.q5_casualty_severity")
         if d is not None:
             tot = d.groupby("casualty_severity", as_index=False).casualties.sum()
             c1, c2 = st.columns(2)
             c1.plotly_chart(px.bar(tot, x="casualty_severity", y="casualties", color="casualty_severity", log_y=True,
-                                   color_discrete_map=SEV_COLORS, title="Casualties by severity"), use_container_width=True)
+                                   color_discrete_map=SEV_COLORS, title="Casualties by severity"), width="stretch")
             c2.plotly_chart(px.bar(d, x="casualty_class", y="casualties", color="casualty_severity", barmode="stack",
-                                   color_discrete_map=SEV_COLORS, title="By casualty class"), use_container_width=True)
+                                   color_discrete_map=SEV_COLORS, title="By casualty class"), width="stretch")
             st.dataframe(tot, hide_index=True)
     elif q.startswith("6"):
         d = table("pkg_analyst.q6_weather_surface")
@@ -179,18 +179,18 @@ def page_questions():
             s = d.groupby("road_surface", as_index=False).agg(collisions=("collisions", "sum"), fatal=("fatal", "sum"))
             c1, c2 = st.columns(2)
             c1.plotly_chart(px.bar(w.sort_values("collisions"), x="collisions", y="weather", orientation="h", log_x=True, title="Weather"),
-                            use_container_width=True)
+                            width="stretch")
             c2.plotly_chart(px.bar(s.sort_values("collisions"), x="collisions", y="road_surface", orientation="h", log_x=True, title="Road surface"),
-                            use_container_width=True)
-            st.dataframe(d, hide_index=True, use_container_width=True)
+                            width="stretch")
+            st.dataframe(d, hide_index=True, width="stretch")
     else:
         n = st.slider("Top", 5, 30, 15)
         d = table("pkg_analyst.high_risk_areas", [n, 100])
         if d is not None:
             st.plotly_chart(px.bar(d.iloc[::-1], x="risk_per_100", y="local_authority", orientation="h", hover_data=["collisions", "fatal", "serious"],
                                    title="Risk score per 100 collisions (fatal×10 + serious×3 + slight×1), areas with ≥ 100 collisions"),
-                            use_container_width=True)
-            st.dataframe(d, hide_index=True, use_container_width=True)
+                            width="stretch")
+            st.dataframe(d, hide_index=True, width="stretch")
 
 
 def page_forecast():
@@ -201,7 +201,7 @@ def page_forecast():
             st.warning("No model results yet. Run notebooks/03_prediction.ipynb or sql/15_predictions_data.sql.")
             return
         st.subheader("Model comparison (test: last 12 weeks of 2025)")
-        st.dataframe(m, hide_index=True, use_container_width=True)
+        st.dataframe(m, hide_index=True, width="stretch")
     only = st.toggle("Only forecasts above the warning threshold")
     f = table("pkg_prediction.get_forecasts", ["Y" if only else "N"])
     if f is not None and not f.empty:
@@ -212,8 +212,8 @@ def page_forecast():
         thr = g.threshold.dropna()
         if not thr.empty:
             fig.add_hline(y=float(thr.iloc[0]), line_dash="dash", annotation_text="warning threshold")
-        st.plotly_chart(fig, use_container_width=True)
-        st.dataframe(f, hide_index=True, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
+        st.dataframe(f, hide_index=True, width="stretch")
 
 
 def page_data_officer():
@@ -228,7 +228,7 @@ def page_data_officer():
                 if d.empty:
                     st.warning("Not found.")
                 else:
-                    st.dataframe(d.T.rename(columns={0: "value"}), use_container_width=True)
+                    st.dataframe(d.T.rename(columns={0: "value"}), width="stretch")
         if c2.button("Mark as verified") and cid:
             run("pkg_data_ops.verify_collision", [cid])
     with tab[1]:
@@ -311,14 +311,14 @@ def page_data_officer():
     with tab[7]:
         d = table("pkg_data_ops.get_rejects", [500])
         if d is not None:
-            st.dataframe(d, hide_index=True, use_container_width=True)
+            st.dataframe(d, hide_index=True, width="stretch")
 
 
 def page_admin():
     st.header("Administration – users & access")
     d = table("pkg_admin.list_users")
     if d is not None:
-        st.dataframe(d, hide_index=True, use_container_width=True)
+        st.dataframe(d, hide_index=True, width="stretch")
     users = list(d.username) if d is not None else []
     c1, c2 = st.columns(2)
     with c1:
@@ -355,7 +355,7 @@ def page_audit():
     actor = c2.text_input("Actor (username)")
     d = table("pkg_admin.get_audit_log", [obj, actor or None, 1000])
     if d is not None:
-        st.dataframe(d, hide_index=True, use_container_width=True)
+        st.dataframe(d, hide_index=True, width="stretch")
 
 
 @st.cache_resource(show_spinner="Reading the AI views…")
@@ -379,7 +379,7 @@ def page_chat():
     cols = st.columns(len(ai.QUICK))
     quick = None
     for col, (label, sql) in zip(cols, ai.QUICK.items()):
-        if col.button(label, use_container_width=True):
+        if col.button(label, width="stretch"):
             quick = (label, sql)
     for turn in st.session_state.chat:
         with st.chat_message(turn["role"]):
@@ -408,9 +408,9 @@ def show_result(data: pd.DataFrame, sql: str | None):
     num = data.select_dtypes("number").columns
     txt = [c for c in data.columns if c not in num]
     if len(data) > 1 and len(num) >= 1 and len(txt) >= 1 and len(data) <= 40:
-        st.plotly_chart(px.bar(data, x=txt[0], y=num[-1] if "month_number" in num else num[0]), use_container_width=True)
+        st.plotly_chart(px.bar(data, x=txt[0], y=num[-1] if "month_number" in num else num[0]), width="stretch")
     with st.expander("Data and SQL used"):
-        st.dataframe(data, hide_index=True, use_container_width=True)
+        st.dataframe(data, hide_index=True, width="stretch")
         if sql:
             st.code(sql, language="sql")
 
@@ -440,7 +440,7 @@ def main():
         st.divider()
         st.caption("Tip: menus only hide pages. The real role checks run in PL/SQL. "
                    "Try an action your role doesn't allow to see the error.")
-        if st.button("Log out", use_container_width=True):
+        if st.button("Log out", width="stretch"):
             logout()
             st.rerun()
     pages[choice]()

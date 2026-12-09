@@ -43,8 +43,13 @@ CREATE OR REPLACE PACKAGE BODY pkg_prediction AS
     DELETE FROM predictions WHERE model_name = p_model_name;
     l_n := SQL%ROWCOUNT;
     DELETE FROM model_evaluations WHERE model_name = p_model_name;
+    -- alerts of the old forecasts are closed, not deleted (they stay as history)
+    UPDATE risk_alerts
+       SET status = 'ACKNOWLEDGED', acknowledged_by = 'SYSTEM: model re-run', acknowledged_at = SYSTIMESTAMP
+     WHERE alert_type = 'PREDICTION_THRESHOLD' AND status = 'OPEN'
+       AND reference_key LIKE '%/' || p_model_name;
     pkg_security.audit_event('CLEAR_PREDICTIONS', 'PREDICTIONS', p_model_name, NULL, NULL,
-                             l_n || ' forecasts removed before re-training');
+                             l_n || ' forecasts removed before re-training, ' || SQL%ROWCOUNT || ' open alerts closed');
     COMMIT;
   END clear_model;
 

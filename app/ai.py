@@ -25,22 +25,24 @@ import db
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
 
-SQL_PROMPT = """You write ONE Oracle SQL query that answers a question about UK road collisions in 2025.
-
-You may ONLY use these read-only views (each row is already an aggregate, so use SUM() over the count columns):
+SQL_PROMPT = """You write ONE Oracle SQL SELECT about UK road collisions in 2025.
+Use ONLY these views and ONLY the columns listed (each row is already a total, so always SUM() the count columns):
 {schema}
-
-Known text values (use them exactly in WHERE filters):
 {values}
-
-Rules:
-- Return ONLY the SQL, no explanation, no markdown, no semicolon.
-- Oracle syntax: use FETCH FIRST n ROWS ONLY (never LIMIT); string literals in single quotes.
-- Never use INSERT, UPDATE, DELETE, MERGE, DDL or PL/SQL.
-- Prefer GROUP BY with SUM(collisions) / SUM(casualties) / SUM(vehicles_involved) and ORDER BY ... DESC.
-- If the question cannot be answered from these views, return exactly: NO_ANSWER
+Examples:
+Q: Which 3 local authorities had the most collisions?
+SQL: SELECT local_authority, SUM(collisions) AS collisions FROM v_ai_area_summary GROUP BY local_authority ORDER BY collisions DESC FETCH FIRST 3 ROWS ONLY
+Q: How many fatal collisions happened in rain?
+SQL: SELECT weather, SUM(fatal_collisions) AS fatal_collisions FROM v_ai_conditions WHERE weather LIKE 'Raining%' GROUP BY weather
+Q: Which month had the most casualties?
+SQL: SELECT month_name, SUM(casualties) AS casualties FROM v_ai_monthly_trend GROUP BY month_number, month_name ORDER BY casualties DESC FETCH FIRST 1 ROWS ONLY
+Q: How many pedestrians were killed?
+SQL: SELECT SUM(casualties) AS killed_pedestrians FROM v_ai_casualty_summary WHERE casualty_class = 'Pedestrian' AND casualty_severity = 'Fatal'
+Q: What is the capital of France?
+SQL: NO_ANSWER
 {error_hint}
-Question: {question}
+Write only the SQL (no explanation, no semicolon). Oracle syntax: FETCH FIRST n ROWS ONLY, never LIMIT.
+Q: {question}
 SQL:"""
 
 ANSWER_PROMPT = """You are the assistant of a road-safety database. Answer the question using ONLY the query result below.
@@ -59,11 +61,11 @@ class AiUnavailable(Exception):
     pass
 
 
-def _generate(prompt: str, temperature: float = 0.0) -> str:
+def _generate(prompt: str, temperature: float = 0.0, num_predict: int = 200) -> str:
     try:
         r = requests.post(f"{OLLAMA_URL}/api/generate",
                           json={"model": OLLAMA_MODEL, "prompt": prompt, "stream": False,
-                                "options": {"temperature": temperature, "num_ctx": 8192}},
+                                "options": {"temperature": temperature, "num_ctx": 4096, "num_predict": num_predict}},
                           timeout=180)
     except requests.RequestException as exc:
         raise AiUnavailable(f"Ollama is not running at {OLLAMA_URL}. Start it, then run: ollama pull {OLLAMA_MODEL}") from exc
@@ -83,12 +85,47 @@ def ollama_status() -> tuple[bool, str]:
         return False, f"Ollama is not running at {OLLAMA_URL}"
 
 
-def schema_text(schema: dict) -> str:
-    return "\n".join(f"- {v.lower()}({', '.join(c.lower() for c, _ in cols)})" for v, cols in schema.items())
+# which views a question needs (keeps the prompt short = faster and fewer mistakes on a small CPU model)
+TOPICS = {
+    "V_AI_MONTHLY_TREND": ["month", "january", "february", "march", "april", "may", "june", "july", "august",
+                           "september", "october", "november", "december", "season", "trend"],
+    "V_AI_TIME_PATTERNS": ["hour", "day", "weekend", "weekday", "morning", "evening", "night", "time", "monday",
+                           "friday", "saturday", "sunday"],
+    "V_AI_CONDITIONS": ["weather", "rain", "snow", "fog", "wind", "surface", "wet", "ice", "dark", "light", "speed",
+                        "mph", "road type", "roundabout", "dual", "urban", "rural"],
+    "V_AI_SITE_FACTORS": ["junction", "hazard", "roadworks", "crossing", "signal", "special condition"],
+    "V_AI_VEHICLE_INVOLVEMENT": ["vehicle", "car", "motorcycle", "bike", "cycle", "bus", "lorry", "goods", "van",
+                                 "taxi", "driver", "manoeuvre", "skid", "overturn"],
+    "V_AI_CASUALTY_SUMMARY": ["casualt", "killed", "injur", "pedestrian", "passenger", "child", "age", "male",
+                              "female", "women", "men", "died", "death", "hurt"],
+    "V_AI_FORECASTS": ["forecast", "predict", "next week", "threshold", "future", "warning"],
+    "V_AI_MODEL_COMPARISON": ["model", "mae", "rmse", "accuracy", "error"],
+    "V_AI_RISK_ALERTS": ["alert"],
+}
 
 
-def values_text(values: dict) -> str:
-    return "\n".join(f"- {c.lower()}: {', '.join(repr(x) for x in vs)}" for c, vs in values.items())
+def pick_views(question: str, schema: dict) -> list[str]:
+    q = question.lower()
+    def hit(words):  # whole-word prefix match: "ice" must not match "police"
+        return any(re.search(r"\b" + re.escape(w), q) for w in words)
+    views = [v for v, words in TOPICS.items() if v in schema and hit(words)]
+    if not views or hit(["area", "where", "force", "authorit", "region", "city", "place", "council", "county"]):
+        views.insert(0, "V_AI_AREA_SUMMARY")
+    return views[:3]
+
+
+def schema_text(schema: dict, views: list[str] | None = None) -> str:
+    views = views or list(schema)
+    return "\n".join(f"- {v.lower()}({', '.join(c.lower() for c, _ in schema[v])})" for v in views)
+
+
+def values_text(values: dict, schema: dict | None = None, views: list[str] | None = None) -> str:
+    cols = None
+    if schema and views:
+        cols = {c for v in views for c, _ in schema[v]}
+    lines = [f"- {c.lower()}: {', '.join(repr(x) for x in vs[:12])}"
+             for c, vs in values.items() if (cols is None or c in cols) and len(vs) <= 12]
+    return ("Exact text values you can filter on:\n" + "\n".join(lines)) if lines else ""
 
 
 def _clean_sql(text: str) -> str:
@@ -104,9 +141,11 @@ def ask(conn, question: str, schema: dict, values: dict, fixed_sql: str | None =
     attempts = 1 if fixed_sql else 2
     for _ in range(attempts):
         if not fixed_sql:
-            hint = f"\nYour previous query failed with: {last_error}\nWrite a corrected query.\n" if last_error else ""
-            raw = _generate(SQL_PROMPT.format(schema=schema_text(schema), values=values_text(values),
-                                              question=question, error_hint=hint))
+            hint = (f"\nYour previous query was: {sql}\nIt failed with: {last_error}\n"
+                    "Use only the listed columns and write a corrected query.\n") if last_error else ""
+            views = pick_views(question, schema)
+            raw = _generate(SQL_PROMPT.format(schema=schema_text(schema, views), values=values_text(values, schema, views),
+                                              question=question, error_hint=hint), num_predict=220)
             if "NO_ANSWER" in raw.upper():
                 result.update(status="NO_DATA", answer="The system's data does not answer that question. "
                               "I can answer questions about where, when and under which conditions collisions happened, "

@@ -318,6 +318,7 @@ BEFORE INSERT OR UPDATE OF predicted_value, threshold_value ON predictions
 FOR EACH ROW
 DECLARE
   l_force_name police_forces.force_name%TYPE;
+  l_selected   PLS_INTEGER;
 BEGIN
   :NEW.created_by := NVL(:NEW.created_by, NVL(pkg_security.current_username, USER));
   IF :NEW.threshold_value IS NULL THEN
@@ -326,7 +327,11 @@ BEGIN
   END IF;
   :NEW.exceeds_threshold := CASE WHEN :NEW.predicted_value > :NEW.threshold_value THEN 'Y' ELSE 'N' END;
 
-  IF :NEW.exceeds_threshold = 'Y' AND (INSERTING OR NVL(:OLD.exceeds_threshold,'N') = 'N') THEN
+  -- only the model chosen in MODEL_EVALUATIONS (is_selected = 'Y') raises alerts;
+  -- the other models are stored for comparison only
+  SELECT COUNT(*) INTO l_selected FROM model_evaluations
+   WHERE model_name = :NEW.model_name AND target_metric = :NEW.target_metric AND is_selected = 'Y';
+  IF l_selected > 0 AND :NEW.exceeds_threshold = 'Y' AND (INSERTING OR NVL(:OLD.exceeds_threshold,'N') = 'N') THEN
     SELECT force_name INTO l_force_name FROM police_forces WHERE police_force_code = :NEW.police_force_code;
     INSERT INTO risk_alerts (alert_type, alert_level, police_force_code, reference_key, message)
     VALUES ('PREDICTION_THRESHOLD', 'WARNING', :NEW.police_force_code,

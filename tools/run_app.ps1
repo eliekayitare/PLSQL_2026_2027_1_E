@@ -8,4 +8,5 @@ if ((Test-Path $ollama) -and -not (Get-Process ollama -ErrorAction SilentlyConti
 Set-Location $Root
 Start-Job { Start-Sleep 6; Start-Process 'http://localhost:8501' } | Out-Null
 Write-Host 'RSAMS website: http://localhost:8501  (keep this window open; Ctrl+C stops it)' -ForegroundColor Green
-& "$venv\Scripts\python.exe" -m streamlit run app\streamlit_app.py 2>&1 | Tee-Object -FilePath (Join-Path $LogDir 'app.log')
+# run through cmd so Streamlit's normal log lines are not shown as red PowerShell errors
+cmd /c "`"$venv\Scripts\python.exe`" -m streamlit run app\streamlit_app.py 2>&1" | Tee-Object -FilePath (Join-Path $LogDir 'app.log')
