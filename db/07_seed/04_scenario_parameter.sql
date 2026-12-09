@@ -11,9 +11,9 @@ SELECT n, v, u, s, a FROM (
   SELECT 'MAX_SUBSIDY_PER_HH',        30000, 'RWF/household/year',
          'Rule R4: maximum subsidy per household (assumption)', 'Y' FROM dual UNION ALL
   SELECT 'BUDGET_ALERT_SHARE',        0.90, 'ratio',
-         'Trigger T1: alert when allocations reach 90% of the scenario budget', 'Y' FROM dual UNION ALL
-  SELECT 'FORECAST_RISE_ALERT',       2.0, 'percentage points',
-         'Trigger T6: alert when a district forecast rises by more than 2 points', 'Y' FROM dual UNION ALL
+         'Trigger T4: alert when 90% of a programme''s budget is committed by approved scenarios', 'Y' FROM dual UNION ALL
+  SELECT 'FORECAST_STALL_PP_YEAR',    0.5, 'points/year',
+         'Trigger T6: warn when a district''s forecast poverty falls by less than 0.5 points a year (assumption, D19)', 'Y' FROM dual UNION ALL
   SELECT 'WATER_GAP_MINUTES',         30, 'minutes',
          'Water gap when the round trip to water takes more than 30 minutes (JMP basic service)', 'N' FROM dual UNION ALL
   SELECT 'HEALTH_GAP_MINUTES',        60, 'minutes',

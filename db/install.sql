@@ -45,12 +45,14 @@ PROMPT ===== Reference data
 @@07_seed/03_government_program.sql
 @@07_seed/04_scenario_parameter.sql
 @@07_seed/05_service_cost.sql
+@@07_seed/06_poverty_history.sql
 
 PROMPT ===== Views (phase 4): before the packages, which read some of them
 @@05_views/01_v_district_need.sql
 @@05_views/02_v_scenario_allocation.sql
 @@05_views/03_v_support.sql
 @@05_views/04_v_infrastructure_gap.sql
+@@05_views/05_v_forecast.sql
 
 PROMPT ===== Packages (phases 3 and 4)
 @@03_packages/install_packages.sql

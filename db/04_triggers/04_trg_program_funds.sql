@@ -3,7 +3,8 @@
 -- A scenario becomes APPROVED  -> its budget is taken from the programme's remaining_funds.
 --   Not enough left            -> refused with -20103 (R3 at programme level); approve()
 --                                 rolls back, and the scenario stays SUBMITTED.
---   90 % or more committed     -> an ALERT (BUDGET, WARNING) for the budget officer.
+--   committed share reaches    -> an ALERT (BUDGET, WARNING) for the budget officer.
+--   BUDGET_ALERT_SHARE (0.90)
 -- An APPROVED scenario is purged -> its budget goes back to the programme.
 --
 -- The UPDATE ... WHERE remaining_funds >= budget checks and subtracts in ONE statement, so
@@ -11,13 +12,15 @@
 -- for the row lock, then finds too little left).
 -- The change to GOVERNMENT_PROGRAM is written to the history by trg_audit_government_program.
 --
--- Live rule change for the demo: edit c_alert_share, run this file again (recompiles), approve.
+-- Live rule change for the demo: UPDATE scenario_parameter SET param_value = 0.5
+-- WHERE param_name = 'BUDGET_ALERT_SHARE' (the history trigger records who did it), approve.
+-- A missing parameter raises -20020: approvals stop rather than run without the rule.
 
 CREATE OR REPLACE TRIGGER trg_program_funds
   AFTER UPDATE OF status OR DELETE ON policy_scenario
   FOR EACH ROW
 DECLARE
-  c_alert_share CONSTANT NUMBER := 0.90;     -- alert when this share of the budget is committed
+  l_alert_share NUMBER := pkg_assessment.param('BUDGET_ALERT_SHARE');  -- 0.90 = alert at 90 %
   l_code        government_program.code%TYPE;
   l_total       government_program.total_budget%TYPE;
   l_left        government_program.remaining_funds%TYPE;
@@ -37,7 +40,7 @@ BEGIN
         ' RWF left; scenario needs ' || TO_CHAR(:NEW.total_budget, 'FM999,999,999,999,990'));
     END IF;
 
-    IF l_total > 0 AND (l_total - l_left) / l_total >= c_alert_share THEN
+    IF l_total > 0 AND (l_total - l_left) / l_total >= l_alert_share THEN
       INSERT INTO alert (alert_type, severity, scenario_id, message)
       VALUES ('BUDGET', 'WARNING', :NEW.scenario_id,
               'Programme ' || l_code || ': ' || TO_CHAR(ROUND(100 * (l_total - l_left) / l_total, 1), 'FM990.0') ||

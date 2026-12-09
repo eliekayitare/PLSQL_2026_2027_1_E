@@ -10,3 +10,4 @@
 @@07_pkg_scenario.sql
 @@08_pkg_mutuelle.sql
 @@09_pkg_infrastructure.sql
+@@10_pkg_forecast.sql

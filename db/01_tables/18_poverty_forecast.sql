@@ -12,6 +12,10 @@ CREATE TABLE poverty_forecast (
   backtest_error  NUMBER(6,3)   CONSTRAINT chk_poverty_forecast_err CHECK (backtest_error >= 0),
   is_selected     CHAR(1)       DEFAULT 'N' NOT NULL
                   CONSTRAINT chk_poverty_forecast_sel CHECK (is_selected IN ('Y','N')),
+  -- a backtest row predicts a round that is already known; actual_rate is that known rate
+  is_backtest     CHAR(1)       DEFAULT 'N' NOT NULL
+                  CONSTRAINT chk_poverty_forecast_bt CHECK (is_backtest IN ('Y','N')),
+  actual_rate     NUMBER(5,2)   CONSTRAINT chk_poverty_forecast_actual CHECK (actual_rate BETWEEN 0 AND 100),
   created_at      TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
   CONSTRAINT chk_poverty_forecast_years CHECK (target_year > base_year),
   CONSTRAINT uq_poverty_forecast UNIQUE (location_id, method, target_year)

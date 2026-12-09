@@ -9,6 +9,10 @@ CREATE TABLE poverty_history (
   mid_year      NUMBER(4)     NOT NULL,
   poverty_rate  NUMBER(5,2)   NOT NULL CONSTRAINT chk_poverty_history_rate CHECK (poverty_rate BETWEEN 0 AND 100),
   source        VARCHAR2(200) NOT NULL,
-  CONSTRAINT uq_poverty_history UNIQUE (location_id, eicv_round)
+  -- EICV7 introduced a new poverty line; NISR re-modelled EICV5 on it (D17). Two series,
+  -- never mixed: the old line (EICV3-5) for the backtest, the new line (EICV5-7) for the forecast.
+  poverty_line  VARCHAR2(8)   DEFAULT 'OLD_2014' NOT NULL
+                CONSTRAINT chk_poverty_history_line CHECK (poverty_line IN ('OLD_2014','NEW_2024')),
+  CONSTRAINT uq_poverty_history UNIQUE (location_id, eicv_round, poverty_line)
 );
 COMMENT ON TABLE poverty_history IS 'Published district poverty rates per EICV round';

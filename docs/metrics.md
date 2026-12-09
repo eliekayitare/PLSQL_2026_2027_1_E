@@ -196,3 +196,43 @@ First result (8 Dec 2026, 10,000,000,000 RWF, BOTH): Nyamagabe, Rusizi, Nyamashe
 and Rubavu water funded in full, Gisagara water in part; 499,999 households connected,
 about 218,000 of them poor; 0 RWF left. With BOTH, all water projects rank before any
 electricity project, because a water connection is 2.8 times cheaper.
+
+## Poverty forecast (POVERTY_HISTORY, `pkg_forecast`, views V_FORECAST_ACCURACY and V_DISTRICT_FORECAST, trigger T6)
+
+**Data (D17).** Published district poverty rates (% of the population below the poverty line).
+EICV7 introduced a **new poverty line**, and NISR re-modelled EICV5 on it. Rates on the two
+lines cannot be compared, so they are two series and never meet in one calculation:
+
+| Series | Rounds (mid-year) | Source | Precision |
+|---|---|---|---|
+| `OLD_2014` | EICV3 (2011), EICV4 (2014) | EICV4 Poverty Profile, Tables C3 and 8 | as published (0.1) |
+| `OLD_2014` | EICV5 (2017) | EICV5 Poverty Profile, Figure 8: the bars are vector shapes in the PDF; their heights were converted with the scale that turns the EICV4 bars of the same chart back into Table 8 (mean error 0.15, max 0.5 point) | about ±0.5 point |
+| `NEW_2024` | EICV5 re-modelled (2017), EICV7 (2024) | EICV7 Poverty Profile, Annex B | as published (0.1) |
+
+`mid_year` is the year in which most of the fieldwork fell. Our own EICV7 national rate
+(27.37 %) matches NISR Table A9.23 (27.36 %).
+
+| Metric | Formula |
+|---|---|
+| step | (y3 − y2) / (y2 − y1): how many "gaps between rounds" ahead the forecast is |
+| `LINEAR` | p3 = p2 + (p2 − p1) × step: the same number of points every year |
+| `RELATIVE_CHANGE` | p3 = p2 × (p2 / p1)^step: the same percentage change every year; never below 0 |
+| limits | both forecasts are kept between 0 and 100, rounded to 0.01 |
+| backtest | old line: EICV3 and EICV4 predict EICV5 (already known) for each district |
+| `backtest_error` | \|forecast − actual\| for one district, in percentage points |
+| MAE | mean of the 30 errors; **the method with the lower MAE is selected** |
+| RMSE | √(mean of the squared errors): punishes large misses more |
+| benchmark `NO_CHANGE` | EICV4 used as the forecast of EICV5; not a method, the bar a method must beat |
+| forecast | new line: EICV5 re-modelled (2017) and EICV7 (2024) give 2027 (D18), both methods; the selected one is used |
+| `fall_per_year` | (rate 2024 − forecast 2027) / 3, in points per year; positive = improving |
+| T6 alert (D19) | CRITICAL if forecast 2027 > rate 2024; WARNING if `fall_per_year` < FORECAST_STALL_PP_YEAR (0.5) |
+
+Results (9 Dec 2026): MAE `LINEAR` 12.22 points (RMSE 15.52), `RELATIVE_CHANGE` 10.94
+(13.59): **RELATIVE_CHANGE is selected**. But the benchmark "no change" has MAE 5.07: **both
+methods are worse than assuming nothing changes.** Poverty fell fast from 2011 to 2014 and then
+stalled from 2014 to 2017 (the EICV5 report finds the change not statistically significant),
+and district samples are small, so a trend from two rounds mostly extends sampling noise.
+The forecast therefore shows **direction, not a reliable number**. On the new line all 30
+districts fell from 2017 to 2024, so no district is forecast to rise; with RELATIVE_CHANGE, five
+are flagged as stalling (falling less than 0.5 point a year): Nyanza, Ngoma, Burera, Kicukiro,
+Nyarugenge.
