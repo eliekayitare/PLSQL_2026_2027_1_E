@@ -1,0 +1,9 @@
+﻿series_id,country,market,commodity,training_period,training_calendar_months,training_observed_months,training_missing_months,testing_period,testing_calendar_months,testing_observed_months,testing_missing_months,first_testing_observation,last_testing_observation,model_evaluation_eligible
+KEN_3255_52,KEN,IFO (Daadab),Rice,2023-01 to 2025-12,36,36,0,2026-01 to 2026-11,11,11,0,2026-01,2026-11,True
+KEN_3255_58,KEN,IFO (Daadab),Wheat flour,2023-01 to 2025-12,36,27,9,2026-01 to 2026-11,11,9,2,2026-01,2026-11,True
+KEN_3255_76,KEN,IFO (Daadab),Maize flour,2023-01 to 2025-12,36,36,0,2026-01 to 2026-11,11,11,0,2026-01,2026-11,True
+RWA_2359_76,RWA,Kigeme,Maize flour,2023-01 to 2025-12,36,34,2,2026-01 to 2026-11,11,6,5,2026-01,2026-07,True
+RWA_2368_381,RWA,Mahama (Camp),"Rice (imported, Tanzanian)",2023-01 to 2025-12,36,36,0,2026-01 to 2026-11,11,6,5,2026-01,2026-08,True
+TZA_80_51,TZA,Arusha (urban),Maize,2023-01 to 2025-12,36,35,1,2026-01 to 2026-11,11,9,2,2026-01,2026-09,True
+TZA_82_52,TZA,Bukoba,Rice,2023-01 to 2025-12,36,35,1,2026-01 to 2026-11,11,9,2,2026-01,2026-09,True
+TZA_90_84,TZA,Moshi,Wheat,2023-01 to 2025-12,36,30,6,2026-01 to 2026-11,11,9,2,2026-01,2026-09,True

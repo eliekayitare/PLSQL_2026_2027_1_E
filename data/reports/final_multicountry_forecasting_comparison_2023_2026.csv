@@ -1,0 +1,29 @@
+﻿countryiso3,candidate_source,priority_group,market_id,market,commodity_id,commodity,records,observed_months,missing_months,coverage_percent,repeated_months,missing_local_prices,invalid_local_prices,missing_usd_prices,minimum_price,maximum_price,average_price,median_price,standard_deviation,cv_percent,iqr_flagged_observations,currency,unit,priceflag,pricetype,context_review
+KEN,Original shortlist,Maize-related,3255,IFO (Daadab),76,Maize flour,47,47,0,100.0,0,0,0,0,97.9,137.8,104.37,100.82,7.88,7.55,4,KES,KG,aggregate,Retail,Review specialized market context
+KEN,Original shortlist,Maize-related,3255,IFO (Daadab),51,Maize,46,46,1,97.87,0,0,0,0,60.0,92.89,70.86,70.0,6.27,8.85,8,KES,KG,aggregate,Retail,Review specialized market context
+KEN,Original shortlist,Maize-related,3252,Dagahaley (Daadab),76,Maize flour,45,45,2,95.74,0,0,0,0,88.38,150.47,102.72,100.0,10.67,10.39,2,KES,KG,aggregate,Retail,Review specialized market context
+KEN,Kenya alternative,Maize-related,3244,Kalobeyei (Village 1),51,Maize,40,40,7,85.11,0,0,0,0,40.0,84.0,58.79,57.92,10.39,17.67,0,KES,KG,aggregate,Retail,Review integrated settlement market context
+KEN,Kenya alternative,Maize-related,3244,Kalobeyei (Village 1),76,Maize flour,40,40,7,85.11,0,0,0,0,70.0,120.0,91.04,85.5,14.05,15.43,0,KES,KG,aggregate,Retail,Review integrated settlement market context
+KEN,Kenya alternative,Maize-related,3246,Kalobeyei (Village 2),51,Maize,37,37,10,78.72,0,0,0,0,43.33,93.13,61.67,60.0,12.41,20.12,0,KES,KG,aggregate,Retail,Review integrated settlement market context
+KEN,Kenya alternative,Maize-related,3246,Kalobeyei (Village 2),76,Maize flour,37,37,10,78.72,0,0,0,0,70.0,115.0,88.67,80.0,14.06,15.86,0,KES,KG,aggregate,Retail,Review integrated settlement market context
+KEN,Original shortlist,Rice-related,3255,IFO (Daadab),52,Rice,47,47,0,100.0,0,0,0,0,106.0,161.81,120.25,117.73,11.01,9.15,6,KES,KG,aggregate,Retail,Review specialized market context
+KEN,Original shortlist,Rice-related,3252,Dagahaley (Daadab),52,Rice,45,45,2,95.74,0,0,0,0,100.0,157.04,117.4,117.12,10.29,8.76,2,KES,KG,aggregate,Retail,Review specialized market context
+KEN,Original shortlist,Rice-related,3254,Hagadera (Daadab),52,Rice,45,45,2,95.74,0,0,0,0,99.5,139.25,108.14,104.38,9.4,8.69,3,KES,KG,aggregate,Retail,Review specialized market context
+KEN,Kenya alternative,Rice-related,3244,Kalobeyei (Village 1),52,Rice,40,40,7,85.11,0,0,0,0,105.0,155.0,122.21,120.0,12.95,10.6,4,KES,KG,aggregate,Retail,Review integrated settlement market context
+KEN,Kenya alternative,Rice-related,3246,Kalobeyei (Village 2),52,Rice,37,37,10,78.72,0,0,0,0,100.0,201.25,138.46,130.0,28.95,20.91,0,KES,KG,aggregate,Retail,Review integrated settlement market context
+KEN,Original shortlist,Wheat-related,3255,IFO (Daadab),58,Wheat flour,36,36,11,76.6,0,0,0,0,99.41,137.47,104.75,100.54,7.92,7.57,2,KES,KG,aggregate,Retail,Review specialized market context
+RWA,Original shortlist,Maize-related,2359,Kigeme,76,Maize flour,40,40,7,85.11,0,0,0,0,533.33,1042.01,833.6,846.49,121.4,14.56,1,RWF,KG,"actual,aggregate",Retail,No keyword flag
+RWA,Original shortlist,Maize-related,2368,Mahama (Camp),51,Maize,39,39,8,82.98,0,0,0,0,291.67,776.37,538.05,556.45,127.56,23.71,0,RWF,KG,"actual,aggregate",Retail,Review specialized market context
+RWA,Original shortlist,Maize-related,2368,Mahama (Camp),76,Maize flour,39,39,8,82.98,0,0,0,0,772.91,1036.11,938.13,955.65,65.39,6.97,0,RWF,KG,"actual,aggregate",Retail,Review specialized market context
+RWA,Original shortlist,Rice-related,2372,Nyabiheke (Camp),381,"Rice (imported, Tanzanian)",42,42,5,89.36,0,0,0,0,500.0,2035.42,1307.95,1243.86,332.59,25.43,3,RWF,KG,aggregate,Retail,Review specialized market context
+RWA,Original shortlist,Rice-related,2368,Mahama (Camp),381,"Rice (imported, Tanzanian)",42,42,5,89.36,0,0,0,0,1000.0,1620.83,1295.39,1258.92,188.79,14.57,0,RWF,KG,aggregate,Retail,Review specialized market context
+RWA,Original shortlist,Rice-related,2376,Kiziba (Camp),381,"Rice (imported, Tanzanian)",42,42,5,89.36,0,0,0,0,1065.43,2000.0,1485.98,1477.62,231.67,15.59,0,RWF,KG,aggregate,Retail,Review specialized market context
+TZA,Original shortlist,Maize-related,80,Arusha (urban),51,Maize,44,44,3,93.62,0,0,0,0,57727.0,122615.0,78771.5,73335.5,16182.98,20.54,1,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Original shortlist,Maize-related,85,Iringa Urban,51,Maize,44,44,3,93.62,0,0,0,0,42500.0,120000.0,68616.25,69633.5,18726.31,27.29,2,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Original shortlist,Maize-related,82,Bukoba,51,Maize,44,44,3,93.62,0,0,0,0,51577.0,115136.0,87503.45,87887.5,15579.7,17.8,3,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Original shortlist,Rice-related,80,Arusha (urban),52,Rice,44,44,3,93.62,0,0,0,0,210250.0,305000.0,271991.5,280000.0,28470.47,10.47,6,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Original shortlist,Rice-related,85,Iringa Urban,52,Rice,44,44,3,93.62,0,0,0,0,167500.0,315000.0,245003.45,247902.0,32457.02,13.25,1,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Original shortlist,Rice-related,82,Bukoba,52,Rice,44,44,3,93.62,0,0,0,0,207333.0,301500.0,244807.75,232250.0,26513.74,10.83,0,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Original shortlist,Wheat-related,82,Bukoba,84,Wheat,43,43,4,91.49,0,0,0,0,181250.0,225000.0,196068.28,190000.0,11928.98,6.08,7,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Original shortlist,Wheat-related,89,Morogoro,84,Wheat,42,42,5,89.36,0,0,0,0,120000.0,238269.0,169877.1,190000.0,46253.0,27.23,0,TZS,100 KG,actual,Wholesale,No keyword flag
+TZA,Original shortlist,Wheat-related,90,Moshi,84,Wheat,39,39,8,82.98,0,0,0,0,132500.0,235000.0,185156.23,180000.0,20084.18,10.85,1,TZS,100 KG,actual,Wholesale,No keyword flag

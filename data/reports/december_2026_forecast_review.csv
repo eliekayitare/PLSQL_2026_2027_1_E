@@ -1,0 +1,9 @@
+﻿series_id,country,market,commodity,currency,unit,winning_method,latest_actual_observation,latest_actual_price,forecast_horizon_months,predicted_local_price,change_from_latest_actual_percent,forecast_status
+KEN_3255_52,KEN,IFO (Daadab),Rice,KES,KG,Linear Trend Regression,2026-11,117.78,1,117.505,-0.233,Model-generated estimate
+KEN_3255_58,KEN,IFO (Daadab),Wheat flour,KES,KG,Historical Mean Baseline,2026-11,101.11,1,104.746,3.596,Model-generated estimate
+KEN_3255_76,KEN,IFO (Daadab),Maize flour,KES,KG,Historical Mean Baseline,2026-11,101.11,1,104.374,3.229,Model-generated estimate
+RWA_2359_76,RWA,Kigeme,Maize flour,RWF,KG,Historical Mean Baseline,2026-07,822.06,5,833.6,1.404,Model-generated estimate
+RWA_2368_381,RWA,Mahama (Camp),"Rice (imported, Tanzanian)",RWF,KG,Historical Mean Baseline,2026-08,1412.5,4,1295.392,-8.291,Model-generated estimate
+TZA_80_51,TZA,Arusha (urban),Maize,TZS,100 KG,Historical Mean Baseline,2026-09,63231.0,3,78771.5,24.577,Model-generated estimate
+TZA_82_52,TZA,Bukoba,Rice,TZS,100 KG,Historical Mean Baseline,2026-09,220000.0,3,244807.75,11.276,Model-generated estimate
+TZA_90_84,TZA,Moshi,Wheat,TZS,100 KG,Historical Mean Baseline,2026-09,200000.0,3,185156.231,-7.422,Model-generated estimate

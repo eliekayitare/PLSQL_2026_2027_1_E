@@ -1,0 +1,9 @@
+﻿series_id,country,market,commodity,observed_months,missing_months,latest_observed_month,months_since_latest_observation,trailing_missing_months,recurring_missing_calendar_months
+KEN_3255_52,KEN,IFO (Daadab),Rice,47,0,2026-11,0,0,None
+KEN_3255_58,KEN,IFO (Daadab),Wheat flour,36,11,2026-11,0,0,"March, June, September, December"
+KEN_3255_76,KEN,IFO (Daadab),Maize flour,47,0,2026-11,0,0,None
+RWA_2359_76,RWA,Kigeme,Maize flour,40,7,2026-07,4,4,"September, November"
+RWA_2368_381,RWA,Mahama (Camp),"Rice (imported, Tanzanian)",42,5,2026-08,3,3,None
+TZA_80_51,TZA,Arusha (urban),Maize,44,3,2026-09,2,2,None
+TZA_82_52,TZA,Bukoba,Rice,44,3,2026-09,2,2,None
+TZA_90_84,TZA,Moshi,Wheat,39,8,2026-09,2,2,February

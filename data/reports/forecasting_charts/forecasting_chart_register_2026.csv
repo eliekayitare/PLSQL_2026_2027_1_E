@@ -1,0 +1,9 @@
+﻿series_id,country,market,commodity,observed_testing_months,chart_file
+KEN_3255_52,KEN,IFO (Daadab),Rice,11,c:\Users\user\Documents\semester 05\Global_Commodity_Price_Prediction\data\reports\forecasting_charts\KEN_3255_52_forecast_comparison_2026.png
+KEN_3255_58,KEN,IFO (Daadab),Wheat flour,9,c:\Users\user\Documents\semester 05\Global_Commodity_Price_Prediction\data\reports\forecasting_charts\KEN_3255_58_forecast_comparison_2026.png
+KEN_3255_76,KEN,IFO (Daadab),Maize flour,11,c:\Users\user\Documents\semester 05\Global_Commodity_Price_Prediction\data\reports\forecasting_charts\KEN_3255_76_forecast_comparison_2026.png
+RWA_2359_76,RWA,Kigeme,Maize flour,6,c:\Users\user\Documents\semester 05\Global_Commodity_Price_Prediction\data\reports\forecasting_charts\RWA_2359_76_forecast_comparison_2026.png
+RWA_2368_381,RWA,Mahama (Camp),"Rice (imported, Tanzanian)",6,c:\Users\user\Documents\semester 05\Global_Commodity_Price_Prediction\data\reports\forecasting_charts\RWA_2368_381_forecast_comparison_2026.png
+TZA_80_51,TZA,Arusha (urban),Maize,9,c:\Users\user\Documents\semester 05\Global_Commodity_Price_Prediction\data\reports\forecasting_charts\TZA_80_51_forecast_comparison_2026.png
+TZA_82_52,TZA,Bukoba,Rice,9,c:\Users\user\Documents\semester 05\Global_Commodity_Price_Prediction\data\reports\forecasting_charts\TZA_82_52_forecast_comparison_2026.png
+TZA_90_84,TZA,Moshi,Wheat,9,c:\Users\user\Documents\semester 05\Global_Commodity_Price_Prediction\data\reports\forecasting_charts\TZA_90_84_forecast_comparison_2026.png
