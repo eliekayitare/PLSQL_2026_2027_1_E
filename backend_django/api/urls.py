@@ -19,6 +19,11 @@ urlpatterns = [
     path('products/<int:product_id>', views.product_detail_view, name='api-product-detail'),
     path('reviews', views.reviews_view, name='api-reviews'),
     path('sla-ledger', views.sla_ledger_view, name='api-sla-ledger'),
+    path('sellers/<int:seller_id>/withdraw', views.seller_withdraw_view, name='api-seller-withdraw'),
+    path('sellers/<int:seller_id>/reinstate', views.seller_reinstate_view, name='api-seller-reinstate'),
+    path('etl/run', views.etl_run_view, name='api-etl-run'),
     path('etl/rejections', views.etl_rejections_view, name='api-etl-rejections'),
     path('audit-history', views.audit_history_view, name='api-audit-history'),
+    path('users', views.users_view, name='api-users'),
+    path('users/<int:user_id>/status', views.user_status_view, name='api-user-status'),
 ]

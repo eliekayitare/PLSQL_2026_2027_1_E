@@ -1,8 +1,8 @@
-"""Core HTTP helpers, health probe, and authentication views."""
+"""Core HTTP helpers and REST API view handlers."""
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, Callable
 
 from django.http import HttpRequest, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
@@ -38,6 +38,24 @@ def parse_json_body(request: HttpRequest) -> dict[str, Any]:
     if not isinstance(parsed, dict):
         raise ValueError('Request body must be a JSON object.')
     return parsed
+
+
+def _exec_read(fn: Callable[[], Any]) -> JsonResponse:
+    try:
+        return json_ok(fn())
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+
+
+def _exec_write(fn: Callable[[], dict[str, Any]], success_status: int = 200) -> JsonResponse:
+    try:
+        return json_ok(fn(), status=success_status)
+    except ValueError as exc:
+        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
+    except write_service.ValidationError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
+    except oracle_service.OracleServiceError as exc:
+        return JsonResponse(exc.to_payload(), status=exc.status)
 
 
 @csrf_exempt
@@ -91,11 +109,7 @@ def auth_me_view(request: HttpRequest) -> JsonResponse:
 @auth_service.require_auth(roles=('ADMIN', 'OFFICER', 'SELLER', 'COURIER', 'CUSTOMER'))
 def overview_view(request: HttpRequest) -> JsonResponse:
     """Return role-scoped delivery and SLA penalty KPIs."""
-    try:
-        data = read_service.get_overview(getattr(request, 'auth_user'))
-    except oracle_service.OracleServiceError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    return json_ok(data)
+    return _exec_read(lambda: read_service.get_overview(getattr(request, 'auth_user')))
 
 
 @csrf_exempt
@@ -105,14 +119,12 @@ def orders_view(request: HttpRequest) -> JsonResponse:
     """List role-scoped orders (GET) or place a new order via PKG_CRUD_OPS (POST)."""
     user = getattr(request, 'auth_user')
     if request.method == 'GET':
-        try:
-            rows = read_service.get_orders(
+        return _exec_read(
+            lambda: read_service.get_orders(
                 user,
                 limit=read_service._safe_limit(request.GET.get('limit'), default=200),
             )
-        except oracle_service.OracleServiceError as exc:
-            return JsonResponse(exc.to_payload(), status=exc.status)
-        return json_ok(rows)
+        )
 
     if user['user_role'] not in ('CUSTOMER', 'ADMIN'):
         return json_error(
@@ -120,16 +132,7 @@ def orders_view(request: HttpRequest) -> JsonResponse:
             code='FORBIDDEN',
             status=403,
         )
-    try:
-        body = parse_json_body(request)
-        result = write_service.place_order(user, body)
-    except ValueError as exc:
-        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
-    except write_service.ValidationError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    except oracle_service.OracleServiceError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    return json_ok(result, status=201)
+    return _exec_write(lambda: write_service.place_order(user, parse_json_body(request)), success_status=201)
 
 
 @csrf_exempt
@@ -137,11 +140,7 @@ def orders_view(request: HttpRequest) -> JsonResponse:
 @auth_service.require_auth(roles=('CUSTOMER', 'ADMIN'))
 def order_cancel_view(request: HttpRequest, order_id: int) -> JsonResponse:
     """Cancel an order via Oracle PL/SQL."""
-    try:
-        result = write_service.cancel_order(getattr(request, 'auth_user'), order_id)
-    except oracle_service.OracleServiceError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    return json_ok(result)
+    return _exec_write(lambda: write_service.cancel_order(getattr(request, 'auth_user'), order_id))
 
 
 @csrf_exempt
@@ -149,11 +148,7 @@ def order_cancel_view(request: HttpRequest, order_id: int) -> JsonResponse:
 @auth_service.require_auth(roles=('SELLER', 'ADMIN'))
 def shipment_pack_view(request: HttpRequest, order_id: int) -> JsonResponse:
     """Mark an order packed/ready via Oracle PL/SQL."""
-    try:
-        result = write_service.pack_shipment(getattr(request, 'auth_user'), order_id)
-    except oracle_service.OracleServiceError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    return json_ok(result)
+    return _exec_write(lambda: write_service.pack_shipment(getattr(request, 'auth_user'), order_id))
 
 
 @csrf_exempt
@@ -161,16 +156,9 @@ def shipment_pack_view(request: HttpRequest, order_id: int) -> JsonResponse:
 @auth_service.require_auth(roles=('OFFICER', 'ADMIN'))
 def shipment_assign_courier_view(request: HttpRequest, order_id: int) -> JsonResponse:
     """Assign a courier via PKG_SLA_OPS.assign_courier_to_order."""
-    try:
-        body = parse_json_body(request)
-        result = write_service.assign_courier(getattr(request, 'auth_user'), order_id, body)
-    except ValueError as exc:
-        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
-    except write_service.ValidationError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    except oracle_service.OracleServiceError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    return json_ok(result)
+    return _exec_write(
+        lambda: write_service.assign_courier(getattr(request, 'auth_user'), order_id, parse_json_body(request))
+    )
 
 
 @csrf_exempt
@@ -178,16 +166,9 @@ def shipment_assign_courier_view(request: HttpRequest, order_id: int) -> JsonRes
 @auth_service.require_auth(roles=('COURIER', 'ADMIN'))
 def shipment_pickup_view(request: HttpRequest, order_id: int) -> JsonResponse:
     """Confirm carrier pickup via PKG_SLA_OPS.confirm_carrier_pickup."""
-    try:
-        body = parse_json_body(request)
-        result = write_service.pickup_shipment(getattr(request, 'auth_user'), order_id, body)
-    except ValueError as exc:
-        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
-    except write_service.ValidationError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    except oracle_service.OracleServiceError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    return json_ok(result)
+    return _exec_write(
+        lambda: write_service.pickup_shipment(getattr(request, 'auth_user'), order_id, parse_json_body(request))
+    )
 
 
 @csrf_exempt
@@ -195,16 +176,9 @@ def shipment_pickup_view(request: HttpRequest, order_id: int) -> JsonResponse:
 @auth_service.require_auth(roles=('COURIER', 'ADMIN'))
 def shipment_deliver_view(request: HttpRequest, order_id: int) -> JsonResponse:
     """Record customer delivery via PKG_SLA_OPS.record_customer_delivery."""
-    try:
-        body = parse_json_body(request)
-        result = write_service.deliver_shipment(getattr(request, 'auth_user'), order_id, body)
-    except ValueError as exc:
-        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
-    except write_service.ValidationError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    except oracle_service.OracleServiceError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    return json_ok(result)
+    return _exec_write(
+        lambda: write_service.deliver_shipment(getattr(request, 'auth_user'), order_id, parse_json_body(request))
+    )
 
 
 @csrf_exempt
@@ -212,14 +186,12 @@ def shipment_deliver_view(request: HttpRequest, order_id: int) -> JsonResponse:
 @auth_service.require_auth(roles=('ADMIN', 'OFFICER', 'SELLER', 'CUSTOMER'))
 def sla_ledger_view(request: HttpRequest) -> JsonResponse:
     """Return role-scoped SLA strikes, fines, risk alerts, and buyer vouchers."""
-    try:
-        rows = read_service.get_sla_ledger(
+    return _exec_read(
+        lambda: read_service.get_sla_ledger(
             getattr(request, 'auth_user'),
             limit=read_service._safe_limit(request.GET.get('limit'), default=200),
         )
-    except oracle_service.OracleServiceError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    return json_ok(rows)
+    )
 
 
 @csrf_exempt
@@ -227,13 +199,11 @@ def sla_ledger_view(request: HttpRequest) -> JsonResponse:
 @auth_service.require_auth(roles=('ADMIN', 'OFFICER'))
 def etl_rejections_view(request: HttpRequest) -> JsonResponse:
     """Return quarantined staging ETL rows for ADMIN / OFFICER."""
-    try:
-        rows = read_service.get_etl_rejections(
+    return _exec_read(
+        lambda: read_service.get_etl_rejections(
             limit=read_service._safe_limit(request.GET.get('limit'), default=200),
         )
-    except oracle_service.OracleServiceError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    return json_ok(rows)
+    )
 
 
 @csrf_exempt
@@ -243,15 +213,13 @@ def audit_history_view(request: HttpRequest) -> JsonResponse:
     """Return system audit trail entries for ADMIN / OFFICER."""
     table_name = request.GET.get('table_name') or request.GET.get('table') or ''
     action = request.GET.get('action') or ''
-    try:
-        rows = read_service.get_audit_history(
+    return _exec_read(
+        lambda: read_service.get_audit_history(
             table_name=table_name,
             action=action,
             limit=read_service._safe_limit(request.GET.get('limit'), default=200),
         )
-    except oracle_service.OracleServiceError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    return json_ok(rows)
+    )
 
 
 @csrf_exempt
@@ -261,13 +229,11 @@ def products_view(request: HttpRequest) -> JsonResponse:
     """List marketplace products (GET) or create via PKG_CRUD_OPS (POST)."""
     user = getattr(request, 'auth_user')
     if request.method == 'GET':
-        try:
-            rows = read_service.get_products(
+        return _exec_read(
+            lambda: read_service.get_products(
                 limit=read_service._safe_limit(request.GET.get('limit'), default=200),
             )
-        except oracle_service.OracleServiceError as exc:
-            return JsonResponse(exc.to_payload(), status=exc.status)
-        return json_ok(rows)
+        )
 
     if user['user_role'] not in ('SELLER', 'ADMIN'):
         return json_error(
@@ -275,16 +241,7 @@ def products_view(request: HttpRequest) -> JsonResponse:
             code='FORBIDDEN',
             status=403,
         )
-    try:
-        body = parse_json_body(request)
-        result = write_service.create_product(user, body)
-    except ValueError as exc:
-        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
-    except write_service.ValidationError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    except oracle_service.OracleServiceError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    return json_ok(result, status=201)
+    return _exec_write(lambda: write_service.create_product(user, parse_json_body(request)), success_status=201)
 
 
 @csrf_exempt
@@ -293,19 +250,9 @@ def products_view(request: HttpRequest) -> JsonResponse:
 def product_detail_view(request: HttpRequest, product_id: int) -> JsonResponse:
     """Update product price/weight via PKG_CRUD_OPS or delete product via Oracle PL/SQL."""
     user = getattr(request, 'auth_user')
-    try:
-        if request.method in ('PUT', 'PATCH'):
-            body = parse_json_body(request)
-            result = write_service.update_product(user, product_id, body)
-        else:
-            result = write_service.delete_product(user, product_id)
-    except ValueError as exc:
-        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
-    except write_service.ValidationError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    except oracle_service.OracleServiceError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    return json_ok(result)
+    if request.method in ('PUT', 'PATCH'):
+        return _exec_write(lambda: write_service.update_product(user, product_id, parse_json_body(request)))
+    return _exec_write(lambda: write_service.delete_product(user, product_id))
 
 
 @csrf_exempt
@@ -313,13 +260,57 @@ def product_detail_view(request: HttpRequest, product_id: int) -> JsonResponse:
 @auth_service.require_auth(roles=('CUSTOMER', 'ADMIN'))
 def reviews_view(request: HttpRequest) -> JsonResponse:
     """Submit a 1-5 order review via PKG_CRUD_OPS.submit_review."""
-    try:
-        body = parse_json_body(request)
-        result = write_service.submit_review(getattr(request, 'auth_user'), body)
-    except ValueError as exc:
-        return json_error(str(exc), code='VALIDATION_ERROR', status=400)
-    except write_service.ValidationError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    except oracle_service.OracleServiceError as exc:
-        return JsonResponse(exc.to_payload(), status=exc.status)
-    return json_ok(result)
+    return _exec_write(lambda: write_service.submit_review(getattr(request, 'auth_user'), parse_json_body(request)))
+
+
+@csrf_exempt
+@require_POST
+@auth_service.require_auth(roles=('SELLER', 'ADMIN'))
+def seller_withdraw_view(request: HttpRequest, seller_id: int) -> JsonResponse:
+    """Withdraw seller payout via PKG_SLA_OPS.withdraw_seller_payout."""
+    return _exec_write(
+        lambda: write_service.withdraw_seller_payout(getattr(request, 'auth_user'), seller_id, parse_json_body(request))
+    )
+
+
+@csrf_exempt
+@require_POST
+@auth_service.require_auth(roles=('ADMIN',))
+def seller_reinstate_view(request: HttpRequest, seller_id: int) -> JsonResponse:
+    """Reinstate a suspended seller via PKG_SLA_OPS.reinstate_seller."""
+    return _exec_write(lambda: write_service.reinstate_seller(getattr(request, 'auth_user'), seller_id))
+
+
+@csrf_exempt
+@require_POST
+@auth_service.require_auth(roles=('OFFICER', 'ADMIN'))
+def etl_run_view(request: HttpRequest) -> JsonResponse:
+    """Trigger Oracle PKG_ETL_OLIST.run_etl_cleaning."""
+    return _exec_write(lambda: write_service.run_etl_cleaning(getattr(request, 'auth_user'), parse_json_body(request)))
+
+
+@csrf_exempt
+@require_http_methods(['GET', 'POST'])
+@auth_service.require_auth(roles=('ADMIN',))
+def users_view(request: HttpRequest) -> JsonResponse:
+    """List system users (GET) or create a new user (POST) for ADMIN."""
+    if request.method == 'GET':
+        return _exec_read(
+            lambda: read_service.get_users(
+                limit=read_service._safe_limit(request.GET.get('limit'), default=200),
+            )
+        )
+    return _exec_write(
+        lambda: write_service.create_user(getattr(request, 'auth_user'), parse_json_body(request)),
+        success_status=201,
+    )
+
+
+@csrf_exempt
+@require_http_methods(['PATCH'])
+@auth_service.require_auth(roles=('ADMIN',))
+def user_status_view(request: HttpRequest, user_id: int) -> JsonResponse:
+    """Update a user's account_status via PKG_CRUD_OPS.set_user_status."""
+    return _exec_write(
+        lambda: write_service.set_user_status(getattr(request, 'auth_user'), user_id, parse_json_body(request))
+    )

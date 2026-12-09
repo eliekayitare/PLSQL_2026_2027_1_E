@@ -327,3 +327,34 @@ def get_products(limit: int = 200) -> list[dict[str, Any]]:
         if row.get('seller_id') is not None:
             row['seller_id'] = int(row['seller_id'])
     return rows
+
+
+def get_users(limit: int = 200) -> list[dict[str, Any]]:
+    """Return all system users and their linked entity IDs for ADMIN."""
+    safe_lim = _safe_limit(limit)
+    rows = oracle_service.fetch_all(
+        """
+        SELECT
+            u.user_id,
+            u.username,
+            u.full_name,
+            u.email,
+            u.user_role,
+            u.account_status,
+            COALESCE(s.seller_id, c.customer_id, cp.courier_id) AS entity_id,
+            u.created_at
+        FROM app_users u
+        LEFT JOIN sellers s ON s.user_id = u.user_id
+        LEFT JOIN customers c ON c.user_id = u.user_id
+        LEFT JOIN courier_partners cp ON cp.user_id = u.user_id
+        ORDER BY u.user_id ASC
+        FETCH FIRST :lim ROWS ONLY
+        """,
+        {'lim': safe_lim},
+    )
+    for row in rows:
+        if row.get('user_id') is not None:
+            row['user_id'] = int(row['user_id'])
+        if row.get('entity_id') is not None:
+            row['entity_id'] = int(row['entity_id'])
+    return rows

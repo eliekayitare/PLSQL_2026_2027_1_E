@@ -809,3 +809,150 @@ class ProductAndReviewTests(SimpleTestCase):
         )
         self.assertEqual(err_resp.status_code, 400)
         self.assertEqual(err_resp.json()['code'], 'ORA-20005')
+
+
+class AdminAndSellerOpsTests(SimpleTestCase):
+    def setUp(self) -> None:
+        self.client = Client()
+        auth_service.clear_revoked_tokens()
+
+    def _auth_header(self, user: dict) -> str:
+        return f'Bearer {auth_service.issue_token(user)}'
+
+    @patch('api.services.write_service.oracle_service.call_proc')
+    @patch('api.services.write_service.oracle_service.fetch_one')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_seller_withdraw_uses_balance_fallback_and_surfaces_ora_20004(
+        self, mock_auth: MagicMock, mock_fetch_one: MagicMock, mock_call_proc: MagicMock
+    ) -> None:
+        seller = _make_user(3, 'SELLER', entity_id=7, username='seller1')
+        mock_auth.return_value = seller
+        mock_fetch_one.return_value = {'payout_balance': 250.0}
+
+        ok_resp = self.client.post('/api/sellers/7/withdraw', HTTP_AUTHORIZATION=self._auth_header(seller))
+        self.assertEqual(ok_resp.status_code, 200)
+        mock_call_proc.assert_called_once_with(
+            'pkg_sla_ops.withdraw_seller_payout',
+            in_params={'p_actor_user_id': 3, 'p_seller_id': 7, 'p_amount': 250.0},
+            commit=True,
+        )
+
+        # Ownership check for another seller ID
+        deny_resp = self.client.post('/api/sellers/8/withdraw', HTTP_AUTHORIZATION=self._auth_header(seller))
+        self.assertEqual(deny_resp.status_code, 403)
+
+        # Suspended seller ORA-20004 surfaced
+        mock_call_proc.side_effect = oracle_service.OracleServiceError(
+            'Payout Frozen: Seller account is SUSPENDED.', code='ORA-20004', status=400
+        )
+        err_resp = self.client.post(
+            '/api/sellers/7/withdraw',
+            data=json.dumps({'amount': 100}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(seller),
+        )
+        self.assertEqual(err_resp.status_code, 400)
+        self.assertEqual(err_resp.json()['code'], 'ORA-20004')
+
+    @patch('api.services.write_service.oracle_service.call_proc')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_reinstate_seller_requires_admin_and_calls_pkg_sla_ops(
+        self, mock_auth: MagicMock, mock_call_proc: MagicMock
+    ) -> None:
+        seller = _make_user(3, 'SELLER', entity_id=7, username='seller1')
+        mock_auth.return_value = seller
+        deny = self.client.post('/api/sellers/7/reinstate', HTTP_AUTHORIZATION=self._auth_header(seller))
+        self.assertEqual(deny.status_code, 403)
+
+        admin = _make_user(1, 'ADMIN', username='admin1')
+        mock_auth.return_value = admin
+        ok = self.client.post('/api/sellers/7/reinstate', HTTP_AUTHORIZATION=self._auth_header(admin))
+        self.assertEqual(ok.status_code, 200)
+        mock_call_proc.assert_called_once_with(
+            'pkg_sla_ops.reinstate_seller',
+            in_params={'p_actor_user_id': 1, 'p_seller_id': 7},
+            commit=True,
+        )
+
+    @patch('api.services.write_service.oracle_service.execute_plsql')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_etl_run_calls_pkg_etl_olist_for_officer_and_blocks_customer(
+        self, mock_auth: MagicMock, mock_plsql: MagicMock
+    ) -> None:
+        officer = _make_user(2, 'OFFICER', username='officer1')
+        mock_auth.return_value = officer
+        ok = self.client.post('/api/etl/run', HTTP_AUTHORIZATION=self._auth_header(officer))
+        self.assertEqual(ok.status_code, 200)
+        plsql, kwargs = mock_plsql.call_args.args[0], mock_plsql.call_args.kwargs
+        self.assertIn('pkg_etl_olist.run_etl_cleaning', plsql)
+        self.assertEqual(kwargs['bind_params'], {'p_actor_user_id': 2, 'p_batch_limit': 500})
+
+        customer = _make_user(5, 'CUSTOMER', entity_id=14, username='buyer1')
+        mock_auth.return_value = customer
+        deny = self.client.post('/api/etl/run', HTTP_AUTHORIZATION=self._auth_header(customer))
+        self.assertEqual(deny.status_code, 403)
+
+    @patch('api.services.write_service.oracle_service.execute_plsql')
+    @patch('api.services.read_service.oracle_service.fetch_all')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_users_list_create_and_status_toggle_for_admin(
+        self, mock_auth: MagicMock, mock_fetch_all: MagicMock, mock_plsql: MagicMock
+    ) -> None:
+        admin = _make_user(1, 'ADMIN', username='admin1')
+        mock_auth.return_value = admin
+        mock_fetch_all.return_value = [
+            {
+                'user_id': 1.0,
+                'username': 'admin1',
+                'full_name': 'System Admin',
+                'email': 'admin@sla-market.local',
+                'user_role': 'ADMIN',
+                'account_status': 'ACTIVE',
+                'entity_id': None,
+                'created_at': '2026-12-09',
+            }
+        ]
+
+        list_resp = self.client.get('/api/users', HTTP_AUTHORIZATION=self._auth_header(admin))
+        self.assertEqual(list_resp.status_code, 200)
+        self.assertEqual(list_resp.json()[0]['user_id'], 1)
+
+        mock_plsql.return_value = {'o_user_id': 22.0}
+        create_resp = self.client.post(
+            '/api/users',
+            data=json.dumps(
+                {
+                    'username': 'seller2',
+                    'full_name': 'Second Seller',
+                    'password': 'Password123!',
+                    'user_role': 'SELLER',
+                }
+            ),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(admin),
+        )
+        self.assertEqual(create_resp.status_code, 201)
+        self.assertEqual(create_resp.json()['user_id'], 22)
+        bind_params = mock_plsql.call_args.kwargs['bind_params']
+        self.assertEqual(bind_params['p_password_hash'], auth_service.hash_password_sha256('Password123!'))
+
+    @patch('api.services.write_service.oracle_service.call_proc')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_user_status_patch_calls_pkg_crud_ops(
+        self, mock_auth: MagicMock, mock_call_proc: MagicMock
+    ) -> None:
+        admin = _make_user(1, 'ADMIN', username='admin1')
+        mock_auth.return_value = admin
+
+        resp = self.client.patch(
+            '/api/users/6/status',
+            data=json.dumps({'account_status': 'INACTIVE'}),
+            content_type='application/json',
+            HTTP_AUTHORIZATION=self._auth_header(admin),
+        )
+        self.assertEqual(resp.status_code, 200)
+        mock_call_proc.assert_called_once_with(
+            'pkg_crud_ops.set_user_status',
+            in_params={'p_actor_user_id': 1, 'p_target_uid': 6, 'p_new_status': 'INACTIVE'},
+            commit=True,
+        )

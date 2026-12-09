@@ -6,7 +6,7 @@ from typing import Any
 
 import oracledb
 
-from api.services import oracle_service
+from api.services import auth_service, oracle_service
 
 
 class ValidationError(Exception):
@@ -453,3 +453,172 @@ def submit_review(user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
         commit=True,
     )
     return {'ok': True, 'order_id': order_id, 'review_score': score, 'message': 'Review submitted.'}
+
+
+def withdraw_seller_payout(user: dict[str, Any], seller_id: int, body: dict[str, Any]) -> dict[str, Any]:
+    """Call PKG_SLA_OPS.withdraw_seller_payout (surfaces ORA-20004 if suspended or invalid)."""
+    actor_user_id = int(user['user_id'])
+    if user['user_role'] == 'SELLER' and user.get('entity_id') is not None and int(user['entity_id']) != int(seller_id):
+        raise ValidationError(
+            'Access Denied: Sellers can only withdraw from their own payout balance.',
+            code='FORBIDDEN',
+            status=403,
+        )
+
+    raw_amount = body.get('amount')
+    if raw_amount is not None and raw_amount != '':
+        try:
+            amount = float(raw_amount)
+        except (TypeError, ValueError) as exc:
+            raise ValidationError('amount must be a valid number.') from exc
+    else:
+        row = oracle_service.fetch_one(
+            'SELECT payout_balance FROM sellers WHERE seller_id = :sid',
+            {'sid': int(seller_id)},
+        )
+        if row is None:
+            raise ValidationError(f'Seller not found: {seller_id}', code='NOT_FOUND', status=404)
+        amount = float(row.get('payout_balance') or 0)
+
+    oracle_service.call_proc(
+        'pkg_sla_ops.withdraw_seller_payout',
+        in_params={
+            'p_actor_user_id': actor_user_id,
+            'p_seller_id': int(seller_id),
+            'p_amount': amount,
+        },
+        commit=True,
+    )
+    return {
+        'ok': True,
+        'seller_id': int(seller_id),
+        'amount': amount,
+        'message': f'Payout withdrawal of {amount:.2f} processed for seller #{seller_id}.',
+    }
+
+
+def reinstate_seller(user: dict[str, Any], seller_id: int) -> dict[str, Any]:
+    """Call PKG_SLA_OPS.reinstate_seller to restore ACTIVE status and reset strikes."""
+    actor_user_id = int(user['user_id'])
+    oracle_service.call_proc(
+        'pkg_sla_ops.reinstate_seller',
+        in_params={'p_actor_user_id': actor_user_id, 'p_seller_id': int(seller_id)},
+        commit=True,
+    )
+    return {'ok': True, 'seller_id': int(seller_id), 'message': f'Seller #{seller_id} reinstated.'}
+
+
+def run_etl_cleaning(user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """Run PKG_ETL_OLIST.run_etl_cleaning after PKG_AUTH.assert_role('OFFICER')."""
+    actor_user_id = int(user['user_id'])
+    raw_limit = body.get('batch_limit', 500)
+    batch_limit = _to_int(raw_limit if raw_limit not in (None, '') else 500, 'batch_limit')
+
+    plsql = """
+    BEGIN
+        pkg_auth.assert_role(:p_actor_user_id, 'OFFICER');
+        pkg_etl_olist.run_etl_cleaning(:p_actor_user_id, :p_batch_limit);
+    END;
+    """
+    oracle_service.execute_plsql(
+        plsql,
+        bind_params={'p_actor_user_id': actor_user_id, 'p_batch_limit': batch_limit},
+        commit=True,
+    )
+    return {'ok': True, 'batch_limit': batch_limit, 'message': 'Staging ETL cleaning completed.'}
+
+
+def create_user(user: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """Create a new APP_USERS account (and role profile) via Oracle PL/SQL."""
+    actor_user_id = int(user['user_id'])
+    username = str(body.get('username') or '').strip()
+    full_name = str(body.get('full_name') or '').strip()
+    password = str(body.get('password') or '')
+    user_role = str(body.get('user_role') or 'CUSTOMER').strip().upper()
+    email = str(body.get('email') or f'{username}@sla-market.local').strip()
+
+    if not username or not full_name or not password:
+        raise ValidationError('username, full_name, and password are required.')
+    if user_role not in ('ADMIN', 'OFFICER', 'SELLER', 'COURIER', 'CUSTOMER'):
+        raise ValidationError(f'Invalid user_role: {user_role}')
+
+    pw_hash = auth_service.hash_password_sha256(password)
+    city = str(body.get('city') or 'Kigali').strip()
+    state_code = str(body.get('state_code') or 'RW').strip()[:10]
+    shop_name = str(body.get('shop_name') or f'{full_name} Shop').strip()
+    vehicle_type = str(body.get('vehicle_type') or 'VAN').strip().upper()
+    max_weight_g = float(body.get('max_weight_g') or (20000 if vehicle_type == 'MOTORBIKE' else 250000))
+
+    plsql = """
+    DECLARE
+        v_uid NUMBER;
+    BEGIN
+        pkg_auth.assert_role(:p_actor_user_id, 'ADMIN');
+
+        INSERT INTO app_users (username, password_hash, full_name, email, user_role, account_status)
+        VALUES (:p_username, :p_password_hash, :p_full_name, :p_email, :p_user_role, 'ACTIVE')
+        RETURNING user_id INTO v_uid;
+
+        IF :p_user_role = 'SELLER' THEN
+            INSERT INTO sellers (user_id, shop_name, city, state_code, payout_balance)
+            VALUES (v_uid, :p_shop_name, :p_city, :p_state_code, 0);
+        ELSIF :p_user_role = 'CUSTOMER' THEN
+            INSERT INTO customers (user_id, city, state_code)
+            VALUES (v_uid, :p_city, :p_state_code);
+        ELSIF :p_user_role = 'COURIER' THEN
+            INSERT INTO courier_partners (user_id, company_name, vehicle_type, max_weight_g)
+            VALUES (v_uid, :p_full_name, :p_vehicle_type, :p_max_weight_g);
+        END IF;
+
+        :o_user_id := v_uid;
+    END;
+    """
+    out = oracle_service.execute_plsql(
+        plsql,
+        bind_params={
+            'p_actor_user_id': actor_user_id,
+            'p_username': username,
+            'p_password_hash': pw_hash,
+            'p_full_name': full_name,
+            'p_email': email,
+            'p_user_role': user_role,
+            'p_shop_name': shop_name,
+            'p_city': city,
+            'p_state_code': state_code,
+            'p_vehicle_type': vehicle_type,
+            'p_max_weight_g': max_weight_g,
+        },
+        out_types={'o_user_id': oracledb.NUMBER},
+        commit=True,
+    )
+    return {
+        'ok': True,
+        'user_id': int(out['o_user_id']),
+        'username': username,
+        'user_role': user_role,
+        'message': f'User {full_name} created.',
+    }
+
+
+def set_user_status(user: dict[str, Any], target_user_id: int, body: dict[str, Any]) -> dict[str, Any]:
+    """Call PKG_CRUD_OPS.set_user_status to toggle ACTIVE / INACTIVE / SUSPENDED."""
+    actor_user_id = int(user['user_id'])
+    new_status = str(body.get('account_status') or body.get('status') or '').strip().upper()
+    if not new_status:
+        raise ValidationError('account_status is required.')
+
+    oracle_service.call_proc(
+        'pkg_crud_ops.set_user_status',
+        in_params={
+            'p_actor_user_id': actor_user_id,
+            'p_target_uid': int(target_user_id),
+            'p_new_status': new_status,
+        },
+        commit=True,
+    )
+    return {
+        'ok': True,
+        'user_id': int(target_user_id),
+        'account_status': new_status,
+        'message': f'User #{target_user_id} set to {new_status}.',
+    }
