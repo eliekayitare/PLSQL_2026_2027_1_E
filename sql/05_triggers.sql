@@ -206,10 +206,13 @@ END;
 CREATE OR REPLACE TRIGGER trg_vehicles_count_sync
 AFTER INSERT OR DELETE ON vehicles
 FOR EACH ROW
+DECLARE
+  l_delta PLS_INTEGER;
 BEGIN
   IF pkg_security.g_bulk_load THEN RETURN; END IF;
+  l_delta := CASE WHEN INSERTING THEN 1 ELSE -1 END;   -- INSERTING is PL/SQL only, not SQL
   UPDATE collisions
-     SET number_of_vehicles = number_of_vehicles + CASE WHEN INSERTING THEN 1 ELSE -1 END
+     SET number_of_vehicles = number_of_vehicles + l_delta
    WHERE collision_index = NVL(:NEW.collision_index, :OLD.collision_index);
 END;
 /
@@ -217,10 +220,13 @@ END;
 CREATE OR REPLACE TRIGGER trg_casualties_count_sync
 AFTER INSERT OR DELETE ON casualties
 FOR EACH ROW
+DECLARE
+  l_delta PLS_INTEGER;
 BEGIN
   IF pkg_security.g_bulk_load THEN RETURN; END IF;
+  l_delta := CASE WHEN INSERTING THEN 1 ELSE -1 END;   -- INSERTING is PL/SQL only, not SQL
   UPDATE collisions
-     SET number_of_casualties = number_of_casualties + CASE WHEN INSERTING THEN 1 ELSE -1 END
+     SET number_of_casualties = number_of_casualties + l_delta
    WHERE collision_index = NVL(:NEW.collision_index, :OLD.collision_index);
 END;
 /

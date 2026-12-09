@@ -163,7 +163,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_admin AS
   BEGIN
     pkg_security.require_role('ADMIN');
     OPEN l_rc FOR
-      SELECT u.user_id, u.username, u.full_name, u.email, r.role_code AS role, u.is_active,
+      SELECT u.user_id, u.username, u.full_name, u.email, r.role_code, u.is_active,
              u.failed_logins, u.last_login, u.created_by, u.created_at
         FROM app_users u JOIN roles r ON r.role_id = u.role_id
        ORDER BY u.user_id;
