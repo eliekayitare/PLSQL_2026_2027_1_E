@@ -8,7 +8,7 @@ from django.http import HttpRequest, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from api.services import auth_service, oracle_service, read_service, write_service
+from api.services import analytics_service, auth_service, oracle_service, read_service, write_service
 
 
 def json_ok(data: Any = None, status: int = 200) -> JsonResponse:
@@ -314,3 +314,11 @@ def user_status_view(request: HttpRequest, user_id: int) -> JsonResponse:
     return _exec_write(
         lambda: write_service.set_user_status(getattr(request, 'auth_user'), user_id, parse_json_body(request))
     )
+
+
+@csrf_exempt
+@require_GET
+@auth_service.require_auth(roles=('ADMIN', 'OFFICER', 'SELLER'))
+def analytics_view(request: HttpRequest) -> JsonResponse:
+    """Compute delivery analytics and ML transit-day predictions."""
+    return _exec_read(lambda: analytics_service.get_analytics(getattr(request, 'auth_user')))

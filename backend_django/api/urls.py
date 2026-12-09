@@ -24,6 +24,7 @@ urlpatterns = [
     path('etl/run', views.etl_run_view, name='api-etl-run'),
     path('etl/rejections', views.etl_rejections_view, name='api-etl-rejections'),
     path('audit-history', views.audit_history_view, name='api-audit-history'),
+    path('analytics', views.analytics_view, name='api-analytics'),
     path('users', views.users_view, name='api-users'),
     path('users/<int:user_id>/status', views.user_status_view, name='api-user-status'),
 ]

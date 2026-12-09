@@ -956,3 +956,118 @@ class AdminAndSellerOpsTests(SimpleTestCase):
             in_params={'p_actor_user_id': 1, 'p_target_uid': 6, 'p_new_status': 'INACTIVE'},
             commit=True,
         )
+
+
+class AnalyticsEndpointTests(SimpleTestCase):
+    def setUp(self) -> None:
+        self.client = Client()
+        auth_service.clear_revoked_tokens()
+
+    def _auth_header(self, user: dict) -> str:
+        return f'Bearer {auth_service.issue_token(user)}'
+
+    def _sample_ml_rows(self) -> list[dict]:
+        rows = []
+        for i in range(18):
+            rows.append(
+                {
+                    'order_id': i + 1,
+                    'order_status': 'DELIVERED',
+                    'purchase_timestamp': '2026-11-01T10:00:00',
+                    'promised_delivery_date': '2026-11-06',
+                    'actual_delivery_at': f'2026-11-{3 + (i % 6):02d}T10:00:00',
+                    'weight_g': 400 + i * 250,
+                    'price': 50 + i * 10,
+                    'freight_value': 12 + (i % 5) * 3,
+                    'seller_state': 'SP',
+                    'buyer_state': 'SP' if i % 2 == 0 else 'RJ',
+                }
+            )
+        # Open shipment that should be scored and flagged DELAY_RISK_WARNING (promised in 1 day vs >2 day pred)
+        rows.append(
+            {
+                'order_id': 999,
+                'order_status': 'IN_TRANSIT',
+                'purchase_timestamp': '2026-12-01T10:00:00',
+                'promised_delivery_date': '2026-12-02',
+                'actual_delivery_at': None,
+                'weight_g': 4500,
+                'price': 200,
+                'freight_value': 30,
+                'seller_state': 'SP',
+                'buyer_state': 'BA',
+            }
+        )
+        return rows
+
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_analytics_blocks_customer_and_courier_403(self, mock_auth: MagicMock) -> None:
+        for role in ('CUSTOMER', 'COURIER'):
+            user = _make_user(5, role, entity_id=14, username=role.lower())
+            mock_auth.return_value = user
+            resp = self.client.get('/api/analytics', HTTP_AUTHORIZATION=self._auth_header(user))
+            self.assertEqual(resp.status_code, 403)
+
+    @patch('api.services.analytics_service.oracle_service.execute_dml')
+    @patch('api.services.analytics_service.oracle_service.fetch_all')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_analytics_trains_models_updates_shipments_and_returns_charts(
+        self, mock_auth: MagicMock, mock_fetch_all: MagicMock, mock_execute_dml: MagicMock
+    ) -> None:
+        officer = _make_user(2, 'OFFICER', username='officer1')
+        mock_auth.return_value = officer
+        mock_execute_dml.return_value = 1
+
+        delay_stats = [
+            {'category_name': 'electronics', 'buyer_state': 'RJ', 'seller_state': 'SP', 'total_orders': 12, 'avg_delivery_days': 6.4, 'late_orders': 3},
+        ]
+        monthly_trends = [
+            {'order_month': '2026-11', 'order_count': 18, 'avg_handover_hours': 22.5, 'avg_transit_days': 4.2},
+        ]
+        seller_sla = [
+            {'seller_id': 7, 'shop_name': 'Prime Shop', 'seller_state': 'SP', 'seller_status': 'ACTIVE', 'monthly_strikes': 2, 'total_orders': 18, 'late_handovers': 2, 'total_fines': 25.0},
+        ]
+        mock_fetch_all.side_effect = [delay_stats, monthly_trends, seller_sla, self._sample_ml_rows()]
+
+        resp = self.client.get('/api/analytics', HTTP_AUTHORIZATION=self._auth_header(officer))
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertTrue(body['ok'])
+        self.assertEqual(body['data_source'], 'oracle')
+        self.assertGreaterEqual(len(body['series']), 3)
+        self.assertEqual(len(body['models']), 2)
+        self.assertEqual({m['model'] for m in body['models']}, {'Linear Regression', 'Random Forest Regressor'})
+        self.assertEqual(body['updated_shipments'], 1)
+        self.assertEqual(body['flagged_warnings'], 1)
+        mock_execute_dml.assert_called_once()
+        dml_params = mock_execute_dml.call_args.args[1]
+        self.assertEqual(dml_params['oid'], 999)
+        self.assertEqual(dml_params['flag'], 'DELAY_RISK_WARNING')
+
+    @patch('api.services.analytics_service.load_olist_csv_sample')
+    @patch('api.services.analytics_service.oracle_service.execute_dml')
+    @patch('api.services.analytics_service.oracle_service.fetch_all')
+    @patch('api.services.auth_service.fetch_active_user')
+    def test_analytics_uses_csv_fallback_when_oracle_history_sparse(
+        self,
+        mock_auth: MagicMock,
+        mock_fetch_all: MagicMock,
+        mock_execute_dml: MagicMock,
+        mock_csv_loader: MagicMock,
+    ) -> None:
+        import pandas as pd
+
+        admin = _make_user(1, 'ADMIN', username='admin1')
+        mock_auth.return_value = admin
+        mock_execute_dml.return_value = 0
+
+        # Empty Oracle views + sparse Oracle orders, plus synthetic CSV fallback
+        mock_fetch_all.side_effect = [[], [], [], []]
+        mock_csv_loader.return_value = pd.DataFrame(self._sample_ml_rows()[:18])
+
+        resp = self.client.get('/api/analytics', HTTP_AUTHORIZATION=self._auth_header(admin))
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertEqual(body['data_source'], 'oracle+olist_csv_fallback')
+        self.assertEqual(len(body['models']), 2)
+        mock_csv_loader.assert_called_once()
