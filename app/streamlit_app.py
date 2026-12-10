@@ -388,13 +388,17 @@ def page_hotspots():
     d["label"] = d.rank_no.astype(int).astype(str)
     layer = pdk.Layer("ScatterplotLayer", data=d, get_position="[centre_lon, centre_lat]", get_radius="radius",
                       get_fill_color="[r, g, b, 170]", get_line_color=[80, 0, 0], line_width_min_pixels=1,
-                      stroked=True, pickable=True)
-    view = pdk.ViewState(latitude=float(d.centre_lat.mean()), longitude=float(d.centre_lon.mean()),
-                         zoom=5.2 if len(d) > 15 else 9, pitch=0)
+                      radius_min_pixels=5, radius_max_pixels=40, stroked=True, pickable=True)
+    # rank numbers on the top 10 so you can match the map to the table
+    labels = pdk.Layer("TextLayer", data=d.head(10), get_position="[centre_lon, centre_lat]", get_text="label",
+                       get_size=14, get_color=[20, 20, 20], get_pixel_offset=[0, -16], font_weight=700)
+    # zoom to fit the squares we found (London only for "total harm", the whole country for "severity")
+    view = pdk.data_utils.compute_view(d[["centre_lon", "centre_lat"]].values.tolist(), view_proportion=0.9)
+    view.zoom = min(max(view.zoom, 5), 12)
     tooltip = {"html": "<b>#{rank_no} {local_authority}</b><br/>{main_road}<br/>{collisions} collisions · "
                        "{fatal} fatal · {serious} serious<br/>risk {risk_score} · KSI {ksi_pct}%",
                "style": {"fontSize": "12px"}}
-    st.pydeck_chart(pdk.Deck(layers=[layer], initial_view_state=view, tooltip=tooltip, map_style="light"),
+    st.pydeck_chart(pdk.Deck(layers=[layer, labels], initial_view_state=view, tooltip=tooltip, map_style="light"),
                     height=520)
     st.caption("Circle size = risk score (fatal×10 + serious×3 + slight). Colour = share killed or seriously injured "
                "(yellow = low, dark red = high). Hover a circle for details.")
