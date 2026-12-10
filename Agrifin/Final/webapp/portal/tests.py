@@ -8,7 +8,7 @@ from unittest.mock import patch
 import oracledb
 from django.conf import settings
 from django.core.management import CommandError, call_command
-from django.test import Client, SimpleTestCase
+from django.test import Client, SimpleTestCase, override_settings
 from django.urls import reverse
 
 from . import assistant, auth, db, services
@@ -787,6 +787,27 @@ class PortalApiTests(SimpleTestCase):
         )
 
         self.assertEqual(response.status_code, 403)
+
+    @override_settings(CSRF_TRUSTED_ORIGINS=["http://127.0.0.1:5173"])
+    def test_api_login_accepts_session_csrf_token_from_vite_origin(self):
+        client = Client(enforce_csrf_checks=True)
+        session_response = client.get(reverse("api_session"))
+        csrf_token = session_response.json()["csrfToken"]
+
+        with patch("portal.api.auth.authenticate_and_create_session", return_value=None):
+            response = client.post(
+                reverse("api_login"),
+                data=json.dumps({"username": "demo", "password": "invalid"}),
+                content_type="application/json",
+                HTTP_ORIGIN="http://127.0.0.1:5173",
+                HTTP_X_CSRFTOKEN=csrf_token,
+            )
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(
+            response.json()["error"],
+            "The username or password is incorrect.",
+        )
 
     @patch("portal.api.services.fetch_harvest_form_options")
     @patch("portal.api.services.fetch_report")

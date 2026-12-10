@@ -104,8 +104,12 @@ Set-Location Agrifin\Final\webapp
 ```
 
 Open `http://127.0.0.1:8000/`. Django serves the React shell and API; Vite
-serves the React modules and proxies API requests during development. For a
-production/static build instead, run `npm.cmd run build` in
+serves the React modules and proxies `/api/` requests to Django during
+development. You can use `http://127.0.0.1:5173/` to preview Vite directly,
+but it is the same app, not a second backend or separate login. Prefer the
+Django URL for the demo, and use the same host spelling (`127.0.0.1`) in both
+URLs so the browser uses the same cookies. For a production/static build
+instead, run `npm.cmd run build` in
 `Agrifin\Final\Agrifin-frontend`; Vite writes the bundle into
 `webapp/static/portal-ui/`. Then run Django with `DJANGO_DEBUG=False` behind
 HTTPS and run `manage.py collectstatic` as part of deployment.

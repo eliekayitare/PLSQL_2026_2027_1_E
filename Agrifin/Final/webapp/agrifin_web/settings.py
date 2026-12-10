@@ -88,6 +88,13 @@ ORACLE_POOL_MAX = int(os.getenv("ORACLE_POOL_MAX", "4"))
 FRONTEND_DEV_SERVER_URL = os.getenv(
     "FRONTEND_DEV_SERVER_URL", "http://127.0.0.1:5173"
 )
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+if DEBUG and FRONTEND_DEV_SERVER_URL not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append(FRONTEND_DEV_SERVER_URL)
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"

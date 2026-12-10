@@ -59,7 +59,6 @@ export async function signIn(
 
 export async function signOut(): Promise<void> {
   await request<void>('/api/v1/logout/', { method: 'DELETE' })
-  csrfToken = ''
 }
 
 export async function request<T>(
