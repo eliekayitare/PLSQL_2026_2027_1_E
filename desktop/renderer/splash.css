@@ -1,0 +1,10 @@
+/* Splash: white, logo, a sliding blue bar (CSS animation, so it moves while Electron loads). */
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+       font: 13px "Segoe UI", system-ui, sans-serif; background: #fff; color: #4B5563;
+       user-select: none; -webkit-app-region: drag; }   /* frameless window: drag it anywhere */
+.logo { width: 300px; }
+.name { margin: 10px 0 18px; font-size: 15px; font-weight: 600; color: #0B3D91; }
+.bar { width: 240px; height: 4px; background: #EAF1FB; border-radius: 2px; overflow: hidden; }
+.slider { width: 35%; height: 100%; background: #105CAF; border-radius: 2px; animation: slide 1.1s ease-in-out infinite; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+.status { margin-top: 10px; font-size: 12px; }

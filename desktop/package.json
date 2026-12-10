@@ -1,0 +1,60 @@
+{
+  "name": "uhis-desktop",
+  "version": "1.0.0",
+  "description": "URUGO-HIS desktop client: a thin Electron shell over URUGO_API.PKG_UHIS_API (no business logic here)",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "oracledb": "^26.1.0"
+  },
+  "productName": "URUGO-HIS",
+  "author": "Student 28321, AUCA INSY 8311",
+  "build": {
+    "appId": "rw.urugo.uhis.desktop",
+    "productName": "URUGO-HIS",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**",
+      "assets/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "URUGO-HIS"
+    },
+    "portable": {
+      "artifactName": "URUGO-HIS-portable-${version}.exe"
+    }
+  }
+}

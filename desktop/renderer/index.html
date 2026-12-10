@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- Only files of this app may load; no inline script, no web requests. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'">
+  <title>URUGO-HIS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== login ===== -->
+  <section id="login-screen" class="login">
+    <div class="login-brand">
+      <img src="../assets/logo.png" alt="URUGO-HIS" class="login-logo">
+      <p class="brand-title">URUGO Household Intelligence System</p>
+      <p class="brand-tag">From household data to budget decisions</p>
+    </div>
+    <div class="login-side">
+      <form id="login-form" class="login-form">
+        <h1>Sign in</h1>
+        <p class="lead">Use your UHIS account.</p>
+        <label>Username
+          <input type="text" id="username" autocomplete="off" required autofocus>
+        </label>
+        <label>Password
+          <input type="password" id="password" autocomplete="off" required>
+        </label>
+        <label>Database password <span class="hint">(URUGO_API, typed each time, never saved)</span>
+          <input type="password" id="db-password" autocomplete="off" required>
+        </label>
+        <button type="submit" class="primary big" id="login-btn">Log in</button>
+        <p id="login-error" class="error"></p>
+      </form>
+      <p class="foot">Every rule and role check runs in the database. &middot; INSY 8311 &middot; AUCA</p>
+    </div>
+  </section>
+
+  <!-- ===== application ===== -->
+  <section id="app-screen" class="app hidden">
+    <header>
+      <button id="menu-btn" class="icon-btn" title="Hide or show the menu">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <img src="../assets/icon.png" alt="" class="head-icon">
+      <span class="brand">URUGO-HIS</span>
+      <span id="live" class="live"><span class="dot"></span><span id="live-text">Live</span></span>
+      <div class="user-menu">
+        <button id="user-btn" class="user-btn" title="Your account">
+          <svg viewBox="0 0 24 24" class="person"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+          <span id="who" class="who"></span>
+          <svg viewBox="0 0 24 24" class="caret"><path d="M7 10l5 5 5-5"/></svg>
+        </button>
+        <div id="user-pop" class="user-pop hidden">
+          <div class="user-pop-head">
+            <svg viewBox="0 0 24 24" class="avatar"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+            <div><div id="who-name" class="who-name"></div><div id="who-role" class="who-role"></div></div>
+          </div>
+          <p class="user-pop-note">Your role decides what you see; the database checks it on every call.</p>
+          <button id="logout-btn" class="pop-item">
+            <svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Log out
+          </button>
+        </div>
+      </div>
+    </header>
+    <nav id="nav">
+      <button data-page="home" data-icon="home">Home</button>
+      <p class="nav-group">Questions</p>
+      <button data-page="need" data-icon="map">District need</button>
+      <button data-page="support" data-icon="hand">Support vs need</button>
+      <button data-page="forecast" data-icon="trend">Forecast and alerts <span id="badge-alerts" class="badge hidden"></span></button>
+      <p class="nav-group">Planning</p>
+      <button data-page="scenarios" data-icon="layers">Scenarios</button>
+      <button data-page="mutuelle" data-icon="shield">Mutuelle</button>
+      <button data-page="connections" data-icon="drop">Water and electricity</button>
+      <p class="nav-group">Administration</p>
+      <button data-page="admin" data-icon="users">Users, audit, imports</button>
+    </nav>
+    <main id="page"></main>
+
+    <!-- floating Ask UHIS: stays open across pages; answers arrive even if you move on -->
+    <div id="chat" class="chat hidden">
+      <div class="chat-head">
+        <span>Ask UHIS</span>
+        <span class="chat-sub">answers from the live data you may see</span>
+        <button id="chat-close" class="chat-x" title="Close">&times;</button>
+      </div>
+      <div id="chat-log" class="chat-log"></div>
+      <div id="chat-chips" class="chat-chips"></div>
+      <form id="chat-form" class="chat-form">
+        <textarea id="chat-input" rows="2" placeholder="e.g. Which districts have the greatest need?"></textarea>
+        <button type="submit" class="primary" id="chat-send">Send</button>
+      </form>
+    </div>
+    <button id="chat-fab" class="fab" title="Ask UHIS">
+      <svg viewBox="0 0 24 24" class="fab-icon"><path d="M4 5h16v11H9l-5 4z"/></svg>
+      <span id="fab-badge" class="fab-badge hidden"></span>
+    </button>
+    <div id="tooltip" class="tooltip hidden"></div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
