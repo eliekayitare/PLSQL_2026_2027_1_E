@@ -7,6 +7,11 @@
 -- List the four actions that callers can use.
 CREATE OR REPLACE PACKAGE admin_pkg AUTHID DEFINER AS
     PROCEDURE show_import(p_batch_id IN NUMBER);
+    PROCEDURE show_batches;
+    PROCEDURE show_history;
+    PROCEDURE approve_batch(p_batch_id IN NUMBER);
+    PROCEDURE clean_batch(p_batch_id IN NUMBER);
+    PROCEDURE link_hashtags(p_batch_id IN NUMBER);
 
     PROCEDURE set_user_access(
         p_username IN VARCHAR2,
@@ -59,6 +64,51 @@ CREATE OR REPLACE PACKAGE BODY admin_pkg AS
         WHEN NO_DATA_FOUND THEN
             RAISE_APPLICATION_ERROR(-20013, 'Your Oracle login is not registered.');
     END require_admin;
+
+    PROCEDURE show_batches IS
+    BEGIN
+        require_admin;
+        FOR batch IN (
+            SELECT batch_id, source_file, batch_status, staged_row_count
+            FROM import_batches ORDER BY batch_id DESC FETCH FIRST 20 ROWS ONLY
+        ) LOOP
+            DBMS_OUTPUT.PUT_LINE('Batch ' || batch.batch_id || ' | '
+                || batch.source_file || ' | ' || batch.batch_status
+                || ' | Staged: ' || batch.staged_row_count);
+        END LOOP;
+    END show_batches;
+
+    PROCEDURE show_history IS
+    BEGIN
+        require_admin;
+        FOR entry IN (
+            SELECT action_time, actor_username, action_name, record_reference, change_details
+            FROM audit_log ORDER BY audit_id DESC FETCH FIRST 30 ROWS ONLY
+        ) LOOP
+            DBMS_OUTPUT.PUT_LINE(TO_CHAR(entry.action_time, 'YYYY-MM-DD HH24:MI:SS')
+                || ' | ' || entry.actor_username || ' | ' || entry.action_name
+                || ' | ' || entry.record_reference || ' | ' || entry.change_details);
+        END LOOP;
+    END show_history;
+
+    PROCEDURE approve_batch(p_batch_id IN NUMBER) IS
+    BEGIN
+        require_admin;
+        approve_import(p_batch_id);
+        DBMS_OUTPUT.PUT_LINE('Approved batch ' || p_batch_id);
+    END approve_batch;
+
+    PROCEDURE clean_batch(p_batch_id IN NUMBER) IS
+    BEGIN
+        require_admin;
+        clean_import(p_batch_id);
+    END clean_batch;
+
+    PROCEDURE link_hashtags(p_batch_id IN NUMBER) IS
+    BEGIN
+        require_admin;
+        load_hashtags(p_batch_id);
+    END link_hashtags;
 
     -- Task 1: Count the staged, loaded, and rejected rows in one batch.
     PROCEDURE show_import(p_batch_id IN NUMBER) IS
@@ -201,13 +251,13 @@ CREATE OR REPLACE PACKAGE BODY admin_pkg AS
         SAVEPOINT before_start_import;
         require_admin;
 
-        IF TRIM(p_source_file) IS NULL THEN
-            RAISE_APPLICATION_ERROR(-20043, 'Enter the CSV filename.');
+        IF TRIM(p_source_file) IS NULL OR LENGTHB(TRIM(p_source_file)) > 255 THEN
+            RAISE_APPLICATION_ERROR(-20043, 'Enter a CSV filename of at most 255 bytes.');
         END IF;
 
         -- Oracle assigns the batch ID and sets the initial status to PENDING.
-        INSERT INTO import_batches (source_file)
-        VALUES (TRIM(p_source_file))
+        INSERT INTO import_batches (source_file, source_url)
+        VALUES (TRIM(p_source_file), 'https://doi.org/10.7910/DVN/NHLEJL')
         RETURNING batch_id INTO p_batch_id;
 
         INSERT INTO audit_log (
@@ -276,10 +326,3 @@ END admin_pkg;
 
 SHOW ERRORS PACKAGE admin_pkg
 SHOW ERRORS PACKAGE BODY admin_pkg
-
-SET SERVEROUTPUT ON
-
-BEGIN
-    admin_pkg.show_import(1);
-END;
-/
