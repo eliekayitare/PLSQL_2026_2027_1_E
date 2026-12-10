@@ -1,6 +1,7 @@
 -- =====================================================================
 -- AeroState: 06_trigger_flights_derive.sql   (run as AEROSTATE)
 -- Trigger T3: fills values that are calculated from other columns.
+-- The limits (15, 60, 600 minutes) now come from AEROSTATE_RULES (file 10).
 --   crs_dep_hour  : hour of the scheduled departure (0-23)
 --   delay_category: CANCELLED / DIVERTED / SEVERE / DELAYED / ON_TIME
 --   is_outlier    : 'Y' when a delay is over 600 minutes
@@ -18,15 +19,16 @@ BEGIN
     :NEW.delay_category := 'DIVERTED';
   ELSIF :NEW.arr_delay IS NULL THEN
     :NEW.delay_category := NULL;
-  ELSIF :NEW.arr_delay >= 60 THEN
+  ELSIF :NEW.arr_delay >= aerostate_rules.c_severe_minutes THEN
     :NEW.delay_category := 'SEVERE';
-  ELSIF :NEW.arr_delay >= 15 THEN
+  ELSIF :NEW.arr_delay >= aerostate_rules.c_delayed_minutes THEN
     :NEW.delay_category := 'DELAYED';
   ELSE
     :NEW.delay_category := 'ON_TIME';
   END IF;
 
-  IF NVL(:NEW.dep_delay, 0) > 600 OR NVL(:NEW.arr_delay, 0) > 600 THEN
+  IF NVL(:NEW.dep_delay, 0) > aerostate_rules.c_outlier_minutes
+     OR NVL(:NEW.arr_delay, 0) > aerostate_rules.c_outlier_minutes THEN
     :NEW.is_outlier := 'Y';
   ELSE
     :NEW.is_outlier := 'N';
