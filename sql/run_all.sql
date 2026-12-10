@@ -33,6 +33,8 @@ PROMPT ===== 11 prediction + chatbot packages =====
 @@11_pkg_prediction_chat.sql
 PROMPT ===== 12 grants =====
 @@12_grants.sql
+PROMPT ===== 17 hotspot finder (innovation) =====
+@@17_hotspots.sql
 
 PROMPT ===== invalid objects (should be none) =====
 SELECT object_type, object_name FROM user_objects WHERE status = 'INVALID';

@@ -9,7 +9,7 @@ if ((Test-Path $ollama) -and -not (Get-Process ollama -ErrorAction SilentlyConti
 Set-Location (Join-Path $Root 'notebooks')
 $log = Join-Path $LogDir 'notebooks.log'
 "run started $(Get-Date -Format s)" | Set-Content $log
-$all = '01_eda_profiling.ipynb', '02_answers_charts_findings.ipynb', '03_prediction.ipynb', '04_ask_your_system.ipynb'
+$all = '01_eda_profiling.ipynb', '02_answers_charts_findings.ipynb', '03_prediction.ipynb', '04_ask_your_system.ipynb', '05_hotspots.ipynb'
 if ($Only) { $all = $Only }
 foreach ($nb in $all) {
   Write-Host "Running $nb ..." -ForegroundColor Cyan

@@ -42,6 +42,8 @@ Q: Are crashes on wet roads more deadly than on dry roads?
 SQL: SELECT road_surface, SUM(collisions) AS collisions, ROUND(100 * SUM(fatal_collisions) / SUM(collisions), 2) AS fatal_pct FROM v_ai_conditions WHERE road_surface IN ('Dry', 'Wet or damp') GROUP BY road_surface
 Q: Which police forces does the chosen model warn about?
 SQL: SELECT police_force, week_start, predicted_collisions, warning_threshold FROM v_ai_forecasts WHERE exceeds_threshold = 'Y' ORDER BY week_start
+Q: Where are the 5 most dangerous spots?
+SQL: SELECT rank_no, local_authority, main_road, collisions, fatal, serious FROM v_ai_hotspots ORDER BY rank_no FETCH FIRST 5 ROWS ONLY
 Q: What is the capital of France?
 SQL: NO_ANSWER
 {error_hint}
@@ -110,6 +112,7 @@ TOPICS = {
     "V_AI_FORECASTS": ["forecast", "predict", "next week", "threshold", "future", "warning", "warn"],
     "V_AI_MODEL_COMPARISON": ["model", "mae", "rmse", "accuracy", "error"],
     "V_AI_RISK_ALERTS": ["alert"],
+    "V_AI_HOTSPOTS": ["hotspot", "spot", "dangerous road", "worst road", "which road", "stretch", "location"],
 }
 
 
@@ -207,6 +210,9 @@ QUICK = {
     "Fatal rate by light condition":
         "SELECT light_condition, SUM(collisions) AS collisions, ROUND(100*SUM(fatal_collisions)/SUM(collisions),2) AS fatal_pct "
         "FROM v_ai_conditions GROUP BY light_condition ORDER BY fatal_pct DESC",
+    "Top 10 accident hotspots":
+        "SELECT rank_no, local_authority, main_road, collisions, fatal, serious, risk_score FROM v_ai_hotspots "
+        "ORDER BY rank_no FETCH FIRST 10 ROWS ONLY",
     "Forces forecast above threshold":
         "SELECT police_force, week_start, model_name, predicted_collisions, warning_threshold FROM v_ai_forecasts "
         "WHERE exceeds_threshold = 'Y' ORDER BY week_start",

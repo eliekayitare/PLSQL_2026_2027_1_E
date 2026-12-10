@@ -110,7 +110,25 @@ BEGIN
 END;
 /
 
-PROMPT ================= 4. CLEAN-UP (also audited) =================
+PROMPT ================= 4. HOTSPOT FINDER (innovation) =================
+DECLARE
+  l_n     NUMBER;
+  l_first t_hotspot;
+BEGIN
+  SELECT COUNT(*) INTO l_n FROM TABLE(pkg_hotspots.find_hotspots(1, 'HARM', 10, NULL, 20));
+  SELECT VALUE(h) INTO l_first FROM TABLE(pkg_hotspots.find_hotspots(1, 'HARM', 10, NULL, 1)) h;
+  DBMS_OUTPUT.PUT_LINE(CASE WHEN l_n = 20 AND l_first.risk_score > 0 THEN 'PASS' ELSE 'FAIL' END ||
+    '  T27 pipelined hotspot function returns 20 ranked squares; #1 = ' || l_first.local_authority ||
+    ' (' || l_first.main_road || '), risk ' || l_first.risk_score);
+END;
+/
+BEGIN
+  demo_expect('T28 hotspot square size outside 0.25-10 km is rejected',
+    q'[DECLARE n NUMBER; BEGIN SELECT COUNT(*) INTO n FROM TABLE(pkg_hotspots.find_hotspots(50)); END;]', -20012);
+END;
+/
+
+PROMPT ================= 5. CLEAN-UP (also audited) =================
 BEGIN
   pkg_data_ops.delete_collision('2025DEMO00001', 'Demo record created by 16_demo_tests.sql');
   pkg_security.logout;

@@ -12,6 +12,7 @@ import datetime as dt
 import oracledb
 import pandas as pd
 import plotly.express as px
+import pydeck as pdk
 import streamlit as st
 
 import ai
@@ -358,6 +359,64 @@ def page_audit():
         st.dataframe(d, hide_index=True, width="stretch")
 
 
+def page_hotspots():
+    st.header("🗺️ Accident hotspots")
+    st.caption("Great Britain is split into squares of the chosen size. PL/SQL (PKG_HOTSPOTS.FIND_HOTSPOTS, a pipelined "
+               "table function) counts the collisions in each square and ranks them.")
+    c1, c2, c3, c4 = st.columns(4)
+    rank_by = c1.segmented_control("Rank by", ["HARM", "SEVERITY"], default="HARM",
+                                   format_func=lambda x: "Total harm" if x == "HARM" else "Severity (% KSI)")
+    cell_km = c2.select_slider("Square size (km)", options=[0.5, 1, 2, 5], value=1)
+    min_n = c3.number_input("Min. collisions per square", min_value=1, max_value=200, value=10)
+    top = c4.slider("Show top", 10, 200, 50)
+    d = table("pkg_hotspots.get_hotspots", [cell_km, rank_by or "HARM", int(min_n), None, int(top)])
+    if d is None or d.empty:
+        st.info("No squares match these settings.")
+        return
+    try:
+        st.info(db.call_func(conn(), "pkg_hotspots.squares_for_share", str, [25, cell_km]))
+    except db.RsamsError:
+        pass
+    for col in ["centre_lat", "centre_lon", "risk_score", "ksi_pct", "collisions", "fatal", "serious"]:
+        d[col] = d[col].astype(float)
+    # colour: yellow (mostly slight) -> dark red (many killed or seriously injured)
+    k = (d.ksi_pct.clip(0, 60) / 60).fillna(0)
+    d["r"] = 255
+    d["g"] = (200 * (1 - k)).astype(int)
+    d["b"] = 40
+    d["radius"] = (d.risk_score ** 0.5) * 35 * cell_km
+    d["label"] = d.rank_no.astype(int).astype(str)
+    layer = pdk.Layer("ScatterplotLayer", data=d, get_position="[centre_lon, centre_lat]", get_radius="radius",
+                      get_fill_color="[r, g, b, 170]", get_line_color=[80, 0, 0], line_width_min_pixels=1,
+                      stroked=True, pickable=True)
+    view = pdk.ViewState(latitude=float(d.centre_lat.mean()), longitude=float(d.centre_lon.mean()),
+                         zoom=5.2 if len(d) > 15 else 9, pitch=0)
+    tooltip = {"html": "<b>#{rank_no} {local_authority}</b><br/>{main_road}<br/>{collisions} collisions · "
+                       "{fatal} fatal · {serious} serious<br/>risk {risk_score} · KSI {ksi_pct}%",
+               "style": {"fontSize": "12px"}}
+    st.pydeck_chart(pdk.Deck(layers=[layer], initial_view_state=view, tooltip=tooltip, map_style="light"),
+                    height=520)
+    st.caption("Circle size = risk score (fatal×10 + serious×3 + slight). Colour = share killed or seriously injured "
+               "(yellow = low, dark red = high). Hover a circle for details.")
+    show = d[["rank_no", "local_authority", "main_road", "police_force", "collisions", "fatal", "serious", "slight",
+              "risk_score", "ksi_pct", "dark_pct", "cell_id"]]
+    st.dataframe(show, hide_index=True, width="stretch")
+
+    st.subheader("Look inside a hotspot")
+    pick = st.selectbox("Hotspot", d.rank_no.astype(int).tolist(),
+                        format_func=lambda r: f"#{r} {d.loc[d.rank_no == r, 'local_authority'].iat[0]} – "
+                                              f"{d.loc[d.rank_no == r, 'main_road'].iat[0]}")
+    cell = d.loc[d.rank_no == pick, "cell_id"].iat[0]
+    x = table("pkg_hotspots.hotspot_collisions", [cell, cell_km])
+    if x is not None and not x.empty:
+        a, b, c = st.columns(3)
+        a.plotly_chart(px.histogram(x, x="light_condition", title="Light"), width="stretch")
+        b.plotly_chart(px.histogram(x, x="junction_detail", title="Junction"), width="stretch")
+        c.plotly_chart(px.histogram(x, x="collision_severity", color="collision_severity",
+                                    color_discrete_map=SEV_COLORS, title="Severity"), width="stretch")
+        st.dataframe(x, hide_index=True, width="stretch")
+
+
 @st.cache_resource(show_spinner="Reading the AI views…")
 def ai_context():
     schema = db.ai_schema()
@@ -426,6 +485,7 @@ def main():
     pages = {"Dashboard": page_dashboard}
     if role in ("ANALYST", "ADMIN"):
         pages["Analysis (Q1–Q6)"] = page_questions
+    pages["Hotspot map 🗺️"] = page_hotspots
     pages["Forecasts"] = page_forecast
     if role == "DATA_OFFICER":
         pages["Records & import"] = page_data_officer
