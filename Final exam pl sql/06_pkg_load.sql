@@ -508,6 +508,3 @@ CREATE OR REPLACE PACKAGE BODY pkg_load AS
 
 END pkg_load;
 /
-
-SET SERVEROUTPUT ON
-EXEC pkg_load.run_load(1);
