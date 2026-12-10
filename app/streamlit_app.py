@@ -393,8 +393,11 @@ def page_hotspots():
     labels = pdk.Layer("TextLayer", data=d.head(10), get_position="[centre_lon, centre_lat]", get_text="label",
                        get_size=14, get_color=[20, 20, 20], get_pixel_offset=[0, -16], font_weight=700)
     # zoom to fit the squares we found (London only for "total harm", the whole country for "severity")
-    view = pdk.data_utils.compute_view(d[["centre_lon", "centre_lat"]].values.tolist(), view_proportion=0.9)
-    view.zoom = min(max(view.zoom, 5), 12)
+    # (severity spots are spread out, so fit all of them and leave a bit of margin)
+    spread = rank_by == "SEVERITY"
+    view = pdk.data_utils.compute_view(d[["centre_lon", "centre_lat"]].values.tolist(),
+                                       view_proportion=1.0 if spread else 0.9)
+    view.zoom = min(max(view.zoom - (0.4 if spread else 0), 5), 12)
     tooltip = {"html": "<b>#{rank_no} {local_authority}</b><br/>{main_road}<br/>{collisions} collisions · "
                        "{fatal} fatal · {serious} serious<br/>risk {risk_score} · KSI {ksi_pct}%",
                "style": {"fontSize": "12px"}}
