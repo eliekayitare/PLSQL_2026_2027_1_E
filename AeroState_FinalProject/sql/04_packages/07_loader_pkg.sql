@@ -5,6 +5,11 @@
 -- written to LOAD_REPORT.
 -- Needs: aerostate_security (05) and trigger trg_flights_derive (06).
 -- =====================================================================
+-- FLOW OF run_load:  1) check the user is an ADMIN
+--   2) fill carriers / airports / routes   3) check each staging row and
+--   insert the good ones in batches (BULK COLLECT + FORALL)  4) keep the bad
+--   ones in REJECTED_ROWS with a reason   5) insert delay causes
+--   6) write the summary row in LOAD_REPORT.
 CREATE OR REPLACE PACKAGE aerostate_loader AS
   -- Admin-only. Loads reference data, then flights, then delay causes.
   PROCEDURE run_load (p_username IN VARCHAR2);
@@ -18,23 +23,33 @@ END aerostate_loader;
 
 CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
 
+  -- Rows handled per round trip. Bigger batches mean fewer trips between the
+  -- PL/SQL and SQL engines, but more memory used.
   c_batch CONSTANT PLS_INTEGER := 10000;
 
+  -- ORA-24381 is what FORALL ... SAVE EXCEPTIONS raises when some rows failed
   e_dml_errors EXCEPTION;
   PRAGMA EXCEPTION_INIT(e_dml_errors, -24381);
 
+  -- Collection types: parallel arrays hold one batch of good rows, because
+  -- FORALL needs one array per column.
   TYPE t_vc  IS TABLE OF VARCHAR2(1000) INDEX BY PLS_INTEGER;
   TYPE t_n   IS TABLE OF NUMBER         INDEX BY PLS_INTEGER;
   TYPE t_d   IS TABLE OF DATE           INDEX BY PLS_INTEGER;
   TYPE t_stg IS TABLE OF stg_flights%ROWTYPE;
   TYPE t_set IS TABLE OF NUMBER INDEX BY VARCHAR2(20);
 
+  -- Lookup caches, filled once per run. Searching an in-memory array for each
+  -- of 539,747 rows is much faster than running a SELECT for each row.
   g_carriers t_set;   -- carrier_code        -> 1
   g_routes   t_set;   -- origin||'-'||dest   -> route_id
 
   ------------------------------------------------------------------
   -- Helpers
   ------------------------------------------------------------------
+  -- Text -> number. Returns NULL instead of failing, so a bad value becomes a
+  -- rejected row (with a reason) rather than stopping the whole load.
+  -- The format mask and NLS parameter make '.' the decimal point on any PC.
   FUNCTION safe_num (p_text IN VARCHAR2) RETURN NUMBER IS
   BEGIN
     IF p_text IS NULL THEN RETURN NULL; END IF;
@@ -44,6 +59,7 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
     RETURN NULL;
   END safe_num;
 
+  -- Text 'YYYY-MM-DD' -> date, or NULL when it is not a real date (2025-13-45)
   FUNCTION safe_date (p_text IN VARCHAR2) RETURN DATE IS
   BEGIN
     IF p_text IS NULL THEN RETURN NULL; END IF;
@@ -52,13 +68,15 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
     RETURN NULL;
   END safe_date;
 
-  -- HHMM from 0000 to 2359, or 2400 (fixed later to 0000)
+  -- A time is valid if it is HHMM from 0000 to 2359. The source file also uses
+  -- 2400 for midnight, which we accept here and convert to 0000 in fix_time.
   FUNCTION valid_time (p_text IN VARCHAR2) RETURN BOOLEAN IS
   BEGIN
     RETURN p_text IS NOT NULL
        AND (REGEXP_LIKE(p_text, '^([01][0-9]|2[0-3])[0-5][0-9]$') OR p_text = '2400');
   END valid_time;
 
+  -- Data cleaning decision: '2400' is not a valid clock time, so use '0000'
   FUNCTION fix_time (p_text IN VARCHAR2) RETURN VARCHAR2 IS
   BEGIN
     RETURN CASE WHEN p_text = '2400' THEN '0000' ELSE p_text END;
@@ -67,8 +85,12 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
   ------------------------------------------------------------------
   -- Step 1: carriers, airports, routes (from staging, only valid codes)
   ------------------------------------------------------------------
+  -- Only codes that look valid are inserted (the REGEXP tests), so a garbage
+  -- code in a flight row is not turned into a new carrier or airport; that
+  -- flight is rejected later instead. NOT EXISTS makes this safe to re-run.
   PROCEDURE load_reference_data IS
   BEGIN
+    -- Carriers: names are not in the CSV, so the 14 known BTS names are added
     INSERT INTO carriers (carrier_code, carrier_name)
     SELECT s.code,
            CASE s.code
@@ -86,6 +108,7 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
            WHERE  REGEXP_LIKE(reporting_airline, '^[A-Z0-9]{2,3}$')) s
     WHERE  NOT EXISTS (SELECT 1 FROM carriers c WHERE c.carrier_code = s.code);
 
+    -- Airports: taken from both the origin and the destination columns
     INSERT INTO airports (airport_code, city_name, state_code)
     SELECT a.code, MIN(a.city), MIN(a.st)
     FROM  (SELECT origin AS code, origin_city AS city, origin_state AS st FROM stg_flights
@@ -96,6 +119,7 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
     AND    NOT EXISTS (SELECT 1 FROM airports x WHERE x.airport_code = a.code)
     GROUP  BY a.code;
 
+    -- Routes: one row per origin/destination pair, with its distance
     INSERT INTO routes (origin_code, dest_code, distance_miles)
     SELECT s.origin, s.dest, MAX(safe_num(s.distance))
     FROM   stg_flights s
@@ -110,6 +134,7 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
     COMMIT;
   END load_reference_data;
 
+  -- Copies carriers and routes into the in-memory arrays used for validation
   PROCEDURE cache_lookups IS
   BEGIN
     g_carriers.DELETE;
@@ -127,6 +152,8 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
   ------------------------------------------------------------------
   PROCEDURE load_flights (p_load_id IN NUMBER,
                           p_read OUT NUMBER, p_loaded OUT NUMBER, p_rejected OUT NUMBER) IS
+    -- Only staging rows that are not yet loaded or rejected, so the load can be
+    -- run again without creating duplicates or repeated rejects.
     CURSOR c_stg IS
       SELECT s.*
       FROM   stg_flights s
@@ -150,6 +177,7 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
     l_dt DATE; l_fn NUMBER; l_dd NUMBER; l_ad NUMBER;
     l_code VARCHAR2(30); l_text VARCHAR2(400); l_note VARCHAR2(100);
 
+    -- Adds one row to the rejected-rows arrays (saved to the table after the batch)
     PROCEDURE add_reject (p_stg NUMBER, p_c VARCHAR2, p_t VARCHAR2, p_raw VARCHAR2) IS
     BEGIN
       r_n := r_n + 1;
@@ -159,11 +187,13 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
       r_raw(r_n)  := SUBSTR(p_raw, 1, 1000);
     END add_reject;
 
+    -- A delay-cause value is bad if it is present but not a number, or negative
     FUNCTION bad_cause (p_text VARCHAR2) RETURN BOOLEAN IS
     BEGIN
       RETURN p_text IS NOT NULL AND (safe_num(p_text) IS NULL OR safe_num(p_text) < 0);
     END bad_cause;
 
+    -- Short copy of the original row, stored in REJECTED_ROWS for investigation
     FUNCTION raw_of (p stg_flights%ROWTYPE) RETURN VARCHAR2 IS
     BEGIN
       RETURN p.flight_date || '|' || p.reporting_airline || '|' || p.flight_number || '|' ||
@@ -175,12 +205,15 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
     p_read := 0; p_loaded := 0; p_rejected := 0;
     OPEN c_stg;
     LOOP
+      -- BULK COLLECT reads a whole batch into memory in one step
       FETCH c_stg BULK COLLECT INTO l_rows LIMIT c_batch;
       EXIT WHEN l_rows.COUNT = 0;
 
       g_n := 0; r_n := 0;
       p_read := p_read + l_rows.COUNT;
 
+      -- Check every row. The FIRST problem found decides the reject reason, so
+      -- each bad row gets exactly one clear reason.
       FOR i IN 1 .. l_rows.COUNT LOOP
         l_dt := safe_date(l_rows(i).flight_date);
         l_fn := safe_num(l_rows(i).flight_number);
@@ -233,7 +266,9 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
         IF l_code IS NOT NULL THEN
           add_reject(l_rows(i).stg_id, l_code, l_text, raw_of(l_rows(i)));
         ELSE
-          -- data notes: problems we keep but remember
+          -- Good row. Two problems are KEPT but remembered in data_note, because the
+          -- flights really happened: a cancelled flight with a departure time,
+          -- and times written as 2400.
           IF l_rows(i).cancelled = '1.00' AND l_rows(i).dep_time IS NOT NULL THEN
             l_note := 'DEP_TIME_ON_CANCELLED';
           END IF;
@@ -261,7 +296,10 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
         END IF;
       END LOOP;
 
-      -- insert good rows; duplicates/other DB errors are caught per row
+      -- Insert the whole batch of good rows with one FORALL. SAVE EXCEPTIONS means
+      -- one failing row (for example a duplicate caught by the unique key) does not
+      -- cancel the others: it is reported below and the rest are inserted.
+      -- The trigger trg_flights_derive fills hour, category and outlier per row.
       IF g_n > 0 THEN
         BEGIN
           FORALL j IN 1 .. g_n SAVE EXCEPTIONS
@@ -287,7 +325,7 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
         END;
       END IF;
 
-      -- save rejected rows
+      -- Save the rejects of this batch (including those caught by SAVE EXCEPTIONS)
       IF r_n > 0 THEN
         FORALL m IN 1 .. r_n
           INSERT INTO rejected_rows (load_id, stg_id, reason_code, reason_text, raw_line)
@@ -303,6 +341,8 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
   ------------------------------------------------------------------
   -- Step 3: delay causes for flights that have them
   ------------------------------------------------------------------
+  -- Delay causes only exist for delayed flights (about 18% of rows). Joining on
+  -- stg_id links each cause row to the flight created from that staging row.
   PROCEDURE load_causes IS
   BEGIN
     INSERT INTO flight_delay_causes
@@ -325,8 +365,10 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
     l_load_id  load_report.load_id%TYPE;
     l_read     NUMBER; l_loaded NUMBER; l_rejected NUMBER;
   BEGIN
+    -- Requirement 4: only an active ADMIN may load data
     aerostate_security.check_access(p_username, 'ADMIN');
 
+    -- Open a report row first so rejects can point to this load run
     INSERT INTO load_report (source_file, run_by)
     VALUES ('flight_delays_2025_01.csv', p_username)
     RETURNING load_id INTO l_load_id;
@@ -337,6 +379,7 @@ CREATE OR REPLACE PACKAGE BODY aerostate_loader AS
     load_flights(l_load_id, l_read, l_loaded, l_rejected);
     load_causes;
 
+    -- Close the report with the final counts
     UPDATE load_report
     SET    rows_read = l_read, rows_loaded = l_loaded,
            rows_rejected = l_rejected, finished_at = SYSDATE
