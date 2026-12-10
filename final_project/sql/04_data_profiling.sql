@@ -105,3 +105,14 @@ FROM stg_earthquakes
 WHERE VALIDATE_CONVERSION(eq_year AS NUMBER) = 1
 GROUP BY TRUNC(TO_NUMBER(eq_year), -1)
 ORDER BY decade;
+
+-- 13. The blank mag_type and the very deep event
+SELECT stg_id, usgs_id, eq_date, magnitude, mag_type, depth_km
+FROM stg_earthquakes
+WHERE mag_type IS NULL OR TO_NUMBER(depth_km) > 700;
+
+-- 14. Sample of the negative depths
+SELECT usgs_id, eq_date, magnitude, depth_km
+FROM stg_earthquakes
+WHERE VALIDATE_CONVERSION(depth_km AS NUMBER) = 1 AND TO_NUMBER(depth_km) < 0
+FETCH FIRST 10 ROWS ONLY;
