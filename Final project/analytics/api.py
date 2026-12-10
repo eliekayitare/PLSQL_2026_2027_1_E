@@ -1,7 +1,9 @@
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from database import get_connection
+from prediction import generate_appointment_forecast
+
 
 app = FastAPI(title="DQMS Analytics API")
 
@@ -306,3 +308,15 @@ def appointment_distribution():
 
     finally:
         connection.close()
+
+@app.get("/api/predictions/appointments")
+def predict_appointments():
+    try:
+        result = generate_appointment_forecast(forecast_days=7)
+        return result
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=str(error)
+        )
