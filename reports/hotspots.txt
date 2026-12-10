@@ -1,0 +1,5 @@
+HOTSPOT FINDING - a small number of spots carry a big share of the danger.
+  25% of all 101523 collisions happen in 1001 of the 32847 occupied 1 km squares (3%).
+  Worst square by total harm: Westminster, Unclassified road - 128 collisions, 0 fatal, 23 serious.
+  Worst square by severity: Burnley, Unclassified road - 62.5% of its 16 collisions killed or seriously injured.
+  3 of the top 50 severity squares have at least half of their collisions in darkness.
