@@ -1,13 +1,18 @@
 -- =====================================================================
--- AeroState: 08_run_load.sql   (run as AEROSTATE, after 05, 06, 07)
--- Run the statements ONE BY ONE (select + Ctrl+Enter) or F5 for all.
+-- AeroState: 08_run_load.sql
 -- =====================================================================
 SET SERVEROUTPUT ON
 
--- Access-control tests: both of these MUST fail with a clear message
-EXEC aerostate_loader.run_load('agent1');       -- wrong role
-EXEC aerostate_loader.run_load('agent_off');    -- inactive account
-EXEC aerostate_loader.run_load('nobody');       -- unknown user
+-- Access-control tests: all three of these MUST fail with a clear message
+
+-- Test 1: wrong role, expect ORA-20002
+EXEC aerostate_loader.run_load('agent1')
+
+-- Test 2: inactive account, expect ORA-20001
+EXEC aerostate_loader.run_load('agent_off')
+
+-- Test 3: unknown user, expect ORA-20003
+EXEC aerostate_loader.run_load('nobody')
 
 -- The real load (takes a few minutes for 539,747 rows)
 EXEC aerostate_loader.run_load('admin1');
