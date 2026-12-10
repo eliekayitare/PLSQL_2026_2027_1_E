@@ -63,6 +63,13 @@ CREATE OR REPLACE PACKAGE pkg_uhis_api AS
   PROCEDURE warm_up;
   FUNCTION  ai_questions (p_rows NUMBER DEFAULT 20) RETURN SYS_REFCURSOR;
 
+  -- data refresh (phase 9): ADMIN; status also AUDITOR
+  PROCEDURE pipeline_run_now;
+  PROCEDURE auto_load_on (p_every_minutes NUMBER DEFAULT 10);
+  PROCEDURE auto_load_off;
+  FUNCTION  pipeline_status RETURN SYS_REFCURSOR;
+  FUNCTION  my_questions (p_rows NUMBER DEFAULT 10) RETURN SYS_REFCURSOR;   -- own chat history
+
   -- An error as a user should read it: the first line of SQLERRM without "ORA-20106: ".
   FUNCTION error_text (p_sqlerrm VARCHAR2) RETURN VARCHAR2;
 END pkg_uhis_api;
@@ -165,6 +172,21 @@ CREATE OR REPLACE PACKAGE BODY pkg_uhis_api AS
   BEGIN pkg_ask.warm_up; END;
   FUNCTION ai_questions (p_rows NUMBER DEFAULT 20) RETURN SYS_REFCURSOR IS
   BEGIN RETURN urugo.pkg_reports.ai_questions(p_rows); END;
+
+  PROCEDURE pipeline_run_now IS
+  BEGIN urugo.pkg_pipeline.run_now; END;
+
+  PROCEDURE auto_load_on (p_every_minutes NUMBER DEFAULT 10) IS
+  BEGIN urugo.pkg_pipeline.schedule(p_every_minutes); END;
+
+  PROCEDURE auto_load_off IS
+  BEGIN urugo.pkg_pipeline.unschedule; END;
+
+  FUNCTION pipeline_status RETURN SYS_REFCURSOR IS
+  BEGIN RETURN urugo.pkg_pipeline.status; END;
+
+  FUNCTION my_questions (p_rows NUMBER DEFAULT 10) RETURN SYS_REFCURSOR IS
+  BEGIN RETURN urugo.pkg_reports.my_questions(p_rows); END;
 
   FUNCTION error_text (p_sqlerrm VARCHAR2) RETURN VARCHAR2 IS
   BEGIN

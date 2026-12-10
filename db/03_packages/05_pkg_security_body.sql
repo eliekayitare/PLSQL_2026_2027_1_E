@@ -7,6 +7,7 @@ CREATE OR REPLACE PACKAGE BODY pkg_security AS
   g_username    system_user.username%TYPE;
   g_role        system_user.role%TYPE;
   g_district_id system_user.district_id%TYPE;
+  c_service_user CONSTANT VARCHAR2(30) := 'uhis_scheduler';   -- phase 9: the scheduler job's account
 
   ---------------------------------------------------------------- passwords
   -- Stored as  salt$hash  where hash = SHA-256(salt || password), 64 hex characters.
@@ -110,7 +111,9 @@ CREATE OR REPLACE PACKAGE BODY pkg_security AS
     END;
 
     -- unknown user and wrong password get the SAME answer: no hint which usernames exist
-    IF l_user.user_id IS NULL OR NOT password_matches(p_password, l_user.password_hash) THEN
+    -- the service account of the scheduler job never logs in with a password (phase 9)
+    IF l_user.user_id IS NULL OR l_user.username = c_service_user
+       OR NOT password_matches(p_password, l_user.password_hash) THEN
       pkg_audit.log_action('LOGIN_FAILED', 'SYSTEM_USER', SUBSTR(LOWER(TRIM(p_username)), 1, 60));
       pkg_errors.raise_error(pkg_errors.c_login_failed);
     END IF;
@@ -134,6 +137,26 @@ CREATE OR REPLACE PACKAGE BODY pkg_security AS
     END IF;
     clear_session;
   END logout;
+
+  PROCEDURE start_system_session ACCESSIBLE BY (PACKAGE pkg_pipeline) IS
+    l_user system_user%ROWTYPE;
+  BEGIN
+    BEGIN
+      SELECT * INTO l_user FROM system_user WHERE username = c_service_user;
+    EXCEPTION
+      WHEN NO_DATA_FOUND THEN
+        pkg_errors.raise_error(pkg_errors.c_login_failed, 'service account uhis_scheduler missing: run setup_auto_load.sql');
+    END;
+    IF l_user.status <> 'ACTIVE' THEN
+      pkg_errors.raise_error(pkg_errors.c_inactive_user, 'uhis_scheduler is INACTIVE: automation is switched off');
+    END IF;
+    g_user_id     := l_user.user_id;
+    g_username    := l_user.username;
+    g_role        := l_user.role;
+    g_district_id := l_user.district_id;
+    DBMS_SESSION.SET_IDENTIFIER(g_username);
+    pkg_audit.log_action('LOGIN', 'SYSTEM_USER', g_username, NULL, 'role=' || g_role || ', scheduler job (no password)');
+  END start_system_session;
 
   FUNCTION current_username    RETURN VARCHAR2 IS BEGIN RETURN g_username;    END;
   FUNCTION current_user_id     RETURN NUMBER   IS BEGIN RETURN g_user_id;     END;
@@ -225,6 +248,9 @@ CREATE OR REPLACE PACKAGE BODY pkg_security AS
     IF l_user = g_username THEN
       pkg_errors.raise_error(pkg_errors.c_bad_user_data, 'use change_password for your own account');
     END IF;
+    IF l_user = c_service_user THEN          -- knowing its password would allow logging in as it
+      pkg_errors.raise_error(pkg_errors.c_bad_user_data, 'the scheduler account has no usable password: deactivate it to stop the automation');
+    END IF;
     check_strength(p_new_password);
     l_hash := new_hash(p_new_password);              -- hash first (PLS-00231)
     UPDATE system_user SET password_hash = l_hash WHERE username = l_user;
@@ -242,6 +268,9 @@ CREATE OR REPLACE PACKAGE BODY pkg_security AS
     PRAGMA EXCEPTION_INIT(e_has_records, -2292);
   BEGIN
     require_role('ADMIN');
+    IF l_user = c_service_user THEN
+      pkg_errors.raise_error(pkg_errors.c_bad_user_data, 'the scheduler account is needed by the automatic load: deactivate it instead');
+    END IF;
     IF l_user = g_username THEN
       pkg_errors.raise_error(pkg_errors.c_bad_user_data, 'an administrator cannot delete their own account');
     END IF;

@@ -8,6 +8,12 @@ CREATE OR REPLACE PACKAGE pkg_security AS
   PROCEDURE login  (p_username VARCHAR2, p_password VARCHAR2);
   PROCEDURE logout;
 
+  -- For the automatic data load only: the compiler refuses any caller except PKG_PIPELINE
+  -- (ACCESSIBLE BY). Starts a session as the service account uhis_scheduler without a
+  -- password, because a job has nobody to type one. Its real password is random and was
+  -- never shown, so no person can log in as it. INACTIVE account = automation switched off.
+  PROCEDURE start_system_session ACCESSIBLE BY (PACKAGE pkg_pipeline);
+
   FUNCTION current_username    RETURN VARCHAR2;   -- NULL when nobody is logged in
   FUNCTION current_user_id     RETURN NUMBER;
   FUNCTION current_role        RETURN VARCHAR2;
