@@ -252,3 +252,28 @@ main { padding-top: 84px; }
        display: grid; place-items: center; border: none; border-radius: 8px; background: transparent; cursor: pointer; }
 .eye:hover { background: #EAF1FB; }
 .eye svg { width: 20px; height: 20px; fill: none; stroke: #4B5563; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* users page */
+button.small { padding: 4px 10px; font-size: 12px; border-radius: 7px; }
+button.danger { color: #B42318; border-color: #FECDCA; }
+button.danger:hover { background: #FEF3F2; }
+.row-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+tr.inactive td { color: #9CA3AF; }
+.role-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #EAF1FB; color: #0B3D91; cursor: help; }
+.status-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.status-tag.on  { background: #ECFDF3; color: #067647; }
+.status-tag.off { background: #F2F4F7; color: #6B7280; }
+.pw-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #ECFDF3; border: 1px solid #ABEFC6;
+             border-radius: 10px; padding: 10px 14px; margin: 10px 0; color: #067647; font-weight: 600; }
+.pw-notice .note { flex-basis: 100%; font-weight: 400; margin: 0; }
+.pw-show { font-family: Consolas, monospace; font-size: 15px; background: #fff; padding: 3px 10px; border-radius: 6px; color: #101828; user-select: all; }
+.form select { padding: 8px; border-radius: 8px; border: 1px solid #D0D5DD; min-width: 150px; }
+.form .pw-wrap input { width: 170px; }
+
+/* change my password, in the person menu */
+.pop-item.plain { color: #0B3D91; }
+.pop-item.plain svg { stroke: #0B3D91; }
+.pop-item.plain:hover { background: #EAF1FB; }
+.pw-form { display: flex; flex-direction: column; gap: 6px; padding: 6px 2px 10px; }
+.pw-form input { padding: 7px 9px; border: 1px solid #D0D5DD; border-radius: 8px; font-size: 13px; }
+.ok-text { color: #067647; } .err-text { color: #B42318; }

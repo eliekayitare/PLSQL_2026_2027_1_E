@@ -38,7 +38,7 @@ const CAN = {
   scenarios: PLANNERS, scenarioWork: ['ANALYST'],
   mutuelle: ['ANALYST', 'BUDGET_OFFICER'], connections: ['ANALYST', 'BUDGET_OFFICER'],
   admin: ['ADMIN', 'ANALYST', 'AUDITOR'], imports: ['ADMIN', 'ANALYST', 'AUDITOR'],
-  users: ['ADMIN', 'AUDITOR'], audit: ['ADMIN', 'AUDITOR'], aiLog: ['ADMIN', 'AUDITOR'],
+  users: ['ADMIN', 'AUDITOR'], manageUsers: ['ADMIN'], audit: ['ADMIN', 'AUDITOR'], aiLog: ['ADMIN', 'AUDITOR'],
   pipeline: ['ADMIN'], pipelineStatus: ['ADMIN', 'AUDITOR']
 };
 const can = (what) => (CAN[what] || []).includes(ROLE);
@@ -121,9 +121,13 @@ function tip(target, lines) {
   target.addEventListener('mousemove', (e) => {
     const t = $('tooltip');
     t.replaceChildren(...lines.map((l, i) => el(i ? 'div' : 'strong', { textContent: l })));
-    t.style.left = (e.clientX + 14) + 'px';
-    t.style.top = (e.clientY + 12) + 'px';
     t.classList.remove('hidden');
+    // keep it inside the window: flip to the left / above the mouse near the right / bottom edge
+    const w = t.offsetWidth, h = t.offsetHeight;
+    const x = e.clientX + 14 + w > window.innerWidth - 8 ? e.clientX - 14 - w : e.clientX + 14;
+    const y = e.clientY + 12 + h > window.innerHeight - 8 ? e.clientY - 12 - h : e.clientY + 12;
+    t.style.left = Math.max(8, x) + 'px';
+    t.style.top = Math.max(8, y) + 'px';
   });
   target.addEventListener('mouseleave', () => $('tooltip').classList.add('hidden'));
 }
@@ -227,7 +231,7 @@ const pages = {
     const crit = al.ok ? al.rows.filter(r => r.SEVERITY === 'CRITICAL').length : 0;
     tiles.replaceChildren(
       tile('Households represented', hh === null ? '-' : fmt(Math.round(hh)), need.ok ? `${need.rows.length} district(s), weighted EICV7` : need.error),
-      tile('Households supported', cov === null ? '-' : fmt(cov, 1) + ' %', 'VUP, public works, NSDS'),
+      tile('Households supported', cov === null ? '-' : fmt(cov, 1) + ' %', ROLE === 'DISTRICT_OFFICER' ? 'national figure (Rwanda)' : 'VUP, public works, NSDS'),
       tile('Alerts', al.ok ? String(al.rows.length) : '-', al.ok ? `${crit} critical` : al.error, al.ok && al.rows.length > 0),
       sc ? tile('Scenarios', sc.ok ? String(sc.rows.length) : '-', sc.ok ? `${sc.rows.filter(r => r.STATUS === 'APPROVED').length} approved` : sc.error)
          : tile('Your district', need.ok && need.rows.length === 1 ? need.rows[0].DISTRICT : '-', 'figures limited to your district'));
@@ -239,7 +243,7 @@ const pages = {
       need.ok ? barsH(need.rows.slice(0, 10).map((r, i) => ({ label: r.DISTRICT, value: r.NEED_INDEX, highlight: i < 3,
         tip: [r.DISTRICT + ' (rank ' + r.NEED_RANK + ')', `Need index ${fmt(r.NEED_INDEX)}`, `Poor ${fmt(r.POOR_PCT, 1)} %`,
               `No basic water or sanitation ${fmt(r.WASH_GAP_PCT, 1)} %`] }))) : message(need.error)));
-    charts.push(card('Does support reach the poorest?', `Households supported, by consumption quintile (Q1 = poorest). Dashed line: all households, ${fmt(cov, 1)} %`,
+    charts.push(card('Does support reach the poorest?', `${ROLE === 'DISTRICT_OFFICER' ? 'National figures (Rwanda), the same for every district. ' : ''}Households supported, by consumption quintile (Q1 = poorest). Dashed line: all households, ${fmt(cov, 1)} %`,
       quint.ok ? barsV(quint.rows.map(r => ({ label: 'Q' + r.QUINTILE, value: r.COVERAGE_PCT, highlight: r.QUINTILE === 1,
         tip: ['Quintile ' + r.QUINTILE, `${fmt(r.COVERAGE_PCT, 1)} % supported`, `${fmt(r.SHARE_OF_SUPPORT_PCT, 1)} % of all support`] })),
         { ref: cov, suffix: ' %' }) : message(quint.error)));
@@ -398,13 +402,139 @@ const pages = {
     page.append(el('h2', { textContent: 'Administration' }),
       message('You see the tools of your role; the database checks every one again.', 'note'),
       el('div', { className: 'form' }, [
-        can('users')   ? el('button', { textContent: 'Users', onclick: () => show(box, 'Users', 'users') }) : null,
         can('audit')   ? el('button', { textContent: 'Audit log', onclick: () => show(box, 'Audit log (last 30)', 'audit_log', [30]) }) : null,
         can('imports') ? el('button', { textContent: 'Import runs', onclick: () => show(box, 'Import load report', 'load_report') }) : null,
         can('aiLog')   ? el('button', { textContent: 'AI questions (all users)', onclick: () => show(box, 'Ask UHIS log (last 20)', 'ai_questions', [20]) }) : null
       ]), box);
     if (can('pipelineStatus')) page.append(dataRefresh());
   }
+};
+
+// ------------------------------------------------------------------ users (ADMIN manages, AUDITOR looks)
+// Every action is a PKG_SECURITY procedure behind PKG_UHIS_API: the database checks ADMIN, the
+// password strength, the district of an officer, and refuses changes to your own account.
+const DISTRICTS = [[11,'Nyarugenge'],[12,'Gasabo'],[13,'Kicukiro'],[21,'Nyanza'],[22,'Gisagara'],[23,'Nyaruguru'],
+  [24,'Huye'],[25,'Nyamagabe'],[26,'Ruhango'],[27,'Muhanga'],[28,'Kamonyi'],[31,'Karongi'],[32,'Rutsiro'],[33,'Rubavu'],
+  [34,'Nyabihu'],[35,'Ngororero'],[36,'Rusizi'],[37,'Nyamasheke'],[41,'Rulindo'],[42,'Gakenke'],[43,'Musanze'],
+  [44,'Burera'],[45,'Gicumbi'],[51,'Rwamagana'],[52,'Nyagatare'],[53,'Gatsibo'],[54,'Kayonza'],[55,'Kirehe'],
+  [56,'Ngoma'],[57,'Bugesera']].sort((a, b) => a[1].localeCompare(b[1]));   // NISR codes, as in 07_seed/01_location.sql
+const ROLE_HELP = {
+  ANALYST: 'creates and approves scenarios, runs assessment and forecast',
+  BUDGET_OFFICER: 'reads scenarios, runs Mutuelle and connection simulations',
+  DISTRICT_OFFICER: 'sees only the figures of one district',
+  AUDITOR: 'reads everything, changes nothing (audit, users, AI log)',
+  ADMIN: 'manages users, imports and refreshes data'
+};
+
+// A strong random password (crypto, not Math.random): letters and digits, as PKG_SECURITY demands.
+function randomPassword() {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  let p = Array.from(bytes, b => abc[b % abc.length]).join('');
+  return p.slice(0, 10) + 'a' + (2 + bytes[0] % 8);            // always a letter and a digit
+}
+
+pages.users = function (page) {
+  const list = el('div'), note = el('div');
+  const say = (r, done) => { note.replaceChildren(r.ok ? message(done, 'ok') : message(r.error)); if (r.ok) load(); };
+  const act = async (name, args, done) => say(await window.uhis.act(name, args), done);
+
+  async function load() {
+    list.replaceChildren(skeleton());
+    const r = await window.uhis.read('users');
+    if (!r.ok) { list.replaceChildren(message(r.error)); return; }
+    const me = $('who-name').textContent;
+    const head = el('tr', {}, ['username', 'full name', 'role', 'district', 'status', 'created', can('manageUsers') ? 'actions' : null]
+      .filter(Boolean).map(t => el('th', { textContent: t })));
+    const rows = r.rows.map(u => {
+      const tools = el('td', { className: 'row-tools' });
+      if (can('manageUsers') && u.USERNAME === 'uhis_scheduler') {
+        const active = u.STATUS === 'ACTIVE';
+        tools.append(
+          el('button', { className: 'small', textContent: active ? 'Deactivate (stops automation)' : 'Activate',
+            onclick: () => act('set_status', [u.USERNAME, active ? 'INACTIVE' : 'ACTIVE'],
+                               active ? 'Service account INACTIVE: the automatic load and Run now are switched off.' : 'Service account ACTIVE again.') }),
+          el('span', { className: 'note', textContent: 'service account: no password, cannot be deleted' }));
+      } else if (can('manageUsers') && u.USERNAME !== me) {
+        const active = u.STATUS === 'ACTIVE';
+        const del = el('button', { className: 'small danger', textContent: 'Delete' });
+        let armed = null;
+        del.onclick = () => {                                     // two clicks instead of confirm()
+          if (!armed) { del.textContent = 'Sure?'; armed = setTimeout(() => { armed = null; del.textContent = 'Delete'; }, 3000); return; }
+          clearTimeout(armed);
+          act('delete_user', [u.USERNAME], `${u.USERNAME} deleted.`);
+        };
+        tools.append(
+          el('button', { className: 'small', textContent: active ? 'Deactivate' : 'Activate',
+            onclick: () => act('set_status', [u.USERNAME, active ? 'INACTIVE' : 'ACTIVE'],
+                               `${u.USERNAME} is now ${active ? 'INACTIVE: cannot log in, sessions refused at once' : 'ACTIVE'}.`) }),
+          el('button', { className: 'small', textContent: 'Reset password', onclick: async () => {
+            const pw = randomPassword();
+            const r2 = await window.uhis.act('reset_password', [u.USERNAME, pw]);
+            if (!r2.ok) { say(r2); return; }
+            note.replaceChildren(passwordNotice(u.USERNAME, pw, 'New password for'));
+          } }),
+          del);
+      } else if (u.USERNAME === me) {
+        tools.append(el('span', { className: 'note', textContent: 'you (use the person menu)' }));
+      }
+      return el('tr', { className: u.STATUS === 'ACTIVE' ? '' : 'inactive' }, [
+        el('td', { textContent: u.USERNAME }), el('td', { textContent: u.FULL_NAME }),
+        (() => { const td = el('td', {}, [el('span', { className: 'role-tag', textContent: u.ROLE })]); if (ROLE_HELP[u.ROLE]) tip(td, [u.ROLE, ROLE_HELP[u.ROLE]]); return td; })(),
+        el('td', { textContent: u.DISTRICT || '' }),
+        el('td', {}, [el('span', { className: 'status-tag ' + (u.STATUS === 'ACTIVE' ? 'on' : 'off'), textContent: u.STATUS })]),
+        el('td', { textContent: u.CREATED }),
+        can('manageUsers') ? tools : null
+      ]);
+    });
+    list.replaceChildren(el('table', {}, [el('thead', {}, [head]), el('tbody', {}, rows)]));
+  }
+
+  // shown ONCE after create / reset: the admin gives it to the user, who changes it at first login
+  function passwordNotice(user, pw, what) {
+    const code = el('code', { className: 'pw-show', textContent: pw });
+    return el('div', { className: 'msg-ok pw-notice' }, [
+      el('div', { textContent: `${what} ${user}:` }), code,
+      el('button', { className: 'small', textContent: 'Copy', onclick: () => { navigator.clipboard.writeText(pw); } }),
+      el('div', { className: 'note', textContent: 'Shown once, never stored in clear (the database keeps only a salted hash). Give it to the user privately; they change it in the person menu.' })
+    ]);
+  }
+
+  const parts = [el('h2', { textContent: 'Users' })];
+  if (can('manageUsers')) {
+    const role = el('select', { id: 'u-role' }, Object.keys(ROLE_HELP).map(r => el('option', { value: r, textContent: r })));
+    const dist = el('select', { id: 'u-dist', disabled: true }, [el('option', { value: '', textContent: '(not needed)' })]
+      .concat(DISTRICTS.map(([c, n]) => el('option', { value: c, textContent: `${n} (${c})` }))));
+    const roleNote = el('p', { className: 'note', textContent: ROLE_HELP.ANALYST });
+    role.onchange = () => {
+      const officer = role.value === 'DISTRICT_OFFICER';
+      dist.disabled = !officer;
+      dist.value = officer ? String(DISTRICTS[0][0]) : '';
+      roleNote.textContent = ROLE_HELP[role.value];
+    };
+    const pw = input('u-pw', 'Password', '', 'password');
+    const form = el('div', { className: 'form' }, [
+      input('u-name', 'Username'), input('u-full', 'Full name'),
+      el('label', { textContent: 'Role' }, role), el('label', { textContent: 'District' }, dist), pw,
+      el('button', { textContent: 'Generate', type: 'button', onclick: () => { $('u-pw').value = randomPassword(); $('u-pw').type = 'text'; } }),
+      el('button', { className: 'primary', textContent: 'Create user', onclick: async () => {
+        const user = val('u-name'), pass = $('u-pw').value;
+        const r = await window.uhis.act('create_user', [user, pass, val('u-full'), role.value, dist.value === '' ? null : Number(dist.value)]);
+        if (!r.ok) { say(r); return; }
+        note.replaceChildren(passwordNotice(user.toLowerCase(), pass, 'Created. Password for'));
+        ['u-name', 'u-full', 'u-pw'].forEach(id => { $(id).value = ''; });
+        load();
+      } })
+    ]);
+    addEye(pw.querySelector('input'));
+    parts.push(el('div', { className: 'card-box' }, [el('h3', { textContent: 'Add a user' }), form, roleNote,
+      el('p', { className: 'note', textContent: 'Rules checked in the database: unique username, password of 8+ characters with letters and digits, a district officer needs a district. Every change is in the audit log.' })]));
+  } else {
+    parts.push(message('You can see the users; only an ADMIN can change them.', 'note'));
+  }
+  parts.push(note, el('h3', { textContent: 'All users' }), list);
+  page.append(...parts);
+  load();
 };
 
 // ------------------------------------------------------------------ data refresh (phase 9)
@@ -471,7 +601,8 @@ const BANNERS = {
   scenarios:   ['Budget scenarios', 'Plan, compare and approve how the budget is shared'],
   mutuelle:    ['Mutuelle de Santé', 'Who cannot afford it, and what would a subsidy cost?'],
   connections: ['Water and electricity', 'With a fixed budget, which districts do we connect first?'],
-  admin:       ['Administration', 'Users, audit log and data imports']
+  users:       ['Users', 'Who may use UHIS, with which role'],
+  admin:       ['Administration', 'Audit log, data imports and data refresh']
 };
 const PHOTO_FOCUS = { home: 'center 72%', scenarios: 'center 30%', mutuelle: 'right 25%', connections: 'center 45%' };
 function banner(name) {
@@ -519,7 +650,7 @@ const ICONS = {
   home: 'M3 11l9-7 9 7v9h-6v-6H9v6H3z', map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14',
   hand: 'M4 13h4l3 3h6a2 2 0 0 0 0-4h-4 M4 20h12l5-5', trend: 'M3 17l6-6 4 4 8-8 M15 7h6v6',
   layers: 'M12 3l9 5-9 5-9-5z M3 13l9 5 9-5', shield: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
-  drop: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z', users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21c0-4 3-6 7-6s7 2 7 6 M17 11a3 3 0 1 0 0-6 M22 21c0-3-2-5-5-5'
+  drop: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z', cog: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M12 2v3 M12 19v3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M2 12h3 M19 12h3 M4.9 19.1L7 17 M17 7l2.1-2.1', users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21c0-4 3-6 7-6s7 2 7 6 M17 11a3 3 0 1 0 0-6 M22 21c0-3-2-5-5-5'
 };
 document.querySelectorAll('#nav button').forEach(b => {
   b.prepend(svg('svg', { viewBox: '0 0 24 24', class: 'nav-icon' }, [svg('path', { d: ICONS[b.dataset.icon] })]));
@@ -662,8 +793,21 @@ $('user-btn').addEventListener('click', (e) => { e.stopPropagation(); $('user-po
 document.addEventListener('click', (e) => { if (!e.target.closest('.user-menu')) $('user-pop').classList.add('hidden'); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('user-pop').classList.add('hidden'); });
 
+// change my own password (any role): old password needed, checked in PKG_SECURITY
+$('pw-btn').addEventListener('click', () => { $('pw-form').classList.toggle('hidden'); $('pw-msg').textContent = ''; $('pw-old').focus(); });
+$('pw-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = $('pw-msg');
+  if ($('pw-new').value !== $('pw-new2').value) { msg.textContent = 'The two new passwords are not the same.'; return; }
+  const r = await window.uhis.act('change_password', [$('pw-old').value, $('pw-new').value]);
+  ['pw-old', 'pw-new', 'pw-new2'].forEach(id => { $(id).value = ''; });
+  msg.textContent = r.ok ? 'Password changed.' : r.error;
+  msg.className = r.ok ? 'note ok-text' : 'note err-text';
+});
+
 $('logout-btn').addEventListener('click', async () => {
   $('user-pop').classList.add('hidden');
+  $('pw-form').classList.add('hidden');
   clearInterval(refreshTimer);
   toggleChat(false);
   await window.uhis.logout();
