@@ -4,6 +4,9 @@
 -- Purpose: Provide role-checked reports, forecasts, and alerts for SQL Developer.
 
 CREATE OR REPLACE PACKAGE report_pkg AUTHID DEFINER AS
+    FUNCTION current_role RETURN VARCHAR2;
+    PROCEDURE show_forecast_comparison;
+    PROCEDURE chart_data(p_daily OUT SYS_REFCURSOR, p_tags OUT SYS_REFCURSOR);
     PROCEDURE show_top_tweets;
     PROCEDURE show_top_hashtags;
     PROCEDURE show_engagement_by_time;
@@ -17,7 +20,7 @@ END report_pkg;
 CREATE OR REPLACE PACKAGE BODY report_pkg AS
 
     -- Check the signed-in user's account before running a report.
-    PROCEDURE check_report_access IS
+    FUNCTION current_role RETURN VARCHAR2 IS
         v_role   app_users.role_code%TYPE;
         v_active app_users.active_flag%TYPE;
     BEGIN
@@ -33,10 +36,36 @@ CREATE OR REPLACE PACKAGE BODY report_pkg AS
         IF v_role NOT IN ('ADMIN', 'ANALYST', 'MANAGER') THEN
             RAISE_APPLICATION_ERROR(-20011, 'Your role cannot view reports.');
         END IF;
+        RETURN v_role;
     EXCEPTION
         WHEN NO_DATA_FOUND THEN
             RAISE_APPLICATION_ERROR(-20013, 'Your Oracle login is not registered.');
+    END current_role;
+
+    PROCEDURE check_report_access IS
+        v_role app_users.role_code%TYPE;
+    BEGIN
+        v_role := current_role;
     END check_report_access;
+
+    PROCEDURE chart_data(p_daily OUT SYS_REFCURSOR, p_tags OUT SYS_REFCURSOR) IS
+    BEGIN
+        check_report_access;
+        OPEN p_daily FOR
+            SELECT TO_CHAR(TRUNC(posted_at), 'YYYY-MM-DD'),
+                   COUNT(*), ROUND(AVG(engagement_score), 2)
+            FROM tweets
+            GROUP BY TRUNC(posted_at)
+            ORDER BY TRUNC(posted_at);
+        OPEN p_tags FOR
+            SELECT h.hashtag_text, SUM(t.likes_count), SUM(t.retweets_count)
+            FROM hashtags h
+            JOIN tweet_hashtags th ON th.hashtag_id = h.hashtag_id
+            JOIN tweets t ON t.tweet_id = th.tweet_id
+            GROUP BY h.hashtag_text
+            ORDER BY SUM(t.likes_count + t.retweets_count) DESC, h.hashtag_text
+            FETCH FIRST 5 ROWS ONLY;
+    END chart_data;
   -- List the five tweets with the highest engagement.
     PROCEDURE show_top_tweets IS
         v_rank NUMBER := 0;
@@ -168,30 +197,10 @@ CREATE OR REPLACE PACKAGE BODY report_pkg AS
         END LOOP;
     END show_daily_engagement;
 
-    -- Compare two methods, then save and audit the next-day prediction.
-        PROCEDURE generate_forecast IS
-        v_user_id       app_users.user_id%TYPE;
-        v_role          app_users.role_code%TYPE;
-        v_days_tested   NUMBER;
-        v_previous_mae  NUMBER;
-        v_moving_mae    NUMBER;
-        v_forecast_date engagement_forecasts.forecast_date%TYPE;
-        v_method        engagement_forecasts.method_name%TYPE;
-        v_prediction    engagement_forecasts.predicted_engagement%TYPE;
-        v_error         engagement_forecasts.mean_absolute_error%TYPE;
-        v_forecast_id   engagement_forecasts.forecast_id%TYPE;
+    PROCEDURE compare_methods(
+        p_days OUT NUMBER, p_previous OUT NUMBER, p_moving OUT NUMBER
+    ) IS
     BEGIN
-        check_report_access;
-
-        SELECT user_id, role_code
-        INTO v_user_id, v_role
-        FROM app_users
-        WHERE oracle_username = SYS_CONTEXT('USERENV', 'SESSION_USER');
-
-        IF v_role <> 'ANALYST' THEN
-            RAISE_APPLICATION_ERROR(-20011, 'Only analysts can generate forecasts.');
-        END IF;
-
         -- Compare both methods using the same historical dates.
         WITH daily AS (
             SELECT TRUNC(posted_at) AS posting_day,
@@ -213,15 +222,60 @@ CREATE OR REPLACE PACKAGE BODY report_pkg AS
         SELECT COUNT(*),
                AVG(ABS(actual_avg - previous_day)),
                AVG(ABS(actual_avg - moving_average))
-        INTO v_days_tested, v_previous_mae, v_moving_mae
+        INTO p_days, p_previous, p_moving
         FROM predictions
         WHERE third_prior_day = posting_day - 3;
 
-        IF v_days_tested = 0 THEN
+        IF p_days = 0 THEN
             RAISE_APPLICATION_ERROR(
                 -20030, 'At least four consecutive days are needed to compare methods.'
             );
         END IF;
+
+    END compare_methods;
+
+    PROCEDURE show_forecast_comparison IS
+        v_days NUMBER;
+        v_previous NUMBER;
+        v_moving NUMBER;
+    BEGIN
+        check_report_access;
+        compare_methods(v_days, v_previous, v_moving);
+        DBMS_OUTPUT.PUT_LINE('Same test days: ' || v_days);
+        DBMS_OUTPUT.PUT_LINE('Previous-day MAE: ' || ROUND(v_previous, 4));
+        DBMS_OUTPUT.PUT_LINE('Three-day average MAE: ' || ROUND(v_moving, 4));
+        IF v_previous <= v_moving THEN
+            DBMS_OUTPUT.PUT_LINE('Selected: PREVIOUS_DAY');
+        ELSE
+            DBMS_OUTPUT.PUT_LINE('Selected: THREE_DAY_AVERAGE');
+        END IF;
+    END show_forecast_comparison;
+
+    -- Compare two methods, then save and audit the next-day prediction.
+        PROCEDURE generate_forecast IS
+        v_user_id       app_users.user_id%TYPE;
+        v_role          app_users.role_code%TYPE;
+        v_days_tested   NUMBER;
+        v_previous_mae  NUMBER;
+        v_moving_mae    NUMBER;
+        v_forecast_date engagement_forecasts.forecast_date%TYPE;
+        v_method        engagement_forecasts.method_name%TYPE;
+        v_prediction    engagement_forecasts.predicted_engagement%TYPE;
+        v_error         engagement_forecasts.mean_absolute_error%TYPE;
+        v_forecast_id   engagement_forecasts.forecast_id%TYPE;
+    BEGIN
+        v_role := current_role;
+
+        SELECT user_id
+        INTO v_user_id
+        FROM app_users
+        WHERE oracle_username = SYS_CONTEXT('USERENV', 'SESSION_USER');
+
+        IF v_role <> 'ANALYST' THEN
+            RAISE_APPLICATION_ERROR(-20011, 'Only analysts can generate forecasts.');
+        END IF;
+
+        compare_methods(v_days_tested, v_previous_mae, v_moving_mae);
 
         SELECT TRUNC(MAX(posted_at)) + 1
         INTO v_forecast_date
@@ -318,13 +372,3 @@ END report_pkg;
 /
 
 SHOW ERRORS PACKAGE BODY report_pkg
-
-GRANT EXECUTE ON report_pkg TO social_analyst_28036;
-
---in the social media analyst account
-SET SERVEROUTPUT ON
-
-BEGIN
-    social_28036.report_pkg.show_top_tweets;
-END;
-/
