@@ -1086,6 +1086,103 @@ def render_analytics():
         FROM vw_ai_forecasts
     """)
 
+    df_accuracy = read_sql("""
+        WITH ranked_stats AS (
+            SELECT
+                country_id,
+                record_year,
+                tourist_arrivals,
+                ROW_NUMBER() OVER (
+                    PARTITION BY country_id
+                    ORDER BY record_year DESC
+                ) AS rn
+            FROM tourism_stats
+            WHERE tourist_arrivals IS NOT NULL
+        ),
+        holdout_data AS (
+            SELECT
+                country_id,
+                MAX(CASE WHEN rn = 1
+                    THEN tourist_arrivals END) AS actual_arrivals,
+
+                MAX(CASE WHEN rn = 1
+                    THEN record_year END) AS test_year,
+
+                AVG(CASE WHEN rn BETWEEN 2 AND 4
+                    THEN tourist_arrivals END) AS moving_avg_prediction,
+
+                REGR_SLOPE(
+                    CASE WHEN rn > 1 THEN tourist_arrivals END,
+                    CASE WHEN rn > 1 THEN record_year END
+                ) AS regression_slope,
+
+                REGR_INTERCEPT(
+                    CASE WHEN rn > 1 THEN tourist_arrivals END,
+                    CASE WHEN rn > 1 THEN record_year END
+                ) AS regression_intercept
+
+            FROM ranked_stats
+            GROUP BY country_id
+            HAVING COUNT(*) >= 5
+        ),
+        predictions AS (
+            SELECT
+                actual_arrivals,
+
+                GREATEST(
+                    NVL(moving_avg_prediction, 0), 0
+                ) AS moving_avg_prediction,
+
+                GREATEST(
+                    NVL(
+                        regression_slope * test_year
+                        + regression_intercept, 0
+                    ), 0
+                ) AS regression_prediction
+
+            FROM holdout_data
+        ),
+        errors AS (
+            SELECT
+                '3-Year Moving Average' AS model,
+                actual_arrivals,
+                ABS(actual_arrivals - moving_avg_prediction)
+                    AS abs_error,
+                POWER(
+                    actual_arrivals - moving_avg_prediction, 2
+                ) AS squared_error
+            FROM predictions
+
+            UNION ALL
+
+            SELECT
+                'Oracle Linear Regression',
+                actual_arrivals,
+                ABS(actual_arrivals - regression_prediction),
+                POWER(
+                    actual_arrivals - regression_prediction, 2
+                )
+            FROM predictions
+        )
+        SELECT
+            model,
+            COUNT(*) AS countries_tested,
+            ROUND(AVG(abs_error), 2) AS mae,
+            ROUND(SQRT(AVG(squared_error)), 2) AS rmse,
+            ROUND(
+                AVG(
+                    CASE
+                        WHEN actual_arrivals > 0
+                        THEN abs_error / actual_arrivals * 100
+                    END
+                ), 2
+            ) AS mape_pct
+        FROM errors
+        GROUP BY model
+        ORDER BY mae
+    """)
+
+
     df_infrastructure = read_sql("""
         SELECT
             c.country_name,
@@ -1310,6 +1407,131 @@ def render_analytics():
                 "The forecast view does not contain all expected "
                 "forecast comparison columns."
             )
+
+
+    # -------------------------------------------------------------------------
+    # FORECAST ACCURACY EVALUATION
+    # -------------------------------------------------------------------------
+
+    st.divider()
+
+    st.subheader("🎯 Forecast Model Accuracy Evaluation")
+
+    if not df_accuracy.empty:
+
+        best_model = df_accuracy.loc[
+            df_accuracy["MAE"].idxmin(), "MODEL"
+        ]
+
+        best_mae = df_accuracy["MAE"].min()
+        best_rmse = df_accuracy["RMSE"].min()
+        best_mape = df_accuracy["MAPE_PCT"].min()
+
+        acc1, acc2, acc3, acc4 = st.columns(4)
+
+        acc1.metric(
+            "Countries Tested",
+            int(df_accuracy["COUNTRIES_TESTED"].max())
+        )
+
+        acc2.metric(
+            "Best MAE",
+            f"{best_mae:,.2f}"
+        )
+
+        acc3.metric(
+            "Best RMSE",
+            f"{best_rmse:,.2f}"
+        )
+
+        acc4.metric(
+            "Best MAPE",
+            f"{best_mape:.2f}%"
+        )
+
+        st.success(
+            f"Best overall forecasting model: {best_model}"
+        )
+
+        st.dataframe(
+            df_accuracy,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        # MAE and RMSE comparison
+        accuracy_col1, accuracy_col2 = st.columns(2)
+
+        with accuracy_col1:
+
+            fig_mae = px.bar(
+                df_accuracy,
+                x="MODEL",
+                y="MAE",
+                color="MODEL",
+                title="Mean Absolute Error (MAE)",
+                labels={
+                    "MODEL": "Forecast Model",
+                    "MAE": "Average Prediction Error"
+                },
+                text_auto=".2s"
+            )
+
+            st.plotly_chart(
+                fig_mae,
+                use_container_width=True
+            )
+
+        with accuracy_col2:
+
+            fig_rmse = px.bar(
+                df_accuracy,
+                x="MODEL",
+                y="RMSE",
+                color="MODEL",
+                title="Root Mean Squared Error (RMSE)",
+                labels={
+                    "MODEL": "Forecast Model",
+                    "RMSE": "Prediction Error"
+                },
+                text_auto=".2s"
+            )
+
+            st.plotly_chart(
+                fig_rmse,
+                use_container_width=True
+            )
+
+        # MAPE comparison
+        fig_mape = px.bar(
+            df_accuracy,
+            x="MODEL",
+            y="MAPE_PCT",
+            color="MODEL",
+            title="Mean Absolute Percentage Error (MAPE)",
+            labels={
+                "MODEL": "Forecast Model",
+                "MAPE_PCT": "Percentage Error (%)"
+            },
+            text_auto=".2f"
+        )
+
+        st.plotly_chart(
+            fig_mape,
+            use_container_width=True
+        )
+
+        st.info(
+            "Lower MAE, RMSE and MAPE indicate better forecasting "
+            "accuracy. Evaluation uses one historical holdout "
+            "observation per eligible country."
+        )
+
+    else:
+        st.warning(
+            "No forecast accuracy evaluation data is available."
+        )
+
 
     st.divider()
 

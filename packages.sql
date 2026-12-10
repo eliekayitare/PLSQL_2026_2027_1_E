@@ -131,6 +131,45 @@ END afritour_core_pkg;
 
 CREATE OR REPLACE PACKAGE BODY afritour_core_pkg AS
 
+    ----------------------------------------------------------------------
+    -- PROCEDURE write_audit_log
+
+    ----------------------------------------------------------------------  
+    PROCEDURE write_audit_log(
+    p_table_name IN VARCHAR2,
+    p_action_type IN VARCHAR2,
+    p_record_id IN VARCHAR2,
+    p_user_id IN users.user_id%TYPE,
+    p_old_value IN CLOB DEFAULT NULL,
+    p_new_value IN CLOB DEFAULT NULL
+) IS
+    v_username users.username%TYPE;
+BEGIN
+    SELECT username
+    INTO v_username
+    FROM users
+    WHERE user_id = p_user_id;
+
+    INSERT INTO audit_log (
+        table_name,
+        action_type,
+        record_id,
+        changed_by,
+        change_timestamp,
+        old_value,
+        new_value
+    )
+    VALUES (
+        p_table_name,
+        p_action_type,
+        p_record_id,
+        v_username,
+        SYSTIMESTAMP,
+        p_old_value,
+        p_new_value
+    );
+END write_audit_log;
+
     ------------------------------------------------------------------
     -- PRIVATE SECURITY CHECK
     ------------------------------------------------------------------
@@ -187,7 +226,7 @@ CREATE OR REPLACE PACKAGE BODY afritour_core_pkg AS
         p_top_n IN NUMBER DEFAULT 10
     ) IS
     BEGIN
-        verify_user_access(p_caller_id, 'Admin');
+        verify_user_access(p_caller_id, 'Admin,Analyst');
 
         IF p_top_n IS NULL OR p_top_n < 1 THEN
             RAISE_APPLICATION_ERROR(-20004, 'Top N must be greater than zero.');
@@ -439,117 +478,234 @@ CREATE OR REPLACE PACKAGE BODY afritour_core_pkg AS
 
     ------------------------------------------------------------------
     -- GENERATE TOURISM FORECASTS
-    ------------------------------------------------------------------
-    PROCEDURE generate_tourism_forecasts(
-        p_caller_id IN users.user_id%TYPE,
-        p_target_year IN NUMBER DEFAULT 2025
-    ) IS
-        v_min_growth NUMBER;
-        v_mov_avg NUMBER;
-        v_regr NUMBER;
-        v_err_mov NUMBER;
-        v_err_regr NUMBER;
-        v_chosen VARCHAR2(30);
-        v_final NUMBER;
-        v_growth NUMBER;
-    BEGIN
-        verify_user_access(p_caller_id, 'Officer,Admin');
+    -----------------------------------------------------------------                        
 
-        IF p_target_year IS NULL OR p_target_year < 2000 THEN
-            RAISE_APPLICATION_ERROR(-20004, 'Invalid forecast year.');
+PROCEDURE generate_tourism_forecasts(
+    p_caller_id IN users.user_id%TYPE,
+    p_target_year IN NUMBER DEFAULT 2025
+) IS
+    v_min_growth       NUMBER;
+    v_mov_avg          NUMBER;
+    v_regr             NUMBER;
+    v_err_mov          NUMBER;
+    v_err_regr         NUMBER;
+    v_chosen           VARCHAR2(30);
+    v_final            NUMBER;
+    v_growth           NUMBER;
+    v_holdout_mov      NUMBER;
+    v_holdout_regr     NUMBER;
+    v_existing_alert   NUMBER;
+BEGIN
+    verify_user_access(p_caller_id, 'Officer,Admin');
+
+    IF p_target_year IS NULL OR p_target_year < 2000 THEN
+        RAISE_APPLICATION_ERROR(-20004, 'Invalid forecast year.');
+    END IF;
+
+    SELECT min_growth_pct
+    INTO v_min_growth
+    FROM alert_thresholds
+    WHERE threshold_id = 1;
+
+    DELETE FROM tourism_forecasts
+    WHERE target_year = p_target_year;
+
+    FOR rec IN (
+        WITH ranked_stats AS (
+            SELECT
+                ts.country_id,
+                ts.record_year,
+                ts.tourist_arrivals,
+                ROW_NUMBER() OVER (
+                    PARTITION BY ts.country_id
+                    ORDER BY ts.record_year DESC
+                ) AS rn
+            FROM tourism_stats ts
+            WHERE ts.tourist_arrivals IS NOT NULL
+        ),
+        country_metrics AS (
+            SELECT
+                country_id,
+                COUNT(*) AS record_count,
+
+                MAX(CASE WHEN rn = 1
+                    THEN tourist_arrivals END) AS latest_actual,
+
+                MAX(CASE WHEN rn = 1
+                    THEN record_year END) AS latest_year,
+
+                AVG(CASE WHEN rn <= 3
+                    THEN tourist_arrivals END) AS mov_avg_pred,
+
+                AVG(CASE WHEN rn BETWEEN 2 AND 4
+                    THEN tourist_arrivals END) AS holdout_mov,
+
+                REGR_SLOPE(
+                    CASE WHEN rn > 1 THEN tourist_arrivals END,
+                    CASE WHEN rn > 1 THEN record_year END
+                ) AS holdout_slope,
+
+                REGR_INTERCEPT(
+                    CASE WHEN rn > 1 THEN tourist_arrivals END,
+                    CASE WHEN rn > 1 THEN record_year END
+                ) AS holdout_intercept,
+
+                REGR_SLOPE(
+                    tourist_arrivals,
+                    record_year
+                ) AS full_slope,
+
+                REGR_INTERCEPT(
+                    tourist_arrivals,
+                    record_year
+                ) AS full_intercept
+
+            FROM ranked_stats
+            GROUP BY country_id
+            HAVING COUNT(*) >= 5
+        )
+        SELECT
+            c.country_id,
+            m.latest_actual,
+            m.latest_year,
+            m.mov_avg_pred,
+
+            GREATEST(
+                NVL(
+                    m.full_slope * p_target_year
+                    + m.full_intercept, 0
+                ),
+                0
+            ) AS regr_pred,
+
+            m.holdout_mov,
+
+            GREATEST(
+                NVL(
+                    m.holdout_slope * m.latest_year
+                    + m.holdout_intercept, 0
+                ),
+                0
+            ) AS holdout_regr
+
+        FROM country_metrics m
+        JOIN countries c
+            ON c.country_id = m.country_id
+    ) LOOP
+
+        v_mov_avg := GREATEST(NVL(rec.mov_avg_pred, 0), 0);
+        v_regr := GREATEST(NVL(rec.regr_pred, 0), 0);
+
+        v_holdout_mov := GREATEST(NVL(rec.holdout_mov, 0), 0);
+        v_holdout_regr := GREATEST(NVL(rec.holdout_regr, 0), 0);
+
+        v_err_mov := ABS(v_holdout_mov - rec.latest_actual);
+        v_err_regr := ABS(v_holdout_regr - rec.latest_actual);
+
+        -- MODEL SELECTION
+        -- Avoid selecting a zero forecast when the other model
+        -- provides a positive forecast.
+        IF v_mov_avg = 0 AND v_regr > 0 THEN
+
+            v_chosen := 'Oracle Linear Regression';
+            v_final := ROUND(v_regr);
+
+        ELSIF v_regr = 0 AND v_mov_avg > 0 THEN
+
+            v_chosen := '3-Year Moving Average';
+            v_final := ROUND(v_mov_avg);
+
+        ELSIF v_err_regr < v_err_mov THEN
+
+            v_chosen := 'Oracle Linear Regression';
+            v_final := ROUND(v_regr);
+
+        ELSE
+
+            v_chosen := '3-Year Moving Average';
+            v_final := ROUND(v_mov_avg);
+
         END IF;
 
-        SELECT min_growth_pct
-        INTO v_min_growth
-        FROM alert_thresholds
-        WHERE threshold_id = 1;
+        -- SAVE FORECAST
+        INSERT INTO tourism_forecasts (
+            forecast_id,
+            country_id,
+            target_year,
+            moving_avg_pred,
+            regression_pred,
+            selected_model,
+            predicted_arrivals
+        ) VALUES (
+            (SELECT NVL(MAX(forecast_id), 0) + 1
+             FROM tourism_forecasts),
+            rec.country_id,
+            p_target_year,
+            ROUND(v_mov_avg),
+            ROUND(v_regr),
+            v_chosen,
+            v_final
+        );
 
-        DELETE FROM tourism_forecasts
-        WHERE target_year = p_target_year;
+        -- CHECK PROJECTED GROWTH
+        IF NVL(rec.latest_actual, 0) > 0 THEN
 
-        FOR rec IN (
-            SELECT c.country_id,
-                   AVG(
-                       CASE
-                           WHEN ts.record_year >=
-                               (SELECT MAX(record_year) - 2 FROM tourism_stats)
-                           THEN ts.tourist_arrivals
-                       END
-                   ) mov_avg_pred,
-                   REGR_SLOPE(ts.tourist_arrivals, ts.record_year)
-                       * p_target_year
-                   + REGR_INTERCEPT(ts.tourist_arrivals, ts.record_year)
-                       regr_pred,
-                   MAX(
-                       CASE
-                           WHEN ts.record_year =
-                               (SELECT MAX(record_year) FROM tourism_stats)
-                           THEN ts.tourist_arrivals
-                       END
-                   ) latest_actual
-            FROM countries c
-            JOIN tourism_stats ts ON ts.country_id = c.country_id
-            GROUP BY c.country_id
-            HAVING COUNT(ts.tourist_arrivals) >= 5
-        ) LOOP
-            v_mov_avg := GREATEST(NVL(rec.mov_avg_pred, 0), 0);
-            v_regr := GREATEST(NVL(rec.regr_pred, 0), 0);
+            v_growth :=
+                ((v_final - rec.latest_actual) /
+                 rec.latest_actual) * 100;
 
-            v_err_mov := ABS(v_mov_avg - NVL(rec.latest_actual, 0));
-            v_err_regr := ABS(v_regr - NVL(rec.latest_actual, 0));
+            IF v_growth < v_min_growth THEN
 
-            IF v_err_regr <= v_err_mov THEN
-                v_chosen := 'Oracle Linear Regression';
-                v_final := ROUND(v_regr);
-            ELSE
-                v_chosen := '3-Year Moving Average';
-                v_final := ROUND(v_mov_avg);
-            END IF;
+                -- CHECK FOR AN EXISTING OPEN ALERT
+                SELECT COUNT(*)
+                INTO v_existing_alert
+                FROM country_alerts
+                WHERE country_id = rec.country_id
+                  AND alert_type = 'Stagnant Growth'
+                  AND status = 'Open';
 
-            -- Retains the ID-generation approach from your original script.
-            INSERT INTO tourism_forecasts (
-                forecast_id, country_id, target_year,
-                moving_avg_pred, regression_pred,
-                selected_model, predicted_arrivals
-            ) VALUES (
-                (SELECT NVL(MAX(forecast_id), 0) + 1
-                 FROM tourism_forecasts),
-                rec.country_id, p_target_year,
-                ROUND(v_mov_avg), ROUND(v_regr),
-                v_chosen, v_final
-            );
+                -- INSERT ONLY IF NO OPEN ALERT EXISTS
+                IF v_existing_alert = 0 THEN
 
-            IF NVL(rec.latest_actual, 0) > 0 THEN
-                v_growth :=
-                    ((v_final - rec.latest_actual) /
-                     rec.latest_actual) * 100;
-
-                IF v_growth < v_min_growth THEN
                     INSERT INTO country_alerts (
-                        alert_id, country_id, alert_type,
-                        alert_message, created_at, status
+                        alert_id,
+                        country_id,
+                        alert_type,
+                        alert_message,
+                        created_at,
+                        status
                     ) VALUES (
                         (SELECT NVL(MAX(alert_id), 0) + 1
                          FROM country_alerts),
                         rec.country_id,
                         'Stagnant Growth',
-                        'Projected growth (' || ROUND(v_growth, 2) ||
-                        '%) is below threshold (' || v_min_growth || '%).',
+                        'Projected growth (' ||
+                        ROUND(v_growth, 2) ||
+                        '%) is below threshold (' ||
+                        v_min_growth || '%).',
                         SYSTIMESTAMP,
                         'Open'
                     );
+
                 END IF;
             END IF;
-        END LOOP;
+        END IF;
 
-        COMMIT;
-        DBMS_OUTPUT.PUT_LINE('Forecasts generated for ' || p_target_year);
+    END LOOP;
 
-    EXCEPTION
-        WHEN OTHERS THEN
-            ROLLBACK;
-            RAISE;
-    END generate_tourism_forecasts;
+    COMMIT;
+
+    DBMS_OUTPUT.PUT_LINE(
+        'Forecasts generated successfully for ' || p_target_year
+    );
+
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+        RAISE;
+END generate_tourism_forecasts;
+
+
 
 
     ------------------------------------------------------------------
@@ -636,6 +792,7 @@ CREATE OR REPLACE PACKAGE BODY afritour_core_pkg AS
     -- OFFICER: SUBMIT ATTRACTION
     ------------------------------------------------------------------
     PROCEDURE submit_attraction(
+        
         p_caller_id IN users.user_id%TYPE,
         p_country_id IN attractions.country_id%TYPE,
         p_category_id IN attractions.category_id%TYPE,
@@ -644,6 +801,7 @@ CREATE OR REPLACE PACKAGE BODY afritour_core_pkg AS
         p_rating IN attractions.visitor_rating%TYPE,
         p_annual_site_visitors IN attractions.annual_site_visitors%TYPE
     ) IS
+    v_submission_id attraction_submissions.submission_id%TYPE;
     BEGIN
         verify_user_access(p_caller_id, 'Officer,Admin');
 
@@ -664,8 +822,18 @@ CREATE OR REPLACE PACKAGE BODY afritour_core_pkg AS
             p_country_id, p_category_id, TRIM(p_attraction_name),
             UPPER(p_is_unesco), p_rating, NVL(p_annual_site_visitors, 0),
             p_caller_id, SYSTIMESTAMP, 'Pending'
+        )
+        RETURNING submission_id INTO v_submission_id;
+        
+            write_audit_log(
+            p_table_name => 'ATTRACTION_SUBMISSIONS',
+            p_action_type => 'SUBMIT',
+            p_record_id => TO_CHAR(v_submission_id),
+            p_user_id => p_caller_id,
+            p_old_value => NULL,
+            p_new_value => 'Attraction submitted: ' || TRIM(p_attraction_name) ||
+                           '; Review Status: Pending'
         );
-
         COMMIT;
         DBMS_OUTPUT.PUT_LINE('Attraction submitted for Admin review.');
 
@@ -687,6 +855,7 @@ CREATE OR REPLACE PACKAGE BODY afritour_core_pkg AS
         p_action_plan IN promotion_strategies.recommended_action%TYPE
     ) IS
         v_alert_country_id country_alerts.country_id%TYPE;
+        v_submission_id policy_submissions.submission_id%TYPE;
     BEGIN
         verify_user_access(p_caller_id, 'Officer,Admin');
 
@@ -712,6 +881,17 @@ CREATE OR REPLACE PACKAGE BODY afritour_core_pkg AS
         ) VALUES (
             p_country_id, p_alert_id, TRIM(p_focus_area),
             TRIM(p_action_plan), p_caller_id, SYSTIMESTAMP, 'Pending'
+        )
+        RETURNING submission_id INTO v_submission_id;
+                write_audit_log(
+            p_table_name => 'POLICY_SUBMISSIONS',
+            p_action_type => 'SUBMIT',
+            p_record_id => TO_CHAR(v_submission_id),
+            p_user_id => p_caller_id,
+            p_old_value => NULL,
+            p_new_value => 'Promotion policy submitted: ' ||
+                           TRIM(p_focus_area) ||
+                           '; Review Status: Pending'
         );
 
         COMMIT;
@@ -731,35 +911,47 @@ CREATE OR REPLACE PACKAGE BODY afritour_core_pkg AS
     -- OFFICER: SUBMIT THRESHOLD CHANGE
     ------------------------------------------------------------------
     PROCEDURE submit_threshold_change(
-        p_caller_id IN users.user_id%TYPE,
-        p_new_arrivals IN alert_thresholds.min_annual_arrivals%TYPE,
-        p_new_growth IN alert_thresholds.min_growth_pct%TYPE
-    ) IS
-    BEGIN
-        verify_user_access(p_caller_id, 'Officer,Admin');
+    p_caller_id IN users.user_id%TYPE,
+    p_new_arrivals IN alert_thresholds.min_annual_arrivals%TYPE,
+    p_new_growth IN alert_thresholds.min_growth_pct%TYPE
+) IS
+    v_request_id threshold_change_requests.request_id%TYPE;
+BEGIN
+    verify_user_access(p_caller_id, 'Officer,Admin');
 
-        IF p_new_arrivals IS NULL OR p_new_arrivals <= 0
-           OR p_new_growth IS NULL OR p_new_growth < 0 THEN
-            RAISE_APPLICATION_ERROR(-20004, 'Invalid proposed threshold values.');
-        END IF;
+    IF p_new_arrivals IS NULL OR p_new_arrivals <= 0
+       OR p_new_growth IS NULL OR p_new_growth < 0 THEN
+        RAISE_APPLICATION_ERROR(-20004, 'Invalid proposed threshold values.');
+    END IF;
 
-        INSERT INTO threshold_change_requests (
-            proposed_arrivals, proposed_growth,
-            submitted_by, submitted_at, review_status
-        ) VALUES (
-            p_new_arrivals, p_new_growth,
-            p_caller_id, SYSTIMESTAMP, 'Pending'
-        );
+    INSERT INTO threshold_change_requests (
+        proposed_arrivals, proposed_growth,
+        submitted_by, submitted_at, review_status
+    ) VALUES (
+        p_new_arrivals, p_new_growth,
+        p_caller_id, SYSTIMESTAMP, 'Pending'
+    )
+    RETURNING request_id INTO v_request_id;
 
-        COMMIT;
-        DBMS_OUTPUT.PUT_LINE('Threshold change submitted for Admin review.');
+    write_audit_log(
+        p_table_name => 'THRESHOLD_CHANGE_REQUESTS',
+        p_action_type => 'SUBMIT',
+        p_record_id => TO_CHAR(v_request_id),
+        p_user_id => p_caller_id,
+        p_old_value => NULL,
+        p_new_value => 'Proposed Arrivals: ' || TO_CHAR(p_new_arrivals) ||
+                       '; Proposed Growth: ' || TO_CHAR(p_new_growth) ||
+                       '; Review Status: Pending'
+    );
 
-    EXCEPTION
-        WHEN OTHERS THEN
-            ROLLBACK;
-            RAISE;
-    END submit_threshold_change;
+    COMMIT;
+    DBMS_OUTPUT.PUT_LINE('Threshold change submitted for Admin review.');
 
+EXCEPTION
+    WHEN OTHERS THEN
+        ROLLBACK;
+        RAISE;
+END submit_threshold_change;
 
     ------------------------------------------------------------------
     -- ADMIN: APPROVE OR REJECT ATTRACTION
@@ -809,9 +1001,21 @@ CREATE OR REPLACE PACKAGE BODY afritour_core_pkg AS
             admin_comment = p_comment
         WHERE submission_id = p_submission_id;
 
+        write_audit_log(
+            p_table_name => 'ATTRACTION_SUBMISSIONS',
+            p_action_type => CASE
+                WHEN v_decision = 'APPROVED' THEN 'APPROVE'
+                ELSE 'REJECT'
+            END,
+            p_record_id => TO_CHAR(p_submission_id),
+            p_user_id => p_admin_id,
+            p_old_value => 'Review Status: Pending',
+            p_new_value => 'Review Status: ' || v_decision ||
+                           '; Comment: ' || NVL(p_comment, 'No comment')
+        );
+
         COMMIT;
         DBMS_OUTPUT.PUT_LINE('Attraction submission ' || v_decision || '.');
-
     EXCEPTION
         WHEN NO_DATA_FOUND THEN
             ROLLBACK;
@@ -868,6 +1072,18 @@ SET review_status =
     reviewed_at = SYSTIMESTAMP,
     admin_comment = p_comment
 WHERE submission_id = p_submission_id;
+write_audit_log(
+    p_table_name => 'POLICY_SUBMISSIONS',
+    p_action_type => CASE
+        WHEN v_decision = 'APPROVED' THEN 'APPROVE'
+        ELSE 'REJECT'
+    END,
+    p_record_id => TO_CHAR(p_submission_id),
+    p_user_id => p_admin_id,
+    p_old_value => 'Review Status: Pending',
+    p_new_value => 'Review Status: ' || v_decision ||
+                   '; Comment: ' || NVL(p_comment, 'No comment')
+);
 
         COMMIT;
         DBMS_OUTPUT.PUT_LINE('Policy submission ' || v_decision || '.');
@@ -931,6 +1147,18 @@ SET review_status =
             reviewed_at = SYSTIMESTAMP,
             admin_comment = p_comment
         WHERE request_id = p_request_id;
+        write_audit_log(
+    p_table_name => 'THRESHOLD_CHANGE_REQUESTS',
+    p_action_type => CASE
+        WHEN v_decision = 'APPROVED' THEN 'APPROVE'
+        ELSE 'REJECT'
+    END,
+    p_record_id => TO_CHAR(p_request_id),
+    p_user_id => p_admin_id,
+    p_old_value => 'Review Status: Pending',
+    p_new_value => 'Review Status: ' || v_decision ||
+                   '; Comment: ' || NVL(p_comment, 'No comment')
+);
 
         COMMIT;
         DBMS_OUTPUT.PUT_LINE('Threshold request ' || v_decision || '.');
@@ -1050,6 +1278,10 @@ BEGIN
 END;
 /
 
-SELECT constraint_name, search_condition
-FROM user_constraints
-WHERE constraint_name = 'CHK_AS_STATUS';
+
+
+
+
+
+
+

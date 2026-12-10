@@ -1,0 +1,11 @@
+.streamlit/secrets.toml
+.streamlit/machine_id_v4
+.env
+.env.*
+__pycache__/
+.venv/
+venv/
+Assignment3.sql
+Assignment_5_report.pdf
+Assignment_6_report.pdf
+PLSQL_2026_2027_1_E/
