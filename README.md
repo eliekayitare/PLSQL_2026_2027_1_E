@@ -16,6 +16,7 @@ All the rules and checks are written in **PL/SQL**. Python is only used for the 
 | After loading | 101 523 collisions, 183 944 vehicles, 127 881 casualties (8 rows rejected, 26 values cleaned, 4 rows flagged, all logged with a reason) |
 | Interface | Option A: a Streamlit website where every button calls a PL/SQL procedure |
 | AI part | "Ask your system" chatbot using a free local model (Ollama, `qwen2.5:3b`) that can only read summary views |
+| My extra | **Accident hotspot finder**: a pipelined PL/SQL function that finds the exact 1 km squares where crashes happen, shown on an interactive map (section 8b) |
 
 ---
 
@@ -50,11 +51,12 @@ You need Oracle 21c XE installed and internet access the first time (for Python 
 | 2 | `setup_data.bat` | unzips the 3 CSV files into `C:\rsams_data`, where Oracle's external tables read them |
 | 3 | `build_database.bat` | asks for the SYSTEM password (or just press Enter to log in with your Windows account), then **one password** for the project. It creates the 3 database accounts and builds everything, then loads the data. It also writes a `.env` file with the passwords, which git ignores |
 | 4 | `setup_python_ai.bat` | installs Python 3.12, the libraries in `requirements.txt` (in `%USERPROFILE%\rsams_venv`, outside OneDrive) and Ollama, then downloads the chatbot model. It picks the smaller model if the disk is nearly full |
-| 5 | `load_predictions_and_test.bat` | saves the forecasts into Oracle and runs the 26 demo tests |
+| 5 | `load_predictions_and_test.bat` | saves the forecasts into Oracle and runs the 28 demo tests |
 | 6 | `run_app.bat` | starts the website at **http://localhost:8501** |
 | – | `run_notebooks.bat` | opens Jupyter on the `notebooks\` folder |
 | – | `apply_fixes.bat` | re-runs `sql\fix_run.sql`. I used it while fixing compile errors |
-| – | `run_all_notebooks.bat` | runs all 4 notebooks against the database and saves their outputs (about 10–15 min) |
+| – | `add_hotspots.bat` | adds the hotspot finder to a database built before it existed, re-runs the tests and notebook 05 (a fresh build already includes it) |
+| – | `run_all_notebooks.bat` | runs all 5 notebooks against the database and saves their outputs (about 10–15 min) |
 
 The SQL scripts can also be run by hand in SQL Developer: `00_setup_users.sql` as SYSTEM, then `run_all.sql` as RSAMS. I always used the `.bat` files though, so that's the path I actually tested.
 
@@ -80,7 +82,7 @@ CSV files ──► EXT_* external tables ──► STG_* staging tables ──�
                   COLLISIONS ◄── VEHICLES ◄── CASUALTIES   + lookup tables
                         │  triggers: block · calculated fields · counters · alerts · audit
                         ▼
-   8 packages: PKG_ERR · PKG_SECURITY · PKG_ETL · PKG_DATA_OPS · PKG_ADMIN · PKG_ANALYST · PKG_PREDICTION · PKG_CHAT
+   9 packages: PKG_ERR · PKG_SECURITY · PKG_ETL · PKG_DATA_OPS · PKG_ADMIN · PKG_ANALYST · PKG_PREDICTION · PKG_CHAT · PKG_HOTSPOTS
                         │                                              │
       RSAMS_APP (can only EXECUTE packages)              RSAMS_AI (can only SELECT from V_AI_* views)
                         │                                              │
@@ -92,8 +94,8 @@ I used **3 database accounts** so each part only gets what it needs:
 | Account | What it's allowed to do | Used by |
 |---|---|---|
 | `RSAMS` | owns all the tables, packages, triggers and views | build scripts, notebooks |
-| `RSAMS_APP` | EXECUTE on 7 packages, **no access to any table** | the website, so every click has to go through the PL/SQL checks |
-| `RSAMS_AI` | SELECT on the 10 `V_AI_*` read-only views only | the chatbot, so it physically can't change anything |
+| `RSAMS_APP` | EXECUTE on 8 packages, **no access to any table** | the website, so every click has to go through the PL/SQL checks |
+| `RSAMS_AI` | SELECT on the 11 `V_AI_*` read-only views only | the chatbot, so it physically can't change anything |
 
 ### Tables
 
@@ -165,6 +167,7 @@ All the custom errors are in `PKG_ERR` (codes `-20001` to `-20050`) and give a r
 | `PKG_ANALYST` | `q1_top_areas` … `q6_weather_surface`, `high_risk_areas`, `kpis`, alerts, `print_question` (uses DBMS_SQL to print any cursor) |
 | `PKG_PREDICTION` | `save_prediction` (MERGE + checks), `weekly_threshold` (the warning level), `save_evaluation`, `clear_model`, `forecast_status`, `print_forecast_warnings` |
 | `PKG_CHAT` | `validate_ai_sql` (checks the chatbot's SQL before it runs), `log_question`, `get_history` |
+| `PKG_HOTSPOTS` | `find_hotspots` (**PIPELINED** table function returning the object type `t_hotspot`), `get_hotspots`, `hotspot_collisions`, `squares_for_share`, `print_hotspots` |
 
 **17 triggers** (in `sql/05_triggers.sql`):
 
@@ -236,6 +239,30 @@ The forecasts and this table are saved in Oracle (`PREDICTIONS`, `MODEL_EVALUATI
 
 ---
 
+## 8b. My extra: accident hotspot finder 🗺️
+
+The 6 questions tell you *which areas* have the most crashes, like "Birmingham". But a council can't fix "Birmingham"; it can fix a junction or a stretch of road. So I added a way to find the **exact spots**.
+
+**How it works (`sql/17_hotspots.sql`):**
+1. It splits Great Britain into a grid of squares (1 km by default; you can pick 0.5, 1, 2 or 5 km). Longitude degrees get shorter further north, so the square width uses the cosine of the latitude.
+2. `PKG_HOTSPOTS.find_hotspots` is a **pipelined table function**. It counts the collisions in each square with a parameterised cursor, ranks the squares, and sends them back one row at a time with `PIPE ROW` as `t_hotspot` objects, so you can query it like a table: `SELECT * FROM TABLE(pkg_hotspots.find_hotspots(1, 'HARM', 10))`.
+3. It can rank in two ways:
+   - **total harm:** the risk score, where the most damage happens
+   - **severity:** the share of crashes that killed or seriously injured someone, where crashes are worst
+4. For each square it also names the most common road (e.g. A4, B6280) and area, and the share of crashes in darkness.
+5. `hotspot_collisions` lets you open a square and see every crash inside it.
+
+**What it found:**
+- **25% of all 101 523 collisions happen in 1 001 of the 32 847 occupied 1 km squares (3%)**, so fixing a small number of spots could have a big effect.
+- **By total harm**, all of the top 10 squares are in central London. #1 is in Westminster (128 collisions, 23 serious), then the A400 (113 collisions, 2 fatal, 20 serious) and the A4.
+- **By severity** (squares with at least 10 crashes) the picture is completely different: #1 is in Burnley, where 62.5% of 16 crashes killed or seriously injured someone. Next come the B6280 in Darlington, Barnsley and the B2066 in Brighton. These places would never show up in a "busiest areas" list.
+
+![Hotspot map](reports/figures/hotspots_map.png)
+
+It's on the website (**Hotspot map 🗺️**: an interactive map, then click a hotspot to see its crashes), in the chatbot (view `V_AI_HOTSPOTS`, e.g. "Where are the 5 most dangerous spots?"), in `notebooks/05_hotspots.ipynb`, and as `EXEC pkg_hotspots.print_hotspots(10)` in SQL Developer. Tests T27 and T28 check it.
+
+---
+
 ## 9. The chatbot ("Ask your system")
 
 It's on the website and in `notebooks/04_ask_your_system.ipynb`. It runs locally with Ollama, so no data goes to the internet. Here's how I made sure it can't break anything or make stuff up:
@@ -260,13 +287,14 @@ There are also 5 quick-question buttons with fixed SQL that I wrote myself. They
 
 ## 10. Testing
 
-`sql/16_demo_tests.sql` runs **26 tests** and all of them **PASS** on my database. They cover:
+`sql/16_demo_tests.sql` runs **28 tests** and all of them **PASS** on my database. They cover:
 - **Logins:** wrong password and inactive account are refused.
 - **Roles:** an analyst can't add data, create users or run the ETL.
 - **Rules 1–4:** duplicate IDs and orphan records are rejected.
 - **Bad values:** a wrong speed limit, a location outside GB and a future date are rejected.
 - **Triggers:** the counters update, the calculated fields are filled, a fatal casualty raises an alert, and every action ends up in the audit log.
 - **Audit log:** updating or deleting it is refused.
+- **Hotspots:** the pipelined function returns ranked squares, and a bad square size is rejected.
 
 The test creates its own collision (`2025DEMO00001`) and deletes it at the end.
 
@@ -276,7 +304,7 @@ I also clicked through the website as all 3 users, and that's where the screensh
 
 ## 11. Honest notes / limitations
 
-- All 4 notebooks in the repo were run on my PC against the Oracle database (`tools\run_all_notebooks.bat`), so the charts and numbers come straight from the loaded data. Notebook 01 profiles the raw CSV files on purpose, since its job is to find the problems before loading. While checking the notebook results I caught a wrong label (casualty type 23 means "Personal Powered Transporter" since the 2024 DfT spec, not "Electric motorcycle") and fixed it in the lookup table.
+- All 5 notebooks in the repo were run on my PC against the Oracle database (`tools\run_all_notebooks.bat`), so the charts and numbers come straight from the loaded data. Notebook 01 profiles the raw CSV files on purpose, since its job is to find the problems before loading. While checking the notebook results I caught a wrong label (casualty type 23 means "Personal Powered Transporter" since the 2024 DfT spec, not "Electric motorcycle") and fixed it in the lookup table.
 - There's only one year of data, so the prediction can't learn seasons. It mostly goes off the last few weeks.
 - The chatbot is slow on a laptop CPU (about a minute per question), and the small 3B model sometimes misreads a question (see the darkness example above). The PL/SQL check and the read-only account make sure a wrong answer can never change any data, and the table under each answer shows the real numbers.
 - The data doesn't have the police "contributory factors" (like speeding or distraction), so Q3 is answered with the recorded conditions instead.
@@ -286,9 +314,9 @@ I also clicked through the website as all 3 users, and that's where the screensh
 ## 12. Folder layout
 
 ```
-sql/          00–16 build scripts, run_all.sql, fix_run.sql, after_load.sql
+sql/          00–17 build scripts, run_all.sql, fix_run.sql, after_load.sql
 app/          streamlit_app.py (website) · db.py (calls the PL/SQL) · ai.py (chatbot)
-notebooks/    01 EDA · 02 answers & findings · 03 prediction · 04 chatbot · rsams_data.py
+notebooks/    01 EDA · 02 answers & findings · 03 prediction · 04 chatbot · 05 hotspots · rsams_data.py
 reports/      report.pdf · figures/*.png · findings.txt
 tools/        the double-click Windows scripts
 data/raw/     original DfT zip files + data guide
