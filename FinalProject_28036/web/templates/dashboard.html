@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% macro token() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
+{% block body %}
+<div class="shell">
+  <aside>
+    <a href="{{ url_for('dashboard') }}" class="brand"><span class="logo">SE</span> Social Engagement</a>
+    <nav aria-label="Dashboard">
+      <a href="{{ url_for('dashboard') }}">Overview</a>
+      {% if role %}
+        <a href="{{ url_for('dashboard') }}#reports">Reports</a>
+        <a href="#forecast">Forecast</a>
+        <a href="#ask">Ask the data</a>
+        {% if role == 'ADMIN' %}<a href="#administration">Administration</a>{% endif %}
+      {% endif %}
+    </nav>
+    <div class="profile">
+      <small>{{ username }}</small>
+      {% if role %}<strong>{{ {'ADMIN':'Administrator','ANALYST':'Social Media Analyst','MANAGER':'Marketing Manager'}[role] }}</strong>{% endif %}
+      <form action="{{ url_for('logout') }}" method="post">{{ token() }}<button class="secondary">Sign out</button></form>
+    </div>
+  </aside>
+  <main class="content">
+    <header>
+      <h1>Engagement overview</h1>
+      <p>AI-related tweets from Harvard Dataverse</p>
+    </header>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    {% if title and result %}
+    <section class="panel results" aria-live="polite">
+      <h2>{{ title }}</h2>
+      {% if question %}<p class="muted">{{ question }}</p>{% endif %}
+      <ul>{% for line in result %}<li>{{ line }}</li>{% endfor %}</ul>
+      <a href="{{ url_for('dashboard') }}">Back to overview</a>
+    </section>
+    {% endif %}
+    {% if data %}
+      <section class="metrics" aria-label="Summary">
+        <article class="panel"><span>Clean tweets</span><strong>{{ "{:,}".format(data.tweets) }}</strong></article>
+        <article class="panel"><span>Days with data</span><strong>{{ data.days|length }}</strong></article>
+        <article class="panel"><span>Highest daily average</span><strong>{{ data.peak[2] if data.peak else '—' }}</strong><small>{{ data.peak[0] if data.peak else '' }}</small></article>
+      </section>
+      <section class="grid">
+        <article class="panel">
+          <h2>Daily engagement</h2>
+          <p class="muted">Average likes, retweets and replies per tweet</p>
+          <div class="plot">
+            {% for day, count, avg, width in data.days %}
+              <div class="bar-row daily"><span>{{ day }}</span><div class="track" aria-hidden="true"><i style="width: {{ width }}%"></i></div><strong>{{ avg }}</strong></div>
+            {% else %}<p>Load a batch to see daily engagement.</p>{% endfor %}
+          </div>
+        </article>
+        <article class="panel">
+          <h2>Top hashtags</h2>
+          <p class="muted"><span class="key"></span> Likes <span class="key retweets"></span> Retweets</p>
+          {% for tag, likes, retweets, like_width, retweet_width in data.tags %}
+            <div class="bar-row tags"><span>#{{ tag }}</span><strong>{{ "{:,}".format(likes + retweets) }}</strong>
+              <div class="track" title="{{ likes }} likes and {{ retweets }} retweets"><i style="width: {{ like_width }}%"></i><i class="retweets" style="width: {{ retweet_width }}%"></i></div>
+            </div>
+          {% else %}<p>Load hashtag links to see rankings.</p>{% endfor %}
+        </article>
+      </section>
+      <section class="panel" id="reports">
+        <h2>Reports</h2>
+        {% for name, lines in reports.items() %}
+          <details><summary>{{ name }}</summary><ul>{% for line in lines %}<li>{{ line }}</li>{% else %}<li>No records found.</li>{% endfor %}</ul></details>
+        {% endfor %}
+      </section>
+    {% endif %}
+    {% if role %}
+      <section class="grid">
+        <article class="panel" id="forecast">
+          <h2>Forecast</h2>
+          <p class="muted">Estimate engagement for the day after the last date in the dataset.</p>
+          <form method="post" class="actions">{{ token() }}
+            <button class="secondary" name="action" value="compare">Compare methods</button>
+            {% if role == 'ANALYST' %}<button name="action" value="forecast">Generate forecast</button>{% endif %}
+          </form>
+        </article>
+        <article class="panel" id="ask">
+          <h2>Ask the data</h2>
+          <form method="post" class="stack">{{ token() }}
+            <label>Question <input name="question" maxlength="400" placeholder="Which day had the highest average engagement?" value="{{ question }}" required></label>
+            <button name="action" value="ask">Ask Ollama</button>
+          </form>
+        </article>
+      </section>
+      {% if role == 'ADMIN' %}
+        <section class="panel" id="administration">
+          <h2>Administration</h2>
+          <form method="post" class="actions">{{ token() }}
+            <button class="secondary" name="action" value="stage_test">Test one row and roll back</button>
+            <button name="action" value="stage">Stage full sample CSV</button>
+            <button class="secondary" name="action" value="batches">Recent batches</button>
+            <button class="secondary" name="action" value="history">Audit history</button>
+          </form>
+          <form method="post" class="stack">{{ token() }}
+            <label>Batch ID <input name="batch" inputmode="numeric" required></label>
+            <div class="actions">
+              <button class="secondary" name="action" value="import">Import totals</button>
+              <button class="secondary" name="action" value="rejections">Rejected rows</button>
+              <button name="action" value="approve">Approve</button>
+              <button name="action" value="clean">Clean</button>
+              <button name="action" value="hashtags">Load hashtags</button>
+            </div>
+          </form>
+          <details><summary>Manage user access</summary>
+            <form method="post" class="stack">{{ token() }}
+              <label>Oracle username <input name="username" required></label>
+              <label>Role <select name="role"><option>MANAGER</option><option>ANALYST</option><option>ADMIN</option></select></label>
+              <label>Status <select name="active"><option value="Y">Active</option><option value="N">Inactive</option></select></label>
+              <button name="action" value="user">Save access</button>
+            </form>
+          </details>
+        </section>
+      {% endif %}
+    {% endif %}
+  </main>
+</div>
+{% endblock %}
