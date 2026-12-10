@@ -31,3 +31,21 @@ where source_feature_id is not null
 group by source_feature_id
 having count(*) > 1;
 
+-- Inspect accepted geographical records
+select
+    source_feature_id,
+    road_name,
+    road_class,
+    surface_type,
+    length_km,
+    speed_kph
+from road_segments
+fetch first 20 rows only;
+
+-- Calculate the total road length
+select
+    count(*) as road_count,
+    round(sum(length_km), 2) as total_length_km,
+    round(avg(length_km), 2) as average_length_km,
+    round(avg(speed_kph), 2) as average_speed_kph
+from road_segments;
