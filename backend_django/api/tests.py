@@ -1279,3 +1279,12 @@ class EndToEndSmokeTests(SimpleTestCase):
         body = resp.json()
         self.assertFalse(body['ok'])
         self.assertEqual(body['code'], 'VALIDATION_ERROR')
+
+    @patch('api.services.auth_service.oracle_service.fetch_one')
+    def test_fetch_active_user_avoids_oracle_reserved_uid_bind_name(self, mock_fetch_one: MagicMock) -> None:
+        mock_fetch_one.return_value = _make_user(1, 'ADMIN', username='admin1')
+        auth_service.fetch_active_user(1)
+        sql, params = mock_fetch_one.call_args.args
+        self.assertNotIn(':uid', sql.lower())
+        self.assertIn(':p_user_id', sql)
+        self.assertEqual(params, {'p_user_id': 1})

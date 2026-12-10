@@ -156,9 +156,9 @@ def fetch_active_user(user_id: int, fallback_entity_id: int | None = None) -> di
         LEFT JOIN sellers s ON s.user_id = u.user_id
         LEFT JOIN customers c ON c.user_id = u.user_id
         LEFT JOIN courier_partners cp ON cp.user_id = u.user_id
-        WHERE u.user_id = :uid
+        WHERE u.user_id = :p_user_id
         """,
-        {'uid': int(user_id)},
+        {'p_user_id': int(user_id)},
     )
     if row is None:
         raise AuthError('Authenticated user no longer exists.', code='UNAUTHORIZED', status=401)
