@@ -1,5 +1,5 @@
 -- =====================================================================
--- 03_seed_data.sql        run as AIR_QUALITY
+-- 03_seed_data.sql       
 -- Start data: roles, test users, and the air quality levels
 -- =====================================================================
 
@@ -18,10 +18,7 @@ INSERT INTO app_users (username, full_name, role_id)
   SELECT 'citizen_user', 'Citizen', role_id FROM roles WHERE role_name = 'CITIZEN';
 INSERT INTO app_users (username, full_name, role_id, status)
   SELECT 'inactive_officer', 'Inactive Officer', role_id, 'INACTIVE' FROM roles WHERE role_name = 'ENV_OFFICER';
--- user ids: 1 admin, 2 officer, 3 technician, 4 citizen, 5 inactive officer
 
--- EPA PM2.5 Air Quality Index levels (2024 update). A level starts at pm25_min.
--- Note: EPA defines them for 24-hour averages; we use them on hourly averages as a simple guide.
 INSERT INTO aqi_categories (alert_level, category_name, pm25_min, range_text, health_advice) VALUES
   (1, 'Good', 0, '0.0 - 9.0', 'Air quality is good. A great day to be active outside.');
 INSERT INTO aqi_categories (alert_level, category_name, pm25_min, range_text, health_advice) VALUES

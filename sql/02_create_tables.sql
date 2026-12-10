@@ -1,6 +1,6 @@
 -- =====================================================================
--- 02_create_tables.sql        run as AIR_QUALITY (connection air_quality_conn)
--- DATABASE DESIGN: 14 tables (+ the staging table from script 01)
+-- 02_create_tables.sql      
+-- DATABASE DESIGN: 15 tables (+ the staging table from script 01)
 -- Rules we follow:
 --   * every table has a PRIMARY KEY (pk_...)
 --   * links between tables are FOREIGN KEYS (fk_...)
@@ -21,16 +21,16 @@ CREATE TABLE app_users (
   full_name   VARCHAR2(100) NOT NULL,
   role_id     NUMBER        NOT NULL CONSTRAINT fk_app_users_role REFERENCES roles (role_id),
   status      VARCHAR2(10)  DEFAULT 'ACTIVE' NOT NULL
-              CONSTRAINT ck_app_users_status CHECK (status IN ('ACTIVE', 'INACTIVE')),
+  CONSTRAINT ck_app_users_status CHECK (status IN ('ACTIVE', 'INACTIVE')),
   created_at  TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL
 );
 
 -- ---------- GROUP 2: reference data (small tables that describe things) ----------
-CREATE TABLE sensors (                                  -- one row per motorbike sensor
+CREATE TABLE sensors (                                 
   sensor_id      NUMBER GENERATED ALWAYS AS IDENTITY CONSTRAINT pk_sensors PRIMARY KEY,
   device_code    VARCHAR2(60) NOT NULL CONSTRAINT uq_sensors_device UNIQUE,
   status         VARCHAR2(10) DEFAULT 'ACTIVE' NOT NULL
-                 CONSTRAINT ck_sensors_status CHECK (status IN ('ACTIVE', 'FAULTY')),
+  CONSTRAINT ck_sensors_status CHECK (status IN ('ACTIVE', 'FAULTY')),
   registered_at  TIMESTAMP    DEFAULT SYSTIMESTAMP NOT NULL
 );
 
@@ -158,7 +158,7 @@ CREATE TABLE prediction_eval (   -- how good each method was on the test period
 -- ---------- GROUP 5: history ----------
 CREATE TABLE audit_log (                               
   audit_id    NUMBER GENERATED ALWAYS AS IDENTITY CONSTRAINT pk_audit_log PRIMARY KEY,
-  changed_at  TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
+  changed_at  TIMESTAMP    DEFAULT SYSTIMESTAMP NOT NULL,
   changed_by  NUMBER        CONSTRAINT fk_audit_user REFERENCES app_users (user_id),
   action      VARCHAR2(30)  NOT NULL,
   table_name  VARCHAR2(30)  NOT NULL,

@@ -1,4 +1,3 @@
-
 CREATE TABLE stg_air_raw (
   file_row  NUMBER        CONSTRAINT pk_stg_air_raw PRIMARY KEY,  -- row number in the CSV file
   device   VARCHAR2(60),
