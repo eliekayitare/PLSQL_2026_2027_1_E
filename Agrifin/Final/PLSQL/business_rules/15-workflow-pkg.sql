@@ -19,6 +19,13 @@ CREATE OR REPLACE PACKAGE agrifin_workflow_pkg AUTHID DEFINER AS
         p_payment_date IN DATE,
         p_repayment_id OUT NUMBER
     );
+
+    PROCEDURE record_harvest_sale(
+        p_harvest_id IN NUMBER,
+        p_quantity_kg IN NUMBER,
+        p_price_per_kg IN NUMBER,
+        p_sale_id OUT NUMBER
+    );
 END agrifin_workflow_pkg;
 /
 
@@ -199,5 +206,67 @@ CREATE OR REPLACE PACKAGE BODY agrifin_workflow_pkg AS
         WHEN NO_DATA_FOUND THEN
             agrifin_exceptions_pkg.raise_error(-20009, 'Loan was not found.');
     END record_repayment;
+
+    PROCEDURE record_harvest_sale(
+        p_harvest_id IN NUMBER,
+        p_quantity_kg IN NUMBER,
+        p_price_per_kg IN NUMBER,
+        p_sale_id OUT NUMBER
+    ) IS
+        l_farmer_id harvests.farmer_id%TYPE;
+        l_harvest_quantity harvests.quantity_kg%TYPE;
+        l_verification_status harvests.verification_status%TYPE;
+        l_quantity_sold NUMBER;
+    BEGIN
+        agrifin_auth_pkg.require_role('FARMER');
+        IF p_quantity_kg IS NULL OR p_quantity_kg <= 0
+           OR p_price_per_kg IS NULL OR p_price_per_kg <= 0
+        THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'Sale quantity and price per kg must be greater than zero.'
+            );
+        END IF;
+
+        SELECT farmer_id, quantity_kg, verification_status
+        INTO l_farmer_id, l_harvest_quantity, l_verification_status
+        FROM harvests
+        WHERE harvest_id = p_harvest_id
+        FOR UPDATE;
+
+        agrifin_auth_pkg.require_farmer_access(l_farmer_id);
+        IF l_verification_status <> 'VERIFIED' THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'Only a verified harvest can have a sale recorded.'
+            );
+        END IF;
+
+        SELECT NVL(SUM(quantity_kg), 0)
+        INTO l_quantity_sold
+        FROM harvest_sales
+        WHERE harvest_id = p_harvest_id;
+
+        IF l_quantity_sold + p_quantity_kg > l_harvest_quantity THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'Recorded sales cannot exceed the remaining harvest inventory.'
+            );
+        END IF;
+
+        INSERT INTO harvest_sales (
+            harvest_id, quantity_kg, price_per_kg, gross_amount_rwf
+        )
+        VALUES (
+            p_harvest_id,
+            p_quantity_kg,
+            p_price_per_kg,
+            ROUND(p_quantity_kg * p_price_per_kg, 2)
+        )
+        RETURNING sale_id INTO p_sale_id;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            agrifin_exceptions_pkg.raise_error(-20009, 'Harvest was not found.');
+    END record_harvest_sale;
 END agrifin_workflow_pkg;
 /

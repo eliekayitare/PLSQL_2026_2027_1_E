@@ -10,6 +10,11 @@ urlpatterns = [
     path("api/v1/analytics/", api.analytics, name="api_analytics"),
     path("api/v1/markets/", api.markets, name="api_markets"),
     path("api/v1/farmer/harvests/", api.farmer_harvests, name="api_farmer_harvests"),
+    path(
+        "api/v1/farmer/sales/",
+        api.record_harvest_sale,
+        name="api_record_harvest_sale",
+    ),
     path("api/v1/farmer/loans/", api.farmer_loans, name="api_farmer_loans"),
     path("api/v1/officer/queue/", api.officer_queue, name="api_officer_queue"),
     path(
@@ -43,6 +48,16 @@ urlpatterns = [
         "api/v1/admin/farmers/",
         api.admin_create_farmer,
         name="api_admin_create_farmer",
+    ),
+    path(
+        "api/v1/admin/seasons/",
+        api.admin_create_season,
+        name="api_admin_create_season",
+    ),
+    path(
+        "api/v1/admin/price-policies/",
+        api.admin_set_price_policy,
+        name="api_admin_set_price_policy",
     ),
     path(
         "api/v1/admin/users/<int:app_user_id>/",

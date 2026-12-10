@@ -52,6 +52,20 @@ class LoanApplicationForm(forms.Form):
             attrs={"class": "form-control", "min": "0", "max": "15", "step": "0.01"}
         ),
     )
+    purpose = forms.CharField(max_length=1000, strip=True, min_length=10)
+    target_commodity_id = forms.IntegerField(min_value=1)
+
+    def __init__(self, *args, commodities=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        if commodities:
+            self.fields["target_commodity_id"] = forms.ChoiceField(
+                label="Planned commodity",
+                choices=[("", "Choose a commodity")]
+                + [
+                    (str(item["commodity_id"]), item["commodity_name"])
+                    for item in commodities
+                ],
+            )
 
 
 class OfficerLoanReviewForm(forms.Form):
@@ -100,6 +114,16 @@ class AdminUserCreateForm(forms.Form):
         return cleaned_data
 
 
+class AdminPasswordResetForm(forms.Form):
+    password = forms.CharField(
+        min_length=12,
+        max_length=256,
+        widget=forms.PasswordInput(
+            attrs={"autocomplete": "new-password", "class": "form-control"}
+        ),
+    )
+
+
 class FarmerAccountCreateForm(forms.Form):
     name = forms.CharField(max_length=200, strip=True)
     district_id = forms.IntegerField(min_value=1)
@@ -118,6 +142,80 @@ class FarmerAccountCreateForm(forms.Form):
             and cleaned_data["password"] != cleaned_data["password_confirm"]
         ):
             self.add_error("password_confirm", "The passwords do not match.")
+        return cleaned_data
+
+
+class HarvestSaleForm(forms.Form):
+    harvest_id = forms.IntegerField(min_value=1)
+    quantity_kg = forms.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    price_per_kg = forms.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+
+
+class HarvestSeasonForm(forms.Form):
+    season_code = forms.RegexField(
+        regex=r"^[A-Za-z0-9._-]{1,20}$",
+        max_length=20,
+        strip=True,
+    )
+    start_date = forms.DateField()
+    end_date = forms.DateField()
+
+    def clean(self):
+        cleaned_data = super().clean()
+        start_date = cleaned_data.get("start_date")
+        end_date = cleaned_data.get("end_date")
+        if start_date and end_date and end_date <= start_date:
+            self.add_error("end_date", "End date must be after start date.")
+        return cleaned_data
+
+
+class CommodityPricePolicyForm(forms.Form):
+    commodity_id = forms.IntegerField(min_value=1)
+    minimum_price_rwf = forms.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    agreed_price_rwf = forms.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    maximum_price_rwf = forms.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+
+    def __init__(self, *args, commodities=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        if commodities:
+            self.fields["commodity_id"] = forms.ChoiceField(
+                choices=[("", "Choose a commodity")]
+                + [
+                    (str(item["commodity_id"]), item["commodity_name"])
+                    for item in commodities
+                ]
+            )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        minimum = cleaned_data.get("minimum_price_rwf")
+        agreed = cleaned_data.get("agreed_price_rwf")
+        maximum = cleaned_data.get("maximum_price_rwf")
+        if minimum and agreed and maximum and not minimum <= agreed <= maximum:
+            self.add_error(
+                "agreed_price_rwf",
+                "Prices must be ordered: minimum, agreed, then maximum.",
+            )
         return cleaned_data
 
 

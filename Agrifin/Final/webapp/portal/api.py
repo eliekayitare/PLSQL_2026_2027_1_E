@@ -15,13 +15,17 @@ from django.views.decorators.http import require_http_methods
 
 from . import assistant, auth, db, services
 from .forms import (
+    AdminPasswordResetForm,
     AdminUserCreateForm,
     ChatForm,
     FarmerAccountCreateForm,
+    HarvestSaleForm,
+    HarvestSeasonForm,
     HarvestForm,
     HarvestReviewForm,
     LoanApplicationForm,
     LoginForm,
+    CommodityPricePolicyForm,
     OfficerLoanReviewForm,
     RepaymentForm,
 )
@@ -190,10 +194,22 @@ def dashboard(request):
 @require_http_methods(["GET"])
 @api_application_login_required
 def analytics(request):
+    commodity_raw = request.GET.get("commodity_id", "51")
+    try:
+        commodity_id = int(commodity_raw)
+    except (TypeError, ValueError):
+        return JsonResponse({"error": "Select a valid commodity."}, status=400)
+    commodity_options = services.fetch_analytics_options(request.oracle_connection)
+    if not any(item["commodity_id"] == commodity_id for item in commodity_options):
+        return JsonResponse({"error": "Select a commodity with comparable price data."}, status=400)
     return JsonResponse(
         {
-            "analytics": services.fetch_analytics(request.oracle_connection),
+            "analytics": services.fetch_analytics(
+                request.oracle_connection, commodity_id
+            ),
             "forecasts": services.fetch_forecasts(request.oracle_connection),
+            "commodities": commodity_options,
+            "selected_commodity_id": commodity_id,
         }
     )
 
@@ -221,23 +237,30 @@ def farmer_harvests(request):
 
     if request.method == "GET":
         commodities, seasons = services.fetch_harvest_form_options(
-            request.oracle_connection
+            request.oracle_connection, principal.get("district_id")
         )
         description, rows = services.fetch_report(
             request.oracle_connection, "harvests", farmer_id=principal["farmer_id"]
         )
+        sales_description, sales_rows = services.fetch_report(
+            request.oracle_connection, "sales", farmer_id=principal["farmer_id"]
+        )
         return JsonResponse(
             {
                 "harvests": _rows_as_dicts(description, rows),
+                "sales": _rows_as_dicts(sales_description, sales_rows),
                 "commodities": commodities,
                 "seasons": seasons,
+                "price_guides": commodities,
             }
         )
 
     payload, error = _read_payload(request)
     if error:
         return error
-    commodities, seasons = services.fetch_harvest_form_options(request.oracle_connection)
+    commodities, seasons = services.fetch_harvest_form_options(
+        request.oracle_connection, principal.get("district_id")
+    )
     form = HarvestForm(payload, commodities=commodities, seasons=seasons)
     if not form.is_valid():
         return _form_error(form)
@@ -259,6 +282,25 @@ def farmer_harvests(request):
     )
 
 
+@require_http_methods(["POST"])
+@api_application_login_required
+@api_role_required("FARMER")
+def record_harvest_sale(request):
+    payload, error = _read_payload(request)
+    if error:
+        return error
+    form = HarvestSaleForm(payload)
+    if not form.is_valid():
+        return _form_error(form)
+    try:
+        sale_id = services.record_harvest_sale(
+            request.oracle_connection, form.cleaned_data
+        )
+    except oracledb.DatabaseError as error:
+        return _oracle_error(error, "The harvest sale could not be recorded.")
+    return JsonResponse({"sale_id": sale_id}, status=201)
+
+
 @require_http_methods(["GET", "POST"])
 @api_application_login_required
 @api_role_required("FARMER")
@@ -276,7 +318,10 @@ def farmer_loans(request):
     payload, error = _read_payload(request)
     if error:
         return error
-    form = LoanApplicationForm(payload)
+    commodities, _seasons = services.fetch_harvest_form_options(
+        request.oracle_connection, principal.get("district_id")
+    )
+    form = LoanApplicationForm(payload, commodities=commodities)
     if not form.is_valid():
         return _form_error(form)
     try:
@@ -454,6 +499,57 @@ def admin_create_farmer(request):
     )
 
 
+@require_http_methods(["POST"])
+@api_application_login_required
+@api_role_required("SYSTEM_ADMIN")
+def admin_create_season(request):
+    payload, error = _read_payload(request)
+    if error:
+        return error
+    form = HarvestSeasonForm(payload)
+    if not form.is_valid():
+        return _form_error(form)
+    try:
+        services.create_harvest_season(
+            request.oracle_connection,
+            form.cleaned_data["season_code"],
+            form.cleaned_data["start_date"],
+            form.cleaned_data["end_date"],
+        )
+    except oracledb.DatabaseError as error:
+        return _oracle_error(error, "The harvest season could not be created.")
+    return JsonResponse({"season_code": form.cleaned_data["season_code"]}, status=201)
+
+
+@require_http_methods(["POST"])
+@api_application_login_required
+@api_role_required("SYSTEM_ADMIN")
+def admin_set_price_policy(request):
+    payload, error = _read_payload(request)
+    if error:
+        return error
+    form = CommodityPricePolicyForm(
+        payload,
+        commodities=services.fetch_harvest_form_options(request.oracle_connection)[0],
+    )
+    if not form.is_valid():
+        return _form_error(form)
+    try:
+        services.set_commodity_price_policy(
+            request.oracle_connection,
+            int(form.cleaned_data["commodity_id"]),
+            form.cleaned_data["minimum_price_rwf"],
+            form.cleaned_data["agreed_price_rwf"],
+            form.cleaned_data["maximum_price_rwf"],
+        )
+    except oracledb.DatabaseError as error:
+        return _oracle_error(error, "The commodity price guide could not be saved.")
+    return JsonResponse(
+        {"commodity_id": int(form.cleaned_data["commodity_id"])},
+        status=200,
+    )
+
+
 @require_http_methods(["PATCH"])
 @api_application_login_required
 @api_role_required("SYSTEM_ADMIN")
@@ -461,6 +557,19 @@ def admin_update_user(request, app_user_id):
     payload, error = _read_payload(request)
     if error:
         return error
+
+    if set(payload) == {"password"}:
+        form = AdminPasswordResetForm(payload)
+        if not form.is_valid():
+            return _form_error(form)
+        password_hash = make_password(form.cleaned_data["password"])
+        try:
+            services.reset_user_password(
+                request.oracle_connection, app_user_id, password_hash
+            )
+        except oracledb.DatabaseError as error:
+            return _oracle_error(error, "The password could not be reset.")
+        return JsonResponse({"app_user_id": app_user_id, "password": "RESET"})
 
     if (
         set(payload) == {"status"}

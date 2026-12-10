@@ -50,11 +50,40 @@ def fetch_dashboard(connection, farmer_id):
 
         cursor.execute(
             """
+            SELECT NVL(SUM(NVL(s.sold_quantity_kg, 0)), 0) AS sold_quantity_kg,
+                   NVL(SUM(NVL(s.gross_sales_rwf, 0)), 0) AS gross_sales_rwf,
+                   NVL(SUM(GREATEST(h.quantity_kg - NVL(s.sold_quantity_kg, 0), 0)), 0)
+                       AS remaining_quantity_kg
+            FROM harvests h
+            LEFT JOIN (
+                SELECT harvest_id, SUM(quantity_kg) AS sold_quantity_kg,
+                       SUM(gross_amount_rwf) AS gross_sales_rwf
+                FROM harvest_sales
+                GROUP BY harvest_id
+            ) s ON s.harvest_id = h.harvest_id
+            WHERE h.farmer_id = :farmer_id
+            """,
+            {"farmer_id": farmer_id},
+        )
+        sales_summary = _fetch_dicts(cursor)[0]
+
+        cursor.execute(
+            """
             SELECT h.harvest_id, c.commodity_name, h.harvest_date,
                    h.quantity_kg, h.listing_price, h.wfp_benchmark_price,
-                   h.season_code, h.verification_status
+                   h.season_code, h.verification_status,
+                   NVL(s.sold_quantity_kg, 0) AS sold_quantity_kg,
+                   GREATEST(h.quantity_kg - NVL(s.sold_quantity_kg, 0), 0)
+                       AS remaining_quantity_kg,
+                   NVL(s.gross_sales_rwf, 0) AS gross_sales_rwf
             FROM harvests h
             JOIN commodities c ON c.commodity_id = h.commodity_id
+            LEFT JOIN (
+                SELECT harvest_id, SUM(quantity_kg) AS sold_quantity_kg,
+                       SUM(gross_amount_rwf) AS gross_sales_rwf
+                FROM harvest_sales
+                GROUP BY harvest_id
+            ) s ON s.harvest_id = h.harvest_id
             WHERE h.farmer_id = :farmer_id
             ORDER BY h.harvest_date DESC, h.harvest_id DESC
             FETCH FIRST 5 ROWS ONLY
@@ -106,6 +135,7 @@ def fetch_dashboard(connection, farmer_id):
         "active_loan_count": active_loan_count,
         "active_loan_amount": active_loan_amount,
         "total_repaid": total_repaid,
+        "sales_summary": sales_summary,
         "max_loan": max_loan,
         "recent_harvests": recent_harvests,
         "recent_loans": recent_loans,
@@ -167,7 +197,7 @@ def fetch_forecasts(connection):
         return _fetch_dicts(cursor)
 
 
-def fetch_analytics(connection):
+def fetch_analytics(connection, commodity_id=51):
     with connection.cursor() as cursor:
         cursor.execute(
             """
@@ -183,7 +213,7 @@ def fetch_analytics(connection):
                            COUNT(*) AS observation_count
                     FROM food_prices fp
                     JOIN commodities c ON c.commodity_id = fp.commodity_id
-                    WHERE fp.commodity_id = 51
+                    WHERE fp.commodity_id = :commodity_id
                       AND fp.price_type = 'Retail'
                       AND c.unit_type = 'WEIGHT'
                       AND c.is_non_comparable = 'N'
@@ -194,7 +224,8 @@ def fetch_analytics(connection):
                 WHERE ROWNUM <= 24
             )
             ORDER BY price_month
-            """
+            """,
+            {"commodity_id": commodity_id},
         )
         monthly_prices = _fetch_dicts(cursor)
 
@@ -206,7 +237,7 @@ def fetch_analytics(connection):
             WHERE commodity_name = (
                       SELECT commodity_name
                       FROM commodities
-                      WHERE commodity_id = 51
+                      WHERE commodity_id = :commodity_id
                   )
               AND price_type = 'Retail'
               AND price_month = (
@@ -215,12 +246,13 @@ def fetch_analytics(connection):
                   WHERE commodity_name = (
                       SELECT commodity_name
                       FROM commodities
-                      WHERE commodity_id = 51
+                  WHERE commodity_id = :commodity_id
                   )
                     AND price_type = 'Retail'
               )
             ORDER BY median_price_rwf DESC
-            """
+            """,
+            {"commodity_id": commodity_id},
         )
         province_prices = _fetch_dicts(cursor)
 
@@ -242,6 +274,26 @@ def fetch_analytics(connection):
     }
 
 
+def fetch_analytics_options(connection):
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT c.commodity_id, c.commodity_name, c.unit,
+                   COUNT(fp.price_id) AS observation_count
+            FROM commodities c
+            JOIN food_prices fp ON fp.commodity_id = c.commodity_id
+            WHERE c.unit_type = 'WEIGHT'
+              AND c.is_non_comparable = 'N'
+              AND UPPER(c.unit) = 'KG'
+              AND fp.price_type = 'Retail'
+            GROUP BY c.commodity_id, c.commodity_name, c.unit
+            HAVING COUNT(fp.price_id) > 0
+            ORDER BY observation_count DESC, c.commodity_name
+            """
+        )
+        return _fetch_dicts(cursor)
+
+
 def fetch_officer_dashboard(connection):
     with connection.cursor() as cursor:
         cursor.execute(
@@ -257,9 +309,11 @@ def fetch_officer_dashboard(connection):
         cursor.execute(
             """
             SELECT l.loan_id, f.farmer_id, f.name AS farmer_name, l.amount,
-                   l.interest_rate, l.applied_at
+                   l.interest_rate, l.applied_at, l.loan_purpose,
+                   c.commodity_name AS target_commodity_name
             FROM loans l
             JOIN farmers f ON f.farmer_id = l.farmer_id
+            LEFT JOIN commodities c ON c.commodity_id = l.target_commodity_id
             WHERE l.status = 'PENDING'
             ORDER BY l.applied_at, l.loan_id
             FETCH FIRST 20 ROWS ONLY
@@ -342,6 +396,10 @@ def fetch_admin_overview(connection):
         "TRG_AUDIT_APP_USER_ROLES",
         "TRG_AUDIT_APP_SESSIONS",
         "TRG_PROTECT_TRANSACTION_AUDIT",
+        "TRG_GUARD_HARVEST_SEASONS",
+        "TRG_GUARD_COMMODITY_PRICE_POLICY",
+        "TRG_AUDIT_HARVEST_SALES",
+        "TRG_AUDIT_COMMODITY_PRICE_POLICIES",
     )
     with connection.cursor() as cursor:
         cursor.execute(
@@ -355,7 +413,10 @@ def fetch_admin_overview(connection):
                 (SELECT COUNT(*) FROM transaction_audit) AS audit_count,
                 (SELECT COUNT(*) FROM app_users) AS app_user_count,
                 (SELECT COUNT(*) FROM app_users WHERE status = 'ACTIVE')
-                    AS active_login_count
+                    AS active_login_count,
+                (SELECT COUNT(*) FROM harvest_sales) AS sale_count,
+                (SELECT COUNT(*) FROM commodity_price_policies)
+                    AS price_policy_count
             FROM dual
             """
         )
@@ -391,7 +452,10 @@ def fetch_admin_overview(connection):
                 'TRG_AUDIT_FARMERS', 'TRG_AUDIT_HARVESTS', 'TRG_AUDIT_LOANS',
                 'TRG_AUDIT_REPAYMENTS', 'TRG_AUDIT_APP_USERS',
                 'TRG_AUDIT_APP_ROLES', 'TRG_AUDIT_APP_USER_ROLES',
-                'TRG_AUDIT_APP_SESSIONS', 'TRG_PROTECT_TRANSACTION_AUDIT'
+                'TRG_AUDIT_APP_SESSIONS', 'TRG_PROTECT_TRANSACTION_AUDIT',
+                'TRG_GUARD_HARVEST_SEASONS', 'TRG_GUARD_COMMODITY_PRICE_POLICY',
+                'TRG_AUDIT_HARVEST_SALES',
+                'TRG_AUDIT_COMMODITY_PRICE_POLICIES'
             )
             ORDER BY object_type, object_name
             """,
@@ -413,7 +477,10 @@ def fetch_admin_overview(connection):
                 'TRG_AUDIT_FARMERS', 'TRG_AUDIT_HARVESTS', 'TRG_AUDIT_LOANS',
                 'TRG_AUDIT_REPAYMENTS', 'TRG_AUDIT_APP_USERS',
                 'TRG_AUDIT_APP_ROLES', 'TRG_AUDIT_APP_USER_ROLES',
-                'TRG_AUDIT_APP_SESSIONS', 'TRG_PROTECT_TRANSACTION_AUDIT'
+                'TRG_AUDIT_APP_SESSIONS', 'TRG_PROTECT_TRANSACTION_AUDIT',
+                'TRG_GUARD_HARVEST_SEASONS', 'TRG_GUARD_COMMODITY_PRICE_POLICY',
+                'TRG_AUDIT_HARVEST_SALES',
+                'TRG_AUDIT_COMMODITY_PRICE_POLICIES'
             )
             ORDER BY name, sequence
             """,
@@ -464,10 +531,20 @@ def fetch_report(connection, report_name, farmer_id=None):
             SELECT h.harvest_id, h.farmer_id, f.name AS farmer_name,
                    c.commodity_name, h.season_code, h.harvest_date,
                    h.quantity_kg, h.listing_price, h.wfp_benchmark_price,
-                   h.deviation_flag, h.verification_status
+                   h.deviation_flag, h.verification_status,
+                   NVL(s.sold_quantity_kg, 0) AS sold_quantity_kg,
+                   GREATEST(h.quantity_kg - NVL(s.sold_quantity_kg, 0), 0)
+                       AS remaining_quantity_kg,
+                   NVL(s.gross_sales_rwf, 0) AS gross_sales_rwf
             FROM harvests h
             JOIN farmers f ON f.farmer_id = h.farmer_id
             JOIN commodities c ON c.commodity_id = h.commodity_id
+            LEFT JOIN (
+                SELECT harvest_id, SUM(quantity_kg) AS sold_quantity_kg,
+                       SUM(gross_amount_rwf) AS gross_sales_rwf
+                FROM harvest_sales
+                GROUP BY harvest_id
+            ) s ON s.harvest_id = h.harvest_id
             WHERE 1 = 1
             """
             + farmer_filter
@@ -478,9 +555,11 @@ def fetch_report(connection, report_name, farmer_id=None):
             """
             SELECT l.loan_id, l.farmer_id, f.name AS farmer_name, l.amount,
                    l.interest_rate, l.status, l.applied_at, l.approved_at,
-                   l.reviewed_by, l.reviewed_at, l.review_notes, l.disbursed_at
+                   l.reviewed_by, l.reviewed_at, l.review_notes, l.disbursed_at,
+                   l.loan_purpose, c.commodity_name AS target_commodity_name
             FROM loans l
             JOIN farmers f ON f.farmer_id = l.farmer_id
+            LEFT JOIN commodities c ON c.commodity_id = l.target_commodity_id
             WHERE 1 = 1
             """
             + loan_filter
@@ -498,6 +577,21 @@ def fetch_report(connection, report_name, farmer_id=None):
             """
             + repayment_filter
             + " ORDER BY r.payment_date DESC, r.repayment_id DESC "
+            "FETCH FIRST 10000 ROWS ONLY"
+        ),
+        "sales": (
+            """
+            SELECT s.sale_id, h.harvest_id, h.farmer_id, f.name AS farmer_name,
+                   c.commodity_name, s.quantity_kg, s.price_per_kg,
+                   s.gross_amount_rwf, s.sold_at
+            FROM harvest_sales s
+            JOIN harvests h ON h.harvest_id = s.harvest_id
+            JOIN farmers f ON f.farmer_id = h.farmer_id
+            JOIN commodities c ON c.commodity_id = h.commodity_id
+            WHERE 1 = 1
+            """
+            + farmer_filter
+            + " ORDER BY s.sold_at DESC, s.sale_id DESC "
             "FETCH FIRST 10000 ROWS ONLY"
         ),
     }
@@ -533,59 +627,119 @@ def fetch_farmer_assistant_context(connection, principal):
     }
 
 
-def fetch_harvest_form_options(connection):
+def fetch_harvest_form_options(connection, district_id=None):
     with connection.cursor() as cursor:
         cursor.execute(
             """
-            SELECT commodity_id, commodity_name
-            FROM commodities
-            WHERE unit_type = 'WEIGHT'
-              AND is_non_comparable = 'N'
-              AND UPPER(unit) = 'KG'
-            ORDER BY commodity_name
-            """
+            SELECT c.commodity_id, c.commodity_name, c.unit,
+                   price.price_rwf AS wfp_benchmark_price,
+                   price.price_date AS wfp_price_date,
+                   policy.minimum_price_rwf,
+                   policy.agreed_price_rwf,
+                   policy.maximum_price_rwf,
+                   policy.updated_at AS policy_updated_at,
+                   policy.updated_by AS policy_updated_by
+            FROM commodities c
+            LEFT JOIN (
+                SELECT commodity_id, price_rwf, price_date
+                FROM (
+                    SELECT fp.commodity_id, fp.price_rwf, fp.price_date,
+                           ROW_NUMBER() OVER (
+                               PARTITION BY fp.commodity_id
+                               ORDER BY fp.price_date DESC, fp.price_id DESC
+                           ) AS row_num
+                    FROM food_prices fp
+                    JOIN markets m ON m.market_id = fp.market_id
+                    WHERE fp.price_type = 'Retail'
+                      AND (:district_id IS NULL OR m.district_id = :district_id)
+                )
+                WHERE row_num = 1
+            ) price ON price.commodity_id = c.commodity_id
+            LEFT JOIN commodity_price_policies policy
+              ON policy.commodity_id = c.commodity_id
+            WHERE c.unit_type = 'WEIGHT'
+              AND c.is_non_comparable = 'N'
+              AND UPPER(c.unit) = 'KG'
+            ORDER BY c.commodity_name
+            """,
+            {"district_id": district_id},
         )
         commodities = _fetch_dicts(cursor)
         cursor.execute(
             """
-            SELECT season_code
+            SELECT season_code, season_start_date, season_end_date
             FROM harvest_seasons
             WHERE TRUNC(SYSDATE) BETWEEN season_start_date AND season_end_date
             ORDER BY season_start_date DESC
             """
         )
-        seasons = [{"season_code": row[0]} for row in cursor.fetchall()]
+        seasons = _fetch_dicts(cursor)
     return commodities, seasons
 
 
 def fetch_harvest_benchmark(connection, district_id, commodity_id):
-    if district_id is None:
-        return None
     with connection.cursor() as cursor:
         cursor.execute(
             """
-            SELECT price_rwf, price_date
-            FROM (
-                SELECT fp.price_rwf, fp.price_date
-                FROM food_prices fp
-                JOIN markets m ON m.market_id = fp.market_id
-                JOIN commodities c ON c.commodity_id = fp.commodity_id
-                WHERE m.district_id = :district_id
-                  AND fp.commodity_id = :commodity_id
-                  AND fp.price_type = 'Retail'
-                  AND c.unit_type = 'WEIGHT'
-                  AND c.is_non_comparable = 'N'
-                  AND UPPER(c.unit) = 'KG'
-                ORDER BY fp.price_date DESC, fp.price_id DESC
-            )
-            WHERE ROWNUM = 1
+            SELECT price.price_rwf, price.price_date,
+                   policy.minimum_price_rwf, policy.agreed_price_rwf,
+                   policy.maximum_price_rwf
+            FROM commodities c
+            LEFT JOIN (
+                SELECT commodity_id, price_rwf, price_date
+                FROM (
+                    SELECT fp.commodity_id, fp.price_rwf, fp.price_date,
+                           ROW_NUMBER() OVER (
+                               PARTITION BY fp.commodity_id
+                               ORDER BY fp.price_date DESC, fp.price_id DESC
+                           ) AS row_num
+                    FROM food_prices fp
+                    JOIN markets m ON m.market_id = fp.market_id
+                    WHERE m.district_id = :district_id
+                      AND fp.commodity_id = :commodity_id
+                      AND fp.price_type = 'Retail'
+                )
+                WHERE row_num = 1
+            ) price ON price.commodity_id = c.commodity_id
+            LEFT JOIN commodity_price_policies policy
+              ON policy.commodity_id = c.commodity_id
+            WHERE c.commodity_id = :commodity_id
+              AND c.unit_type = 'WEIGHT'
+              AND c.is_non_comparable = 'N'
+              AND UPPER(c.unit) = 'KG'
             """,
             {"district_id": district_id, "commodity_id": commodity_id},
         )
         row = cursor.fetchone()
-    if row is None:
+    if row is None or (row[0] is None and row[3] is None):
         return None
-    return {"price_rwf": row[0], "price_date": row[1]}
+    return {
+        "price_rwf": row[0],
+        "price_date": row[1],
+        "minimum_price_rwf": row[2],
+        "agreed_price_rwf": row[3],
+        "maximum_price_rwf": row[4],
+    }
+
+
+def record_harvest_sale(connection, data):
+    with connection.cursor() as cursor:
+        sale_id_var = cursor.var(oracledb.DB_TYPE_NUMBER)
+        try:
+            cursor.callproc(
+                "AGRIFIN_WORKFLOW_PKG.RECORD_HARVEST_SALE",
+                [
+                    data["harvest_id"],
+                    data["quantity_kg"],
+                    data["price_per_kg"],
+                    sale_id_var,
+                ],
+            )
+            connection.commit()
+        except oracledb.DatabaseError:
+            connection.rollback()
+            raise
+        return sale_id_var.getvalue()
 
 
 def harvest_season_contains_date(connection, season_code, harvest_date):
@@ -652,6 +806,8 @@ def apply_for_loan(connection, principal, data):
                     principal["farmer_id"],
                     data["amount"],
                     data["interest_rate"],
+                    data["purpose"],
+                    int(data["target_commodity_id"]),
                     loan_id_var,
                 ],
             )
@@ -732,7 +888,37 @@ def fetch_admin_options(connection):
             "SELECT district_id, district_name FROM districts ORDER BY district_name"
         )
         districts = _fetch_dicts(cursor)
-    return {"farmers_without_login": farmers_without_login, "districts": districts}
+        cursor.execute(
+            """
+            SELECT c.commodity_id, c.commodity_name, c.unit,
+                   p.minimum_price_rwf, p.agreed_price_rwf, p.maximum_price_rwf,
+                   p.updated_by, p.updated_at
+            FROM commodities c
+            LEFT JOIN commodity_price_policies p
+              ON p.commodity_id = c.commodity_id
+            WHERE c.unit_type = 'WEIGHT'
+              AND c.is_non_comparable = 'N'
+              AND UPPER(c.unit) = 'KG'
+            ORDER BY c.commodity_name
+            """
+        )
+        price_policies = _fetch_dicts(cursor)
+        cursor.execute(
+            """
+            SELECT season_code, season_start_date, season_end_date
+            FROM harvest_seasons
+            ORDER BY season_start_date DESC
+            FETCH FIRST 20 ROWS ONLY
+            """
+        )
+        seasons = _fetch_dicts(cursor)
+    return {
+        "farmers_without_login": farmers_without_login,
+        "districts": districts,
+        "commodities": price_policies,
+        "price_policies": price_policies,
+        "seasons": seasons,
+    }
 
 
 def fetch_disbursed_loans(connection):
@@ -807,12 +993,43 @@ def create_farmer_account(
         return farmer_id_var.getvalue(), app_user_id_var.getvalue()
 
 
+def create_harvest_season(connection, season_code, start_date, end_date):
+    _call_admin(
+        connection,
+        "CREATE_HARVEST_SEASON",
+        [season_code, start_date, end_date],
+    )
+
+
+def set_commodity_price_policy(
+    connection,
+    commodity_id,
+    minimum_price_rwf,
+    agreed_price_rwf,
+    maximum_price_rwf,
+):
+    _call_admin(
+        connection,
+        "SET_COMMODITY_PRICE_POLICY",
+        [
+            commodity_id,
+            minimum_price_rwf,
+            agreed_price_rwf,
+            maximum_price_rwf,
+        ],
+    )
+
+
 def set_user_status(connection, app_user_id, status):
     _call_admin(connection, "SET_USER_STATUS", [app_user_id, status])
 
 
 def set_user_role(connection, app_user_id, role_name, is_active):
     _call_admin(connection, "SET_USER_ROLE", [app_user_id, role_name, is_active])
+
+
+def reset_user_password(connection, app_user_id, password_hash):
+    _call_admin(connection, "RESET_USER_PASSWORD", [app_user_id, password_hash])
 
 
 def _call_workflow(connection, procedure, parameters):

@@ -36,12 +36,13 @@ farmer without benchmarked harvests in both latest seasons; the new package
 intentionally rejects those as new loan applications.
 
 `00-schema.sql` creates the core schema; do not rerun it against a populated
-database. It already includes the farmer pseudonym and harvest-season objects.
-It also includes workflow metadata on `HARVESTS` and `LOANS`. Existing schemas
-created before those columns should run
-`schema/02-workflow-columns-migration.sql` exactly once before recompiling the
-updated `business_rules/11-business-rule-triggers.sql`; skip this migration on
-a fresh schema.
+database. It includes the farmer pseudonym and harvest-season objects,
+workflow metadata, `COMMODITY_PRICE_POLICIES`, `HARVEST_SALES`, and the loan
+purpose/crop fields. Existing schemas created before the web workflows should
+run the additive, rerunnable `schema/02-workflow-columns-migration.sql` before
+recompiling `business_rules/10-business-rules-pkg.sql`,
+`11-business-rule-triggers.sql`, `15-workflow-pkg.sql`, and `16-admin-pkg.sql`
+in that order. Skip the migration on a fresh schema.
 `schema/01-app-auth-tables.sql` is a one-time DDL migration. Before running it
 against the live schema, check whether any of its tables already exist:
 
@@ -98,14 +99,19 @@ Application permissions are enforced both by Django and the PL/SQL packages:
   deviations.
 - `SYSTEM_ADMIN` — create linked farmer accounts and staff logins, manage
   account status and role assignments, disburse officer-approved loans, and
-  review audit and package/trigger status.
+  review audit and package/trigger status. Admins can also create harvest
+  seasons and set per-commodity price guidance.
 
 `AGRIFIN_UTILS_PKG` exposes farmer harvest and loan operations, the
 maximum-loan function, and the rule validators. `AGRIFIN_WORKFLOW_PKG` exposes
 loan review, disbursement, harvest verification, and repayment recording.
-`AGRIFIN_ADMIN_PKG` exposes app-account creation, farmer onboarding, role
-assignment, and account activation controls. Loan status transitions are
-guarded by database triggers and require the matching active application role.
+`AGRIFIN_WORKFLOW_PKG.RECORD_HARVEST_SALE` supports multiple partial sales
+against verified inventory and rejects quantities exceeding the remaining
+harvest. `AGRIFIN_ADMIN_PKG` exposes app-account creation, farmer onboarding,
+role assignment, account activation controls, season creation, and price-policy
+upsert. Admin price guidance is separate from WFP observations and actual
+sale prices. Loan status transitions are guarded by database triggers and
+require the matching active application role.
 The current BR3 policy
 limits each new loan request independently to 50% of benchmarked harvest value
 across the two latest configured seasons; both seasons must contain at least

@@ -9,7 +9,8 @@ FOR EACH ROW
 BEGIN
     agrifin_utils_pkg.validate_harvest_price(
         :NEW.listing_price,
-        :NEW.wfp_benchmark_price
+        :NEW.wfp_benchmark_price,
+        :NEW.commodity_id
     );
 END;
 /
@@ -228,7 +229,9 @@ BEGIN
             'REVIEWED_BY' VALUE :OLD.reviewed_by,
             'REVIEWED_AT' VALUE :OLD.reviewed_at,
             'REVIEW_NOTES' VALUE :OLD.review_notes,
-            'DISBURSED_AT' VALUE :OLD.disbursed_at
+            'DISBURSED_AT' VALUE :OLD.disbursed_at,
+            'LOAN_PURPOSE' VALUE :OLD.loan_purpose,
+            'TARGET_COMMODITY_ID' VALUE :OLD.target_commodity_id
             NULL ON NULL RETURNING CLOB
         )
         INTO l_old_values
@@ -247,7 +250,9 @@ BEGIN
             'REVIEWED_BY' VALUE :NEW.reviewed_by,
             'REVIEWED_AT' VALUE :NEW.reviewed_at,
             'REVIEW_NOTES' VALUE :NEW.review_notes,
-            'DISBURSED_AT' VALUE :NEW.disbursed_at
+            'DISBURSED_AT' VALUE :NEW.disbursed_at,
+            'LOAN_PURPOSE' VALUE :NEW.loan_purpose,
+            'TARGET_COMMODITY_ID' VALUE :NEW.target_commodity_id
             NULL ON NULL RETURNING CLOB
         )
         INTO l_new_values
@@ -503,6 +508,122 @@ BEGIN
     agrifin_exceptions_pkg.raise_error(
         -20009,
         'TRANSACTION_AUDIT rows are immutable.'
+    );
+END;
+/
+
+CREATE OR REPLACE TRIGGER trg_guard_harvest_seasons
+BEFORE INSERT OR UPDATE OR DELETE ON harvest_seasons
+FOR EACH ROW
+BEGIN
+    agrifin_auth_pkg.require_role('SYSTEM_ADMIN');
+END;
+/
+
+CREATE OR REPLACE TRIGGER trg_guard_commodity_price_policy
+BEFORE INSERT OR UPDATE OR DELETE ON commodity_price_policies
+FOR EACH ROW
+BEGIN
+    agrifin_auth_pkg.require_role('SYSTEM_ADMIN');
+END;
+/
+
+CREATE OR REPLACE TRIGGER trg_audit_harvest_sales
+AFTER INSERT OR UPDATE OR DELETE ON harvest_sales
+FOR EACH ROW
+DECLARE
+    l_action VARCHAR2(10);
+    l_old_values CLOB;
+    l_new_values CLOB;
+BEGIN
+    IF INSERTING THEN
+        l_action := 'INSERT';
+    ELSIF UPDATING THEN
+        l_action := 'UPDATE';
+    ELSE
+        l_action := 'DELETE';
+    END IF;
+
+    IF UPDATING OR DELETING THEN
+        SELECT JSON_OBJECT(
+            'SALE_ID' VALUE :OLD.sale_id,
+            'HARVEST_ID' VALUE :OLD.harvest_id,
+            'QUANTITY_KG' VALUE :OLD.quantity_kg,
+            'PRICE_PER_KG' VALUE :OLD.price_per_kg,
+            'GROSS_AMOUNT_RWF' VALUE :OLD.gross_amount_rwf,
+            'SOLD_AT' VALUE :OLD.sold_at
+            NULL ON NULL RETURNING CLOB
+        )
+        INTO l_old_values
+        FROM dual;
+    END IF;
+
+    IF INSERTING OR UPDATING THEN
+        SELECT JSON_OBJECT(
+            'SALE_ID' VALUE :NEW.sale_id,
+            'HARVEST_ID' VALUE :NEW.harvest_id,
+            'QUANTITY_KG' VALUE :NEW.quantity_kg,
+            'PRICE_PER_KG' VALUE :NEW.price_per_kg,
+            'GROSS_AMOUNT_RWF' VALUE :NEW.gross_amount_rwf,
+            'SOLD_AT' VALUE :NEW.sold_at
+            NULL ON NULL RETURNING CLOB
+        )
+        INTO l_new_values
+        FROM dual;
+    END IF;
+
+    agrifin_audit_pkg.log_change(
+        'HARVEST_SALES', l_action, l_old_values, l_new_values
+    );
+END;
+/
+
+CREATE OR REPLACE TRIGGER trg_audit_commodity_price_policies
+AFTER INSERT OR UPDATE OR DELETE ON commodity_price_policies
+FOR EACH ROW
+DECLARE
+    l_action VARCHAR2(10);
+    l_old_values CLOB;
+    l_new_values CLOB;
+BEGIN
+    IF INSERTING THEN
+        l_action := 'INSERT';
+    ELSIF UPDATING THEN
+        l_action := 'UPDATE';
+    ELSE
+        l_action := 'DELETE';
+    END IF;
+
+    IF UPDATING OR DELETING THEN
+        SELECT JSON_OBJECT(
+            'COMMODITY_ID' VALUE :OLD.commodity_id,
+            'MINIMUM_PRICE_RWF' VALUE :OLD.minimum_price_rwf,
+            'AGREED_PRICE_RWF' VALUE :OLD.agreed_price_rwf,
+            'MAXIMUM_PRICE_RWF' VALUE :OLD.maximum_price_rwf,
+            'UPDATED_BY' VALUE :OLD.updated_by,
+            'UPDATED_AT' VALUE :OLD.updated_at
+            NULL ON NULL RETURNING CLOB
+        )
+        INTO l_old_values
+        FROM dual;
+    END IF;
+
+    IF INSERTING OR UPDATING THEN
+        SELECT JSON_OBJECT(
+            'COMMODITY_ID' VALUE :NEW.commodity_id,
+            'MINIMUM_PRICE_RWF' VALUE :NEW.minimum_price_rwf,
+            'AGREED_PRICE_RWF' VALUE :NEW.agreed_price_rwf,
+            'MAXIMUM_PRICE_RWF' VALUE :NEW.maximum_price_rwf,
+            'UPDATED_BY' VALUE :NEW.updated_by,
+            'UPDATED_AT' VALUE :NEW.updated_at
+            NULL ON NULL RETURNING CLOB
+        )
+        INTO l_new_values
+        FROM dual;
+    END IF;
+
+    agrifin_audit_pkg.log_change(
+        'COMMODITY_PRICE_POLICIES', l_action, l_old_values, l_new_values
     );
 END;
 /

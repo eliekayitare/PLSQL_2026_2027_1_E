@@ -3,7 +3,7 @@ from datetime import date, datetime
 from decimal import Decimal
 import hashlib
 import json
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import oracledb
 from django.conf import settings
@@ -17,16 +17,37 @@ from .forms import ChatForm, HarvestForm, LoanApplicationForm
 
 class LoanApplicationFormTests(SimpleTestCase):
     def test_accepts_interest_rate_at_ceiling(self):
-        form = LoanApplicationForm({"amount": "1000.00", "interest_rate": "15.00"})
+        form = LoanApplicationForm(
+            {
+                "amount": "1000.00",
+                "interest_rate": "15.00",
+                "purpose": "Buy bean seeds for the next season",
+                "target_commodity_id": "1",
+            }
+        )
         self.assertTrue(form.is_valid(), form.errors)
 
     def test_rejects_interest_rate_above_ceiling(self):
-        form = LoanApplicationForm({"amount": "1000.00", "interest_rate": "15.01"})
+        form = LoanApplicationForm(
+            {
+                "amount": "1000.00",
+                "interest_rate": "15.01",
+                "purpose": "Buy bean seeds for the next season",
+                "target_commodity_id": "1",
+            }
+        )
         self.assertFalse(form.is_valid())
         self.assertIn("interest_rate", form.errors)
 
     def test_rejects_non_positive_amount(self):
-        form = LoanApplicationForm({"amount": "0", "interest_rate": "10"})
+        form = LoanApplicationForm(
+            {
+                "amount": "0",
+                "interest_rate": "10",
+                "purpose": "Buy bean seeds for the next season",
+                "target_commodity_id": "1",
+            }
+        )
         self.assertFalse(form.is_valid())
         self.assertIn("amount", form.errors)
 
@@ -255,7 +276,12 @@ class BusinessProcedureTests(SimpleTestCase):
         result = services.apply_for_loan(
             connection,
             principal,
-            {"amount": Decimal("1000"), "interest_rate": Decimal("15")},
+            {
+                "amount": Decimal("1000"),
+                "interest_rate": Decimal("15"),
+                "purpose": "Buy bean seeds for the next season",
+                "target_commodity_id": "3",
+            },
         )
 
         self.assertEqual(result, 321)
@@ -264,6 +290,7 @@ class BusinessProcedureTests(SimpleTestCase):
             "AGRIFIN_UTILS_PKG.APPLY_FOR_LOAN",
         )
         self.assertEqual(calls[0][1][:3], [21, Decimal("1000"), Decimal("15")])
+        self.assertEqual(calls[0][1][3:5], ["Buy bean seeds for the next season", 3])
         self.assertEqual(calls[1], ("COMMIT", None))
 
     @patch("portal.services.fetch_harvest_benchmark")
@@ -678,8 +705,10 @@ class PortalPageTests(SimpleTestCase):
 
     @patch("portal.auth.load_current_principal")
     @patch("portal.db.authenticated_connection")
+    @patch("portal.views.services.fetch_harvest_form_options")
     def test_loan_form_renders_for_a_linked_farmer(
         self,
+        fetch_harvest_form_options,
         authenticated_connection,
         load_current_principal,
     ):
@@ -689,6 +718,10 @@ class PortalPageTests(SimpleTestCase):
             "roles": ("FARMER",),
         }
         authenticated_connection.return_value = nullcontext(object())
+        fetch_harvest_form_options.return_value = (
+            [{"commodity_id": 1, "commodity_name": "Beans"}],
+            [],
+        )
         load_current_principal.return_value = principal
         client = _authenticated_client()
 
@@ -697,6 +730,7 @@ class PortalPageTests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Submit application")
         self.assertContains(response, "interest_rate")
+        self.assertContains(response, "Planned commodity")
 
     @patch("portal.views.services.fetch_harvest_form_options")
     @patch("portal.auth.load_current_principal")
@@ -835,8 +869,12 @@ class PortalApiTests(SimpleTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        fetch_report.assert_called_once_with(
-            connection, "harvests", farmer_id=21
+        self.assertEqual(
+            fetch_report.call_args_list,
+            [
+                call(connection, "harvests", farmer_id=21),
+                call(connection, "sales", farmer_id=21),
+            ],
         )
 
     @patch("portal.api.services.apply_for_loan")

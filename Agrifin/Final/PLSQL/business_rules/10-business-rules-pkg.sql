@@ -3,7 +3,8 @@ CREATE OR REPLACE PACKAGE agrifin_utils_pkg AUTHID DEFINER AS
 
     PROCEDURE validate_harvest_price(
         p_listing_price       IN NUMBER,
-        p_wfp_benchmark_price IN NUMBER
+        p_wfp_benchmark_price IN NUMBER,
+        p_commodity_id        IN NUMBER DEFAULT NULL
     );
 
     PROCEDURE validate_loan_request(
@@ -29,6 +30,15 @@ CREATE OR REPLACE PACKAGE agrifin_utils_pkg AUTHID DEFINER AS
         p_amount        IN NUMBER,
         p_interest_rate IN NUMBER,
         p_loan_id       OUT NUMBER
+    );
+
+    PROCEDURE apply_for_loan(
+        p_farmer_id          IN NUMBER,
+        p_amount             IN NUMBER,
+        p_interest_rate      IN NUMBER,
+        p_loan_purpose       IN VARCHAR2,
+        p_target_commodity_id IN NUMBER,
+        p_loan_id            OUT NUMBER
     );
 END agrifin_utils_pkg;
 /
@@ -91,10 +101,38 @@ CREATE OR REPLACE PACKAGE BODY agrifin_utils_pkg AS
 
     PROCEDURE validate_harvest_price(
         p_listing_price       IN NUMBER,
-        p_wfp_benchmark_price IN NUMBER
+        p_wfp_benchmark_price IN NUMBER,
+        p_commodity_id        IN NUMBER DEFAULT NULL
     ) IS
+        l_minimum_price NUMBER;
+        l_maximum_price NUMBER;
     BEGIN
         IF p_listing_price IS NULL THEN
+            RETURN;
+        END IF;
+
+        IF p_commodity_id IS NOT NULL THEN
+            BEGIN
+                SELECT minimum_price_rwf, maximum_price_rwf
+                INTO l_minimum_price, l_maximum_price
+                FROM commodity_price_policies
+                WHERE commodity_id = p_commodity_id;
+            EXCEPTION
+                WHEN NO_DATA_FOUND THEN
+                    l_minimum_price := NULL;
+                    l_maximum_price := NULL;
+            END;
+        END IF;
+
+        IF l_minimum_price IS NOT NULL THEN
+            IF p_listing_price < l_minimum_price
+                OR p_listing_price > l_maximum_price
+            THEN
+                agrifin_exceptions_pkg.raise_error(
+                    -20003,
+                    'Listing price must be within the administrator price guide.'
+                );
+            END IF;
             RETURN;
         END IF;
 
@@ -177,21 +215,50 @@ CREATE OR REPLACE PACKAGE BODY agrifin_utils_pkg AS
         p_loan_id       OUT NUMBER
     ) IS
     BEGIN
+        apply_for_loan(
+            p_farmer_id,
+            p_amount,
+            p_interest_rate,
+            NULL,
+            NULL,
+            p_loan_id
+        );
+    END apply_for_loan;
+
+    PROCEDURE apply_for_loan(
+        p_farmer_id           IN NUMBER,
+        p_amount              IN NUMBER,
+        p_interest_rate       IN NUMBER,
+        p_loan_purpose        IN VARCHAR2,
+        p_target_commodity_id IN NUMBER,
+        p_loan_id             OUT NUMBER
+    ) IS
+    BEGIN
         agrifin_auth_pkg.require_role('FARMER');
         agrifin_auth_pkg.require_farmer_access(p_farmer_id);
         agrifin_auth_pkg.validate_farmer_active(p_farmer_id);
+        IF p_loan_purpose IS NOT NULL AND LENGTH(TRIM(p_loan_purpose)) > 1000 THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'Loan purpose must not exceed 1000 characters.'
+            );
+        END IF;
         validate_interest_rate(p_interest_rate);
         validate_loan_request(p_farmer_id, p_amount);
 
         INSERT INTO loans (
             farmer_id,
             amount,
-            interest_rate
+            interest_rate,
+            loan_purpose,
+            target_commodity_id
         )
         VALUES (
             p_farmer_id,
             p_amount,
-            p_interest_rate
+            p_interest_rate,
+            TRIM(p_loan_purpose),
+            p_target_commodity_id
         )
         RETURNING loan_id INTO p_loan_id;
     END apply_for_loan;

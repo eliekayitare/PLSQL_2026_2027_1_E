@@ -18,6 +18,8 @@ import {
   MessageCircle,
   Search,
   ShieldCheck,
+  ShoppingBag,
+  SlidersHorizontal,
   Sprout,
   TrendingUp,
   Users,
@@ -44,6 +46,7 @@ type Screen =
   | 'queue'
   | 'disburse'
   | 'people'
+  | 'policies'
   | 'repayments'
   | 'reports'
   | 'assistant'
@@ -59,6 +62,19 @@ interface Harvest {
   verification_status?: string
   deviation_flag?: string
   farmer_name?: string
+  sold_quantity_kg?: Amount
+  remaining_quantity_kg?: Amount
+  gross_sales_rwf?: Amount
+}
+
+interface HarvestSale {
+  sale_id: number
+  harvest_id: number
+  commodity_name: string
+  quantity_kg: Amount
+  price_per_kg: Amount
+  gross_amount_rwf: Amount
+  sold_at: string
 }
 
 interface Loan {
@@ -71,6 +87,8 @@ interface Loan {
   applied_at?: string
   approved_at?: string
   disbursed_at?: string
+  loan_purpose?: string
+  target_commodity_name?: string
 }
 
 interface FarmerDashboard {
@@ -78,6 +96,11 @@ interface FarmerDashboard {
   active_loan_amount: Amount
   total_repaid: Amount
   max_loan: Amount
+  sales_summary: {
+    sold_quantity_kg: Amount
+    gross_sales_rwf: Amount
+    remaining_quantity_kg: Amount
+  }
   recent_harvests: Harvest[]
   recent_loans: Loan[]
   recent_repayments: {
@@ -128,6 +151,13 @@ interface Analytics {
   }[]
 }
 
+interface AnalyticsCommodity {
+  commodity_id: number
+  commodity_name: string
+  unit: string
+  observation_count: Amount
+}
+
 interface Forecast {
   forecast_month: string
   commodity_name: string
@@ -161,12 +191,33 @@ interface AdminOptions {
     district_name: string | null
   }[]
   districts: { district_id: number; district_name: string }[]
+  commodities: {
+    commodity_id: number
+    commodity_name: string
+    unit: string
+    minimum_price_rwf: Amount
+    agreed_price_rwf: Amount
+    maximum_price_rwf: Amount
+    updated_by: string | null
+    updated_at: string | null
+  }[]
+  seasons: { season_code: string; season_start_date: string; season_end_date: string }[]
 }
 
 interface HarvestOptions {
   harvests: Harvest[]
-  commodities: { commodity_id: number; commodity_name: string }[]
-  seasons: { season_code: string }[]
+  sales: HarvestSale[]
+  commodities: {
+    commodity_id: number
+    commodity_name: string
+    unit: string
+    wfp_benchmark_price: Amount
+    wfp_price_date: string | null
+    minimum_price_rwf: Amount
+    agreed_price_rwf: Amount
+    maximum_price_rwf: Amount
+  }[]
+  seasons: { season_code: string; season_start_date: string; season_end_date: string }[]
 }
 
 interface DisbursedLoan {
@@ -194,6 +245,7 @@ const navigation: {
   { key: 'queue', label: 'Review work queue', icon: ClipboardCheck, roles: ['MARKET_OFFICER'] },
   { key: 'disburse', label: 'Loan disbursement', icon: Coins, roles: ['SYSTEM_ADMIN'] },
   { key: 'people', label: 'People & access', icon: Users, roles: ['SYSTEM_ADMIN'] },
+  { key: 'policies', label: 'Seasons & price guides', icon: SlidersHorizontal, roles: ['SYSTEM_ADMIN'] },
   { key: 'repayments', label: 'Record repayments', icon: Coins, roles: ['MARKET_OFFICER', 'SYSTEM_ADMIN'] },
   { key: 'reports', label: 'Reports & exports', icon: FileText },
   { key: 'assistant', label: 'AgriFin assistant', icon: MessageCircle },
@@ -206,6 +258,8 @@ function App() {
     FarmerDashboard | OfficerDashboard | AdminDashboard | null
   >(null)
   const [analytics, setAnalytics] = useState<Analytics | null>(null)
+  const [analyticsCommodities, setAnalyticsCommodities] = useState<AnalyticsCommodity[]>([])
+  const [analyticsCommodityId, setAnalyticsCommodityId] = useState(51)
   const [forecasts, setForecasts] = useState<Forecast[]>([])
   const [markets, setMarkets] = useState<MarketPrice[]>([])
   const [harvestOptions, setHarvestOptions] = useState<HarvestOptions | null>(null)
@@ -231,14 +285,21 @@ function App() {
           request<DashboardResponse<
             FarmerDashboard | OfficerDashboard | AdminDashboard
           >>('/api/v1/dashboard/'),
-          request<{ analytics: Analytics; forecasts: Forecast[] }>(
-            '/api/v1/analytics/',
+          request<{
+            analytics: Analytics
+            forecasts: Forecast[]
+            commodities: AnalyticsCommodity[]
+            selected_commodity_id: number
+          }>(
+            '/api/v1/analytics/?commodity_id=51',
           ),
           request<{ markets: MarketPrice[] }>('/api/v1/markets/'),
         ])
       setDashboard(dashboardResponse.dashboard)
       setAnalytics(analyticsResponse.analytics)
       setForecasts(analyticsResponse.forecasts)
+      setAnalyticsCommodities(analyticsResponse.commodities)
+      setAnalyticsCommodityId(analyticsResponse.selected_commodity_id)
       setMarkets(marketResponse.markets)
 
       if (user.roles.includes('FARMER')) {
@@ -288,6 +349,26 @@ function App() {
       setLoading(false)
     }
   }, [])
+
+  async function selectAnalyticsCommodity(commodityId: number) {
+    setAnalyticsCommodityId(commodityId)
+    setLoading(true)
+    setError('')
+    try {
+      const response = await request<{
+        analytics: Analytics
+        forecasts: Forecast[]
+        commodities: AnalyticsCommodity[]
+      }>(`/api/v1/analytics/?commodity_id=${commodityId}`)
+      setAnalytics(response.analytics)
+      setForecasts(response.forecasts)
+      setAnalyticsCommodities(response.commodities)
+    } catch (requestError) {
+      setError(errorMessage(requestError))
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -527,7 +608,16 @@ function App() {
             />
           )}
           {screen === 'markets' && <MarketsPage markets={markets} forecasts={forecasts} />}
-          {screen === 'analytics' && <AnalyticsPage analytics={analytics} forecasts={forecasts} />}
+          {screen === 'analytics' && (
+            <AnalyticsPage
+              analytics={analytics}
+              forecasts={forecasts}
+              commodities={analyticsCommodities}
+              selectedCommodityId={analyticsCommodityId}
+              working={loading}
+              onCommodityChange={selectAnalyticsCommodity}
+            />
+          )}
           {screen === 'harvests' && (
             <HarvestsPage
               data={harvestOptions}
@@ -535,12 +625,16 @@ function App() {
               onCreate={(body) =>
                 perform('/api/v1/farmer/harvests/', 'POST', body, 'Harvest submitted for officer verification.')
               }
+              onRecordSale={(body) =>
+                perform('/api/v1/farmer/sales/', 'POST', body, 'Sale recorded and remaining inventory updated.')
+              }
             />
           )}
           {screen === 'loans' && (
             <LoansPage
               loans={farmerLoans}
               dashboard={dashboard as FarmerDashboard}
+              commodities={harvestOptions?.commodities ?? []}
               working={working}
               onApply={(body) =>
                 perform('/api/v1/farmer/loans/', 'POST', body, 'Loan application submitted.')
@@ -601,6 +695,18 @@ function App() {
                   body,
                   'Account access updated.',
                 )
+              }
+            />
+          )}
+          {screen === 'policies' && (
+            <AdminPoliciesPage
+              options={adminOptions}
+              working={working}
+              onCreateSeason={(body) =>
+                perform('/api/v1/admin/seasons/', 'POST', body, 'Harvest season created.')
+              }
+              onSetPricePolicy={(body) =>
+                perform('/api/v1/admin/price-policies/', 'POST', body, 'Commodity price guide saved.')
               }
             />
           )}
@@ -767,6 +873,7 @@ function DashboardPage({
             <MetricCard icon={HandCoins} label="Loan ceiling" value={farmerData.max_loan == null ? '—' : money(farmerData.max_loan)} detail={farmerData.max_loan == null ? 'Two benchmarked seasons required' : '50% of benchmarked harvest value'} tone="green" />
             <MetricCard icon={Activity} label="Open loan requests" value={number(farmerData.active_loan_count)} detail={`${money(farmerData.active_loan_amount)} requested`} tone="blue" />
             <MetricCard icon={Wheat} label="Harvest records" value={farmerData.recent_harvests?.length ?? 0} detail="Most recent records shown" tone="gold" />
+            <MetricCard icon={ShoppingBag} label="Sales proceeds" value={money(farmerData.sales_summary?.gross_sales_rwf)} detail={`${number(farmerData.sales_summary?.sold_quantity_kg)} kg sold · ${number(farmerData.sales_summary?.remaining_quantity_kg)} kg remaining`} tone="green" />
             <MetricCard icon={Coins} label="Payments recorded" value={money(farmerData.total_repaid)} detail="Cumulative receipts, not an outstanding balance" tone="purple" />
           </div>
           <div className="dashboard-grid">
@@ -888,22 +995,56 @@ function MarketsPage({ markets, forecasts }: { markets: MarketPrice[]; forecasts
   )
 }
 
-function AnalyticsPage({ analytics, forecasts }: { analytics: Analytics | null; forecasts: Forecast[] }) {
+function AnalyticsPage({
+  analytics,
+  forecasts,
+  commodities,
+  selectedCommodityId,
+  working,
+  onCommodityChange,
+}: {
+  analytics: Analytics | null
+  forecasts: Forecast[]
+  commodities: AnalyticsCommodity[]
+  selectedCommodityId: number
+  working: boolean
+  onCommodityChange: (commodityId: number) => void
+}) {
+  const selectedCommodity = commodities.find(
+    (commodity) => commodity.commodity_id === selectedCommodityId,
+  )
   return (
     <>
-      <PageTitle eyebrow="DATA & INSIGHTS" title="Insights & analytics" subtitle="Explore historical food prices, provincial variation, outlier summaries and model output." />
+      <PageTitle eyebrow="DATA & INSIGHTS" title="Insights & analytics" subtitle="Compare historical prices for Rwanda's comparable per-kilogram commodities and inspect provincial differences." />
+      <section className="panel analytics-filter">
+        <label>
+          Commodity price history
+          <select
+            value={selectedCommodityId}
+            onChange={(event) => onCommodityChange(Number(event.target.value))}
+            disabled={working || !commodities.length}
+          >
+            {commodities.map((commodity) => (
+              <option value={commodity.commodity_id} key={commodity.commodity_id}>
+                {commodity.commodity_name} · {number(commodity.observation_count)} observations
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="muted">{commodities.length} comparable commodities available</span>
+      </section>
       <div className="dashboard-grid">
         <section className="panel panel-span-two">
-          <PanelHeading title="Maize median price trend" subtitle="Monthly WFP retail observations · RWF per kg" />
-          <TrendChart points={analytics?.monthly_prices ?? []} large />
+          <PanelHeading title={`${selectedCommodity?.commodity_name ?? 'Commodity'} median price trend`} subtitle="Monthly WFP retail observations · RWF per kg" />
+          <TrendChart points={analytics?.monthly_prices ?? []} large commodityName={selectedCommodity?.commodity_name} />
           <div className="chart-footnote"><span><i className="legend-dot" />Median price</span><span>Historical observations are not a guarantee of future prices.</span></div>
         </section>
         <section className="panel">
-          <PanelHeading title="Provincial price comparison" subtitle="Median price by province" />
+          <PanelHeading title="Provincial price comparison" subtitle={`${selectedCommodity?.commodity_name ?? 'Selected commodity'} · latest month`} />
           <ProvinceBars points={analytics?.province_prices ?? []} />
         </section>
         <section className="panel">
-          <PanelHeading title="Forecast model" subtitle="Latest persisted predictions" />
+          <PanelHeading title="Maize price forecast" subtitle="Latest persisted maize-model predictions; historical crop trends are shown separately" />
           {forecasts.slice(0, 5).map((item, index) => (
             <div className="forecast-row" key={`${item.forecast_month}-${index}`}>
               <div className="forecast-month">{day(item.forecast_month)}</div>
@@ -931,56 +1072,101 @@ function HarvestsPage({
   data,
   working,
   onCreate,
+  onRecordSale,
 }: {
   data: HarvestOptions | null
   working: boolean
   onCreate: (body: Record<string, unknown>) => Promise<void>
+  onRecordSale: (body: Record<string, unknown>) => Promise<void>
 }) {
+  const [commodityId, setCommodityId] = useState('')
+  const [quantity, setQuantity] = useState('')
+  const [listingPrice, setListingPrice] = useState('')
+  const [saleHarvestId, setSaleHarvestId] = useState('')
+  const [saleQuantity, setSaleQuantity] = useState('')
+  const [salePrice, setSalePrice] = useState('')
+  const commodity = data?.commodities.find(
+    (item) => String(item.commodity_id) === commodityId,
+  )
+  const expectedValue = Number(quantity || 0) * Number(listingPrice || 0)
+  const saleHarvest = data?.harvests.find(
+    (item) => String(item.harvest_id) === saleHarvestId,
+  )
+  const remainingForSale = Number(saleHarvest?.remaining_quantity_kg ?? 0)
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     void onCreate({
-      commodity_id: form.get('commodity_id'),
+      commodity_id: commodityId,
       season_code: form.get('season_code'),
       harvest_date: form.get('harvest_date'),
-      quantity_kg: form.get('quantity_kg'),
-      listing_price: form.get('listing_price'),
+      quantity_kg: quantity,
+      listing_price: listingPrice,
     })
-    event.currentTarget.reset()
+  }
+
+  function submitSale(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void onRecordSale({
+      harvest_id: saleHarvestId,
+      quantity_kg: saleQuantity,
+      price_per_kg: salePrice,
+    })
   }
 
   return (
     <>
-      <PageTitle eyebrow="FARM RECORDS" title="My harvests" subtitle="Submit harvest details. AgriFin resolves the benchmark from trusted WFP data and validates the price in Oracle." />
+      <PageTitle eyebrow="FARM RECORDS" title="Harvests & sales" subtitle="Track each harvest lot, view trusted local and admin-agreed price guidance, and record partial sales at the actual price received." />
       <div className="dashboard-grid">
         <section className="panel">
           <PanelHeading title="Record a harvest" subtitle="New submissions enter the officer verification queue" />
           <form className="stack-form" onSubmit={submit}>
-            <label>Commodity<select name="commodity_id" required defaultValue=""><option value="" disabled>Select a comparable commodity</option>{data?.commodities.map((item) => <option value={item.commodity_id} key={item.commodity_id}>{item.commodity_name}</option>)}</select></label>
-            <label>Current season<select name="season_code" required defaultValue=""><option value="" disabled>Select season</option>{data?.seasons.map((item) => <option value={item.season_code} key={item.season_code}>{item.season_code}</option>)}</select></label>
+            <label>Commodity<select name="commodity_id" required value={commodityId} onChange={(event) => {
+              const nextId = event.target.value
+              const nextCommodity = data?.commodities.find((item) => String(item.commodity_id) === nextId)
+              setCommodityId(nextId)
+              setListingPrice(String(nextCommodity?.agreed_price_rwf ?? nextCommodity?.wfp_benchmark_price ?? ''))
+            }}><option value="" disabled>Select a comparable commodity</option>{data?.commodities.map((item) => <option value={item.commodity_id} key={item.commodity_id}>{item.commodity_name}</option>)}</select></label>
+            <label>Current season<select name="season_code" required defaultValue=""><option value="" disabled>Select season</option>{data?.seasons.map((item) => <option value={item.season_code} key={item.season_code}>{item.season_code} · {day(item.season_start_date)}–{day(item.season_end_date)}</option>)}</select></label>
             <label>Harvest date<input name="harvest_date" type="date" required /></label>
             <div className="form-two-col">
-              <label>Quantity (kg)<input name="quantity_kg" type="number" min="0.01" step="0.01" required placeholder="e.g. 250" /></label>
-              <label>Listing price (RWF/kg)<input name="listing_price" type="number" min="0.01" step="0.01" required placeholder="e.g. 480" /></label>
+              <label>Quantity (kg)<input name="quantity_kg" type="number" min="0.01" step="0.01" required value={quantity} onChange={(event) => setQuantity(event.target.value)} placeholder="e.g. 250" /></label>
+              <label>Listing price (RWF/kg)<input name="listing_price" type="number" min="0.01" step="0.01" required value={listingPrice} onChange={(event) => setListingPrice(event.target.value)} placeholder="e.g. 480" /></label>
             </div>
-            <div className="form-hint"><ShieldCheck size={16} />Benchmark pricing is selected by the server; it cannot be edited in the browser.</div>
+            {commodity && <div className="notice-card"><TrendingUp size={18} /><div><strong>{commodity.agreed_price_rwf != null ? `Admin agreed reference: ${money(commodity.agreed_price_rwf)}/kg` : `Latest local WFP quote: ${money(commodity.wfp_benchmark_price)}/kg`}</strong><span>{commodity.minimum_price_rwf != null && commodity.maximum_price_rwf != null ? `Admin guidance range ${money(commodity.minimum_price_rwf)}–${money(commodity.maximum_price_rwf)} per kg.` : 'No admin price band is set; Oracle applies the existing 20% WFP tolerance.'} {commodity.wfp_price_date ? `WFP quote observed ${day(commodity.wfp_price_date)}.` : 'No local WFP quote is available; an admin price guide is required.'}</span></div></div>}
+            <div className="form-hint"><Coins size={16} />Estimated value at your listing price: <strong>{money(expectedValue)} RWF</strong>. Actual sale proceeds are recorded separately and may differ.</div>
             <button className="button button-primary" type="submit" disabled={working || !data?.commodities.length || !data?.seasons.length}>{working ? 'Submitting…' : 'Submit harvest'}</button>
-            {data && !data.seasons.length && <p className="form-warning">No current harvest season is configured in the database.</p>}
+            {data && !data.seasons.length && <p className="form-warning">No season includes today's date. Ask the administrator to configure the current season in “Seasons & price guides”.</p>}
           </form>
         </section>
         <section className="panel">
-          <PanelHeading title="Verification guide" subtitle="What happens after submission" />
+          <PanelHeading title="Record a partial sale" subtitle="Record the real quantity and price as each sale happens" />
+          <form className="stack-form" onSubmit={submitSale}>
+            <label>Verified harvest lot<select required value={saleHarvestId} onChange={(event) => setSaleHarvestId(event.target.value)}><option value="">Select a harvest with inventory</option>{data?.harvests.filter((item) => item.verification_status === 'VERIFIED' && Number(item.remaining_quantity_kg ?? 0) > 0).map((item) => <option value={item.harvest_id} key={item.harvest_id}>#{item.harvest_id} · {item.commodity_name} · {number(item.remaining_quantity_kg)} kg remaining</option>)}</select></label>
+            <div className="form-two-col">
+              <label>Quantity sold (kg)<input type="number" min="0.01" max={remainingForSale || undefined} step="0.01" required value={saleQuantity} onChange={(event) => setSaleQuantity(event.target.value)} /></label>
+              <label>Actual sale price (RWF/kg)<input type="number" min="0.01" step="0.01" required value={salePrice} onChange={(event) => setSalePrice(event.target.value)} /></label>
+            </div>
+            <div className="form-hint"><Coins size={16} />Sale proceeds: <strong>{money(Number(saleQuantity || 0) * Number(salePrice || 0))} RWF</strong>. Actual prices can change with costs, buyers, and market conditions.</div>
+            <button className="button button-primary" type="submit" disabled={working || !saleHarvestId}>{working ? 'Recording…' : 'Record sale'}</button>
+            {!data?.harvests.some((item) => item.verification_status === 'VERIFIED' && Number(item.remaining_quantity_kg ?? 0) > 0) && <p className="form-warning">Sales can be recorded after an officer verifies a harvest.</p>}
+          </form>
+          <PanelHeading title="Price guidance" subtitle="Reference information, not the farmer's sale price" />
           <div className="journey-list">
-            <JourneyStep number="01" title="WFP benchmark is resolved" text="The app uses the latest comparable retail quote in your district." />
-            <JourneyStep number="02" title="PL/SQL checks the price" text="The database rejects listing prices more than 20% from the benchmark." />
-            <JourneyStep number="03" title="Officer reviews the record" text="A Market Officer verifies or rejects the new harvest submission." />
-            <JourneyStep number="04" title="Audited status is saved" text="Oracle triggers capture the change and reviewer in the audit trail." />
+            <JourneyStep number="01" title="Compare references" text="See the latest local WFP quote and any administrator-agreed range before setting a listing price." />
+            <JourneyStep number="02" title="Record harvest quantity" text="The displayed expected amount is quantity multiplied by your listing price per kg." />
+            <JourneyStep number="03" title="Record each sale" text="Sell portions at different prices over time; the database keeps remaining stock and gross receipts." />
           </div>
         </section>
       </div>
       <section className="panel">
-        <PanelHeading title="Harvest history" subtitle="Your recent records and verification state" />
+        <PanelHeading title="Harvest inventory" subtitle="Sold quantities, remaining stock, actual receipts and verification state" />
         <HarvestTable rows={data?.harvests ?? []} empty="No harvest records are linked to your account." />
+      </section>
+      <section className="panel">
+        <PanelHeading title="Sales history" subtitle="Every sale receipt remains linked to its harvest lot" />
+        <SalesTable rows={data?.sales ?? []} />
       </section>
     </>
   )
@@ -989,11 +1175,13 @@ function HarvestsPage({
 function LoansPage({
   loans,
   dashboard,
+  commodities,
   working,
   onApply,
 }: {
   loans: Loan[]
   dashboard: FarmerDashboard
+  commodities: HarvestOptions['commodities']
   working: boolean
   onApply: (body: Record<string, unknown>) => Promise<void>
 }) {
@@ -1003,25 +1191,29 @@ function LoansPage({
     void onApply({
       amount: form.get('amount'),
       interest_rate: form.get('interest_rate'),
+      purpose: form.get('purpose'),
+      target_commodity_id: form.get('target_commodity_id'),
     })
     event.currentTarget.reset()
   }
 
   return (
     <>
-      <PageTitle eyebrow="RESPONSIBLE CREDIT" title="Loan applications" subtitle="Apply within the PL/SQL-calculated cap and follow your request through officer review and administrator disbursement." />
+      <PageTitle eyebrow="RESPONSIBLE CREDIT" title="Loan applications" subtitle="Explain the planned use and crop so staff can assess your request alongside verified harvests, actual sales and repayment receipts." />
       <div className="metrics-grid metrics-three">
-        <MetricCard icon={HandCoins} label="Current loan ceiling" value={dashboard?.max_loan == null ? 'Not available' : money(dashboard.max_loan)} detail="Recalculated by AGRIFIN_UTILS_PKG" tone="green" />
+        <MetricCard icon={HandCoins} label="Current loan ceiling" value={dashboard?.max_loan == null ? 'Not available' : money(dashboard.max_loan)} detail="PL/SQL BR3 limit from two latest seasons' benchmarked harvests; not an ML credit decision" tone="green" />
         <MetricCard icon={Activity} label="Active requests" value={number(dashboard?.active_loan_count)} detail={`${money(dashboard?.active_loan_amount)} requested`} tone="blue" />
         <MetricCard icon={Coins} label="Receipts recorded" value={money(dashboard?.total_repaid)} detail="Payment history only; no interest schedule is configured" tone="gold" />
       </div>
       <div className="dashboard-grid">
         <section className="panel">
-          <PanelHeading title="Start an application" subtitle="Final eligibility and rate checks run in Oracle" />
+          <PanelHeading title="Start an application" subtitle="The PL/SQL cap remains the hard limit; staff make the governed decision" />
           {dashboard?.max_loan == null && <div className="alert alert-warning">A loan ceiling is not available yet. Two configured seasons of benchmarked harvest history are required.</div>}
           <form className="stack-form" onSubmit={submit}>
             <label>Requested amount (RWF)<input name="amount" type="number" min="0.01" step="0.01" required placeholder="Enter amount" /></label>
             <label>Interest rate (%)<input name="interest_rate" type="number" min="0" max="15" step="0.01" required placeholder="Maximum 15%" /></label>
+            <label>What will the loan fund?<textarea name="purpose" minLength={10} maxLength={1000} required placeholder="For example: seed, fertilizer, and land preparation for the next bean season." /></label>
+            <label>Crop planned for the next season<select name="target_commodity_id" required defaultValue=""><option value="" disabled>Select a comparable crop</option>{commodities.map((item) => <option value={item.commodity_id} key={item.commodity_id}>{item.commodity_name}</option>)}</select></label>
             <div className="form-hint"><ShieldCheck size={16} />BR1, BR3 and BR4 are enforced by the database package and triggers.</div>
             <button className="button button-primary" type="submit" disabled={working || dashboard?.max_loan == null}>{working ? 'Submitting…' : 'Submit application'}</button>
           </form>
@@ -1069,7 +1261,7 @@ function QueuePage({
           {(queue?.pending_loans ?? []).map((loan) => (
             <div className="queue-card" key={loan.loan_id}>
               <div className="queue-icon loan-icon"><HandCoins size={19} /></div>
-              <div className="queue-main"><strong>Loan #{loan.loan_id} · {loan.farmer_name}</strong><span>{money(loan.amount)} requested · {number(loan.interest_rate)}% · Applied {day(loan.applied_at)}</span></div>
+              <div className="queue-main"><strong>Loan #{loan.loan_id} · {loan.farmer_name}</strong><span>{money(loan.amount)} requested · {number(loan.interest_rate)}% · {loan.target_commodity_name ?? 'Crop not specified'} · Applied {day(loan.applied_at)}</span><small>{loan.loan_purpose || 'Purpose not supplied'}</small></div>
               <div className="queue-actions"><button className="button button-small button-outline" disabled={working} onClick={() => onReviewLoan(loan.loan_id, 'REJECTED')}>Reject</button><button className="button button-small button-primary" disabled={working} onClick={() => onReviewLoan(loan.loan_id, 'APPROVED')}><Check size={15} /> Approve</button></div>
             </div>
           ))}
@@ -1226,10 +1418,109 @@ function PeoplePage({
                 return <button key={roleName} className={`role-chip ${activeRole ? 'role-chip-on' : ''}`} onClick={() => onUpdate(user.app_user_id, { role_name: roleName, is_active: activeRole ? 'N' : 'Y' })} disabled={working} title={`${activeRole ? 'Disable' : 'Enable'} ${humanRole(roleName)}`}>{activeRole ? '−' : '+'} {humanRole(roleName)}</button>
               })}</div></td>
               <td><span className={`pill ${user.status === 'ACTIVE' ? 'pill-success' : 'pill-danger'}`}><i />{user.status}</span></td>
-              <td><button className="button button-small button-outline" disabled={working || (user.status === 'ACTIVE' && user.roles?.includes('SYSTEM_ADMIN') && users.filter((item) => item.status === 'ACTIVE' && item.roles?.includes('SYSTEM_ADMIN')).length <= 1)} onClick={() => onUpdate(user.app_user_id, { status: user.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' })}>{user.status === 'ACTIVE' ? 'Suspend' : 'Activate'}</button></td>
+              <td>
+                <div className="role-actions">
+                  <button className="button button-small button-outline" disabled={working || (user.status === 'ACTIVE' && user.roles?.includes('SYSTEM_ADMIN') && users.filter((item) => item.status === 'ACTIVE' && item.roles?.includes('SYSTEM_ADMIN')).length <= 1)} onClick={() => onUpdate(user.app_user_id, { status: user.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' })}>{user.status === 'ACTIVE' ? 'Suspend' : 'Activate'}</button>
+                  <button className="button button-small button-outline" disabled={working} onClick={() => {
+                    const password = window.prompt('Enter a new temporary password (at least 12 characters).')
+                    if (password) void onUpdate(user.app_user_id, { password })
+                  }}>Reset password</button>
+                </div>
+              </td>
             </tr>
           })}</tbody>
         </table>{!users.length && <EmptyRows text="No application accounts were found." />}</div>
+      </section>
+    </>
+  )
+}
+
+function AdminPoliciesPage({
+  options,
+  working,
+  onCreateSeason,
+  onSetPricePolicy,
+}: {
+  options: AdminOptions | null
+  working: boolean
+  onCreateSeason: (body: Record<string, unknown>) => Promise<void>
+  onSetPricePolicy: (body: Record<string, unknown>) => Promise<void>
+}) {
+  const [commodityId, setCommodityId] = useState(
+    String(options?.commodities[0]?.commodity_id ?? ''),
+  )
+  const selectedCommodity = options?.commodities.find(
+    (item) => String(item.commodity_id) === commodityId,
+  )
+  const [minimum, setMinimum] = useState(String(selectedCommodity?.minimum_price_rwf ?? ''))
+  const [agreed, setAgreed] = useState(String(selectedCommodity?.agreed_price_rwf ?? ''))
+  const [maximum, setMaximum] = useState(String(selectedCommodity?.maximum_price_rwf ?? ''))
+
+  function chooseCommodity(value: string) {
+    const item = options?.commodities.find(
+      (commodity) => String(commodity.commodity_id) === value,
+    )
+    setCommodityId(value)
+    setMinimum(String(item?.minimum_price_rwf ?? ''))
+    setAgreed(String(item?.agreed_price_rwf ?? ''))
+    setMaximum(String(item?.maximum_price_rwf ?? ''))
+  }
+
+  function createSeason(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    void onCreateSeason({
+      season_code: form.get('season_code'),
+      start_date: form.get('start_date'),
+      end_date: form.get('end_date'),
+    })
+  }
+
+  function savePricePolicy(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void onSetPricePolicy({
+      commodity_id: commodityId,
+      minimum_price_rwf: minimum,
+      agreed_price_rwf: agreed,
+      maximum_price_rwf: maximum,
+    })
+  }
+
+  return (
+    <>
+      <PageTitle eyebrow="ADMINISTRATOR CONTROLS" title="Seasons & price guides" subtitle="Configure the active harvest season and publish transparent per-kg commodity guidance. Actual sale prices remain recorded as received." />
+      <div className="dashboard-grid">
+        <section className="panel">
+          <PanelHeading title="Configure a harvest season" subtitle="A season is selectable when today's date is inside its configured range" />
+          <form className="stack-form" onSubmit={createSeason}>
+            <label>Season code<input name="season_code" maxLength={20} pattern="[A-Za-z0-9._-]+" required placeholder="e.g. 2026B" /></label>
+            <label>Start date<input name="start_date" type="date" required /></label>
+            <label>End date<input name="end_date" type="date" required /></label>
+            <button className="button button-primary" type="submit" disabled={working}>Create season</button>
+          </form>
+          <div className="table-scroll"><table><thead><tr><th>Season</th><th>Start</th><th>End</th></tr></thead><tbody>
+            {(options?.seasons ?? []).map((season) => <tr key={season.season_code}><td><strong>{season.season_code}</strong></td><td>{day(season.season_start_date)}</td><td>{day(season.season_end_date)}</td></tr>)}
+          </tbody></table>{!options?.seasons.length && <EmptyRows text="No configured seasons." />}</div>
+        </section>
+        <section className="panel">
+          <PanelHeading title="Publish an agreed price band" subtitle="Set the administration's reference range and central guidance price" />
+          <form className="stack-form" onSubmit={savePricePolicy}>
+            <label>Comparable commodity<select value={commodityId} onChange={(event) => chooseCommodity(event.target.value)} required><option value="" disabled>Select commodity</option>{options?.commodities.map((item) => <option value={item.commodity_id} key={item.commodity_id}>{item.commodity_name} · {item.unit}</option>)}</select></label>
+            <div className="form-two-col">
+              <label>Minimum (RWF/kg)<input type="number" min="0.01" step="0.01" value={minimum} onChange={(event) => setMinimum(event.target.value)} required /></label>
+              <label>Agreed reference (RWF/kg)<input type="number" min="0.01" step="0.01" value={agreed} onChange={(event) => setAgreed(event.target.value)} required /></label>
+            </div>
+            <label>Maximum (RWF/kg)<input type="number" min="0.01" step="0.01" value={maximum} onChange={(event) => setMaximum(event.target.value)} required /></label>
+            <button className="button button-primary" type="submit" disabled={working || !commodityId}>Save price guide</button>
+          </form>
+          <div className="notice-card"><ShieldCheck size={18} /><div><strong>Evidence and policy stay distinct</strong><span>Farmers see the latest local WFP quote alongside this admin-set range. Listing prices are checked against the configured range. Sale receipts record the price actually received, which can vary with costs, buyers, and timing.</span></div></div>
+        </section>
+      </div>
+      <section className="panel">
+        <PanelHeading title="Commodity price guides" subtitle="Current admin policy and last update" />
+        <div className="table-scroll"><table><thead><tr><th>Commodity</th><th>Minimum</th><th>Agreed</th><th>Maximum</th><th>Updated by</th></tr></thead><tbody>
+          {(options?.commodities ?? []).filter((item) => item.agreed_price_rwf != null).map((item) => <tr key={item.commodity_id}><td><strong>{item.commodity_name}</strong></td><td>{money(item.minimum_price_rwf)}</td><td>{money(item.agreed_price_rwf)}</td><td>{money(item.maximum_price_rwf)}</td><td>{item.updated_by ?? '—'} · {day(item.updated_at)}</td></tr>)}
+        </tbody></table>{!options?.commodities.some((item) => item.agreed_price_rwf != null) && <EmptyRows text="No admin-set price ranges yet; the existing WFP tolerance remains active." />}</div>
       </section>
     </>
   )
@@ -1281,7 +1572,8 @@ function RepaymentsPage({
 
 function ReportsPage() {
   const reports = [
-    { key: 'harvests', label: 'Harvest report', description: 'Quantities, benchmark prices and review status', icon: Wheat },
+    { key: 'harvests', label: 'Harvest report', description: 'Quantities, benchmark prices, partial sales, inventory and review status', icon: Wheat },
+    { key: 'sales', label: 'Sales report', description: 'Each partial sale with quantity, actual price per kg and gross proceeds', icon: ShoppingBag },
     { key: 'loans', label: 'Loan report', description: 'Applications, rates, decisions and lifecycle status', icon: HandCoins },
     { key: 'repayments', label: 'Repayment report', description: 'Recorded payment receipts by loan', icon: Coins },
   ]
@@ -1379,14 +1671,20 @@ function PanelHeading({
 }
 
 function HarvestTable({ rows, empty }: { rows: Harvest[]; empty: string }) {
-  return <div className="table-scroll"><table><thead><tr><th>Commodity</th><th>Harvest date</th><th>Quantity</th><th>Listing / WFP</th><th>Review status</th></tr></thead>
-    <tbody>{rows.map((row) => <tr key={row.harvest_id}><td><strong>{row.commodity_name}</strong>{row.farmer_name && <small className="cell-sub">{row.farmer_name}</small>}</td><td>{day(row.harvest_date)}</td><td>{number(row.quantity_kg)} kg</td><td>{money(row.listing_price)} <small>/ {money(row.wfp_benchmark_price)}</small></td><td><StatusPill value={row.verification_status ?? (row.deviation_flag === 'Y' ? 'FLAGGED' : 'PENDING')} /></td></tr>)}</tbody>
+  return <div className="table-scroll"><table><thead><tr><th>Commodity</th><th>Harvest date</th><th>Total</th><th>Sold</th><th>Remaining</th><th>Gross proceeds</th><th>Listing / WFP</th><th>Review status</th></tr></thead>
+    <tbody>{rows.map((row) => <tr key={row.harvest_id}><td><strong>{row.commodity_name}</strong>{row.farmer_name && <small className="cell-sub">{row.farmer_name}</small>}</td><td>{day(row.harvest_date)}</td><td>{number(row.quantity_kg)} kg</td><td>{number(row.sold_quantity_kg)} kg</td><td>{number(row.remaining_quantity_kg ?? row.quantity_kg)} kg</td><td className="money-cell">{money(row.gross_sales_rwf)}</td><td>{money(row.listing_price)} <small>/ {money(row.wfp_benchmark_price)}</small></td><td><StatusPill value={row.verification_status ?? (row.deviation_flag === 'Y' ? 'FLAGGED' : 'PENDING')} /></td></tr>)}</tbody>
   </table>{!rows.length && <EmptyRows text={empty} />}</div>
 }
 
+function SalesTable({ rows }: { rows: HarvestSale[] }) {
+  return <div className="table-scroll"><table><thead><tr><th>Date recorded</th><th>Harvest</th><th>Commodity</th><th>Quantity</th><th>Actual price / kg</th><th>Gross proceeds</th></tr></thead>
+    <tbody>{rows.map((row) => <tr key={row.sale_id}><td>{day(row.sold_at)}</td><td>#{row.harvest_id}</td><td><strong>{row.commodity_name}</strong></td><td>{number(row.quantity_kg)} kg</td><td>{money(row.price_per_kg)}</td><td className="money-cell">{money(row.gross_amount_rwf)} RWF</td></tr>)}</tbody>
+  </table>{!rows.length && <EmptyRows text="No sale receipts have been recorded yet." />}</div>
+}
+
 function LoanTable({ rows, empty }: { rows: Loan[]; empty: string }) {
-  return <div className="table-scroll"><table><thead><tr><th>Loan</th><th>Farmer</th><th>Amount</th><th>Rate</th><th>Applied</th><th>Status</th></tr></thead>
-    <tbody>{rows.map((row) => <tr key={row.loan_id}><td><strong>#{row.loan_id}</strong></td><td>{row.farmer_name ?? 'You'}</td><td className="money-cell">{money(row.amount)}</td><td>{number(row.interest_rate)}%</td><td>{day(row.applied_at)}</td><td><StatusPill value={row.status ?? 'PENDING'} /></td></tr>)}</tbody>
+  return <div className="table-scroll"><table><thead><tr><th>Loan</th><th>Farmer</th><th>Amount</th><th>Rate</th><th>Purpose / crop</th><th>Applied</th><th>Status</th></tr></thead>
+    <tbody>{rows.map((row) => <tr key={row.loan_id}><td><strong>#{row.loan_id}</strong></td><td>{row.farmer_name ?? 'You'}</td><td className="money-cell">{money(row.amount)}</td><td>{number(row.interest_rate)}%</td><td>{row.loan_purpose || '—'}{row.target_commodity_name && <small className="cell-sub">{row.target_commodity_name}</small>}</td><td>{day(row.applied_at)}</td><td><StatusPill value={row.status ?? 'PENDING'} /></td></tr>)}</tbody>
   </table>{!rows.length && <EmptyRows text={empty} />}</div>
 }
 
@@ -1418,7 +1716,15 @@ function ObjectHealth({
   </div>
 }
 
-function TrendChart({ points, large = false }: { points: Analytics['monthly_prices']; large?: boolean }) {
+function TrendChart({
+  points,
+  large = false,
+  commodityName = 'maize',
+}: {
+  points: Analytics['monthly_prices']
+  large?: boolean
+  commodityName?: string
+}) {
   const values = points.map((point) => Number(point.median_price_rwf ?? 0)).filter((value) => Number.isFinite(value))
   if (!values.length) return <EmptyRows text="No monthly historical data is available." />
   const min = Math.min(...values)
@@ -1427,13 +1733,19 @@ function TrendChart({ points, large = false }: { points: Analytics['monthly_pric
   const height = large ? 230 : 140
   const padding = 22
   const range = max - min || 1
+  const meanIndex = (values.length - 1) / 2
+  const meanPrice = values.reduce((sum, value) => sum + value, 0) / values.length
+  const regressionSlope = values.reduce(
+    (sum, value, index) => sum + (index - meanIndex) * (value - meanPrice),
+    0,
+  ) / Math.max(values.reduce((sum, _value, index) => sum + (index - meanIndex) ** 2, 0), 1)
   const coordinates = values.map((value, index) => {
     const x = padding + (index / Math.max(values.length - 1, 1)) * (width - padding * 2)
     const y = height - padding - ((value - min) / range) * (height - padding * 2)
     return `${x},${y}`
   }).join(' ')
   const labels = points.filter((_, index) => index % Math.max(Math.ceil(points.length / 6), 1) === 0 || index === points.length - 1)
-  return <div className={`chart-wrap ${large ? 'chart-large' : ''}`}><div className="chart-topline"><span>RWF {money(min)} – {money(max)}</span><span>{points.length} monthly observations</span></div><svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Monthly median maize price trend"><defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#2b8a59" stopOpacity=".22" /><stop offset="100%" stopColor="#2b8a59" stopOpacity="0" /></linearGradient></defs><polygon points={`${padding},${height - padding} ${coordinates} ${width - padding},${height - padding}`} fill="url(#chartFill)" /><polyline points={coordinates} fill="none" stroke="#278451" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />{values.map((value, index) => { const x = padding + (index / Math.max(values.length - 1, 1)) * (width - padding * 2); const y = height - padding - ((value - min) / range) * (height - padding * 2); return <circle key={index} cx={x} cy={y} r={large ? 3 : 2.5} fill="#fff" stroke="#278451" strokeWidth="2" /> })}</svg><div className="chart-labels">{labels.map((point) => <span key={point.month_label}>{point.month_label}</span>)}</div></div>
+  return <div className={`chart-wrap ${large ? 'chart-large' : ''}`}><div className="chart-topline"><span>RWF {money(min)} – {money(max)}</span><span>{points.length} monthly observations · trend {regressionSlope >= 0 ? '+' : ''}{money(regressionSlope)} RWF/month</span></div><svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Monthly median ${commodityName} price trend`}><defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#2b8a59" stopOpacity=".22" /><stop offset="100%" stopColor="#2b8a59" stopOpacity="0" /></linearGradient></defs><polygon points={`${padding},${height - padding} ${coordinates} ${width - padding},${height - padding}`} fill="url(#chartFill)" /><polyline points={coordinates} fill="none" stroke="#278451" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />{values.map((value, index) => { const x = padding + (index / Math.max(values.length - 1, 1)) * (width - padding * 2); const y = height - padding - ((value - min) / range) * (height - padding * 2); return <circle key={index} cx={x} cy={y} r={large ? 3 : 2.5} fill="#fff" stroke="#278451" strokeWidth="2" /> })}</svg><div className="chart-labels">{labels.map((point) => <span key={point.month_label}>{point.month_label}</span>)}</div></div>
 }
 
 function ProvinceBars({ points }: { points: Analytics['province_prices'] }) {

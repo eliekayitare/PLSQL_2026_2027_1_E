@@ -13,6 +13,11 @@ every mutation package.
 - Farmer-specific harvests, loans, repayments, local market prices, and a
   PL/SQL-calculated loan ceiling.
 - Server-resolved WFP harvest benchmarks; BR1-BR4 remain enforced in Oracle.
+- Admin-managed harvest seasons and per-commodity minimum, agreed, and maximum
+  reference prices, kept separate from observed WFP prices and actual sale prices.
+- Verified harvest inventory with multiple partial sale receipts, quantities
+  remaining, and gross proceeds per sale and across each lot.
+- Loan applications capture the farmer's stated purpose and planned commodity.
 - Officer review of pending loan applications and harvest submissions.
 - Separate System Admin disbursement of officer-approved loans.
 - Staff entry of dated repayment receipts against disbursed loans.
@@ -26,7 +31,10 @@ Financial records use guarded lifecycle transitions rather than general-purpose
 edit/delete endpoints. Repayments are stored as dated receipts. The current
 schema has no repayment schedule, fee policy, or principal/interest allocation,
 so the portal intentionally does not calculate an outstanding balance or
-enforce an invented overpayment rule.
+enforce an invented overpayment rule. BR3's existing loan ceiling is
+deterministic: 50% of benchmarked harvest value in the two latest configured
+seasons. It is not a learned credit score and does not infer on-time repayment
+from dated receipts.
 
 ## Database setup
 
@@ -37,13 +45,14 @@ business-rule packages, and triggers.
 For an existing AgriFin schema created before the web workflows:
 
 1. As the AgriFin schema owner, run
-   `PLSQL/schema/02-workflow-columns-migration.sql` **once**. It adds review
-   metadata and sets existing harvests to `PENDING` review; it does not delete
-   or rewrite existing business rows.
-2. Recompile the updated `PLSQL/business_rules/11-business-rule-triggers.sql`.
-3. Compile `PLSQL/business_rules/15-workflow-pkg.sql` and
-   `PLSQL/business_rules/16-admin-pkg.sql`.
-4. Check `USER_ERRORS` and `USER_OBJECTS` for invalid AgriFin objects before
+   `PLSQL/schema/02-workflow-columns-migration.sql`. It is additive and
+   rerunnable: it adds workflow metadata, loan purpose/crop columns,
+   `COMMODITY_PRICE_POLICIES`, and `HARVEST_SALES`; it does not delete or rewrite
+   existing business rows.
+2. Recompile `PLSQL/business_rules/10-business-rules-pkg.sql`, then
+   `11-business-rule-triggers.sql`, `15-workflow-pkg.sql`, and
+   `16-admin-pkg.sql` in that order.
+3. Check `USER_ERRORS` and `USER_OBJECTS` for invalid AgriFin objects before
    starting the app.
 
 Do not run the additive migration on a fresh schema whose `00-schema.sql`
@@ -156,12 +165,20 @@ bootstrap command remains reserved for the initial trusted administrator.
 - Payments can be recorded only against a `DISBURSED` loan. The system reports
   payments recorded; it does not claim a computed remaining debt.
 - Financial records are not deleted or silently edited through the portal.
-- Shared prices, EDA, saved forecasts, and reports are read from Oracle; there
-  are no notebook-fixture fallbacks.
+- - Shared prices, EDA, saved forecasts, and reports are read from Oracle; there
+  are no notebook-fixture fallbacks. Historical EDA supports comparable
+  per-kilogram retail commodities available in the WFP data. The persisted ML
+  forecast model currently covers maize only; a historical price trend for
+  another commodity is descriptive, not an ML forecast.
+- Admin-agreed price bands are reference guidance, not a forced sale price;
+  actual partial-sale receipts keep the price the farmer reports receiving.
+- The built-in `06-demo-data.sql` fixtures are synthetic test records, not
+  two-year repayment histories or validated model-training examples. Do not
+  present synthetic data as real farmer behavior or use it to imply an
+  automated credit decision.
 - The AI assistant uses local Ollama. Farmer context is built from that
   farmer's records; staff AI queries use the separately configured read-only
-  AI Oracle account. Do not reuse the app account for AI access. Free-form
-  model answers can take several seconds on CPU.
+  AI Oracle account. Do not reuse the app account for AI access.   Free-form model answers can take several seconds on CPU.
 
 Configure the assistant separately in `Agrifin/Final/Big_data/.env`, install
 the configured local Ollama model if needed, and start `ollama serve` before

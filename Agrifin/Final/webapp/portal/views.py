@@ -113,8 +113,12 @@ def loan_application(request):
     if "FARMER" not in principal["roles"] or principal["farmer_id"] is None:
         return HttpResponseForbidden("A linked FARMER role is required.")
 
+    commodities, _seasons = services.fetch_harvest_form_options(
+        request.oracle_connection, principal.get("district_id")
+    )
     form = LoanApplicationForm(
-        request.POST if request.method == "POST" else None
+        request.POST if request.method == "POST" else None,
+        commodities=commodities,
     )
     if request.method == "POST" and form.is_valid():
         try:
@@ -154,7 +158,9 @@ def harvest_create(request):
         )
 
     connection = request.oracle_connection
-    commodities, seasons = services.fetch_harvest_form_options(connection)
+    commodities, seasons = services.fetch_harvest_form_options(
+        connection, principal.get("district_id")
+    )
     form = HarvestForm(
         request.POST if request.method == "POST" else None,
         commodities=commodities,

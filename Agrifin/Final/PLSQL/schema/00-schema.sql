@@ -98,6 +98,20 @@ CREATE TABLE harvest_seasons (
         CHECK (season_end_date > season_start_date)
 );
 
+CREATE TABLE commodity_price_policies (
+    commodity_id       NUMBER PRIMARY KEY REFERENCES commodities(commodity_id),
+    minimum_price_rwf  NUMBER(12,2) NOT NULL,
+    agreed_price_rwf   NUMBER(12,2) NOT NULL,
+    maximum_price_rwf  NUMBER(12,2) NOT NULL,
+    updated_by         VARCHAR2(100) NOT NULL,
+    updated_at         TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+    CONSTRAINT chk_commodity_policy_prices CHECK (
+        minimum_price_rwf > 0
+        AND minimum_price_rwf <= agreed_price_rwf
+        AND agreed_price_rwf <= maximum_price_rwf
+    )
+);
+
 CREATE TABLE harvests (
     harvest_id          NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     farmer_id           NUMBER NOT NULL REFERENCES farmers(farmer_id),
@@ -123,6 +137,36 @@ CREATE TABLE harvests (
         CHECK (verification_status IN ('PENDING', 'VERIFIED', 'REJECTED'))
 );
 
+CREATE TABLE commodity_price_policies (
+    commodity_id       NUMBER PRIMARY KEY REFERENCES commodities(commodity_id),
+    minimum_price_rwf  NUMBER(12,2) NOT NULL,
+    agreed_price_rwf   NUMBER(12,2) NOT NULL,
+    maximum_price_rwf  NUMBER(12,2) NOT NULL,
+    updated_by         VARCHAR2(100) NOT NULL,
+    updated_at         TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+    CONSTRAINT chk_commodity_policy_prices CHECK (
+        minimum_price_rwf > 0
+        AND minimum_price_rwf <= agreed_price_rwf
+        AND agreed_price_rwf <= maximum_price_rwf
+    )
+);
+
+CREATE TABLE harvest_sales (
+    sale_id          NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    harvest_id       NUMBER NOT NULL REFERENCES harvests(harvest_id),
+    quantity_kg      NUMBER(10,2) NOT NULL,
+    price_per_kg     NUMBER(12,2) NOT NULL,
+    gross_amount_rwf NUMBER(14,2) NOT NULL,
+    sold_at          TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+    CONSTRAINT chk_harvest_sale_quantity CHECK (quantity_kg > 0),
+    CONSTRAINT chk_harvest_sale_price CHECK (price_per_kg > 0),
+    CONSTRAINT chk_harvest_sale_gross CHECK (
+        gross_amount_rwf = ROUND(quantity_kg * price_per_kg, 2)
+    )
+);
+
+CREATE INDEX idx_harvest_sales_harvest ON harvest_sales (harvest_id, sold_at);
+
 CREATE TABLE loans (
     loan_id       NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     farmer_id     NUMBER NOT NULL REFERENCES farmers(farmer_id),
@@ -135,6 +179,8 @@ CREATE TABLE loans (
     reviewed_at   TIMESTAMP,
     review_notes  VARCHAR2(1000),
     disbursed_at  TIMESTAMP,
+    loan_purpose  VARCHAR2(1000),
+    target_commodity_id NUMBER REFERENCES commodities(commodity_id),
     CONSTRAINT chk_loan_amount CHECK (amount > 0),
     CONSTRAINT chk_loan_interest_rate CHECK (interest_rate BETWEEN 0 AND 100),
     CONSTRAINT chk_loan_status

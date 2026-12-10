@@ -26,10 +26,39 @@ CREATE OR REPLACE PACKAGE agrifin_admin_pkg AUTHID DEFINER AS
         p_role_name   IN VARCHAR2,
         p_is_active   IN CHAR
     );
+
+    PROCEDURE reset_user_password(
+        p_app_user_id   IN NUMBER,
+        p_password_hash IN VARCHAR2
+    );
+
+    PROCEDURE create_harvest_season(
+        p_season_code IN VARCHAR2,
+        p_start_date  IN DATE,
+        p_end_date    IN DATE
+    );
+
+    PROCEDURE set_commodity_price_policy(
+        p_commodity_id      IN NUMBER,
+        p_minimum_price_rwf IN NUMBER,
+        p_agreed_price_rwf  IN NUMBER,
+        p_maximum_price_rwf IN NUMBER
+    );
 END agrifin_admin_pkg;
 /
 
 CREATE OR REPLACE PACKAGE BODY agrifin_admin_pkg AS
+    FUNCTION current_username RETURN VARCHAR2 IS
+        l_username app_users.username%TYPE;
+    BEGIN
+        SELECT username
+        INTO l_username
+        FROM app_users
+        WHERE app_user_id = agrifin_auth_pkg.get_current_user_id;
+
+        RETURN l_username;
+    END current_username;
+
     PROCEDURE require_admin IS
     BEGIN
         agrifin_auth_pkg.require_role('SYSTEM_ADMIN');
@@ -282,5 +311,142 @@ CREATE OR REPLACE PACKAGE BODY agrifin_admin_pkg AS
                 'The requested application user or role was not found.'
             );
     END set_user_role;
+
+    PROCEDURE reset_user_password(
+        p_app_user_id   IN NUMBER,
+        p_password_hash IN VARCHAR2
+    ) IS
+        l_user_count PLS_INTEGER;
+    BEGIN
+        require_admin;
+        IF p_app_user_id IS NULL
+           OR p_password_hash IS NULL
+           OR LENGTH(p_password_hash) > 255
+        THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'A valid application user and encoded password hash are required.'
+            );
+        END IF;
+
+        SELECT COUNT(*)
+        INTO l_user_count
+        FROM app_users
+        WHERE app_user_id = p_app_user_id;
+
+        IF l_user_count = 0 THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'The requested application user was not found.'
+            );
+        END IF;
+
+        UPDATE app_users
+        SET password_hash = p_password_hash
+        WHERE app_user_id = p_app_user_id;
+
+        UPDATE app_sessions
+        SET revoked_at = SYSTIMESTAMP
+        WHERE app_user_id = p_app_user_id
+          AND revoked_at IS NULL;
+    END reset_user_password;
+
+    PROCEDURE create_harvest_season(
+        p_season_code IN VARCHAR2,
+        p_start_date  IN DATE,
+        p_end_date    IN DATE
+    ) IS
+        l_overlapping_seasons PLS_INTEGER;
+    BEGIN
+        require_admin;
+        IF p_season_code IS NULL
+           OR NOT REGEXP_LIKE(TRIM(p_season_code), '^[A-Za-z0-9._-]{1,20}$')
+           OR p_start_date IS NULL
+           OR p_end_date IS NULL
+           OR TRUNC(p_end_date) <= TRUNC(p_start_date)
+        THEN
+            agrifin_exceptions_pkg.raise_error(-20009, 'Invalid harvest season details.');
+        END IF;
+
+        LOCK TABLE harvest_seasons IN EXCLUSIVE MODE;
+        SELECT COUNT(*)
+        INTO l_overlapping_seasons
+        FROM harvest_seasons
+        WHERE TRUNC(p_start_date) <= season_end_date
+          AND TRUNC(p_end_date) >= season_start_date;
+
+        IF l_overlapping_seasons > 0 THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'Harvest season dates cannot overlap an existing season.'
+            );
+        END IF;
+
+        INSERT INTO harvest_seasons (
+            season_code, season_start_date, season_end_date
+        )
+        VALUES (
+            TRIM(p_season_code), TRUNC(p_start_date), TRUNC(p_end_date)
+        );
+    END create_harvest_season;
+
+    PROCEDURE set_commodity_price_policy(
+        p_commodity_id      IN NUMBER,
+        p_minimum_price_rwf IN NUMBER,
+        p_agreed_price_rwf  IN NUMBER,
+        p_maximum_price_rwf IN NUMBER
+    ) IS
+        l_commodity_count PLS_INTEGER;
+        l_username app_users.username%TYPE;
+    BEGIN
+        require_admin;
+        IF p_commodity_id IS NULL
+           OR p_minimum_price_rwf IS NULL
+           OR p_agreed_price_rwf IS NULL
+           OR p_maximum_price_rwf IS NULL
+           OR p_minimum_price_rwf <= 0
+           OR p_minimum_price_rwf > p_agreed_price_rwf
+           OR p_agreed_price_rwf > p_maximum_price_rwf
+        THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'Prices must be positive and ordered minimum, agreed, maximum.'
+            );
+        END IF;
+
+        SELECT COUNT(*)
+        INTO l_commodity_count
+        FROM commodities
+        WHERE commodity_id = p_commodity_id
+          AND unit_type = 'WEIGHT'
+          AND is_non_comparable = 'N'
+          AND UPPER(unit) = 'KG';
+        IF l_commodity_count = 0 THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'Price guidance is limited to comparable per-kilogram commodities.'
+            );
+        END IF;
+
+        l_username := current_username;
+        MERGE INTO commodity_price_policies target
+        USING (
+            SELECT p_commodity_id AS commodity_id FROM dual
+        ) source
+        ON (target.commodity_id = source.commodity_id)
+        WHEN MATCHED THEN UPDATE SET
+            target.minimum_price_rwf = p_minimum_price_rwf,
+            target.agreed_price_rwf = p_agreed_price_rwf,
+            target.maximum_price_rwf = p_maximum_price_rwf,
+            target.updated_by = l_username,
+            target.updated_at = SYSTIMESTAMP
+        WHEN NOT MATCHED THEN INSERT (
+            commodity_id, minimum_price_rwf, agreed_price_rwf,
+            maximum_price_rwf, updated_by, updated_at
+        ) VALUES (
+            p_commodity_id, p_minimum_price_rwf, p_agreed_price_rwf,
+            p_maximum_price_rwf, l_username, SYSTIMESTAMP
+        );
+    END set_commodity_price_policy;
 END agrifin_admin_pkg;
 /
