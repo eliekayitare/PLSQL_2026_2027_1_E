@@ -1,0 +1,3 @@
+ACCEPT sid CHAR PROMPT 'Scenario id to submit: '
+EXEC pkg_uhis_cli.submit(TO_NUMBER('&sid'))
+PAUSE Press Enter for the menu...

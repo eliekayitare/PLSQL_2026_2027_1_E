@@ -1,0 +1,3 @@
+ACCEPT sid CHAR PROMPT 'Scenario id: '
+EXEC pkg_uhis_cli.show_allocation(TO_NUMBER('&sid'))
+PAUSE Press Enter for the menu...

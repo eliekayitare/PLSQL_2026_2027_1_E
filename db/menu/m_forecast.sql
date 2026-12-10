@@ -1,0 +1,3 @@
+EXEC pkg_uhis_cli.forecast
+EXEC pkg_uhis_cli.alerts
+PAUSE Press Enter for the menu...

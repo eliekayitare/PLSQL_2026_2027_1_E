@@ -40,6 +40,29 @@ CREATE OR REPLACE PACKAGE BODY pkg_ask AS
     'sanitation, Mutuelle), social protection support, the 2027 poverty forecast, water and electricity ' ||
     'connections, budget scenarios, alerts, or the data import.';
 
+  -- HELP: questions about UHIS itself or about the date are answered HERE, in PL/SQL, without
+  -- the model: instant, always the same, and the date is the database's own (SYSDATE).
+  -- Only when the question has no data word: "which district can we fund? and who are you"
+  -- still goes to the model, so its data part is answered.
+  c_help_words CONSTANT VARCHAR2(400) :=
+    -- Oracle regular expressions have no word-boundary code: (^|[^a-z]) and ([^a-z]|$) do its job
+    '(who|what) are you|your name|what can (you|i) (do|ask)|how (do|can) (i|you) use|'
+    || '^(hi|hello|hey|muraho)([^a-z]|$)|(^|[^a-z])(help|date|today)([^a-z]|$)|what day|time is it';
+  c_data_words CONSTANT VARCHAR2(400) :=
+    'district|province|poverty|poor|need|support|forecast|water|electric|sanitation|health|scenario|budget|alert|'
+    || 'mutuelle|import|household|fund|allocat|connect|programme|program';
+
+  FUNCTION help_reply RETURN VARCHAR2 IS
+  BEGIN
+    RETURN 'I am Ask UHIS, the assistant of the URUGO Household Intelligence System. I answer from the '
+        || 'live UHIS data your role may see: district need (poverty, health, water, sanitation, Mutuelle), '
+        || 'social protection support, the 2027 poverty forecast, water and electricity connections, budget '
+        || 'scenarios, alerts and the data import. Today is '
+        || TO_CHAR(SYSDATE, 'FMDay DD Month YYYY', 'NLS_DATE_LANGUAGE=ENGLISH')
+        || ' (database date). You are logged in as ' || urugo.pkg_security.current_username
+        || ' (' || urugo.pkg_security.current_role || ').';
+  END help_reply;
+
   FUNCTION call_model (p_prompt CLOB, p_json_mode BOOLEAN DEFAULT FALSE) RETURN CLOB IS
     l_request  JSON_OBJECT_T := JSON_OBJECT_T();
     l_options  JSON_OBJECT_T := JSON_OBJECT_T();
@@ -131,6 +154,15 @@ CREATE OR REPLACE PACKAGE BODY pkg_ask AS
 
     -- 1. CLASSIFY (get_prompt also checks the login, the status and the role)
     urugo.pkg_ask_data.get_prompt('CLASSIFY', l_prompt, l_pid_class);
+
+    -- 0. HELP (after get_prompt, so the login and role are already checked): no model call;
+    --    logged with area HELP and no prompt, because no prompt was used
+    IF REGEXP_LIKE(l_question, c_help_words, 'i') AND NOT REGEXP_LIKE(l_question, c_data_words, 'i') THEN
+      l_answer := help_reply;
+      urugo.pkg_ask_data.log_question(l_question, 'HELP', NULL, l_answer, NULL, 'N');
+      RETURN l_answer;
+    END IF;
+
     l_prompt := REPLACE(l_prompt, '{QUESTION}', l_question);
     l_reply  := call_model(l_prompt, p_json_mode => TRUE);
     BEGIN

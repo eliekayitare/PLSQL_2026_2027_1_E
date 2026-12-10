@@ -1,0 +1,3 @@
+EXEC pkg_uhis_cli.whoami
+EXEC pkg_uhis_cli.help
+PAUSE Press Enter for the menu...

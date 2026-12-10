@@ -1,0 +1,3 @@
+ACCEPT sid CHAR PROMPT 'Scenario id (an approved one is copied to a new draft): '
+EXEC pkg_uhis_cli.new_version(TO_NUMBER('&sid'))
+PAUSE Press Enter for the menu...

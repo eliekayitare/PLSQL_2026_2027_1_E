@@ -37,6 +37,7 @@ CREATE OR REPLACE PACKAGE pkg_reports AS
   FUNCTION audit_log           (p_rows NUMBER DEFAULT 30) RETURN SYS_REFCURSOR;
   FUNCTION users                              RETURN SYS_REFCURSOR;
   FUNCTION ai_questions        (p_rows NUMBER DEFAULT 20) RETURN SYS_REFCURSOR;   -- phase 8
+  FUNCTION my_questions        (p_rows NUMBER DEFAULT 10) RETURN SYS_REFCURSOR;   -- chat history
 END pkg_reports;
 /
 SHOW ERRORS PACKAGE pkg_reports
@@ -280,6 +281,25 @@ CREATE OR REPLACE PACKAGE BODY pkg_reports AS
        FETCH FIRST LEAST(GREATEST(NVL(p_rows, 20), 1), 200) ROWS ONLY;
     RETURN c;
   END ai_questions;
+
+  -- The caller's OWN recent questions with the full answers (any role): the chat history of
+  -- the desktop app. WHERE username = the logged-in user, so nobody sees another user's
+  -- questions; ai_questions above stays the audit view of everyone's (ADMIN, AUDITOR).
+  FUNCTION my_questions (p_rows NUMBER DEFAULT 10) RETURN SYS_REFCURSOR IS
+    c SYS_REFCURSOR;
+  BEGIN
+    pkg_security.require_role(c_all_roles);
+    OPEN c FOR
+      SELECT q.query_id AS id, TO_CHAR(q.asked_at, 'DD-MON HH24:MI') AS asked, q.refused,
+             q.question, DBMS_LOB.SUBSTR(q.answer, 4000, 1) AS answer,
+             q.intent AS area, p.prompt_name || ' v' || p.version_no AS prompt
+        FROM ai_query_log q
+        LEFT JOIN ai_prompt p ON p.prompt_id = q.prompt_id
+       WHERE q.username = pkg_security.current_username
+       ORDER BY q.query_id DESC
+       FETCH FIRST LEAST(GREATEST(NVL(p_rows, 10), 1), 50) ROWS ONLY;
+    RETURN c;
+  END my_questions;
 
 END pkg_reports;
 /
