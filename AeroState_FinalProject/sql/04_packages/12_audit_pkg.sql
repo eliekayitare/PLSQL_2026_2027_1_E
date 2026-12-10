@@ -1,5 +1,5 @@
 -- =====================================================================
--- AeroState: 12_audit_pkg.sql
+-- AeroState: 12_audit_pkg.sql   (run as AEROSTATE, after 05 and 11)
 -- AEROSTATE_AUDIT: one procedure every trigger/procedure calls to write
 -- a history row: who (application user), what, and when.
 -- =====================================================================

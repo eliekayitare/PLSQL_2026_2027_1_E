@@ -1,5 +1,5 @@
 -- =====================================================================
--- AeroState: 10_rules_pkg.sql
+-- AeroState: 10_rules_pkg.sql   (run as AEROSTATE, BEFORE re-running 06)
 -- AEROSTATE_RULES: every business-rule limit lives here as a constant.
 -- To change a rule, edit the number, recompile this package, and the
 -- trigger that uses it picks up the new value.
