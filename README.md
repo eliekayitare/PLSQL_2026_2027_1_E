@@ -261,6 +261,10 @@ The 6 questions tell you *which areas* have the most crashes, like "Birmingham".
 
 It's on the website (**Hotspot map 🗺️**: an interactive map, then click a hotspot to see its crashes), in the chatbot (view `V_AI_HOTSPOTS`, e.g. "Where are the 5 most dangerous spots?"), in `notebooks/05_hotspots.ipynb`, and as `EXEC pkg_hotspots.print_hotspots(10)` in SQL Developer. Tests T27 and T28 check it.
 
+Opening hotspot #1 on the website shows its crashes: mostly in daylight, mostly at T-junctions and crossroads, and every one serious or slight.
+
+![Inside hotspot #1](docs/screenshots/09_hotspot_drilldown.png)
+
 ---
 
 ## 9. The chatbot ("Ask your system")
