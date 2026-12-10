@@ -1,7 +1,7 @@
 # 🚦 Road Safety and Accident Analysis Management System (RSAMS)
 
 **Jarwin Worquie Monboe · 26233** · Database Development with PL/SQL, final project
-Branch: `26233_jarwin_monboe_project` · Database: Oracle 21c XE (pluggable DB `XEPDB1`)
+Branch: `26233_jarwin_monboe_finalproject` · Database: Oracle 21c XE (pluggable DB `XEPDB1`)
 
 ## What this project is
 
