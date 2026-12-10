@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, patch
 import oracledb
 from django.http import JsonResponse
 from django.test import Client, RequestFactory, SimpleTestCase, override_settings
+from django.urls import reverse
 
 from api.services import ai_chat_service, auth_service, oracle_service
 
@@ -1224,3 +1225,57 @@ class AiChatTests(SimpleTestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.json()['answer'], ai_chat_service.NOT_AVAILABLE_MSG)
         mock_fetch_all.assert_not_called()
+
+
+class EndToEndSmokeTests(SimpleTestCase):
+    def setUp(self) -> None:
+        self.client = Client()
+        auth_service.clear_revoked_tokens()
+
+    def test_all_named_api_routes_resolve(self) -> None:
+        expected_routes = [
+            ('api-health', {}),
+            ('api-auth-login', {}),
+            ('api-auth-logout', {}),
+            ('api-auth-me', {}),
+            ('api-overview', {}),
+            ('api-orders', {}),
+            ('api-order-cancel', {'order_id': 1}),
+            ('api-shipment-pack', {'order_id': 1}),
+            ('api-shipment-assign-courier', {'order_id': 1}),
+            ('api-shipment-pickup', {'order_id': 1}),
+            ('api-shipment-deliver', {'order_id': 1}),
+            ('api-products', {}),
+            ('api-product-detail', {'product_id': 1}),
+            ('api-reviews', {}),
+            ('api-sla-ledger', {}),
+            ('api-seller-withdraw', {'seller_id': 1}),
+            ('api-seller-reinstate', {'seller_id': 1}),
+            ('api-etl-run', {}),
+            ('api-etl-rejections', {}),
+            ('api-audit-history', {}),
+            ('api-analytics', {}),
+            ('api-chat', {}),
+            ('api-users', {}),
+            ('api-user-status', {'user_id': 1}),
+        ]
+        for name, kwargs in expected_routes:
+            path = reverse(name, kwargs=kwargs)
+            self.assertTrue(path.startswith('/api/'), msg=f'Unexpected path for {name}: {path}')
+
+    def test_cors_preflight_allows_react_frontend_origin(self) -> None:
+        resp = self.client.options(
+            '/api/auth/login',
+            HTTP_ORIGIN='http://localhost:5173',
+            HTTP_ACCESS_CONTROL_REQUEST_METHOD='POST',
+            HTTP_ACCESS_CONTROL_REQUEST_HEADERS='authorization,content-type',
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.headers.get('Access-Control-Allow-Origin'), 'http://localhost:5173')
+
+    def test_invalid_json_returns_structured_400(self) -> None:
+        resp = self.client.post('/api/auth/login', data='{bad-json', content_type='application/json')
+        self.assertEqual(resp.status_code, 400)
+        body = resp.json()
+        self.assertFalse(body['ok'])
+        self.assertEqual(body['code'], 'VALIDATION_ERROR')
