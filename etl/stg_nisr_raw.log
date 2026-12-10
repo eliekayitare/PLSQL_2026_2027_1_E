@@ -1,0 +1,60 @@
+
+SQL*Loader: Release 21.0.0.0.0 - Production on Fri Dec 11 16:27:35 2026
+Version 21.3.0.0.0
+
+Copyright (c) 1982, 2021, Oracle and/or its affiliates.  All rights reserved.
+
+Control File:   etl\stg_nisr_raw.ctl
+Character Set UTF8 specified for all input.
+
+Data File:      etl/nisr_long.csv
+  Bad File:     etl\nisr_long.bad
+  Discard File:  none specified
+ 
+ (Allow all discards)
+
+Number to load: ALL
+Number to skip: 0
+Errors allowed: 0
+Bind array:     250 rows, maximum of 1048576 bytes
+Continuation:    none specified
+Path used:      Conventional
+Silent options: FEEDBACK
+Table STG_NISR_RAW, loaded from every logical record.
+Insert option in effect for this table: APPEND
+TRAILING NULLCOLS option in effect
+
+   Column Name                  Position   Len  Term Encl Datatype
+------------------------------ ---------- ----- ---- ---- ---------------------
+SOURCE_FILE                         FIRST   100   ,  O(") CHARACTER            
+SHEET_NAME                           NEXT    60   ,  O(") CHARACTER            
+TABLE_TITLE                          NEXT   300   ,  O(") CHARACTER            
+EXCEL_ROW                            NEXT     *   ,  O(") CHARACTER            
+ROW_LABEL                            NEXT   200   ,  O(") CHARACTER            
+COL_GROUP                            NEXT   200   ,  O(") CHARACTER            
+COL_LABEL                            NEXT   200   ,  O(") CHARACTER            
+RAW_VALUE                            NEXT   100   ,  O(") CHARACTER            
+LOAD_STATUS                                               CONSTANT
+    Value is 'NEW'
+
+
+Table STG_NISR_RAW:
+  57838 Rows successfully loaded.
+  0 Rows not loaded due to data errors.
+  0 Rows not loaded because all WHEN clauses were failed.
+  0 Rows not loaded because all fields were null.
+
+
+Space allocated for bind array:                 359000 bytes(250 rows)
+Read   buffer bytes: 1048576
+
+Total logical records skipped:          0
+Total logical records read:         57838
+Total logical records rejected:         0
+Total logical records discarded:        0
+
+Run began on Fri Dec 11 16:27:35 2026
+Run ended on Fri Dec 11 16:27:42 2026
+
+Elapsed time was:     00:00:06.64
+CPU time was:         00:00:00.80

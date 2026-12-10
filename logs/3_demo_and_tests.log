@@ -1,0 +1,229 @@
+
+############ PART 1 - DEMO DATA (SIMULATED_DEMO, entered by data entry officers) ############
+>> REGISTER FARMER Uwimana Claudine  by entry_jean (DATA_ENTRY)
+[OK] Farmer registered with farmer_id = 1
+>> REGISTER FARMER Habimana Jean  by entry_jean (DATA_ENTRY)
+[OK] Farmer registered with farmer_id = 2
+>> REGISTER FARMER Mukeshimana Alice  by entry_jean (DATA_ENTRY)
+[OK] Farmer registered with farmer_id = 3
+>> REGISTER FARMER Niyonzima Eric  by entry_grace (DATA_ENTRY)
+[OK] Farmer registered with farmer_id = 4
+>> REGISTER FARMER Ingabire Diane  by entry_grace (DATA_ENTRY)
+[OK] Farmer registered with farmer_id = 5
+>> REGISTER FARMER Nshimiyimana Paul  by entry_grace (DATA_ENTRY)
+[OK] Farmer registered with farmer_id = 6
+>> REGISTER PLOT MUS-001-A  by entry_jean (DATA_ENTRY)
+[OK] Plot registered with plot_id = 1. Farmer now has 1 plot(s), .5 ha (updated by trigger).
+>> REGISTER PLOT MUS-001-B  by entry_jean (DATA_ENTRY)
+[OK] Plot registered with plot_id = 2. Farmer now has 2 plot(s), .75 ha (updated by trigger).
+>> REGISTER PLOT MUS-002-A  by entry_jean (DATA_ENTRY)
+[OK] Plot registered with plot_id = 3. Farmer now has 1 plot(s), 1.2 ha (updated by trigger).
+>> REGISTER PLOT NYA-003-A  by entry_jean (DATA_ENTRY)
+[OK] Plot registered with plot_id = 4. Farmer now has 1 plot(s), 2 ha (updated by trigger).
+>> REGISTER PLOT NYA-004-A  by entry_grace (DATA_ENTRY)
+[OK] Plot registered with plot_id = 5. Farmer now has 1 plot(s), 1.5 ha (updated by trigger).
+>> REGISTER PLOT HUY-005-A  by entry_grace (DATA_ENTRY)
+[OK] Plot registered with plot_id = 6. Farmer now has 1 plot(s), .4 ha (updated by trigger).
+>> REGISTER PLOT BUG-006-A  by entry_grace (DATA_ENTRY)
+[OK] Plot registered with plot_id = 7. Farmer now has 1 plot(s), .8 ha (updated by trigger).
+>> RECORD PRODUCTION Irish potato 6200 kg  by entry_jean (DATA_ENTRY)
+[OK] Production recorded with production_id = 1, status PENDING, yield 12400 kg/ha (filled by trigger).
+>> RECORD PRODUCTION Maize 480 kg  by entry_jean (DATA_ENTRY)
+[OK] Production recorded with production_id = 2, status PENDING, yield 1920 kg/ha (filled by trigger).
+>> RECORD PRODUCTION Irish potato 9800 kg  by entry_jean (DATA_ENTRY)
+[OK] Production recorded with production_id = 3, status PENDING, yield 8166.67 kg/ha (filled by trigger).
+>> RECORD PRODUCTION Maize 4100 kg  by entry_jean (DATA_ENTRY)
+[OK] Production recorded with production_id = 4, status PENDING, yield 2050 kg/ha (filled by trigger).
+>> RECORD PRODUCTION Bush bean 900 kg  by entry_grace (DATA_ENTRY)
+[OK] Production recorded with production_id = 5, status PENDING, yield 600 kg/ha (filled by trigger).
+>> RECORD PRODUCTION Sweet potato 3300 kg  by entry_grace (DATA_ENTRY)
+[OK] Production recorded with production_id = 6, status PENDING, yield 8250 kg/ha (filled by trigger).
+>> RECORD PRODUCTION Cassava 9500 kg  by entry_grace (DATA_ENTRY)
+[OK] Production recorded with production_id = 7, status PENDING, yield 11875 kg/ha (filled by trigger).
+>> RECORD PRODUCTION Bush bean 1400 kg	by entry_jean (DATA_ENTRY)
+[OK] Production recorded with production_id = 8, status PENDING, yield 700 kg/ha (filled by trigger).
+>> RECORD PRODUCTION Maize 2700 kg  by entry_grace (DATA_ENTRY)
+[OK] Production recorded with production_id = 9, status PENDING, yield 1800 kg/ha (filled by trigger).
+>> RECORD SALE 4000 kg on production 1	by entry_jean (DATA_ENTRY)
+[OK] SALE recorded (event_id 1). Loss rate now 0%, unallocated 2200 kg, status PENDING.
+>> RECORD STORAGE 1900 kg on production 1  by entry_jean (DATA_ENTRY)
+[OK] STORAGE recorded (event_id 2). Loss rate now 0%, unallocated 300 kg, status PENDING.
+>> RECORD LOSS 300 kg on production 1  by entry_jean (DATA_ENTRY)
+[OK] LOSS recorded (event_id 3). Loss rate now 4.84%, unallocated 0 kg, status PENDING.
+>> RECORD SALE 6000 kg on production 3	by entry_jean (DATA_ENTRY)
+[OK] SALE recorded (event_id 4). Loss rate now 0%, unallocated 3800 kg, status PENDING.
+>> RECORD LOSS 2500 kg on production 3	by entry_jean (DATA_ENTRY)
+[OK] LOSS recorded (event_id 5). Loss rate now 25.51%, unallocated 1300 kg, status FLAGGED, LOSS ALERT OPEN for the officer.
+>> RECORD SALE 2500 kg on production 4	by entry_jean (DATA_ENTRY)
+[OK] SALE recorded (event_id 6). Loss rate now 0%, unallocated 1600 kg, status PENDING.
+>> RECORD STORAGE 1200 kg on production 4  by entry_jean (DATA_ENTRY)
+[OK] STORAGE recorded (event_id 7). Loss rate now 0%, unallocated 400 kg, status PENDING.
+>> RECORD LOSS 400 kg on production 4  by entry_jean (DATA_ENTRY)
+[OK] LOSS recorded (event_id 8). Loss rate now 9.76%, unallocated 0 kg, status PENDING.
+>> RECORD SALE 500 kg on production 5  by entry_grace (DATA_ENTRY)
+[OK] SALE recorded (event_id 9). Loss rate now 0%, unallocated 400 kg, status PENDING.
+>> RECORD LOSS 250 kg on production 5  by entry_grace (DATA_ENTRY)
+[OK] LOSS recorded (event_id 10). Loss rate now 27.78%, unallocated 150 kg, status FLAGGED, LOSS ALERT OPEN for the officer.
+>> RECORD SALE 2000 kg on production 6	by entry_grace (DATA_ENTRY)
+[OK] SALE recorded (event_id 11). Loss rate now 0%, unallocated 1300 kg, status PENDING.
+>> RECORD SALE 7000 kg on production 7	by entry_grace (DATA_ENTRY)
+[OK] SALE recorded (event_id 12). Loss rate now 0%, unallocated 2500 kg, status PENDING.
+>> RECORD STORAGE 2000 kg on production 7  by entry_grace (DATA_ENTRY)
+[OK] STORAGE recorded (event_id 13). Loss rate now 0%, unallocated 500 kg, status PENDING.
+>> RECORD SALE 900 kg on production 8  by entry_jean (DATA_ENTRY)
+[OK] SALE recorded (event_id 14). Loss rate now 0%, unallocated 500 kg, status PENDING.
+>> RECORD STORAGE 1800 kg on production 9  by entry_grace (DATA_ENTRY)
+[OK] STORAGE recorded (event_id 15). Loss rate now 0%, unallocated 900 kg, status PENDING.
+>> DECIDE PRODUCTION 1 -> VERIFIED  by officer_aline (AGRI_OFFICER)
+[OK] Production 1 is now VERIFIED.
+>> DECIDE PRODUCTION 4 -> VERIFIED  by officer_aline (AGRI_OFFICER)
+[OK] Production 4 is now VERIFIED.
+>> DECIDE PRODUCTION 7 -> VERIFIED  by officer_aline (AGRI_OFFICER)
+[OK] Production 7 is now VERIFIED.
+>> DECIDE PRODUCTION 2 -> REJECTED  by officer_aline (AGRI_OFFICER)
+[OK] Production 2 is now REJECTED.
+
+############ PART 2 - ROLES AND ACCESS ############
+--- T1 inactive user opens the menu (must be blocked)
+[ACCESS DENIED] ORA-20002: Access denied: the account "officer_eric" is INACTIVE and cannot perform any action.
+--- T2 inactive user tries a report (must be blocked)
+[ACCESS DENIED] ORA-20002: Access denied: the account "officer_eric" is INACTIVE and cannot perform any action.
+--- T3 data entry officer tries to verify a record (wrong role)
+>> DECIDE PRODUCTION 5 -> VERIFIED  by entry_jean (DATA_ENTRY)
+[ACCESS DENIED] ORA-20003: Access denied: role DATA_ENTRY is not allowed to perform VERIFY_PRODUCTION.
+--- T4 agricultural officer tries to create a user (wrong role)
+>> CREATE USER new_guy	by officer_aline (AGRI_OFFICER)
+[ACCESS DENIED] ORA-20003: Access denied: role AGRI_OFFICER is not allowed to perform MANAGE_USERS.
+--- T5 unknown user id
+[ACCESS DENIED] ORA-20001: Access denied: user id 999 does not exist.
+--- T6 admin is NOT allowed to enter production (separation of duties)
+>> RECORD PRODUCTION Maize 100 kg  by admin_danny (ADMIN)
+[ACCESS DENIED] ORA-20003: Access denied: role ADMIN is not allowed to perform RECORD_PRODUCTION.
+--- T7 admin creates a user, then deactivates him; he is blocked at once
+>> CREATE USER entry_temp  by admin_danny (ADMIN)
+[OK] User entry_temp created with user_id = 100 and role DATA_ENTRY.
+>> SET STATUS of user 100 -> INACTIVE  by admin_danny (ADMIN)
+[OK] User 100 is now INACTIVE.
+>> REGISTER FARMER Test Farmer	by entry_temp (DATA_ENTRY)
+[ACCESS DENIED] ORA-20002: Access denied: the account "entry_temp" is INACTIVE and cannot perform any action.
+--- T8 admin tries to deactivate himself
+>> SET STATUS of user 1 -> INACTIVE  by admin_danny (ADMIN)
+[NOT ALLOWED] ORA-20006: You cannot change the status of your own account.
+--- T9 trigger: the last active ADMIN cannot be deactivated even with direct SQL
+[BLOCKED] ORA-20007: Blocked by trigger: the system must keep at least one ACTIVE administrator.
+
+############ PART 3 - BUSINESS RULES (each must stop with a clear message) ############
+--- BR2 plot does not belong to the farmer
+>> RECORD PRODUCTION Maize 500 kg  by entry_jean (DATA_ENTRY)
+[RULE BROKEN] ORA-20011: BR2 violated: plot 1 belongs to farmer 1, not to farmer 2.
+--- BR2 farmer does not exist
+>> RECORD PRODUCTION Maize 500 kg  by entry_jean (DATA_ENTRY)
+[RULE BROKEN] ORA-20010: BR2 violated: farmer id 999 does not exist.
+--- BR2 crop does not exist
+>> RECORD PRODUCTION Coffee 500 kg  by entry_jean (DATA_ENTRY)
+[RULE BROKEN] ORA-20012: Crop "Coffee" does not exist or is not active.
+--- BR3 harvest quantity must be positive
+>> RECORD PRODUCTION Maize 0 kg  by entry_jean (DATA_ENTRY)
+[RULE BROKEN] ORA-20013: BR3 violated: harvest quantity must be greater than 0 kg.
+--- BR3 plot area must be positive
+>> REGISTER PLOT MUS-001-X  by entry_jean (DATA_ENTRY)
+[RULE BROKEN] ORA-20013: BR3 violated: plot area must be greater than 0 ha (got -2).
+--- BR4 harvest before planting
+>> RECORD PRODUCTION Maize 500 kg  by entry_jean (DATA_ENTRY)
+[RULE BROKEN] ORA-20014: BR4 violated: harvest date 01-Mar-2025 is before planting date 30-Jun-2025.
+--- BR5 loss larger than the harvest (production 6 = 3300 kg)
+>> RECORD LOSS 3500 kg on production 6	by entry_grace (DATA_ENTRY)
+[RULE BROKEN] ORA-20015: BR5 violated: total loss 3500 kg exceeds the harvest of 3300 kg.
+--- BR6 sold + lost larger than the harvest (production 6: 2000 kg already sold)
+>> RECORD SALE 1500 kg on production 6	by entry_grace (DATA_ENTRY)
+[RULE BROKEN] ORA-20016: BR6 violated: sold (3500 kg) + lost (0 kg) exceeds the harvest of 3300 kg.
+--- event date before the harvest date
+>> RECORD SALE 100 kg on production 6  by entry_grace (DATA_ENTRY)
+[RULE BROKEN] ORA-20018: Event date 01-Dec-2024 is before the harvest date 20-Feb-2025.
+--- BR8 no events on a REJECTED record (production 2)
+>> RECORD SALE 10 kg on production 2  by entry_jean (DATA_ENTRY)
+[RULE BROKEN] ORA-20019: BR8 violated: production 2 was REJECTED; no events allowed.
+--- BR8 a VERIFIED record cannot be decided again
+>> DECIDE PRODUCTION 1 -> REJECTED  by officer_aline (AGRI_OFFICER)
+[RULE BROKEN] ORA-20019: BR8 violated: record 1 is already VERIFIED; only PENDING or FLAGGED records can be decided.
+--- invalid national id / duplicate farmer
+>> REGISTER FARMER Bad Id  by entry_jean (DATA_ENTRY)
+[INVALID INPUT] ORA-20005: National ID must be exactly 16 digits (got "12345").
+>> REGISTER FARMER Uwimana Claudine  by entry_jean (DATA_ENTRY)
+[RULE BROKEN] ORA-20020: A farmer with national ID 1198070012345671 is already registered.
+--- unknown district
+>> REGISTER FARMER Somebody  by entry_jean (DATA_ENTRY)
+[INVALID INPUT] ORA-20005: District "Kampala" is not one of the 30 districts of Rwanda.
+--- trigger blocks a rule-breaking row even when typed directly in SQL (bypassing the package)
+[BLOCKED] ORA-20015: Blocked by trigger (BR5): losses 5000 kg exceed harvest 3300 kg.
+
+############ PART 4 - AUTOMATIC ACTIONS (triggers) ############
+--- loss alert + FLAGGED status were created automatically for productions 3 and 5:
+========================================================================================
+ PRODUCTION RECORDS ENTERED IN THE SYSTEM (data_source = SIMULATED_DEMO)
+========================================================================================
+ID  FARMER	      DISTRICT	 CROP		 HARVEST    SOLD  STORED   LOST  LOSS%	STATUS
+----------------------------------------------------------------------------------------
+1   Uwimana Claudine  Musanze	 Irish potato	    6200    4000    1900    300   4.84	VERIFIED
+2   Uwimana Claudine  Musanze	 Maize		     480       0       0      0      0	REJECTED
+3   Habimana Jean     Musanze	 Irish potato	    9800    6000       0   2500  25.51	FLAGGED
+4   Mukeshimana Alice Nyagatare  Maize		    4100    2500    1200    400   9.76	VERIFIED
+5   Niyonzima Eric    Nyagatare  Bush bean	     900     500       0    250  27.78	FLAGGED
+6   Ingabire Diane    Huye	 Sweet potato	    3300    2000       0      0      0	PENDING
+7   Nshimiyimana Paul Bugesera	 Cassava	    9500    7000    2000      0      0	VERIFIED
+8   Mukeshimana Alice Nyagatare  Bush bean	    1400     900       0      0      0	PENDING
+9   Niyonzima Eric    Nyagatare  Maize		    2700       0    1800      0      0	PENDING
+========================================================================================
+ OPEN LOSS_RATE ALERTS (2 in total, showing up to 15)
+========================================================================================
+#107  LOSS_RATE     MEDIUM Post-harvest loss of 27.78% on production 5 is above the 20% limit. Agricultural officer must review.
+#106  LOSS_RATE     MEDIUM Post-harvest loss of 25.51% on production 3 is above the 20% limit. Agricultural officer must review.
+--- officer reviews the first loss alert (trigger stamps reviewer and time)
+>> REVIEW ALERT 106 -> CLOSED  by officer_aline (AGRI_OFFICER)
+[OK] Alert 106 is now CLOSED (review time and reviewer stamped by trigger).
+--- a CLOSED alert cannot be re-opened (trigger)
+>> REVIEW ALERT 106 -> REVIEWED  by officer_aline (AGRI_OFFICER)
+[RULE BROKEN] ORA-20019: Blocked by trigger: alert 106 is CLOSED and cannot be re-opened.
+
+############ PART 5 - HISTORY ############
+========================================================================================
+ HISTORY: LAST 15 CHANGES (who / what / when)
+========================================================================================
+11-Dec 16:28:19 officer_aline UPDATE		  ALERTS#106
+		old: status=OPEN value=25.51
+		new: LOSS_RATE status=CLOSED value=25.51 note=Visited farmer, advised hermetic bags and cold storage.
+11-Dec 16:28:18 entry_temp    DENIED_INACTIVE	  SYSTEM_USERS#100
+		new: entry_temp (inactive) tried REGISTER_FARMER
+11-Dec 16:28:18 admin_danny   UPDATE		  SYSTEM_USERS#100
+		old: entry_temp role=DATA_ENTRY status=ACTIVE
+		new: entry_temp role=DATA_ENTRY status=INACTIVE
+11-Dec 16:28:18 admin_danny   INSERT		  SYSTEM_USERS#100
+		new: entry_temp role=DATA_ENTRY status=ACTIVE
+11-Dec 16:28:18 admin_danny   DENIED_ROLE	  SYSTEM_USERS#1
+		new: admin_danny (ADMIN) tried RECORD_PRODUCTION
+11-Dec 16:28:18 (DANNY)       DENIED_UNKNOWN_USER SYSTEM_USERS#999
+		new: Unknown user id 999 tried VIEW_REPORTS
+11-Dec 16:28:18 officer_aline DENIED_ROLE	  SYSTEM_USERS#2
+		new: officer_aline (AGRI_OFFICER) tried MANAGE_USERS
+11-Dec 16:28:18 entry_jean    DENIED_ROLE	  SYSTEM_USERS#3
+		new: entry_jean (DATA_ENTRY) tried VERIFY_PRODUCTION
+11-Dec 16:28:18 officer_eric  DENIED_INACTIVE	  SYSTEM_USERS#4
+		new: officer_eric (inactive) tried VIEW_REPORTS
+11-Dec 16:28:18 officer_eric  DENIED_INACTIVE	  SYSTEM_USERS#4
+		new: officer_eric (inactive) opened the menu
+11-Dec 16:28:18 officer_aline UPDATE		  CROP_PRODUCTION#2
+		old: qty=480 status=PENDING plot=2 crop=1
+		new: qty=480 status=REJECTED plot=2 crop=1 yield=1920
+11-Dec 16:28:18 officer_aline UPDATE		  CROP_PRODUCTION#7
+		old: qty=9500 status=PENDING plot=7 crop=6
+		new: qty=9500 status=VERIFIED plot=7 crop=6 yield=11875
+11-Dec 16:28:18 officer_aline UPDATE		  CROP_PRODUCTION#4
+		old: qty=4100 status=PENDING plot=4 crop=1
+		new: qty=4100 status=VERIFIED plot=4 crop=1 yield=2050
+11-Dec 16:28:18 officer_aline UPDATE		  CROP_PRODUCTION#1
+		old: qty=6200 status=PENDING plot=1 crop=8
+		new: qty=6200 status=VERIFIED plot=1 crop=8 yield=12400
+11-Dec 16:28:18 entry_grace   INSERT		  POST_HARVEST_EVENTS#15
+		new: STORAGE 1800kg prod=9
+[ACCESS DENIED] ORA-20003: Access denied: role AGRI_OFFICER is not allowed to perform VIEW_AUDIT.
+=== 10_demo_data_and_tests.sql completed ===

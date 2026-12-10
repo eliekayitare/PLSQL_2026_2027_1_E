@@ -1,0 +1,78 @@
+===== 1. ETL load (admin_danny = user 1) =====
+>> ETL LOAD of STG_NISR_RAW  by admin_danny (ADMIN)
+[OK] ETL run 1 completed.
+==============================================================================
+ ETL LOAD REPORT - run 1 (COMPLETED)  11-Dec-2026 16:27
+==============================================================================
+Rows read from staging			    57,838
+Rows loaded (clean)			    34,472  (59.6%)
+Rows rejected (kept with reason)	    23,366
+
+REJECT CATEGORY 	ROWS  EXAMPLE REASON
+------------------------------------------------------------------------------
+TABLE_VARIANT		8736  Large-scale-farmer / site table repeats the main
+CATEGORY_SUBTOTAL	5046  Column "All crops" is a sum of other crop column
+UNMAPPED_CROP		4545  Crop column "Chia seed" has no entry in CROP_ALI
+AGGREGATE_ROW		3606  Row "2020C" is a total/comparison row, not a dis
+MISSING_VALUE		1364  Cell is empty or "-" (no estimate published)
+DUPLICATE		  60  Same CULT_AREA value already loaded from staging
+OUT_OF_RANGE		   5  Percentage 100 is above 100
+NON_NUMERIC		   4  Value "`" is not a number
+
+NISR_CROP_STATS rows per survey year (district x crop x season):
+YEAR	  ROWS	  PROD	  AREA	 YIELD
+2021	  1379	  1349	  1379	  1349
+2022	  1350	  1349	  1349	  1348
+2023	  1252	  1158	  1189	  1216
+2024	  1380	  1380	  1298	  1380
+2025	  1380	  1380	  1380	  1380
+NISR_PRODUCTION_USE rows : 1694
+NISR_FERTILIZER_USE rows : 6548
+YIELD_DROP alerts raised : 57
+===== 2. Forecast 2026 (officer_aline = user 2) =====
+>> RUN FORECAST Season A 2026  by officer_aline (AGRI_OFFICER)
+[OK] 500 forecasts for Season A 2026 saved; 35 FORECAST_DROP warnings created.
+>> RUN FORECAST Season B 2026  by officer_aline (AGRI_OFFICER)
+[OK] 511 forecasts for Season B 2026 saved; 13 FORECAST_DROP warnings created.
+========================================================================================
+ PREDICTION ACCURACY: MOVING AVERAGE vs LINEAR TREND (backtest on latest year)
+========================================================================================
+SEASON	  SERIES  MA MAPE%  LT MAPE%  MA MEDIAN%  LT MEDIAN%  MA WINS  LT WINS
+----------------------------------------------------------------------------------------
+A	     500      39.4	37.1	      18	16.6	  250	   250
+B	     511      34.5	34.7	    14.7	15.7	  257	   254
+MAPE = mean absolute % error (capped at 500% per series). Lower is better.
+===== 3. Example forecast + open alerts =====
+========================================================================================
+ PREDICTION: Irish Potato in Musanze, Season B
+========================================================================================
+YEAR	   PRODUCTION MT     AREA HA   YIELD KG/HA
+----------------------------------------------------------------------------------------
+2021		57,277.8     5,335.1	  10,736.0
+2022		49,921.5     5,726.9	   8,717.1
+2023		46,524.0     5,063.0	   9,188.6
+2024		35,270.2     3,927.5	   8,980.3
+2025		41,102.5     4,536.8	   9,059.8
+----------------------------------------------------------------------------------------
+Forecast for 2026:
+  M1 3-year moving average :	 40,965.6 MT   backtest error 6.82%
+  M2 linear trend	   :	 31,918.6 MT   backtest error 27.27%
+  Chosen (lower error)	   : MOVING_AVG -> 40,965.6 MT (-.3% vs 2025)
+========================================================================================
+ OPEN  ALERTS (105 in total, showing up to 15)
+========================================================================================
+#102  FORECAST_DROP HIGH   Nyagatare: Soybean Season B 2026 forecast 722 MT (MOVING_AVG) is 37.2% below 2025 (1151 MT). Plan inputs / food security
+#101  FORECAST_DROP HIGH   Rwamagana: Fruits Season B 2026 forecast 1443 MT (MOVING_AVG) is 40.1% below 2025 (2410 MT). Plan inputs / food security
+#98   FORECAST_DROP HIGH   Nyamasheke: Yams and taro Season B 2026 forecast 4596 MT (MOVING_AVG) is 30% below 2025 (6562 MT). Plan inputs / food se
+#97   FORECAST_DROP HIGH   Rutsiro: Yams and taro Season B 2026 forecast 2032 MT (LINEAR_TREND) is 45% below 2025 (3696 MT). Plan inputs / food sec
+#90   FORECAST_DROP HIGH   Ngoma: Vegetables Season A 2026 forecast 2629 MT (MOVING_AVG) is 37.8% below 2025 (4229 MT). Plan inputs / food security
+#78   FORECAST_DROP HIGH   Karongi: Irish potato Season A 2026 forecast 3462 MT (LINEAR_TREND) is 31.8% below 2025 (5077 MT). Plan inputs / food se
+#70   FORECAST_DROP HIGH   Muhanga: Vegetables Season A 2026 forecast 1344 MT (LINEAR_TREND) is 30.4% below 2025 (1930 MT). Plan inputs / food secu
+#66   FORECAST_DROP HIGH   Huye: Cassava Season A 2026 forecast 7183 MT (LINEAR_TREND) is 55.8% below 2025 (16262 MT). Plan inputs / food security.
+#60   FORECAST_DROP HIGH   Nyaruguru: Vegetables Season A 2026 forecast 0 MT (LINEAR_TREND) is 100% below 2025 (1192 MT). Plan inputs / food securi
+#59   FORECAST_DROP HIGH   Gisagara: Vegetables Season A 2026 forecast 2651 MT (MOVING_AVG) is 36.3% below 2025 (4162 MT). Plan inputs / food secur
+#56   YIELD_DROP    HIGH   Gakenke: Fruits yield in Season A 2024 fell 68.1% (14572 -> 4649 kg/ha).
+#51   YIELD_DROP    HIGH   Nyagatare: Soybean yield in Season B 2023 fell 50.6% (754 -> 372 kg/ha).
+#45   YIELD_DROP    HIGH   Muhanga: Soybean yield in Season A 2023 fell 71.3% (553 -> 159 kg/ha).
+#44   YIELD_DROP    HIGH   Ruhango: Soybean yield in Season A 2023 fell 68.7% (444 -> 139 kg/ha).
+#34   YIELD_DROP    HIGH   Kayonza: Groundnut yield in Season B 2024 fell 61.7% (645 -> 247 kg/ha).

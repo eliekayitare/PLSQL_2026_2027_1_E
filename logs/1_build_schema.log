@@ -1,0 +1,472 @@
+Dropped ETL_REJECTED_RECORDS
+Dropped STG_NISR_RAW
+Dropped AUDIT_LOG
+Dropped PRODUCTION_FORECASTS
+Dropped ALERTS
+Dropped POST_HARVEST_EVENTS
+Dropped CROP_PRODUCTION
+Dropped PLOTS
+Dropped FARMERS
+Dropped NISR_FERTILIZER_USE
+Dropped NISR_PRODUCTION_USE
+Dropped NISR_CROP_STATS
+Dropped ETL_LOAD_RUNS
+Dropped CROP_ALIASES
+Dropped CROPS
+Dropped SEASONS
+Dropped DISTRICTS
+Dropped PROVINCES
+Dropped SYSTEM_USERS
+Dropped ROLE_PERMISSIONS
+Dropped ROLES
+
+PL/SQL procedure successfully completed.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Table created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+
+Index created.
+
+=== 01_create_tables.sql completed: 20 tables created ===
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+Table altered.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+1 row created.
+
+
+30 rows created.
+
+
+19 rows created.
+
+
+19 rows created.
+
+
+28 rows created.
+
+
+PL/SQL procedure successfully completed.
+
+
+Commit complete.
+
+
+T			  N
+---------------- ----------
+roles			  3
+role_permissions	 18
+system_users		  5
+districts		 30
+crops			 19
+crop_aliases		 47
+seasons 		 24
+
+7 rows selected.
+
+=== 02_seed_reference.sql completed ===
+
+Package created.
+
+
+Package body created.
+
+No errors.
+=== 03_security_pkg.sql completed ===
+
+Package created.
+
+
+Package body created.
+
+No errors.
+=== 04_ops_pkg.sql completed ===
+
+Package created.
+
+
+Package body created.
+
+No errors.
+=== 05_etl_pkg.sql completed ===
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+Trigger created.
+
+
+TRIGGER_NAME
+--------------------------------------------------------------------------------
+STATUS
+--------
+TRG_ALERTS_REVIEW_STAMP
+ENABLED
+
+TRG_AUDIT_ALERTS
+ENABLED
+
+TRG_AUDIT_CROP_PRODUCTION
+ENABLED
+
+
+TRIGGER_NAME
+--------------------------------------------------------------------------------
+STATUS
+--------
+TRG_AUDIT_FARMERS
+ENABLED
+
+TRG_AUDIT_PLOTS
+ENABLED
+
+TRG_AUDIT_POST_HARVEST
+ENABLED
+
+
+TRIGGER_NAME
+--------------------------------------------------------------------------------
+STATUS
+--------
+TRG_AUDIT_SYSTEM_USERS
+ENABLED
+
+TRG_CP_FILL_YIELD
+ENABLED
+
+TRG_ETL_YIELD_DROP_ALERT
+ENABLED
+
+
+TRIGGER_NAME
+--------------------------------------------------------------------------------
+STATUS
+--------
+TRG_PHE_BLOCK_RULES
+ENABLED
+
+TRG_PHE_FLAG_PRODUCTION
+ENABLED
+
+TRG_PHE_LOSS_ALERT
+ENABLED
+
+
+TRIGGER_NAME
+--------------------------------------------------------------------------------
+STATUS
+--------
+TRG_PLOTS_FARMER_TOTALS
+ENABLED
+
+TRG_USERS_LAST_ADMIN
+ENABLED
+
+
+14 rows selected.
+
+=== 06_triggers.sql completed ===
+
+View created.
+
+
+View created.
+
+
+View created.
+
+
+View created.
+
+
+View created.
+
+
+View created.
+
+
+View created.
+
+
+View created.
+
+
+View created.
+
+
+View created.
+
+
+View created.
+
+
+View created.
+
+
+View created.
+
+
+View created.
+
+
+View created.
+
+
+VIEW_NAME
+--------------------------------------------------------------------------------
+V_AI_CATALOG
+V_ALERTS
+V_CROP_STATS
+V_ETL_LOAD_REPORT
+V_FORECASTS
+V_Q1_TOP_CROPS_BY_DISTRICT
+V_Q2_DISTRICT_LOSS_RATES
+V_Q2_LOSS_BY_CROP
+V_Q3_FERTILIZER_VS_YIELD
+V_Q3_FERT_YIELD_CORRELATION
+V_Q4_PRODUCTION_USE
+
+VIEW_NAME
+--------------------------------------------------------------------------------
+V_Q4_USE_SUMMARY
+V_Q5_DISTRICT_YIELD_INDEX
+V_Q5_LOWEST_YIELDS
+V_RECORDED_PRODUCTION
+
+15 rows selected.
+
+=== 07_views.sql completed ===
+
+Package created.
+
+
+Package body created.
+
+No errors.
+=== 08_analytics_pkg.sql completed ===
+
+Package created.
+
+
+Package body created.
+
+No errors.
+=== 09_ui_pkg.sql completed ===
+
+Package created.
+
+
+Package body created.
+
+No errors.
+=== 11_ai_pkg.sql completed ===
+
+PL/SQL procedure successfully completed.
+
+=== Objects that are NOT valid (should be none) ===
+
+no rows selected
+
