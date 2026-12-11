@@ -27,32 +27,28 @@ from ai_assistant.ai_chatbot import (
 
 ALLOWED_OBJECTS = frozenset(
     {
-        "V_AI_BUSINESS_RULES",
-        "V_AI_DISTRICT_LOAN_PORTFOLIO",
-        "V_AI_FARMER_ELIGIBILITY",
-        "V_AI_FOOD_PRICES",
-        "V_AI_MARKETS",
-        "V_AI_MARKET_INTELLIGENCE",
-        "V_AI_MAIZE_PREDICTIONS",
-        "V_AI_SCREENING_SUMMARY",
+        "FARMERS",
+        "LOANS",
+        "REPAYMENTS",
+        "STUDENTS",
+        "VW_FARMER_LOANS",
+        "V_LOAN_REPAYMENT_STATUS",
     }
 )
 SCHEMA = DatabaseSchema(
     owner="LECTURER",
     object_names=ALLOWED_OBJECTS,
     description=(
-        "LECTURER.V_AI_FOOD_PRICES "
-        "(PROVINCE_NAME VARCHAR2, COMMODITY_NAME VARCHAR2, MEDIAN_PRICE_RWF NUMBER)\n"
-        "LECTURER.V_AI_MARKETS "
-        "(PROVINCE_NAME VARCHAR2, REGISTERED_MARKET_COUNT NUMBER)\n"
-        "LECTURER.V_AI_FARMER_ELIGIBILITY "
-        "(FARMER_TOKEN VARCHAR2, INDICATIVE_MAX_LOAN_RWF NUMBER)"
+        "LECTURER.FARMERS (FARMER_ID NUMBER, NAME VARCHAR2)\n"
+        "LECTURER.LOANS (LOAN_ID NUMBER, FARMER_ID NUMBER, AMOUNT NUMBER)\n"
+        "LECTURER.REPAYMENTS (LOAN_ID NUMBER, AMOUNT_PAID NUMBER)\n"
+        "LECTURER.STUDENTS (STUDENT_ID NUMBER, NAME VARCHAR2)"
     ),
 )
 
 
 class GeneratedSqlValidationTests(unittest.TestCase):
-    def test_schema_metadata_is_restricted_to_curated_views(self) -> None:
+    def test_schema_metadata_includes_tables_and_excludes_ai_and_auth_objects(self) -> None:
         class FakeCursor:
             sql = ""
 
@@ -61,49 +57,64 @@ class GeneratedSqlValidationTests(unittest.TestCase):
 
             def fetchall(self):
                 return [
+                    ("FARMERS", "FARMER_ID", "NUMBER", "N"),
+                    ("LOANS", "LOAN_ID", "NUMBER", "N"),
+                    ("STUDENTS", "STUDENT_ID", "NUMBER", "N"),
                     ("V_AI_MARKETS", "PROVINCE_NAME", "VARCHAR2", "N"),
-                    ("MARKETS", "MARKET_ID", "NUMBER", "N"),
+                    ("APP_USERS", "PASSWORD_HASH", "VARCHAR2", "N"),
+                    ("APP_SESSIONS", "TOKEN_HASH", "VARCHAR2", "N"),
+                    ("DBTOOLS$MCP_LOG", "LOG_TEXT", "CLOB", "Y"),
                 ]
 
         cursor = FakeCursor()
         schema = read_database_schema(cursor, "LECTURER")
 
-        self.assertIn("'V_AI_MARKETS'", cursor.sql)
-        self.assertNotIn("'MARKETS'", cursor.sql)
-        self.assertEqual(schema.object_names, {"V_AI_MARKETS"})
-        self.assertNotIn("LECTURER.MARKETS", schema.description)
+        self.assertIn("FROM all_tab_columns", cursor.sql)
+        self.assertIn("table_name NOT LIKE 'V_AI_%'", cursor.sql)
+        self.assertEqual(schema.object_names, {"FARMERS", "LOANS", "STUDENTS"})
+        self.assertNotIn("LECTURER.V_AI_MARKETS", schema.description)
+        self.assertNotIn("PASSWORD_HASH", schema.description)
+        self.assertNotIn("TOKEN_HASH", schema.description)
+
+    def test_schema_metadata_error_identifies_missing_readable_objects(self) -> None:
+        cursor = MagicMock()
+        cursor.fetchall.return_value = []
+        with self.assertRaisesRegex(
+            RuntimeError,
+            "No readable tables or views are available in schema LECTURER",
+        ):
+            read_database_schema(cursor, "LECTURER")
 
     def test_accepts_multi_table_history_query_with_cte(self) -> None:
         sql = """
         WITH price_summary AS (
-            SELECT province_name, SUM(observation_count) AS price_observations
-            FROM LECTURER.V_AI_FOOD_PRICES
-            GROUP BY province_name
+            SELECT farmer_id, SUM(amount) AS loan_total
+            FROM LECTURER.LOANS
+            GROUP BY farmer_id
         )
-        SELECT p.province_name, p.price_observations,
-               m.registered_market_count
+        SELECT f.name, p.loan_total
         FROM price_summary p
-        JOIN LECTURER.V_AI_MARKETS m ON m.province_name = p.province_name
+        JOIN LECTURER.FARMERS f ON f.farmer_id = p.farmer_id
         """
 
         validated = validate_generated_sql(sql, "LECTURER", ALLOWED_OBJECTS)
 
-        self.assertIn("LECTURER.V_AI_FOOD_PRICES", validated)
-        self.assertIn("LECTURER.V_AI_MARKETS", validated)
+        self.assertIn("LECTURER.LOANS", validated)
+        self.assertIn("LECTURER.FARMERS", validated)
 
     def test_rejects_dml_and_ddl(self) -> None:
         for sql in (
-            "DELETE FROM LECTURER.V_AI_FARMER_ELIGIBILITY",
-            "UPDATE LECTURER.V_AI_FOOD_PRICES SET median_price_rwf = 0",
-            "DROP TABLE LECTURER.V_AI_FOOD_PRICES",
+            "DELETE FROM LECTURER.LOANS",
+            "UPDATE LECTURER.FARMERS SET NAME = 'x'",
+            "DROP TABLE LECTURER.FARMERS",
         ):
             with self.subTest(sql=sql), self.assertRaises(ValueError):
                 validate_generated_sql(sql, "LECTURER", ALLOWED_OBJECTS)
 
     def test_rejects_multiple_statements(self) -> None:
         sql = (
-            "SELECT province_name FROM LECTURER.V_AI_MARKETS; "
-            "DELETE FROM LECTURER.V_AI_MARKETS"
+            "SELECT name FROM LECTURER.FARMERS; "
+            "DELETE FROM LECTURER.FARMERS"
         )
 
         with self.assertRaisesRegex(ValueError, "forbidden construct"):
@@ -111,20 +122,20 @@ class GeneratedSqlValidationTests(unittest.TestCase):
 
     def test_qualifies_allowlisted_unqualified_tables(self) -> None:
         validated = validate_generated_sql(
-            "SELECT province_name FROM V_AI_MARKETS",
+            "SELECT name FROM FARMERS",
             "LECTURER",
             ALLOWED_OBJECTS,
         )
 
-        self.assertIn("FROM LECTURER.V_AI_MARKETS", validated)
+        self.assertIn("FROM LECTURER.FARMERS", validated)
 
     def test_rejects_other_schema_or_unapproved_objects(self) -> None:
         for sql in (
-            "SELECT name FROM OTHER.V_AI_MARKETS",
+            "SELECT name FROM OTHER.FARMERS",
             "SELECT name FROM LECTURER.SECRET_TABLE",
             "SELECT name FROM SECRET_TABLE",
-            "SELECT name FROM LECTURER.MARKETS",
-            "SELECT name FROM LECTURER.FOOD_PRICES",
+            "SELECT name FROM LECTURER.APP_USERS",
+            "SELECT name FROM LECTURER.V_AI_MARKETS",
         ):
             with self.subTest(sql=sql), self.assertRaises(ValueError):
                 validate_generated_sql(sql, "LECTURER", ALLOWED_OBJECTS)
@@ -132,34 +143,62 @@ class GeneratedSqlValidationTests(unittest.TestCase):
     def test_rejects_system_objects_and_package_calls(self) -> None:
         for sql in (
             "SELECT username FROM SYS.USER_USERS",
-            "SELECT DBMS_LOCK.SLEEP(1) FROM LECTURER.V_AI_MARKETS",
-            "SELECT province_name FROM LECTURER.V_AI_MARKETS FOR UPDATE",
+            "SELECT DBMS_LOCK.SLEEP(1) FROM LECTURER.FARMERS",
+            "SELECT LECTURER.AGRIFIN_ADMIN_PKG.MUTATE() FROM LECTURER.FARMERS",
+            "SELECT SECRET_MUTATION() FROM LECTURER.FARMERS",
+            "SELECT name FROM LECTURER.FARMERS FOR UPDATE",
         ):
             with self.subTest(sql=sql), self.assertRaises(ValueError):
                 validate_generated_sql(sql, "LECTURER", ALLOWED_OBJECTS)
 
     def test_rejects_select_without_an_approved_table(self) -> None:
-        with self.assertRaisesRegex(ValueError, "at least one approved"):
+        with self.assertRaisesRegex(ValueError, "at least one available"):
             validate_generated_sql("SELECT 1", "LECTURER", ALLOWED_OBJECTS)
 
-    def test_base_tables_are_rejected_even_if_passed_as_allowed_objects(self) -> None:
-        with self.assertRaisesRegex(ValueError, "curated view"):
+    def test_base_tables_are_allowed_and_auth_tables_stay_blocked(self) -> None:
+        validated = validate_generated_sql(
+            "SELECT farmer_id FROM LECTURER.FARMERS",
+            "LECTURER",
+            ALLOWED_OBJECTS,
+        )
+        self.assertIn("LECTURER.FARMERS", validated)
+
+        with self.assertRaisesRegex(ValueError, "unavailable database object"):
             validate_generated_sql(
-                "SELECT market_id FROM LECTURER.MARKETS",
+                "SELECT password_hash FROM LECTURER.APP_USERS",
                 "LECTURER",
-                ALLOWED_OBJECTS | {"MARKETS"},
+                ALLOWED_OBJECTS | {"APP_USERS"},
             )
 
 
 class NaturalLanguageQueryTests(unittest.TestCase):
+    def test_named_farmer_debt_query_uses_bound_name_and_repayment_balances(self) -> None:
+        question = "How much does Kitatire owe?"
+        with patch("ai_assistant.ai_chatbot._ollama_chat") as chat:
+            plan = generate_query(question, SCHEMA)
+
+        self.assertIn("LECTURER.V_LOAN_REPAYMENT_STATUS", plan.sql.upper())
+        self.assertIn("SUM(S.OUTSTANDING_AMOUNT)", plan.sql.upper())
+        self.assertIn(":FARMER_NAME", plan.sql.upper())
+        self.assertEqual(plan.parameters, {"farmer_name": "Kitatire"})
+        chat.assert_not_called()
+
+    def test_named_farmer_name_is_bound_not_interpolated_into_sql(self) -> None:
+        name = "Kitatire' OR 1=1 --"
+        with patch("ai_assistant.ai_chatbot._ollama_chat") as chat:
+            plan = generate_query(f"How much does {name} owe?", SCHEMA)
+
+        self.assertNotIn(name, plan.sql)
+        self.assertEqual(plan.parameters, {"farmer_name": name})
+        chat.assert_not_called()
+
     def test_free_form_question_is_sent_for_query_planning(self) -> None:
         question = "Compare Farmer A's harvest value with loans and repayments"
         model_response = json.dumps(
             {
                 "sql": (
-                    "SELECT farmer_token, recent_harvest_count, loan_count, "
-                    "total_repaid_rwf "
-                    "FROM LECTURER.V_AI_FARMER_ELIGIBILITY"
+                    "SELECT loan_id, status, amount "
+                    "FROM LECTURER.VW_FARMER_LOANS"
                 ),
                 "clarification": None,
                 "out_of_scope": False,
@@ -173,14 +212,14 @@ class NaturalLanguageQueryTests(unittest.TestCase):
 
         self.assertIsInstance(plan.sql, str)
         assert plan.sql is not None
-        self.assertIn("LECTURER.V_AI_FARMER_ELIGIBILITY", plan.sql)
+        self.assertIn("LECTURER.VW_FARMER_LOANS", plan.sql)
         user_message = chat.call_args.args[0][1]["content"]
         self.assertEqual(json.loads(user_message)["question"], question)
 
     def test_ambiguous_request_returns_clarification_without_sql(self) -> None:
         model_response = json.dumps(
             {
-                "sql": "SELECT COUNT(*) FROM LECTURER.V_AI_MARKETS",
+                "sql": "SELECT COUNT(*) FROM LECTURER.MARKETS",
                 "clarification": "Which farmer do you mean?",
                 "out_of_scope": False,
             }
@@ -223,7 +262,7 @@ class NaturalLanguageQueryTests(unittest.TestCase):
     def test_out_of_scope_question_is_flagged_without_sql(self) -> None:
         model_response = json.dumps(
             {
-                "sql": "SELECT COUNT(*) FROM LECTURER.V_AI_MARKETS",
+                "sql": "SELECT COUNT(*) FROM LECTURER.MARKETS",
                 "clarification": None,
                 "out_of_scope": True,
             }
@@ -303,7 +342,7 @@ class NaturalLanguageQueryTests(unittest.TestCase):
             patch.dict(
                 os.environ,
                 {
-                    "AI_ORACLE_USER": "AI_ANALYST",
+                    "AI_ORACLE_USER": "LECTURER",
                     "AI_ORACLE_PASSWORD": "test-only",
                     "AI_ORACLE_DSN": "localhost:1521/XEPDB1",
                     "AI_ORACLE_SCHEMA": "LECTURER",
@@ -337,6 +376,35 @@ class NaturalLanguageQueryTests(unittest.TestCase):
         input_prompt.assert_not_called()
         self.assertIn("AI_ORACLE_SCHEMA", output.getvalue())
         self.assertIn("OLLAMA_MODEL", output.getvalue())
+
+    def test_interactive_chat_reports_database_error_and_continues(self) -> None:
+        output = StringIO()
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "AI_ORACLE_USER": "LECTURER",
+                    "AI_ORACLE_PASSWORD": "test-only",
+                    "AI_ORACLE_DSN": "localhost:1521/XEPDB1",
+                    "AI_ORACLE_SCHEMA": "LECTURER",
+                    "OLLAMA_MODEL": "test-model",
+                },
+            ),
+            patch("builtins.input", side_effect=["How much is owed?", "exit"]),
+            patch(
+                "ai_assistant.ai_chatbot.answer_question",
+                side_effect=RuntimeError(
+                    "No readable tables or views are available in schema LECTURER."
+                ),
+            ),
+            redirect_stdout(output),
+        ):
+            chat()
+
+        self.assertIn("Assistant unavailable:", output.getvalue())
+        self.assertIn("No readable tables or views are available", output.getvalue())
+        self.assertIn("Chat ended.", output.getvalue())
+        self.assertNotIn("Traceback", output.getvalue())
 
 
 class ConfigurationTests(unittest.TestCase):
@@ -380,9 +448,31 @@ class ConfigurationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "simple Oracle schema name"):
                 _schema_owner()
 
-    def test_database_connection_never_falls_back_to_lecturer_credentials(self) -> None:
+    def test_database_connection_uses_explicit_ai_settings(self) -> None:
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "AI_ORACLE_USER": "LECTURER",
+                    "AI_ORACLE_PASSWORD": "configured-password",
+                    "AI_ORACLE_DSN": "localhost:1521/XEPDB1",
+                    "ORACLE_USER": "UNRELATED_APP_USER",
+                },
+                clear=True,
+            ),
+            patch("ai_assistant.ai_chatbot.oracledb.connect") as connect,
+        ):
+            get_ai_connection()
+
+        connect.assert_called_once_with(
+            user="LECTURER",
+            password="configured-password",
+            dsn="localhost:1521/XEPDB1",
+        )
+
+    def test_database_connection_requires_explicit_ai_settings(self) -> None:
         with patch.dict(os.environ, {}, clear=True):
-            with self.assertRaisesRegex(RuntimeError, "dedicated read-only"):
+            with self.assertRaisesRegex(RuntimeError, "AI_ORACLE_USER"):
                 get_ai_connection()
 
 

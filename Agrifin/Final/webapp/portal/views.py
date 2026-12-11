@@ -422,9 +422,9 @@ def assistant_chat(request):
             logger.exception("AgriFin local assistant request failed.")
             messages.error(
                 request,
-                "The assistant is unavailable. Check that the local Ollama model "
-                "and, for staff analysis, the dedicated read-only AI database "
-                "connection are ready.",
+                "The assistant could not access its configured Oracle data or "
+                "local model. Check the AI_ORACLE_* settings and Ollama; see "
+                "the Django server log for details.",
             )
     return render(
         request,

@@ -37,6 +37,8 @@ GRANT SELECT ON LECTURER.V_AI_MAIZE_PREDICTIONS TO agrifin_ai_readonly;
 GRANT SELECT ON LECTURER.V_AI_SCREENING_SUMMARY TO agrifin_ai_readonly;
 
 -- Separately, create a dedicated account with a securely set password, then:
--- GRANT CREATE SESSION TO AI_ANALYST;
--- GRANT AGRIFIN_AI_READONLY TO AI_ANALYST;
+-- The account must exist before these grants are run.
+GRANT CREATE SESSION TO AI_ANALYST;
+GRANT AGRIFIN_AI_READONLY TO AI_ANALYST;
+
 -- Do not grant the account direct object privileges, DML, DDL, or other roles.

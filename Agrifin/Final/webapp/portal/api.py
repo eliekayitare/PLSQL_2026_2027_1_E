@@ -704,7 +704,13 @@ def assistant_chat(request):
     ):
         logger.exception("AgriFin assistant API request failed.")
         return JsonResponse(
-            {"error": "The assistant is unavailable. Check the local model and AI connection."},
+            {
+                "error": (
+                    "The assistant could not access the configured Oracle data "
+                    "or local model. Check AI_ORACLE_* settings and Ollama; "
+                    "see the Django server log for details."
+                )
+            },
             status=503,
         )
     return JsonResponse({"answer": answer})

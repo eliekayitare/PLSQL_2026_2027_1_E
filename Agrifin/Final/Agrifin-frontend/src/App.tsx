@@ -1908,12 +1908,12 @@ function AssistantPage({
 }) {
   return (
     <>
-      <PageTitle eyebrow="AGRIFIN AI" title="Ask the assistant" subtitle="Ask about your AgriFin records, market data and project rules. Answers use the current authorized context." />
+      <PageTitle eyebrow="AGRIFIN AI" title="Ask the assistant" subtitle="Ask about records in the connected Oracle schema. Staff questions use the configured schema; farmer questions stay limited to your records." />
       <div className="assistant-layout">
         <section className="assistant-card">
           <div className="assistant-header"><div className="assistant-avatar"><MessageCircle size={20} /></div><div><strong>AgriFin assistant</strong><span><i /> Online · local model</span></div><span className="private-badge"><ShieldCheck size={14} /> Private session</span></div>
           <div className="assistant-conversation">
-            <div className="assistant-message assistant-message-bot"><span className="bot-label">AGRIFIN ASSISTANT</span><p>Hi {question ? '' : 'there'}! I can help explain your AgriFin data, loan process, harvest benchmarks, and Rwanda market insights. What would you like to know?</p></div>
+            <div className="assistant-message assistant-message-bot"><span className="bot-label">AGRIFIN ASSISTANT</span><p>Hi {question ? '' : 'there'}! I can help answer questions about records in the connected database, including AgriFin data. What would you like to know?</p></div>
             {answer && <><div className="assistant-message assistant-message-user"><p>{question}</p></div><div className="assistant-message assistant-message-bot"><span className="bot-label">AGRIFIN ASSISTANT</span><p>{answer}</p></div></>}
             {working && <div className="assistant-thinking"><span /><span /><span /> Checking the authorized project context…</div>}
           </div>
@@ -1923,8 +1923,8 @@ function AssistantPage({
           </form>
         </section>
         <aside className="assistant-aside">
-          <div className="panel"><PanelHeading title="Try asking" subtitle="Questions grounded in AgriFin data" /><div className="suggestion-list"><Suggestion text="How is my loan cap calculated?" onClick={onQuestionChange} /><Suggestion text="What should I know before applying?" onClick={onQuestionChange} /><Suggestion text="How have maize prices changed?" onClick={onQuestionChange} /></div></div>
-          <div className="notice-card"><ShieldCheck size={18} /><div><strong>Role-scoped context</strong><span>Farmer questions use only the signed-in farmer’s data. Staff analysis uses the configured read-only AI connection.</span></div></div>
+          <div className="panel"><PanelHeading title="Try asking" subtitle="Questions grounded in database records" /><div className="suggestion-list"><Suggestion text="How is my loan cap calculated?" onClick={onQuestionChange} /><Suggestion text="What should I know before applying?" onClick={onQuestionChange} /><Suggestion text="How have maize prices changed?" onClick={onQuestionChange} /></div></div>
+          <div className="notice-card"><ShieldCheck size={18} /><div><strong>Role-scoped context</strong><span>Farmer questions use only the signed-in farmer’s data. Staff analysis uses read-only queries across the configured schema.</span></div></div>
         </aside>
       </div>
     </>

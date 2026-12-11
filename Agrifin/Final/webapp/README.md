@@ -36,6 +36,40 @@ deterministic: 50% of benchmarked harvest value in the two latest configured
 seasons. It is not a learned credit score and does not infer on-time repayment
 from dated receipts.
 
+## Quick start (after first-time setup)
+
+Run the backend and frontend in **two separate PowerShell terminals**. Start
+both commands from the repository root:
+
+**Terminal 1 — Django API and app:**
+
+```powershell
+Set-Location Agrifin\Final\webapp
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+If your terminal is already at the repository root, the same command is:
+
+```powershell
+.\Agrifin\Final\webapp\.venv\Scripts\python.exe .\Agrifin\Final\webapp\manage.py runserver
+```
+
+**Terminal 2 — React/Vite frontend:**
+
+```powershell
+Set-Location Agrifin\Final\Agrifin-frontend
+npm.cmd run dev
+```
+
+Leave both terminals running and open **http://127.0.0.1:8000/**. If the
+frontend dependencies have not been installed yet, run `npm.cmd install` in
+Terminal 2 first. Stop either server with `Ctrl+C`.
+
+**If the page is blank:** with `DJANGO_DEBUG=True`, Django loads React modules
+from Vite at `http://127.0.0.1:5173/`. If only Django is running, the browser
+shows a white page and reports `ERR_CONNECTION_REFUSED` for Vite resources.
+Start `npm.cmd run dev` in Terminal 2, leave it running, and reload the page.
+
 ## Database setup
 
 For a fresh schema, run `PLSQL/schema/00-schema.sql` and
@@ -175,7 +209,7 @@ bootstrap command remains reserved for the initial trusted administrator.
 - Payments can be recorded only against a `DISBURSED` loan. The system reports
   payments recorded; it does not claim a computed remaining debt.
 - Financial records are not deleted or silently edited through the portal.
-- - Shared prices, EDA, saved forecasts, and reports are read from Oracle; there
+- Shared prices, EDA, saved forecasts, and reports are read from Oracle; there
   are no notebook-fixture fallbacks. Historical EDA supports comparable
   per-kilogram retail commodities available in the WFP data. The persisted ML
   forecast model currently covers maize only; a historical price trend for
@@ -187,13 +221,47 @@ bootstrap command remains reserved for the initial trusted administrator.
   present synthetic data as real farmer behavior or use it to imply an
   automated credit decision.
 - The AI assistant uses local Ollama. Farmer context is built from that
-  farmer's records; staff AI queries use the separately configured read-only
-  AI Oracle account. Do not reuse the app account for AI access.   Free-form model answers can take several seconds on CPU.
+  farmer's records; staff AI queries use the separately configured Oracle
+  connection. Free-form
+  model answers can take several seconds on CPU.
 
-Configure the assistant separately in `Agrifin/Final/Big_data/.env`, install
-the configured local Ollama model if needed, and start `ollama serve` before
-the demo. The main webapp's `.env` only controls the application/API database
-connection.
+### Run the standalone AI Analyst
+
+The CLI and staff-facing assistant use the separate `AI_ORACLE_*` settings in
+`Agrifin\Final\Big_data\.env`. For this class-project schema, set
+`AI_ORACLE_USER=LECTURER`, `AI_ORACLE_PASSWORD` to the local `LECTURER`
+credential from the root `.credentials` file, `AI_ORACLE_DSN` to the same DSN
+as `ORACLE_DSN`, and `AI_ORACLE_SCHEMA=LECTURER`. Both credential files are
+ignored by Git. Never copy credentials into source code or frontend settings.
+
+The assistant discovers tables and views directly rather than requiring the
+curated `V_AI_*` views. It omits `APP_USERS`, `APP_SESSIONS`, `APP_ROLES`,
+`APP_USER_ROLES`, and the internal `DBTOOLS$MCP_LOG`, then validates generated
+SQL as a single `SELECT` and executes it in a read-only Oracle transaction.
+At most 100 result rows are sent to the local model. The `LECTURER` account
+still has broader Oracle privileges; this is a local class-project setup, not
+a production credential pattern.
+
+**Terminal 1 — start Ollama** (skip this if it is already running as a service):
+
+```powershell
+ollama serve
+```
+
+**Terminal 2 — from the repository root, start the AI Analyst:**
+
+```powershell
+C:\Python314\python.exe Agrifin\Final\Big_data\ai_assistant\ai_chatbot.py
+```
+
+Check that the configured model is installed with `ollama list`.
+
+The standalone Analyst can now use named business records in the configured
+schema, including individual loans and repayments. For personal questions,
+farmers should still use their signed-in account; its assistant context is
+limited to that farmer's authorized records. Restart Django after changing the
+Big Data `.env` so the running process reloads the Oracle connection settings.
+The webapp's `.env` continues to control the application/API connection.
 
 ## Oracle session handling
 

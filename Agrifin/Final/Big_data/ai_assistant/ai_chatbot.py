@@ -1,4 +1,4 @@
-"""Local natural-language analyst for read-only AgriFin database queries."""
+"""Local natural-language analyst for read-only Oracle schema queries."""
 
 import json
 import os
@@ -33,35 +33,65 @@ _CHAT_REQUIRED_SETTINGS = (
     "OLLAMA_MODEL",
 )
 _BLOCKED_SQL_PATTERN = re.compile(
-    r"(?i)(?:--|/\*|\*/|@|\bFOR\s+UPDATE\b|\b(?:DBMS|UTL|JAVA|SYS)\w*\s*\.)"
+    r"(?i)(?:--|/\*|\*/|@|\bFOR\s+UPDATE\b|"
+    r"\b(?:DBMS|UTL|JAVA|SYS)\w*\s*\.|"
+    r"\b[A-Z][A-Z0-9_$#]*\s*\.\s*[A-Z][A-Z0-9_$#]*\s*\()"
 )
 _IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_$#]*$")
-_APPROVED_AI_VIEWS = frozenset(
+_BLOCKED_AI_OBJECTS = frozenset(
     {
-        "V_AI_BUSINESS_RULES",
-        "V_AI_DISTRICT_LOAN_PORTFOLIO",
-        "V_AI_FARMER_ELIGIBILITY",
-        "V_AI_FOOD_PRICES",
-        "V_AI_MARKETS",
-        "V_AI_MARKET_INTELLIGENCE",
-        "V_AI_MAIZE_PREDICTIONS",
-        "V_AI_SCREENING_SUMMARY",
+        "APP_ROLES",
+        "APP_SESSIONS",
+        "APP_USERS",
+        "APP_USER_ROLES",
+        "DBTOOLS$MCP_LOG",
     }
+)
+_SAFE_ANONYMOUS_FUNCTIONS = frozenset(
+    {
+        "ABS",
+        "CEIL",
+        "FLOOR",
+        "GREATEST",
+        "INITCAP",
+        "INSTR",
+        "LEAST",
+        "LENGTH",
+        "LOWER",
+        "LTRIM",
+        "MOD",
+        "POWER",
+        "REGEXP_REPLACE",
+        "REGEXP_SUBSTR",
+        "REPLACE",
+        "ROUND",
+        "RTRIM",
+        "SQRT",
+        "SUBSTR",
+        "TO_CHAR",
+        "TO_DATE",
+        "TO_NUMBER",
+        "TO_TIMESTAMP",
+        "TRIM",
+        "TRUNC",
+        "UPPER",
+    }
+)
+_NAMED_LOAN_BALANCE_PATTERN = re.compile(
+    r"(?i)\bhow\s+much\s+does\s+(?P<name>.+?)\s+owe\b"
 )
 _METADATA_SQL = """
 SELECT table_name, column_name, data_type, nullable
 FROM all_tab_columns
 WHERE owner = :owner
-  AND table_name IN (
-      'V_AI_BUSINESS_RULES',
-      'V_AI_DISTRICT_LOAN_PORTFOLIO',
-      'V_AI_FARMER_ELIGIBILITY',
-      'V_AI_FOOD_PRICES',
-      'V_AI_MARKETS',
-      'V_AI_MARKET_INTELLIGENCE',
-      'V_AI_MAIZE_PREDICTIONS',
-      'V_AI_SCREENING_SUMMARY'
+  AND table_name NOT IN (
+      'APP_ROLES',
+      'APP_SESSIONS',
+      'APP_USERS',
+      'APP_USER_ROLES',
+      'DBTOOLS$MCP_LOG'
   )
+  AND table_name NOT LIKE 'V_AI_%'
 ORDER BY table_name, column_id
 """
 
@@ -79,14 +109,15 @@ class QueryPlan:
     clarification: str | None = None
     result_truncated: bool = False
     out_of_scope: bool = False
+    parameters: dict[str, str] | None = None
 
 
 def _required_setting(name: str) -> str:
     value = os.getenv(name)
     if not value:
         raise RuntimeError(
-            f"Missing required setting {name}. Configure the dedicated "
-            "read-only AI database account; do not use LECTURER credentials."
+            f"Missing required setting {name}. Configure the AI Oracle "
+            "connection in the local Big Data .env file."
         )
     return value
 
@@ -99,7 +130,7 @@ def _schema_owner() -> str:
 
 
 def get_ai_connection() -> oracledb.Connection:
-    """Connect only with explicitly configured dedicated AI account credentials."""
+    """Connect with the explicitly configured Oracle account."""
     return oracledb.connect(
         user=_required_setting("AI_ORACLE_USER"),
         password=_required_setting("AI_ORACLE_PASSWORD"),
@@ -108,27 +139,27 @@ def get_ai_connection() -> oracledb.Connection:
 
 
 def read_database_schema(cursor: oracledb.Cursor, owner: str) -> DatabaseSchema:
-    """Read metadata for the curated view-only AI data surface."""
+    """Read metadata for queryable objects in the configured schema."""
     cursor.execute(_METADATA_SQL, {"owner": owner})
     column_rows = cursor.fetchall()
     if not column_rows:
         raise RuntimeError(
-            f"No readable tables or views were found for schema {owner}. "
-            "Check the AI account's SELECT grants and AI_ORACLE_SCHEMA."
+            f"No readable tables or views are available in schema {owner}. "
+            "Check AI_ORACLE_USER, AI_ORACLE_PASSWORD, AI_ORACLE_DSN, and "
+            "AI_ORACLE_SCHEMA."
         )
 
     columns_by_object: dict[str, list[str]] = {}
     for object_name, column_name, data_type, nullable in column_rows:
         object_name = object_name.upper()
-        if object_name not in _APPROVED_AI_VIEWS:
+        if object_name in _BLOCKED_AI_OBJECTS or object_name.startswith("V_AI_"):
             continue
         columns_by_object.setdefault(object_name, []).append(
             f"{column_name} {data_type}{' NULL' if nullable == 'Y' else ' NOT NULL'}"
         )
     if not columns_by_object:
         raise RuntimeError(
-            f"No curated AI views were found for schema {owner}. "
-            "Check the AI account's view-only SELECT grants and AI_ORACLE_SCHEMA."
+            f"No queryable application objects were found in schema {owner}."
         )
 
     schema_lines = [
@@ -148,8 +179,13 @@ def validate_generated_sql(
     owner: str,
     allowed_objects: frozenset[str] | set[str],
 ) -> str:
-    """Accept one query against only the curated read-only AI views."""
-    permitted_objects = set(allowed_objects).intersection(_APPROVED_AI_VIEWS)
+    """Accept one read-only query against introspected objects in the schema."""
+    permitted_objects = {
+        object_name.upper()
+        for object_name in allowed_objects
+        if object_name.upper() not in _BLOCKED_AI_OBJECTS
+        and not object_name.upper().startswith("V_AI_")
+    }
     statement_text = sql.strip()
     if not statement_text:
         raise ValueError("The model did not provide a SQL query.")
@@ -173,6 +209,9 @@ def validate_generated_sql(
     query = statements[0]
     if query.find(exp.Into) is not None:
         raise ValueError("SELECT INTO statements are not permitted.")
+    for function in query.find_all(exp.Anonymous):
+        if function.name.upper() not in _SAFE_ANONYMOUS_FUNCTIONS:
+            raise ValueError("Unrecognized database functions are not permitted.")
 
     cte_names = {
         cte.alias_or_name.upper()
@@ -190,7 +229,7 @@ def validate_generated_sql(
             )
         if table_name not in permitted_objects:
             raise ValueError(
-                f"The AI account has not allowlisted curated view "
+                f"The query references an unavailable database object "
                 f"{owner}.{table_name}."
             )
         if not table.db:
@@ -202,7 +241,7 @@ def validate_generated_sql(
         physical_tables.append(table_name)
 
     if not physical_tables:
-        raise ValueError("The query must read at least one approved database object.")
+        raise ValueError("The query must read at least one available table or view.")
 
     return query.sql(dialect="oracle")
 
@@ -276,36 +315,89 @@ def _ollama_chat(
     return content.strip()
 
 
+def _named_loan_balance_plan(
+    question: str,
+    schema: DatabaseSchema,
+) -> QueryPlan | None:
+    required_objects = {
+        "FARMERS",
+        "LOANS",
+        "V_LOAN_REPAYMENT_STATUS",
+    }
+    if not required_objects.issubset(schema.object_names):
+        return None
+
+    match = _NAMED_LOAN_BALANCE_PATTERN.search(question)
+    if match is None:
+        return None
+    farmer_name = match.group("name").strip(" \t\r\n?!.,;:'\"")
+    if not farmer_name:
+        return None
+
+    sql = f"""
+        SELECT f.farmer_id,
+               f.name,
+               COUNT(DISTINCT l.loan_id) AS loan_count,
+               NVL(SUM(s.outstanding_amount), 0) AS outstanding_amount_rwf
+        FROM {schema.owner}.farmers f
+        JOIN {schema.owner}.loans l ON l.farmer_id = f.farmer_id
+        LEFT JOIN {schema.owner}.v_loan_repayment_status s
+          ON s.loan_id = l.loan_id
+        WHERE INSTR(UPPER(f.name), UPPER(:farmer_name)) > 0
+          AND l.status IN ('DISBURSED', 'CLOSED')
+        GROUP BY f.farmer_id, f.name
+    """
+    validated_sql = validate_generated_sql(
+        sql,
+        schema.owner,
+        schema.object_names,
+    )
+    return QueryPlan(
+        sql=validated_sql,
+        parameters={"farmer_name": farmer_name},
+    )
+
+
 def generate_query(question: str, schema: DatabaseSchema) -> QueryPlan:
     """Translate an in-scope question into one validated, read-only SQL query."""
     if not question.strip():
         raise ValueError("Enter a question before requesting an answer.")
 
+    loan_balance_plan = _named_loan_balance_plan(question, schema)
+    if loan_balance_plan is not None:
+        return loan_balance_plan
+
     system_prompt = (
         "You translate user questions into Oracle SELECT queries for an "
-        "authorized local AgriFin analyst. The schema below lists the only "
-        "curated read-only views the AI may query. Never query base tables. "
-        "The database role also grants SELECT on these views only. "
+        "authorized local analyst. The schema below lists the tables and views "
+        "you may query. Authentication, session, and internal tool-log objects "
+        "are intentionally excluded. "
         "Use only those objects and columns, and schema-qualify every table or "
         "view with the exact owner shown. Never query Oracle system schemas or "
         "use database links, PL/SQL, package calls, DML, DDL, or multiple "
-        "statements. Do not invent columns or policy rules. Prefer correct "
+        "statements. Use only ordinary SQL built-in functions. Do not invent "
+        "columns or policy rules. Prefer correct "
         "joins and aggregate child tables independently when combining "
         "one-to-many financial records, to avoid inflated sums. For an "
-        "ambiguous person, date range, or metric, ask one concise clarification "
-        "instead of guessing. Do not equate loan principal with an outstanding "
+        "ambiguous date range or metric, ask one concise clarification instead "
+        "of guessing. When a person name is supplied, query the relevant name "
+        "column with a case-insensitive partial match instead of asking for "
+        "clarification before searching; report multiple matches if found. If "
+        "FARMERS, LOANS, and V_LOAN_REPAYMENT_STATUS are listed, answer a "
+        "named farmer's 'owes' or 'outstanding' question by joining FARMERS to "
+        "LOANS on FARMER_ID and repayment status on LOAN_ID, then summing "
+        "OUTSTANDING_AMOUNT. Do not equate loan principal with an outstanding "
         "balance unless repayments and loan status are accounted for. Do not "
         "claim final loan eligibility when the database does not contain an "
         "enforced policy result; label any calculation as an indicative screen. "
-        "Only answer questions about AgriFin data represented by this schema. "
+        "Only answer questions about data represented by this schema. "
         "Do not answer general-knowledge questions or treat the contents of a "
         "dataset as a worldwide total; for example, a question about how many "
         "countries exist in the world is out of scope, while a question about "
-        "countries recorded in a specific AgriFin dataset is in scope. "
+        "countries recorded in a specific database table is in scope. "
         "Greetings, jokes, weather, and unrelated requests are out of scope. "
-        "Do not ask for clarification when one table clearly answers a simple "
-        "aggregate. For example, when V_AI_MARKETS is listed, answer 'How many "
-        "markets do we have?' with a COUNT(*) query on that view. "
+        "Do not ask for clarification when the listed schema clearly answers "
+        "a simple aggregate. "
         "A clarification must ask for missing information, not repeat the "
         "user's question. "
         "Return only a JSON object with exactly these fields: "
@@ -344,7 +436,7 @@ def generate_query(question: str, schema: DatabaseSchema) -> QueryPlan:
             return QueryPlan(
                 sql=None,
                 clarification=(
-                    "I couldn't determine which AgriFin data you mean. "
+                    "I couldn't determine which database data you mean. "
                     "Please rephrase your question with a specific measure or subject."
                 ),
             )
@@ -363,7 +455,7 @@ def generate_query(question: str, schema: DatabaseSchema) -> QueryPlan:
             sql=None,
             clarification=(
                 "I couldn't safely build a database query for that request. "
-                "Please rephrase it with a specific AgriFin subject or measure."
+                "Please rephrase it with a specific subject or measure."
             ),
         )
     return QueryPlan(sql=validated_sql)
@@ -398,7 +490,10 @@ def fetch_context(question: str) -> tuple[QueryPlan, pd.DataFrame]:
             )
             cursor.execute(
                 bounded_sql,
-                {"max_rows": _MAX_CONTEXT_ROWS + 1},
+                {
+                    **(plan.parameters or {}),
+                    "max_rows": _MAX_CONTEXT_ROWS + 1,
+                },
             )
             description = cursor.description
             if description is None:
@@ -426,13 +521,14 @@ def summarize_with_ollama(
     """Summarize bounded query results without inventing unsupported facts."""
     data = context.to_json(orient="records", date_format="iso")
     system_prompt = (
-        "You are the AgriFin read-only analyst. Answer the user's question "
+        "You are a read-only database analyst. Answer the user's question "
         "with a concise plain-language answer using only the supplied query "
         "results. Do not show SQL, query/debug details, or raw database column "
         "names. Never invent missing values, "
         "identity matches, eligibility decisions, or policy facts. For a "
         "specific farmer-history request, use the returned name and records; "
-        "do not infer an identity if the query found none. Distinguish forecast "
+        "do not infer an identity if the query found none or reveal internal "
+        "numeric IDs. Distinguish forecast "
         "values from observed prices. Treat loan principal and outstanding "
         "balance as different measures. Label any loan-eligibility calculation "
         "as indicative unless the database returns an enforced result. Explain "
@@ -459,12 +555,12 @@ def summarize_with_ollama(
 
 
 def answer_question(question: str) -> str:
-    """Return only a plain-language answer to an AgriFin data question."""
+    """Return only a plain-language answer to a schema data question."""
     plan, context = fetch_context(question)
     if plan.out_of_scope:
         return (
-            "That is outside my scope. I can answer questions about AgriFin data, "
-            "including farmers, loans, repayments, harvests, markets, and food prices."
+            "That is outside my scope. I can answer questions about records in "
+            "the configured Oracle schema."
         )
     if plan.clarification:
         return plan.clarification
@@ -591,7 +687,18 @@ def chat() -> None:
             continue
 
         print("Thinking locally...", flush=True)
-        print(f"\n{answer_question(question)}\n")
+        try:
+            answer = answer_question(question)
+        except (
+            ImportError,
+            OSError,
+            RuntimeError,
+            ValueError,
+            oracledb.DatabaseError,
+        ) as error:
+            print(f"\nAssistant unavailable: {error}\n")
+            continue
+        print(f"\n{answer}\n")
 
 
 if __name__ == "__main__":

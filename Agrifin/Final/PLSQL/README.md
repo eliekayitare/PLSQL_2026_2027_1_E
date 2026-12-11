@@ -8,7 +8,7 @@ SQL scripts are grouped by their role:
 - `etl/` — raw WFP staging tables.
 - `analytics/` — forecast persistence and aggregate harvest-price deviation
   views.
-- `ai_assistant/` — AI views, farmer-context schema, and read-only role/grants.
+- `ai_assistant/` — optional legacy AI views, farmer-context schema, and grants.
 - `demo_data/` — synthetic development fixtures and row-count verification.
 - `demo_menu/` — SQL*Plus/SQL Developer prompt scripts for the rule demo.
 
@@ -22,19 +22,15 @@ For a fresh development schema, apply the current schema objects in this order:
 6. `etl/03-transform-errors.sql`
 7. `analytics/03-maize-predictions.sql`
 8. `analytics/04-harvest-price-deviations.sql`
-9. `ai_assistant/04-ai-read-only-views.sql`
-10. Optionally run `demo_data/06-demo-data.sql` to seed test records.
-11. Have a DBA run `ai_assistant/07-ai-security.sql` when provisioning the
-    dedicated AI account and role; it revokes old object grants and grants
-    `SELECT` only on the curated `V_AI_*` views.
-12. `business_rules/08-exceptions-pkg.sql`
-13. `business_rules/09-auth-pkg.sql`
-14. `business_rules/10-business-rules-pkg.sql`
-15. `business_rules/11-business-rule-triggers.sql`
-16. `business_rules/15-workflow-pkg.sql`
-17. `business_rules/16-admin-pkg.sql`
-18. `business_rules/14-demo-menu-pkg.sql`
-19. Optionally run `business_rules/13-authenticated-integration-tests.sql` in a
+9. Optionally run `demo_data/06-demo-data.sql` to seed test records.
+10. `business_rules/08-exceptions-pkg.sql`
+11. `business_rules/09-auth-pkg.sql`
+12. `business_rules/10-business-rules-pkg.sql`
+13. `business_rules/11-business-rule-triggers.sql`
+14. `business_rules/15-workflow-pkg.sql`
+15. `business_rules/16-admin-pkg.sql`
+16. `business_rules/14-demo-menu-pkg.sql`
+17. Optionally run `business_rules/13-authenticated-integration-tests.sql` in a
     dedicated development schema to test the full authenticated workflow.
 
 Run the optional demo-data script before installing the business-rule triggers.
@@ -87,11 +83,12 @@ business-table DML. Set the webapp's `ORACLE_USER=AGRIFIN_APP` and
 the existing `LECTURER` schema-owner account can run the webapp, but it has
 broader privileges and should not be used as a production service account.
 
-The AI query planner and `AGRIFIN_AI_READONLY` role are restricted to curated
-`V_AI_*` views. Apply `ai_assistant/04-ai-read-only-views.sql` before the
-security script. The AI account should have only `CREATE SESSION` and
-`AGRIFIN_AI_READONLY`; verify effective grants and deny direct queries to base
-tables before claiming view-only compliance.
+The standalone class-project AI Analyst no longer uses the optional
+`V_AI_*` view/role setup. It introspects the configured schema and runs one
+validated `SELECT` inside an Oracle read-only transaction. Its query planner
+does not expose application credential/session tables or the internal
+database-tools log. The `04-ai-read-only-views.sql` and `07-ai-security.sql`
+scripts remain available only for the older curated-view setup.
 
 `ai_assistant/05-ai-farmer-context.sql` is a migration for an older schema that
 does not yet have those objects and the `HARVESTS.SEASON_CODE` column; review
