@@ -3,9 +3,11 @@
 **Jarwin Worquie Monboe · 26233** · Database Development with PL/SQL, final project
 Branch: `26233_jarwin_monboe_finalproject` · Database: Oracle 21c XE (pluggable DB `XEPDB1`)
 
+🎥 **Demo video (4:53):** [docs/video/26233_jarwin_monboe_demo.mp4](docs/video/26233_jarwin_monboe_demo.mp4)
+
 ## What this project is
 
-I took the UK government's road accident data for 2025 and built an Oracle database around it. It loads the data (and keeps track of bad rows), controls who can do what, logs every change, answers the 6 questions from my proposal, predicts next month's collisions per police force, and has a chatbot where you can ask questions in normal English.
+I took the UK government's road accident data for 2025 and built an Oracle database around it. It loads the data (and keeps track of bad rows), controls who can do what, logs every change, answers the 6 questions from my proposal, predicts next week's collisions per police force, and has a chatbot where you can ask questions in normal English.
 
 All the rules and checks are written in **PL/SQL**. Python is only used for the charts, the prediction model and the website.
 
