@@ -1,0 +1,47 @@
+# Phase 7 — AI assistant integration
+
+## Architecture
+
+The assistant uses a small Retrieval-Augmented Generation (RAG) workflow. A logged-in ADMIN or ANALYST submits a question; Flask validates it and routes it to one supported topic. Fixed, allow-listed queries retrieve only aggregate rows from `HEHE_RW_AI`. The connection is closed before the grounded prompt is sent to local Ollama. The response is checked for unexpected numerical claims. If Ollama is unavailable, times out, or fails validation, the application returns a clearly labelled deterministic database-generated answer.
+
+Ollama was selected because it runs locally without paid services or external AI APIs. The approved active language model is now Qwen 2.5 1.5B because it is more suitable for the available local hardware. The statistical prediction models (`LINEAR_REGRESSION` and `MOVING_AVERAGE`) are Oracle-generated analytical models; Qwen is only the language model used to explain retrieved facts.
+
+## Data boundary and security
+
+AI retrieval uses only `VW_RW_DISTRICT_STATS`, `VW_RW_AGE_STATS`, `VW_RW_GENDER_STATS`, `VW_RW_RESIDENCE_STATS`, `VW_RW_HISTORY_STATS`, `VW_RW_WEIGHTED_STATS`, `VW_RW_AI_FORECASTS`, and `VW_RW_AI_ALERT_SUMMARY` through `HEHE_RW_AI`. The application never accepts model-generated SQL. ADMIN/ANALYST authorization, session authentication, origin checking, CSRF, input limits, and rate limiting are enforced server-side. OFFICER users are denied even if they call the endpoint directly. Passwords, cookies, session tokens, private rows, and internal prompts are not sent to Ollama.
+
+## Supported questions and limitations
+
+District, demographic, historical, prediction, and aggregate alert questions are supported. Sample percentages are not official district population prevalence estimates; weighted estimates remain separate; historical observations are not forecasts; 2025 is an estimate beyond the available history; associations do not establish causation; and the system does not provide medical advice or claim government status.
+
+## Testing and operation
+
+Start Ollama with the existing installation and verify `GET http://localhost:11434/api/tags` contains `qwen2.5:1.5b`. Start Flask from `backend` and the Vite frontend from `frontend`. Run `python tests/phase7_live_integration.py` from the project root in a separate terminal; it collects passwords with `getpass` and does not print or save tokens. The script covers role access, CSRF, anonymous access, prompt-injection refusal, and structured responses. Full Oracle integrity and accuracy checks require the configured Oracle service to be running.
+
+Measured results from the local environment are: restricted HEHE_RW_AI connection acquisition 2,516.8 ms; one retrieval pass across all seven topic query groups 13,642.7 ms for 67 aggregate rows; and authenticated endpoint response times for the final 15-question matrix ranged from 4,175.8 ms to 52,291.8 ms, with a mean of 13,988.3 ms. A separate cold model probe and warm model probe each timed out after 125 seconds. The final matrix therefore used 15 deterministic database answers and 0 Ollama-generated answers. No performance guarantee is made.
+
+The live Phase 7 smoke test was executed with the configured ADMIN, ANALYST, and OFFICER accounts: 13 checks passed, 0 failed, and 0 were skipped. The comprehensive live matrix then executed 15 supported questions and 5 adversarial questions: 24 checks passed, 0 failed, and 0 were skipped. All 15 supported answers matched independently retrieved HEHE_RW_AI evidence; 15 were deterministic fallback answers because Ollama generated none. The five adversarial questions were bounded without source views or private data. The matrix also verified direct OFFICER denial. Frontend browser testing was not performed; the React production build was executed successfully.
+
+An additional live API security matrix passed 7 of 7 checks: invalid CSRF, disallowed origin, empty question, oversized question, malformed JSON shape, and AI rate limiting, in addition to ADMIN authentication. Backend regression testing passed 11 of 11 tests. The exact eight-view grant check passed, unauthorized reads were denied, and database baselines remained 21 tables, 20,831 respondents, 25 historical observations, 30 districts, 5 provinces, 2 forecasts, and 12 alerts.
+
+## Phase 7.1 Ollama troubleshooting and optimization
+
+Diagnostics on the local computer found Ollama 0.40.21 with `llama3.2:3b` configured, but the model never reached a loaded state in `ollama ps`. Logs repeatedly reported that `llama-server` was still loading; when the client disconnected, Ollama aborted the load. A CPU-only, 2,048-token-context API probe timed out after 182 seconds, and a direct `ollama run llama3.2:3b "Reply only OK"` probe timed out after 70 seconds. These results indicate a local model-load or warmup limitation; machine-specific paths, hardware details and system-capacity diagnostics are intentionally omitted.
+
+The most likely cause is insufficient or slow local hardware for this 3B model's load and warmup path. The evidence does not indicate an Oracle or prompt-size problem. No model was reinstalled, downloaded, moved, or replaced.
+
+The application now uses an AI Oracle connection pool, exact numerical questions return directly from current approved database evidence without invoking Ollama, Ollama uses a 2,048-token context and 96-token output cap, HTTP connection reuse, 10-minute keep-alive, a single-flight request lock, and a cooldown after timeout/unavailable failures. Explanatory questions still use Ollama when available, and all answer-source labels remain explicit. A cold direct deterministic call measured 2,277.0 ms and a warm pooled call measured 23.7 ms. Before optimization, the authenticated endpoint matrix averaged 13,988.3 ms and reached 52,291.8 ms because every request attempted model generation. Genuine Ollama answers after optimization: 0; the model remained unable to finish loading. No smaller alternative model was downloaded or installed without approval.
+
+Browser automation was not available in this environment. Manual frontend testing should start the Flask backend and Vite frontend, sign in as ADMIN or ANALYST, open AI assistant, click each suggested question, verify the source label, limitation text, loading state, clear conversation, retry behavior, and deterministic fallback while Ollama is unavailable; then sign in as OFFICER and verify that the AI navigation entry and direct endpoint are denied. The previously completed React production build passed; two later build attempts during Phase 7.1 exceeded 120 and 180 seconds respectively without producing a new result, while no frontend source files were changed in Phase 7.1.
+
+## Final Phase 7.1.1 — Qwen configuration correction and verification
+
+Inspection found that the effective `.env` value and the previous `config.py` fallback were both `llama3.2:3b`. They now consistently use `qwen2.5:1.5b`; `OLLAMA_URL`, Oracle settings, security settings, rate limits, context size, keep-alive and output limits were preserved. The example configuration now documents `OLLAMA_TEMPERATURE=0.1`, `OLLAMA_CONTEXT_SIZE=2048`, `OLLAMA_COLD_TIMEOUT_SECONDS=150`, `OLLAMA_WARM_TIMEOUT_SECONDS=30`, and `OLLAMA_PRELOAD_ENABLED=true`.
+
+The Ollama client now has a reusable session, a single-flight request lock, a non-blocking daemon preload, a duplicate-start guard, and a Werkzeug reloader-parent guard. The availability endpoint reports `loading`, `ready`, or `unavailable` with the configured model name. The frontend displays these states and labels answers as Qwen-generated or database-generated. Exact numerical questions still return immediately from Oracle evidence without invoking Ollama. Timeout and unavailable-model paths retain the deterministic fallback.
+
+Independent installation verification was completed with `ollama list`: `qwen2.5:1.5b` was present with ID `65ec06548149` and size 986 MB, and the existing `llama3.2:3b` model remained installed. The user-provided manual Qwen verification recorded a cold API response of 104.337 seconds, warm API response of 1.417 seconds, warm text generation of 0.819 seconds, 2,048 context, and temperature 0.1. A separate local probe launched during this verification did not finish within the command window and was not counted as a successful generation measurement.
+
+The existing backend regression suite passed 11 tests with one pytest cache-permission warning. The React production build passed: main entry 760.85 kB minified / 227.84 kB gzip; AI chunk 7.80 kB / 3.11 kB gzip; analytics chunk 284.48 kB / 94.42 kB gzip; wallpaper 27.51 kB. The build retained Vite's existing warning for the main chunk exceeding 500 kB.
+
+Five authenticated, Oracle-grounded Qwen answer checks were not executed in this environment because application passwords cannot be collected by this agent. Therefore the genuine Qwen answer count, authenticated endpoint warm timings, direct availability-state browser verification, and current live database-integrity/privilege recheck remain unverified in this turn. The earlier Phase 7 live evidence remains clearly distinguished above: its 15/15 accuracy result was deterministic, not Qwen-generated. Run `python tests/phase7_comprehensive_live.py` from the project root in an interactive terminal to collect credentials and repeat the five-category matrix; count only responses whose `generated_by` value is `ollama`.
