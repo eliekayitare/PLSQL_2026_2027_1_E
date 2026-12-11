@@ -53,7 +53,7 @@ constraint chk_reg_dates check (date_unregistration is null or date_unregistrati
 create table assessments (
  id_assessment number constraint pk_assessments primary key, code_module varchar2(10) constraint nn_assess_module not null,
 code_presentation varchar2(10) constraint nn_assess_presentation not null, assessment_type varchar2(10) constraint nn_assess_type not null,
-due_day number, due_date date, weight number,
+due_day number, due_date date constraint nn_assess_due not null, weight number,
 constraint fk_assess_course foreign key (code_module, code_presentation) references courses(code_module, code_presentation),
 constraint chk_assess_type check (assessment_type in ('TMA', 'CMA', 'Exam')),
 constraint chk_assess_weight check (weight between 0 and 100));

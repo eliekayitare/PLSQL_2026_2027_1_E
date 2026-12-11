@@ -33,9 +33,9 @@ values ('LEC_FFF', 'Lecturer FFF', 'lec_fff@deadlinerescue.ac.rw', 'LECTURER', '
 insert into users (username, full_name, email, role_name, status, created_by) 
 values ('LEC_GGG', 'Lecturer GGG', 'lec_ggg@deadlinerescue.ac.rw', 'LECTURER', 'INACTIVE', (select user_id from users where username = 'ADMIN1'));
 
--- settings (in order to pretend today is 2014-12-15)
+-- settings (in order to pretend today is 2014-11-18 to have 3 deadlines in the next 7 days)
 insert into settings (setting_name, setting_value, updated_by) 
-values ('CURRENT_DATE', '2014-12-15', (select user_id from users where username = 'ADMIN1'));
+values ('CURRENT_DATE', '2014-11-18', (select user_id from users where username = 'ADMIN1'));
 
 -- commit
 commit;
