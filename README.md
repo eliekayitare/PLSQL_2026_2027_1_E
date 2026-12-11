@@ -1,7 +1,7 @@
 # MedTrack: Medicine Availability and Dispensing Control
 
-Final project, INSY 8311 Database Development with PL/SQL, AUC.
-Student: Gisele Ihimbazwe (28390). Built with Oracle and PL/SQL, with a Python notebook for charts and the AI question feature.
+Final project Database Development with PL/SQL
+Student: Gisele Ihimbazwe (28390) 
 
 ## 1. The problem
 
@@ -36,9 +36,9 @@ Every action checks the role inside PL/SQL. An inactive account cannot do anythi
 
 Links:
 
-- FDA NDC directory page: [ADD THE LINK YOU DOWNLOADED FROM]
-- Drug shortages dataset page (Kaggle): [ADD THE LINK]
-- Licence of the shortage dataset: [ADD THE LICENCE NAME FROM SOURCE_LICENSE.md]
+- FDA NDC directory page: [https://www.accessdata.fda.gov/cder/ndctext.zip.]
+- Drug shortages dataset page (Kaggle): [https://open.fda.gov/data/drugshortages]
+- Licence of the shortage dataset: [https://open.fda.gov/licenses]
 - Rwanda Order: https://rwandalii.org/akn/rw/act/mo/minister-of-health/2019/1/eng@2019-03-11
 
 The files were downloaded in December 2026. They are large, so they are **not stored in this repository**. Download them from the links above and put them in the folder that the Oracle directory `data_dir` points to.
