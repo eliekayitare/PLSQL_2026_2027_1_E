@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 620" role="img" aria-labelledby="title desc">
+  <title id="title">Community health data illustration</title>
+  <desc id="desc">Abstract hills, a health cross and connected data points</desc>
+  <rect width="760" height="620" rx="36" fill="#12233B"/>
+  <circle cx="590" cy="130" r="86" fill="#14B8A6" opacity=".16"/>
+  <path d="M0 470c120-95 218-60 330-132 106-68 183-66 430 67v215H0Z" fill="#0D9488" opacity=".34"/>
+  <path d="M0 520c135-82 232-24 342-90 129-78 241-68 418 20v170H0Z" fill="#14B8A6" opacity=".22"/>
+  <g fill="none" stroke="#A7F3D0" stroke-width="4" opacity=".9">
+    <path d="M146 228h110l80-78 106 86 106-126"/>
+    <circle cx="146" cy="228" r="10" fill="#14B8A6"/><circle cx="256" cy="228" r="10" fill="#14B8A6"/>
+    <circle cx="336" cy="150" r="10" fill="#14B8A6"/><circle cx="442" cy="236" r="10" fill="#14B8A6"/><circle cx="548" cy="110" r="10" fill="#14B8A6"/>
+  </g>
+  <g transform="translate(108 320)"><rect width="120" height="120" rx="28" fill="#F8FAFC"/><path d="M45 20h30v25h25v30H75v25H45V75H20V45h25Z" fill="#0D9488"/></g>
+  <text x="270" y="392" fill="#F8FAFC" font-family="Inter,Arial,sans-serif" font-size="30" font-weight="700">Data for a healthier Rwanda</text>
+  <text x="272" y="430" fill="#B7C5D6" font-family="Inter,Arial,sans-serif" font-size="16">Evidence-led monitoring • prevention • informed action</text>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 92" role="img" aria-labelledby="title desc">
+  <title id="title">Hehe n'ubusinzi</title>
+  <desc id="desc">A navy and teal public health data intelligence mark</desc>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 61c10-18 25-28 45-35 18 8 31 20 39 35" stroke="#14B8A6" stroke-width="7"/>
+    <path d="M43 60V43m16 17V34m16 26V39m16 21V48" stroke="#0F172A" stroke-width="7"/>
+    <circle cx="75" cy="26" r="8" fill="#0D9488" stroke="#0F172A" stroke-width="5"/>
+    <path d="M22 70h105" stroke="#0F172A" stroke-width="6"/>
+  </g>
+  <text x="146" y="45" fill="#0F172A" font-family="Inter,Arial,sans-serif" font-size="25" font-weight="800" letter-spacing="1">HEHE N'UBUSINZI</text>
+  <text x="148" y="68" fill="#64748B" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="600" letter-spacing="2">PUBLIC HEALTH INTELLIGENCE</text>
+</svg>
