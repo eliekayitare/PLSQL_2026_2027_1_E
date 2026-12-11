@@ -1,0 +1,85 @@
+-- ============================================================
+-- VISITRWANDA INTELLIGENCE
+-- PHASE 05: FINAL TRIGGER AND AUDIT VERIFICATION
+-- FILE: 09_final_trigger_audit_verification.sql
+-- ============================================================
+
+SET LINESIZE 180;
+SET PAGESIZE 100;
+
+-- 1. Verify all 14 triggers.
+
+SELECT
+    TRIGGER_NAME,
+    TABLE_NAME,
+    STATUS
+FROM USER_TRIGGERS
+ORDER BY TABLE_NAME, TRIGGER_NAME;
+
+
+-- 2. Verify compilation status.
+
+SELECT
+    OBJECT_NAME,
+    OBJECT_TYPE,
+    STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_TYPE = 'TRIGGER'
+ORDER BY OBJECT_NAME;
+
+
+-- 3. Check trigger compilation errors.
+
+SELECT
+    NAME,
+    TYPE,
+    LINE,
+    POSITION,
+    TEXT
+FROM USER_ERRORS
+WHERE TYPE = 'TRIGGER'
+ORDER BY NAME, SEQUENCE;
+
+
+-- 4. Count triggers by status.
+
+SELECT
+    STATUS,
+    COUNT(*) AS TRIGGER_COUNT
+FROM USER_TRIGGERS
+GROUP BY STATUS;
+
+
+-- 5. Verify audit table.
+
+SELECT
+    TABLE_NAME,
+    STATUS
+FROM USER_TABLES
+WHERE TABLE_NAME = 'VR_AUDIT_HISTORY';
+
+
+-- 6. Verify audit package.
+
+SELECT
+    OBJECT_NAME,
+    OBJECT_TYPE,
+    STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_NAME = 'VR_AUDIT_PKG'
+ORDER BY OBJECT_TYPE;
+
+
+-- 7. Verify business triggers individually.
+
+SELECT
+    TRIGGER_NAME,
+    STATUS
+FROM USER_TRIGGERS
+WHERE TRIGGER_NAME IN (
+    'TRG_PARK_VISITS_CALCULATE_TOTAL',
+    'TRG_VISITOR_STATS_CALCULATE',
+    'TRG_GORILLA_STATS_VALIDATE',
+    'TRG_CAPACITY_VALIDATE'
+)
+ORDER BY TRIGGER_NAME;
