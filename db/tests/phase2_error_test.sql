@@ -135,6 +135,7 @@ ALTER TABLE stg_person    LOCATION ('eicv7_person.csv');
 BEGIN
   pkg_import.reset_loaded_data;
   pkg_import.load_all;
+  pkg_assessment.assess_households;   -- the reset deleted every assessment: Q1, Q3 and scenarios need them
 END;
 /
 SELECT 'real data back: ' || COUNT(*) || ' households (must be 15054)' AS check_result FROM household;

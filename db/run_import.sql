@@ -18,6 +18,7 @@ PROMPT ===== Emptying the curated tables, then loading households, members, serv
 BEGIN
   pkg_import.reset_loaded_data;
   pkg_import.load_all;
+  pkg_assessment.assess_households;   -- the reset deleted every assessment: Q1, Q3 and scenarios need them
 END;
 /
 
