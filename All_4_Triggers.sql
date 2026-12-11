@@ -4,22 +4,34 @@
 CREATE OR REPLACE TRIGGER trg_tourism_stats_audit
 BEFORE INSERT OR UPDATE OR DELETE ON tourism_stats
 FOR EACH ROW
+DECLARE
+    v_action VARCHAR2(20);
 BEGIN
     IF DELETING THEN
         RAISE_APPLICATION_ERROR(-20004, 'DELETE BLOCKED: Historical tourism records cannot be deleted.');
     END IF;
 
+    IF INSERTING THEN
+        v_action := 'INSERT';
+    ELSE
+        v_action := 'UPDATE';
+    END IF;
+
     INSERT INTO audit_log (
-        audit_id, table_name, action_type, changed_by, timestamp
+        audit_id, table_name, action_type, record_id, changed_by, change_timestamp, old_value, new_value
     ) VALUES (
         (SELECT NVL(MAX(audit_id), 0) + 1 FROM audit_log),
         'TOURISM_STATS',
-        CASE WHEN INSERTING THEN 'INSERT' ELSE 'UPDATE' END,
+        v_action,
+        TO_CHAR(:NEW.stat_id),
         USER,
-        SYSTIMESTAMP
+        SYSTIMESTAMP,
+        TO_CHAR(:OLD.tourist_arrivals),
+        TO_CHAR(:NEW.tourist_arrivals)
     );
 END;
 /
+-- ============================================================================
 
 -- ============================================================================
 -- TRIGGER 2: Automatic Under-Preferred Destination Alert
@@ -44,7 +56,7 @@ BEGIN
         ) VALUES (
             (SELECT NVL(MAX(alert_id), 0) + 1 FROM country_alerts),
             :NEW.country_id,
-            'Under-Preferred Destination',
+            'Under-Preferred',
             'Recorded arrivals (' || :NEW.tourist_arrivals || ') fell below threshold (' || v_min_arrivals || ').',
             SYSTIMESTAMP,
             'Open'
@@ -52,6 +64,7 @@ BEGIN
     END IF;
 END;
 /
+
 
 -- ============================================================================
 -- TRIGGER 3: Auto-Generate Cultural vs. Natural Promotion Strategy on Alert
@@ -99,13 +112,23 @@ AFTER UPDATE OF is_active, role_id ON users
 FOR EACH ROW
 BEGIN
     INSERT INTO audit_log (
-        audit_id, table_name, action_type, changed_by, timestamp
+        audit_id, table_name, action_type, record_id, changed_by, change_timestamp, old_value, new_value
     ) VALUES (
         (SELECT NVL(MAX(audit_id), 0) + 1 FROM audit_log),
         'USERS',
-        'STATUS_CHANGE (User ' || :NEW.user_id || ' -> Active:' || :NEW.is_active || ')',
+        'UPDATE',
+        TO_CHAR(:NEW.user_id),
         USER,
-        SYSTIMESTAMP
+        SYSTIMESTAMP,
+        'Active:' || :OLD.is_active || ',Role:' || :OLD.role_id,
+        'Active:' || :NEW.is_active || ',Role:' || :NEW.role_id
     );
 END;
 /
+
+
+
+
+
+
+
