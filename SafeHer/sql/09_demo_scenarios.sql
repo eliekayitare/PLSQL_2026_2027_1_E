@@ -1,6 +1,6 @@
 -- ====================================================================================================================
 -- SafeHer | 09_demo_scenarios.sql
--- PURPOSE:   A story that shows every rule working and Steps marked. EXPECTED: ERROR must stop with a clear message.
+-- PURPOSE: A story that shows every rule working and Steps marked. EXPECTED: ERROR must stop with a clear message.
 
 -- AUTHOR: Munyemana Umuhoza Delice Christella | ID: 28208        
 -- ======================================================================================================================
@@ -16,8 +16,8 @@ DECLARE
   BEGIN
     SELECT user_id INTO v FROM app_users WHERE username = p_name;
     RETURN v;
-  END uid;
-
+  END get_uid;
+  
   PROCEDURE say(p IN VARCHAR2) IS
   BEGIN
     DBMS_OUTPUT.PUT_LINE(p);
