@@ -1,0 +1,55 @@
+
+{% extends "base.html" %}
+
+{% block title %}Audit Logs - NTAIMS{% endblock %}
+
+{% block content %}
+
+<section class="page-heading">
+    <h1>Audit Logs</h1>
+    <p>Review recorded activities performed in the NTAIMS system.</p>
+</section>
+
+<section class="panel">
+    <h2>Recorded Activities</h2>
+
+    {% if records %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Audit ID</th>
+                    <th>Date and Time</th>
+                    <th>User ID</th>
+                    <th>Action</th>
+                    <th>Table Name</th>
+                    <th>Record ID</th>
+                    <th>New Values</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for record in records %}
+                <tr>
+                    <td>{{ record.audit_id }}</td>
+                    <td>{{ record.created_at }}</td>
+                    <td>{{ record.user_id if record.user_id is not none else 'System' }}</td>
+                    <td>{{ record.action_type }}</td>
+                    <td>{{ record.table_name }}</td>
+                    <td>{{ record.record_id }}</td>
+                    <td>
+                        <div class="audit-values">
+                            {{ record.new_values if record.new_values else '—' }}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p>No audit records are available.</p>
+    {% endif %}
+</section>
+
+{% endblock %}

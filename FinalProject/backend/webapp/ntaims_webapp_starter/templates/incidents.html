@@ -1,0 +1,98 @@
+
+{% extends "base.html" %}
+
+{% block title %}Security Incidents | NTAIMS{% endblock %}
+
+{% block content %}
+
+<h1>Security Incidents</h1>
+
+<p class="subtitle">
+    Track incidents created from security alerts.
+</p>
+
+<div class="panel">
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>Incident ID</th>
+                <th>Alert ID</th>
+                <th>Assigned User</th>
+                <th>Title</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Closed</th>
+
+                {% if can_manage %}
+                    <th>Action</th>
+                {% endif %}
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for i in records %}
+
+            <tr>
+                <td>{{ i.incident_id }}</td>
+                <td>{{ i.alert_id }}</td>
+                <td>{{ i.assigned_user_id }}</td>
+                <td>{{ i.incident_title }}</td>
+                <td>{{ i.incident_description }}</td>
+                <td>{{ i.incident_status }}</td>
+                <td>{{ i.created_at }}</td>
+                <td>{{ i.closed_at }}</td>
+
+                {% if can_manage %}
+                <td>
+
+                    {% if i.incident_status != 'CLOSED' %}
+
+                    <form method="POST"
+                          action="{{ url_for('close_incident') }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <input type="hidden"
+                               name="incident_id"
+                               value="{{ i.incident_id }}">
+
+                        <button type="submit">
+                            Close
+                        </button>
+
+                    </form>
+
+                    {% else %}
+
+                    Closed
+
+                    {% endif %}
+
+                </td>
+                {% endif %}
+
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="{{ 9 if can_manage else 8 }}">
+                    No incidents found.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,86 @@
+
+{% extends "base.html" %}
+
+{% block title %}Data Quality - NTAIMS{% endblock %}
+
+{% block content %}
+
+<section class="page-heading">
+    <h1>Data Quality</h1>
+    <p>Monitor imported datasets and review records that failed validation.</p>
+</section>
+
+<section class="panel">
+    <h2>Import Batches</h2>
+
+    {% if batches %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Batch ID</th>
+                    <th>Dataset ID</th>
+                    <th>Status</th>
+                    <th>Rows Loaded</th>
+                    <th>Rows Rejected</th>
+                    <th>Started At</th>
+                    <th>Completed At</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for batch in batches %}
+                <tr>
+                    <td>{{ batch.batch_id }}</td>
+                    <td>{{ batch.dataset_id }}</td>
+                    <td>{{ batch.status }}</td>
+                    <td>{{ batch.accepted_rows }}</td>
+                    <td>{{ batch.rejected_rows }}</td>
+                    <td>{{ batch.started_at }}</td>
+                    <td>{{ batch.completed_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p>No import batches are available.</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <h2>Rejected Records</h2>
+    <p>These records were not loaded into the main traffic records table.</p>
+
+    {% if rejected %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Staging ID</th>
+                    <th>Batch ID</th>
+                    <th>Label</th>
+                    <th>Rejection Reason</th>
+                    <th>Processed At</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for record in rejected %}
+                <tr>
+                    <td>{{ record.staging_id }}</td>
+                    <td>{{ record.batch_id }}</td>
+                    <td>{{ record.label }}</td>
+                    <td>{{ record.rejection_reason }}</td>
+                    <td>{{ record.processed_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p>No rejected records are available.</p>
+    {% endif %}
+</section>
+
+{% endblock %}

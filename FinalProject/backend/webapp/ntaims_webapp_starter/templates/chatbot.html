@@ -1,0 +1,85 @@
+
+{% extends "base.html" %}
+
+{% block title %}NTAIMS AI Assistant{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>NTAIMS AI Assistant</h1>
+    <p>
+        Ask questions about network traffic, detected threats,
+        predictions, alerts, incidents and data quality.
+    </p>
+</div>
+
+<div class="card">
+
+    <div class="card-header">
+        <h2>Ask your question</h2>
+        <p>
+            Answers are based on information retrieved from
+            the NTAIMS database.
+        </p>
+    </div>
+
+    <form method="POST" action="{{ url_for('chatbot') }}">
+
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ csrf_token() }}"
+        >
+
+        <div class="form-group">
+            <label for="question">Your question</label>
+
+            <textarea
+                id="question"
+                name="question"
+                rows="4"
+                maxlength="1000"
+                required
+                placeholder="Example: What are the most common attack categories in NTAIMS?"
+            >{{ question }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Ask NTAIMS AI Assistant
+        </button>
+
+    </form>
+
+    {% if answer %}
+
+    <div class="chatbot-answer">
+
+        <h3>Assistant's response</h3>
+
+        <div class="answer-content">
+            {{ answer }}
+        </div>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+<div class="card chatbot-guidance">
+
+    <h3>Things you can ask</h3>
+
+    <ul>
+        <li>How many malicious traffic records were detected?</li>
+        <li>Which attack category is most common?</li>
+        <li>Which destination ports have the most malicious traffic?</li>
+        <li>What is the status of the security alerts?</li>
+        <li>How many incidents are currently open?</li>
+        <li>What data quality problems were found?</li>
+        <li>How well did the machine-learning model perform?</li>
+    </ul>
+
+</div>
+
+{% endblock %}

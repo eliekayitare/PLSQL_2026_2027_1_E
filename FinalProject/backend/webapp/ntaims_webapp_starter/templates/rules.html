@@ -1,0 +1,48 @@
+```html
+{% extends "base.html" %}
+
+{% block title %}Detection Rules - NTAIMS{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <h1>Detection Rules</h1>
+    <p>View the rules used to identify and flag suspicious network traffic.</p>
+</section>
+
+<section class="panel">
+    <h2>Configured Rules</h2>
+
+    {% if records %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Rule ID</th>
+                    <th>Rule Name</th>
+                    <th>Description</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Created At</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for rule in records %}
+                <tr>
+                    <td>{{ rule.rule_id }}</td>
+                    <td>{{ rule.rule_name }}</td>
+                    <td>{{ rule.description }}</td>
+                    <td>{{ rule.severity }}</td>
+                    <td>{{ rule.status }}</td>
+                    <td>{{ rule.created_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p>No detection rules are available.</p>
+    {% endif %}
+</section>
+{% endblock %}
+```

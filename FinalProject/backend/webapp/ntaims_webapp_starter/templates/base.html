@@ -1,0 +1,279 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>{% block title %}NTAIMS{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .site-header {
+            position: relative;
+            z-index: 1001;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-left: 125px;
+        }
+
+        .brand-mark {
+            width: 43px;
+            height: 43px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.18);
+            border: 1px solid rgba(255,255,255,0.3);
+            font-size: 23px;
+        }
+
+        .brand h2 {
+            letter-spacing: 1px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            margin-left: auto;
+        }
+
+        .header-user {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-right: 0;
+        }
+
+        .menu-container {
+            position: absolute;
+            top: 20px;
+            left: 28px;
+            right: auto;
+            z-index: 1100;
+        }
+
+        .menu-dropdown {
+            position: relative;
+        }
+
+        .menu-trigger {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 10px 15px;
+            border: 1px solid rgba(255,255,255,0.35);
+            border-radius: 9px;
+            background: rgba(255,255,255,0.15);
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            list-style: none;
+        }
+
+        .menu-trigger::-webkit-details-marker {
+            display: none;
+        }
+
+        .menu-trigger:hover {
+            background: rgba(255,255,255,0.25);
+        }
+
+        .menu-arrow {
+            transition: transform 0.2s ease;
+        }
+
+        .menu-dropdown[open] .menu-arrow {
+            transform: rotate(180deg);
+        }
+
+        .menu-links {
+            position: absolute;
+            top: calc(100% + 12px);
+            left: 0;
+            right: auto;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(145px, 1fr));
+            gap: 5px;
+            width: min(370px, calc(100vw - 25px));
+            padding: 12px;
+            background: white;
+            border: 1px solid #dceaf7;
+            border-radius: 12px;
+            box-shadow: 0 12px 30px rgba(23,59,103,0.18);
+        }
+
+        .menu-links a {
+            display: block;
+            padding: 11px;
+            border-radius: 7px;
+            color: #315675;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .menu-links a:hover {
+            background: #edf6ff;
+            color: #087d9d;
+        }
+
+        @media (max-width: 700px) {
+            .site-header {
+                padding: 16px;
+                padding-top: 70px;
+                flex-wrap: wrap;
+            }
+
+            .header-brand {
+                margin-left: 0;
+            }
+
+            .header-actions {
+                width: 100%;
+                justify-content: flex-end;
+                margin-top: 15px;
+            }
+
+            .header-user {
+                margin-right: 0;
+            }
+
+            .menu-container {
+                top: 15px;
+                left: 15px;
+            }
+
+            .menu-links {
+                grid-template-columns: 1fr;
+                max-height: 65vh;
+                overflow-y: auto;
+            }
+
+            .brand small {
+                max-width: 240px;
+                display: block;
+            }
+        }
+    </style>
+
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body>
+
+<header class="site-header">
+
+    <nav class="menu-container" aria-label="Main navigation">
+        {% if session.get("user_id") %}
+        <details class="menu-dropdown">
+
+            <summary class="menu-trigger">
+                <span>☰</span>
+                <span>Menu</span>
+                <span class="menu-arrow">⌄</span>
+            </summary>
+
+            <div class="menu-links">
+
+                {% if "dashboard" in permissions %}
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                {% endif %}
+
+                {% if "analytics" in permissions %}
+                <a href="{{ url_for('analytics') }}">Analytics</a>
+                {% endif %}
+
+                {% if "traffic" in permissions %}
+                <a href="{{ url_for('traffic') }}">Traffic Records</a>
+                {% endif %}
+
+                {% if "alerts" in permissions %}
+                <a href="{{ url_for('alerts') }}">Alerts</a>
+                {% endif %}
+
+                {% if "incidents" in permissions %}
+                <a href="{{ url_for('incidents') }}">Incidents</a>
+                {% endif %}
+
+                {% if "audit" in permissions %}
+                <a href="{{ url_for('audit') }}">Audit Logs</a>
+                {% endif %}
+
+                {% if "quality" in permissions %}
+                <a href="{{ url_for('quality') }}">Data Quality</a>
+                {% endif %}
+
+                {% if "users" in permissions %}
+                <a href="{{ url_for('users') }}">User Management</a>
+                {% endif %}
+
+                {% if "rules" in permissions %}
+                <a href="{{ url_for('rules') }}">Detection Rules</a>
+                {% endif %}
+
+            </div>
+        </details>
+        {% endif %}
+    </nav>
+
+    <div class="header-brand">
+        <div class="brand-mark">⌁</div>
+
+        <div class="brand">
+            <h2>NTAIMS</h2>
+            <small>
+                Network Threat Analysis and Incident Management System
+            </small>
+        </div>
+    </div>
+
+    {% if session.get("user_id") %}
+    <div class="header-actions">
+
+        <div class="header-user">
+            <div class="user-details">
+                <strong>{{ session.get("username") }}</strong>
+                <small>{{ session.get("role_name") }}</small>
+            </div>
+
+            <a class="logout-button" href="{{ url_for('logout') }}">
+                Logout
+            </a>
+        </div>
+
+    </div>
+    {% endif %}
+
+</header>
+
+<main class="page-container">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+</main>
+
+<footer class="site-footer">
+    NTAIMS | Oracle Database and PL/SQL
+</footer>
+
+{% block scripts %}{% endblock %}
+
+</body>
+</html>

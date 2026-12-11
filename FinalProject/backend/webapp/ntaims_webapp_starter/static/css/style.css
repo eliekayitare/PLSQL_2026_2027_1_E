@@ -1,0 +1,600 @@
+
+/* =====================================================
+   NTAIMS - MODERN LIGHT CYBERSECURITY THEME
+   ===================================================== */
+
+/* 1. General settings */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background:
+        radial-gradient(circle at 10% 5%, rgba(96, 165, 250, 0.13), transparent 30%),
+        radial-gradient(circle at 90% 85%, rgba(34, 211, 238, 0.10), transparent 28%),
+        linear-gradient(135deg, #edf5ff, #f7fbff 55%, #eaf6ff);
+    background-attachment: fixed;
+    color: #253b53;
+    min-height: 100vh;
+}
+
+h1 {
+    margin-top: 0;
+    color: #173b67;
+    font-weight: 700;
+}
+
+h2 {
+    color: #173b67;
+}
+
+h3 {
+    color: #244b73;
+}
+
+.subtitle {
+    color: #647f9c;
+    margin-bottom: 24px;
+}
+
+.muted {
+    color: #71869d;
+}
+
+
+/* 2. Website header */
+
+.site-header {
+    background: linear-gradient(110deg, #173b67, #1769aa 65%, #168eae);
+    color: white;
+    padding: 18px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    box-shadow: 0 5px 20px rgba(23, 59, 103, 0.16);
+}
+
+.brand h2 {
+    margin: 0;
+    font-size: 21px;
+    color: white;
+    letter-spacing: 0.4px;
+}
+
+.brand small {
+    color: #d9efff;
+}
+
+.header-user {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.user-details {
+    text-align: right;
+    line-height: 1.5;
+}
+
+.user-details strong {
+    display: block;
+    color: white;
+}
+
+.user-details small {
+    color: #d9efff;
+}
+
+.logout-button {
+    display: inline-block;
+    background: #eaf4ff;
+    color: #174b7c;
+    text-decoration: none;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    white-space: nowrap;
+    transition: 0.2s ease;
+}
+
+.logout-button:hover {
+    background: white;
+    transform: translateY(-1px);
+}
+
+
+/* 3. Navigation */
+
+.main-navigation {
+    background: rgba(255, 255, 255, 0.92);
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    border-bottom: 1px solid #dceaf7;
+    box-shadow: 0 3px 12px rgba(30, 75, 120, 0.05);
+}
+
+.main-navigation a {
+    color: #315675;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    transition: color 0.2s ease;
+}
+
+.main-navigation a:hover {
+    color: #0796bd;
+}
+
+
+/* Corner dropdown menu in base.html */
+
+.navigation-menu {
+    position: relative;
+    margin-left: auto;
+}
+
+.navigation-menu summary {
+    cursor: pointer;
+    list-style: none;
+    color: #174b7c;
+    background: #eaf4ff;
+    border: 1px solid #c9e2f7;
+    border-radius: 9px;
+    padding: 10px 15px;
+    font-weight: bold;
+}
+
+.navigation-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.navigation-menu summary:hover {
+    background: #d9efff;
+}
+
+.navigation-menu[open] .navigation-links {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 1100;
+    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 8px;
+    background: white;
+    border: 1px solid #dceaf7;
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(23, 59, 103, 0.16);
+}
+
+.navigation-menu[open] .navigation-links a {
+    display: block;
+    padding: 11px 13px;
+    border-radius: 7px;
+}
+
+.navigation-menu[open] .navigation-links a:hover {
+    background: #edf6ff;
+}
+
+
+/* 4. Main page container */
+
+.page-container {
+    max-width: 1250px;
+    margin: 28px auto;
+    padding: 0 20px;
+    min-height: 65vh;
+}
+
+
+/* 5. Dashboard cards */
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+.card {
+    background: rgba(255, 255, 255, 0.94);
+    padding: 23px;
+    border-radius: 14px;
+    border: 1px solid rgba(206, 226, 244, 0.9);
+    box-shadow: 0 5px 18px rgba(37, 79, 119, 0.07);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(37, 79, 119, 0.12);
+}
+
+.card h3 {
+    color: #69829d;
+    font-size: 14px;
+    margin: 0 0 12px;
+}
+
+.metric {
+    font-size: 27px;
+    font-weight: bold;
+    color: #1769aa;
+}
+
+
+/* 6. Content panels */
+
+.panel {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 24px;
+    border: 1px solid #dceaf7;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    overflow-x: auto;
+    box-shadow: 0 5px 18px rgba(37, 79, 119, 0.06);
+}
+
+
+/* 6.1 Analytics chart sizing */
+
+.analytics-chart {
+    display: block;
+    width: 100%;
+    max-width: 1000px;
+    height: 420px;
+    object-fit: contain;
+    margin: 15px auto 5px;
+}
+
+
+/* 7. Tables */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+th,
+td {
+    padding: 12px;
+    border-bottom: 1px solid #e5edf5;
+    text-align: left;
+}
+
+th {
+    background: #eaf4ff;
+    color: #244b73;
+    white-space: nowrap;
+}
+
+tr:hover td {
+    background: #f3f9ff;
+}
+
+
+/* 8. Forms and input fields */
+
+input,
+select,
+textarea {
+    width: 100%;
+    padding: 11px;
+    margin: 7px 0 15px;
+    border: 1px solid #cbdbea;
+    border-radius: 8px;
+    background: white;
+    color: #253b53;
+    font-family: Arial, sans-serif;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: #2698cf;
+    box-shadow: 0 0 0 3px rgba(38, 152, 207, 0.12);
+}
+
+label {
+    font-weight: bold;
+    color: #315675;
+}
+
+button,
+.button {
+    display: inline-block;
+    background: linear-gradient(110deg, #1769aa, #168eae);
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    transition: 0.2s ease;
+}
+
+button:hover,
+.button:hover {
+    background: linear-gradient(110deg, #125486, #087d9d);
+    box-shadow: 0 4px 12px rgba(23, 105, 170, 0.18);
+    transform: translateY(-1px);
+}
+
+.danger-button {
+    background: #c43d48;
+}
+
+.danger-button:hover {
+    background: #a52e39;
+}
+
+
+/* 9. Flash messages */
+
+.alert {
+    padding: 13px 15px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    background: #eaf4ff;
+    border: 1px solid #d0e5f7;
+}
+
+.alert.success {
+    background: #e5f8ed;
+    color: #166534;
+    border-color: #b9e8cb;
+}
+
+.alert.danger {
+    background: #fff0f0;
+    color: #991b1b;
+    border-color: #f5caca;
+}
+
+.alert.warning {
+    background: #fff7df;
+    color: #92400e;
+    border-color: #f3dfaa;
+}
+
+
+/* 10. Login page */
+
+.login-box {
+    max-width: 430px;
+    margin: 70px auto;
+    background: rgba(255, 255, 255, 0.96);
+    padding: 28px;
+    border: 1px solid #dceaf7;
+    border-radius: 15px;
+    box-shadow: 0 12px 35px rgba(37, 79, 119, 0.10);
+}
+
+
+/* 11. Footer */
+
+.site-footer {
+    text-align: center;
+    padding: 25px;
+    color: #71869d;
+}
+
+
+/* 12. Responsive layout */
+
+@media (max-width: 600px) {
+
+    .site-header {
+        padding: 16px;
+    }
+
+    .header-user {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .main-navigation {
+        padding: 12px;
+    }
+
+    .page-container {
+        padding: 0 12px;
+    }
+
+    .panel {
+        padding: 15px;
+    }
+
+    .analytics-chart {
+        height: 320px;
+    }
+
+    .navigation-menu[open] .navigation-links {
+        right: 0;
+        max-width: calc(100vw - 24px);
+    }
+}
+
+
+/* --------------------------------------------------
+   NTAIMS FLOATING AI CHATBOT
+-------------------------------------------------- */
+
+#nta-chat-widget {
+    position: fixed;
+    right: 25px;
+    bottom: 25px;
+    z-index: 1000;
+    font-family: inherit;
+}
+
+#nta-chat-toggle {
+    width: 60px;
+    height: 60px;
+    border: none;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1769aa, #11a2c5);
+    color: white;
+    font-size: 30px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 5px 18px rgba(23, 105, 170, 0.28);
+}
+
+#nta-chat-toggle:hover {
+    background: linear-gradient(135deg, #12558b, #0787a7);
+}
+
+#nta-chat-panel {
+    width: 360px;
+    height: 480px;
+    max-height: calc(100vh - 50px);
+    background: white;
+    border: 1px solid #dceaf7;
+    border-radius: 15px;
+    box-shadow: 0 8px 30px rgba(23, 59, 103, 0.20);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.nta-chat-hidden {
+    display: none !important;
+}
+
+.nta-chat-header {
+    background: linear-gradient(110deg, #1769aa, #168eae);
+    color: white;
+    padding: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.nta-chat-header strong,
+.nta-chat-header small {
+    display: block;
+}
+
+.nta-chat-header small {
+    margin-top: 4px;
+    opacity: 0.9;
+    font-size: 12px;
+}
+
+.nta-chat-header-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.nta-chat-header-actions button {
+    border: none;
+    background: transparent;
+    color: white;
+    font-size: 23px;
+    cursor: pointer;
+}
+
+#nta-chat-messages {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    background: #f1f7fd;
+}
+
+.nta-chat-message {
+    max-width: 85%;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.nta-chat-message.assistant {
+    background: white;
+    color: #263d55;
+    border: 1px solid #dceaf7;
+    margin-right: auto;
+}
+
+.nta-chat-message.user {
+    background: #1769aa;
+    color: white;
+    margin-left: auto;
+}
+
+#nta-chat-form {
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    border-top: 1px solid #e1ebf4;
+    background: white;
+}
+
+#nta-chat-question {
+    flex: 1;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid #cbdbea;
+    border-radius: 8px;
+    outline: none;
+}
+
+#nta-chat-question:focus {
+    border-color: #2698cf;
+}
+
+#nta-chat-send {
+    border: none;
+    border-radius: 8px;
+    padding: 0 15px;
+    background: #1769aa;
+    color: white;
+    cursor: pointer;
+}
+
+#nta-chat-send:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#nta-chat-status {
+    min-height: 18px;
+    padding: 0 12px 7px;
+    background: white;
+    color: #71869d;
+    font-size: 11px;
+}
+
+@media (max-width: 480px) {
+
+    #nta-chat-widget {
+        right: 12px;
+        bottom: 12px;
+    }
+
+    #nta-chat-panel {
+        width: calc(100vw - 24px);
+        height: min(480px, calc(100vh - 80px));
+    }
+}

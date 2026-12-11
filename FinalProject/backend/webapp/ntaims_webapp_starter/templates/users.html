@@ -1,0 +1,143 @@
+
+{% extends "base.html" %}
+
+{% block title %}User Management | NTAIMS{% endblock %}
+
+{% block content %}
+
+<section class="page-heading">
+    <h1>User Management</h1>
+    <p>Manage registered system accounts and their assigned roles.</p>
+</section>
+
+{% if is_administrator %}
+
+<section class="panel">
+    <h2>Create New Account</h2>
+
+    <p>
+        Create an account and assign its system role.
+        New accounts are created as active accounts.
+    </p>
+
+    <form method="POST" action="{{ url_for('create_user') }}">
+
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ csrf_token() }}"
+        >
+
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input
+                type="text"
+                id="username"
+                name="username"
+                maxlength="100"
+                required
+                autocomplete="off"
+                placeholder="Enter username"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="email">Email address</label>
+            <input
+                type="email"
+                id="email"
+                name="email"
+                maxlength="255"
+                required
+                placeholder="Enter email address"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="password">Temporary password</label>
+            <input
+                type="password"
+                id="password"
+                name="password"
+                minlength="8"
+                required
+                autocomplete="new-password"
+                placeholder="At least 8 characters"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="confirm_password">Confirm password</label>
+            <input
+                type="password"
+                id="confirm_password"
+                name="confirm_password"
+                minlength="8"
+                required
+                autocomplete="new-password"
+                placeholder="Enter the password again"
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="role_name">Assign role</label>
+            <select id="role_name" name="role_name" required>
+                <option value="">Select a role</option>
+
+                {% for role in available_roles %}
+                <option value="{{ role.role_name }}">
+                    {{ role.role_name.replace('_', ' ') }}
+                </option>
+                {% endfor %}
+
+            </select>
+        </div>
+
+        <button type="submit" class="primary-button">
+            Create Account
+        </button>
+
+    </form>
+</section>
+
+{% endif %}
+
+<section class="panel">
+    <h2>Registered Users</h2>
+
+    {% if records %}
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>User ID</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Account Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for user in records %}
+                <tr>
+                    <td>{{ user.user_id }}</td>
+                    <td>{{ user.username }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>
+                        {{ user.role_name or "No role assigned" }}
+                    </td>
+                    <td>{{ user.account_status }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+        <p>No registered users are available.</p>
+    {% endif %}
+</section>
+
+{% endblock %}

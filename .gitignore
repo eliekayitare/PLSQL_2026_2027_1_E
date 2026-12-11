@@ -1,0 +1,27 @@
+
+# Large CIC-IDS2017 datasets (kept locally, not committed)
+FinalProject/data/raw/
+FinalProject/data/processed/
+
+# Python virtual environments
+venv/
+.venv/
+FinalProject/backend/webapp/venv/
+
+# Python temporary files
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# IDE files
+.vscode/
+.idea/

@@ -1,0 +1,92 @@
+
+{% extends "base.html" %}
+
+{% block title %}Security Alerts | NTAIMS{% endblock %}
+
+{% block content %}
+
+<h1>Security Alerts</h1>
+
+<p class="subtitle">
+    Review detected security alerts.
+</p>
+
+<div class="panel">
+
+    <table>
+        <thead>
+            <tr>
+                <th>Alert ID</th>
+                <th>Traffic ID</th>
+                <th>Prediction ID</th>
+                <th>Rule ID</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Generated</th>
+
+                {% if can_manage %}
+                    <th>Actions</th>
+                {% endif %}
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for a in records %}
+
+            <tr>
+                <td>{{ a.alert_id }}</td>
+                <td>{{ a.traffic_id }}</td>
+                <td>{{ a.prediction_id }}</td>
+                <td>{{ a.rule_id }}</td>
+                <td>{{ a.severity }}</td>
+                <td>{{ a.alert_status }}</td>
+                <td>{{ a.generated_at }}</td>
+
+                {% if can_manage %}
+                <td>
+                    <form method="POST"
+                          action="{{ url_for('alert_action') }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <input type="hidden"
+                               name="alert_id"
+                               value="{{ a.alert_id }}">
+
+                        <button type="submit"
+                                name="action"
+                                value="false_positive">
+                            False Positive
+                        </button>
+
+                        <button type="submit"
+                                name="action"
+                                value="escalate">
+                            Escalate
+                        </button>
+
+                    </form>
+                </td>
+                {% endif %}
+
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="{{ 8 if can_manage else 7 }}">
+                    No alerts found.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+    </table>
+
+</div>
+
+{% endblock %}

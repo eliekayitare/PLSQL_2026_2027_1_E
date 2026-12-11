@@ -1,0 +1,32 @@
+
+-- NTAIMS: Inspect existing security packages and triggers
+
+SELECT OBJECT_TYPE,
+       OBJECT_NAME,
+       STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_TYPE IN (
+    'PACKAGE',
+    'PACKAGE BODY',
+    'PROCEDURE',
+    'FUNCTION',
+    'TRIGGER'
+)
+ORDER BY OBJECT_TYPE, OBJECT_NAME;
+
+
+-- Inspect the actual implementation of all NTAIMS triggers
+
+SELECT NAME,
+       LINE,
+       TEXT
+FROM USER_SOURCE
+WHERE TYPE = 'TRIGGER'
+  AND NAME IN (
+      'TRG_AUTO_CREATE_CRITICAL_INCIDENT',
+      'TRG_AUTO_RESOLVE_ALERT',
+      'TRG_AUTO_THREAT_ALERT',
+      'TRG_INCIDENT_STATUS_AUDIT',
+      'TRG_PROTECT_TRAFFIC_RECORDS'
+  )
+ORDER BY NAME, LINE;

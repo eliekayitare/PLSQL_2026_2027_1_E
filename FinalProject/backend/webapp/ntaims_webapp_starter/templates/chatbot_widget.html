@@ -1,0 +1,312 @@
+
+<div id="nta-chat-widget">
+
+    <button
+        type="button"
+        id="nta-chat-toggle"
+        aria-label="Open NTAIMS AI Assistant"
+        aria-expanded="false"
+        title="Ask NTAIMS AI Assistant"
+    >
+        <span>✦</span>
+    </button>
+
+    <div
+        id="nta-chat-panel"
+        class="nta-chat-hidden"
+        aria-hidden="true"
+    >
+
+        <div class="nta-chat-header">
+
+            <div>
+                <strong>NTAIMS AI Assistant</strong>
+                <small>Ask about your security system</small>
+            </div>
+
+            <div class="nta-chat-header-actions">
+
+                <button
+                    type="button"
+                    id="nta-chat-clear"
+                    title="Clear conversation"
+                    aria-label="Clear conversation"
+                >
+                    ↻
+                </button>
+
+                <button
+                    type="button"
+                    id="nta-chat-close"
+                    title="Close chat"
+                    aria-label="Close chat"
+                >
+                    ×
+                </button>
+
+            </div>
+
+        </div>
+
+        <div id="nta-chat-messages" aria-live="polite">
+
+            <div class="nta-chat-message assistant">
+                Hello! I'm your NTAIMS AI Assistant. Ask me anything about
+                the information available in your NTAIMS system.
+            </div>
+
+        </div>
+
+        <form id="nta-chat-form">
+
+            <input
+                type="hidden"
+                id="nta-chat-csrf"
+                value="{{ csrf_token() }}"
+            >
+
+            <input
+                type="text"
+                id="nta-chat-question"
+                placeholder="Ask something about NTAIMS..."
+                maxlength="1000"
+                autocomplete="off"
+                required
+            >
+
+            <button type="submit" id="nta-chat-send">
+                Send
+            </button>
+
+        </form>
+
+        <div id="nta-chat-status" role="status" aria-live="polite"></div>
+
+    </div>
+
+</div>
+
+
+<script>
+(function () {
+
+    const toggle = document.getElementById("nta-chat-toggle");
+    const panel = document.getElementById("nta-chat-panel");
+    const close = document.getElementById("nta-chat-close");
+    const clear = document.getElementById("nta-chat-clear");
+
+    const form = document.getElementById("nta-chat-form");
+    const questionInput = document.getElementById("nta-chat-question");
+    const messages = document.getElementById("nta-chat-messages");
+    const sendButton = document.getElementById("nta-chat-send");
+    const status = document.getElementById("nta-chat-status");
+    const csrfInput = document.getElementById("nta-chat-csrf");
+
+    // Stop safely if the widget is not present on the current page.
+    if (
+        !toggle || !panel || !close || !clear ||
+        !form || !questionInput || !messages ||
+        !sendButton || !status || !csrfInput
+    ) {
+        return;
+    }
+
+    const csrfToken = csrfInput.value;
+
+    let isProcessing = false;
+
+    function openChat() {
+        panel.classList.remove("nta-chat-hidden");
+        panel.setAttribute("aria-hidden", "false");
+
+        toggle.style.display = "none";
+        toggle.setAttribute("aria-expanded", "true");
+
+        questionInput.focus();
+    }
+
+    function closeChat() {
+        panel.classList.add("nta-chat-hidden");
+        panel.setAttribute("aria-hidden", "true");
+
+        toggle.style.display = "flex";
+        toggle.setAttribute("aria-expanded", "false");
+    }
+
+    toggle.addEventListener("click", openChat);
+    close.addEventListener("click", closeChat);
+
+    function addMessage(text, sender) {
+
+        const message = document.createElement("div");
+
+        message.className = "nta-chat-message " + sender;
+
+        // Display text safely without interpreting it as HTML.
+        message.textContent = text;
+
+        messages.appendChild(message);
+        messages.scrollTop = messages.scrollHeight;
+
+        return message;
+    }
+
+    function setProcessing(processing) {
+
+        isProcessing = processing;
+
+        sendButton.disabled = processing;
+        clear.disabled = processing;
+
+        questionInput.disabled = processing;
+
+        if (processing) {
+            status.textContent = "NTAIMS Assistant is thinking...";
+        } else {
+            status.textContent = "";
+            questionInput.disabled = false;
+            questionInput.focus();
+        }
+    }
+
+    form.addEventListener("submit", async function (event) {
+
+        event.preventDefault();
+
+        // Prevent multiple requests at the same time.
+        if (isProcessing) {
+            return;
+        }
+
+        const question = questionInput.value.trim();
+
+        if (!question) {
+            return;
+        }
+
+        addMessage(question, "user");
+
+        questionInput.value = "";
+
+        setProcessing(true);
+
+        const waitingMessage = addMessage(
+            "Please wait...",
+            "assistant"
+        );
+
+        try {
+
+            const response = await fetch(
+                "{{ url_for('chatbot_message') }}",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": csrfToken
+                    },
+
+                    body: JSON.stringify({
+                        question: question
+                    })
+                }
+            );
+
+            // Check that Flask returned JSON before reading it.
+            const contentType = response.headers.get("content-type") || "";
+
+            if (!contentType.includes("application/json")) {
+                throw new Error(
+                    "The server did not return a JSON response."
+                );
+            }
+
+            const result = await response.json();
+
+            if (!response.ok) {
+
+                waitingMessage.textContent =
+                    result.answer ||
+                    result.error ||
+                    "The request could not be completed.";
+
+            } else {
+
+                waitingMessage.textContent =
+                    result.answer ||
+                    "Sorry, no answer was returned.";
+
+            }
+
+        } catch (error) {
+
+            waitingMessage.textContent =
+                "I could not connect to the assistant. Please try again.";
+
+            console.error("NTAIMS chatbot error:", error);
+
+        } finally {
+
+            setProcessing(false);
+
+            messages.scrollTop = messages.scrollHeight;
+
+        }
+
+    });
+
+
+    clear.addEventListener("click", async function () {
+
+        if (isProcessing) {
+            return;
+        }
+
+        clear.disabled = true;
+        status.textContent = "Clearing conversation...";
+
+        try {
+
+            const response = await fetch(
+                "{{ url_for('chatbot_clear') }}",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "X-CSRFToken": csrfToken
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("The server could not clear the conversation.");
+            }
+
+            // Remove the messages displayed in the widget.
+            messages.innerHTML = "";
+
+            addMessage(
+                "Conversation cleared. What would you like to know about NTAIMS?",
+                "assistant"
+            );
+
+            status.textContent = "";
+
+        } catch (error) {
+
+            status.textContent =
+                "Could not clear the conversation. Please try again.";
+
+            console.error("NTAIMS chatbot clear error:", error);
+
+        } finally {
+
+            clear.disabled = false;
+
+        }
+
+    });
+
+})();
+</script>

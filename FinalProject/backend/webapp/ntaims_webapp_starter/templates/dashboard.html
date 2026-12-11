@@ -1,0 +1,172 @@
+
+{% extends "base.html" %}
+
+{% block title %}Security Dashboard | NTAIMS{% endblock %}
+
+{% block extra_head %}
+<style>
+    .welcome-banner {
+        position: relative;
+        overflow: hidden;
+        padding: 30px;
+        margin-bottom: 25px;
+        border-radius: 17px;
+        background: linear-gradient(115deg, #174b7c, #1769aa 60%, #159bb5);
+        color: white;
+        box-shadow: 0 9px 25px rgba(23, 105, 170, 0.16);
+    }
+
+    .welcome-banner::after {
+        content: "";
+        position: absolute;
+        width: 230px;
+        height: 230px;
+        right: -55px;
+        top: -105px;
+        border: 35px solid rgba(255,255,255,0.09);
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .welcome-label {
+        font-size: 12px;
+        font-weight: bold;
+        letter-spacing: 1.8px;
+        color: #c8edff;
+        margin-bottom: 12px;
+    }
+
+    .welcome-banner h1 {
+        color: white;
+        font-size: 29px;
+        margin: 0 0 10px;
+    }
+
+    .welcome-banner p {
+        color: #e3f4ff;
+        margin: 0;
+        line-height: 1.6;
+        max-width: 650px;
+    }
+
+    .dashboard-heading {
+        margin: 28px 0 17px;
+    }
+
+    .dashboard-heading h2 {
+        margin-bottom: 6px;
+    }
+
+    .dashboard-heading p {
+        color: #71869d;
+        margin-top: 0;
+    }
+
+    @media (max-width: 600px) {
+        .welcome-banner {
+            padding: 23px;
+        }
+
+        .welcome-banner h1 {
+            font-size: 23px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<section class="welcome-banner">
+    <div class="welcome-label">NTAIMS SECURITY OPERATIONS</div>
+
+    <h1>
+        Welcome back, {{ session.get("username", "User") }}!
+    </h1>
+
+    <p>
+        Your network security overview is ready.
+        Here is the latest activity and status of your NTAIMS system.
+    </p>
+</section>
+
+<div class="dashboard-heading">
+    <h2>Security Dashboard</h2>
+    <p>Overview of network traffic, threats and security incidents.</p>
+</div>
+
+<div class="cards">
+
+    <div class="card">
+        <h3>Traffic Records</h3>
+        <div class="metric">{{ s.traffic_count }}</div>
+    </div>
+
+    <div class="card">
+        <h3>Total Alerts</h3>
+        <div class="metric">{{ s.alert_count }}</div>
+    </div>
+
+    <div class="card">
+        <h3>New Alerts</h3>
+        <div class="metric">{{ s.new_alert_count }}</div>
+    </div>
+
+    <div class="card">
+        <h3>Open Incidents</h3>
+        <div class="metric">{{ s.open_incident_count }}</div>
+    </div>
+
+    <div class="card">
+        <h3>Import Batches</h3>
+        <div class="metric">{{ s.batch_count }}</div>
+    </div>
+
+    <div class="card">
+        <h3>Accepted Rows</h3>
+        <div class="metric">{{ s.accepted_count }}</div>
+    </div>
+
+    <div class="card">
+        <h3>Rejected Rows</h3>
+        <div class="metric">{{ s.rejected_count }}</div>
+    </div>
+
+</div>
+
+<div class="panel">
+
+    <h2>Recent Alerts</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Alert ID</th>
+                <th>Traffic ID</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Generated</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for a in alerts %}
+            <tr>
+                <td>{{ a.alert_id }}</td>
+                <td>{{ a.traffic_id }}</td>
+                <td>{{ a.severity }}</td>
+                <td>{{ a.alert_status }}</td>
+                <td>{{ a.generated_at }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5">No alerts found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+{% include "chatbot_widget.html" %}
+
+{% endblock %}

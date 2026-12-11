@@ -1,0 +1,58 @@
+
+{% extends "base.html" %}
+
+{% block title %}Network Traffic | NTAIMS{% endblock %}
+
+{% block content %}
+
+<h1>Network Traffic</h1>
+
+<p class="subtitle">
+    Recently stored network traffic records.
+</p>
+
+<div class="panel">
+
+    <table>
+        <thead>
+            <tr>
+                <th>Traffic ID</th>
+                <th>Batch</th>
+                <th>Destination Port</th>
+                <th>Duration</th>
+                <th>Bytes/s</th>
+                <th>Packets/s</th>
+                <th>Actual Label</th>
+                <th>Created</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for r in records %}
+
+            <tr>
+                <td>{{ r.traffic_id }}</td>
+                <td>{{ r.batch_id }}</td>
+                <td>{{ r.destination_port }}</td>
+                <td>{{ r.flow_duration }}</td>
+                <td>{{ r.flow_bytes_per_s }}</td>
+                <td>{{ r.flow_packets_per_s }}</td>
+                <td>{{ r.actual_label }}</td>
+                <td>{{ r.created_at }}</td>
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="8">No traffic records found.</td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+    </table>
+
+</div>
+
+{% endblock %}

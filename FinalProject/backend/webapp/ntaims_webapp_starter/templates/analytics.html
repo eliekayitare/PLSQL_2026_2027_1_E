@@ -1,0 +1,81 @@
+
+{% extends "base.html" %}
+
+{% block title %}Network Analytics - NTAIMS{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <h1>Network Traffic Analytics</h1>
+    <p>Explore traffic patterns, attack categories, and prediction results from the imported dataset.</p>
+</section>
+
+<section class="cards">
+    <div class="card metric">
+        <h3>Total Traffic Records</h3>
+        <p>{{ summary.total_records }}</p>
+    </div>
+
+    <div class="card metric">
+        <h3>Benign Records</h3>
+        <p>{{ summary.benign_records }}</p>
+    </div>
+
+    <div class="card metric">
+        <h3>Malicious Records</h3>
+        <p>{{ summary.malicious_records }}</p>
+    </div>
+
+    <div class="card metric">
+        <h3>Predictions Made</h3>
+        <p>{{ summary.total_predictions }}</p>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Traffic Classification</h2>
+    <p>Distribution of benign and malicious traffic.</p>
+    <img class="analytics-chart"
+         src="{{ url_for('static', filename='charts/traffic_classification.png') }}"
+         alt="Traffic classification chart">
+</section>
+
+<section class="panel">
+    <h2>Attack Category Distribution</h2>
+    <p>Number of records in each attack category.</p>
+    <img class="analytics-chart"
+         src="{{ url_for('static', filename='charts/attack_distribution.png') }}"
+         alt="Attack category distribution chart">
+</section>
+
+<section class="panel">
+    <h2>Most Targeted Destination Ports</h2>
+    <p>Destination ports with the highest number of malicious traffic records.</p>
+    <img class="analytics-chart"
+         src="{{ url_for('static', filename='charts/destination_ports.png') }}"
+         alt="Most targeted destination ports chart">
+</section>
+
+<section class="panel">
+    <h2>Attack Categories by Destination Port</h2>
+    <p>Shows which destination ports are most frequently associated with each malicious attack category.</p>
+    <img class="analytics-chart"
+         src="{{ url_for('static', filename='charts/attack_categories_by_port.png') }}"
+         alt="Malicious attack categories by destination port chart">
+</section>
+
+<section class="panel">
+    <h2>Average Traffic Characteristics by Attack</h2>
+    <p>Comparison of average flow duration and traffic rates across attack categories.</p>
+    <img class="analytics-chart"
+         src="{{ url_for('static', filename='charts/flow_characteristics.png') }}"
+         alt="Average traffic characteristics by attack chart">
+</section>
+
+<section class="panel">
+    <h2>Prediction Comparison</h2>
+    <p>Comparison of actual traffic labels with the labels predicted by the model.</p>
+    <img class="analytics-chart"
+         src="{{ url_for('static', filename='charts/prediction_comparison.png') }}"
+         alt="Prediction comparison chart">
+</section>
+{% endblock %}
