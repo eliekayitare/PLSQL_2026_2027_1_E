@@ -27,6 +27,17 @@ WHERE  route_id IS NULL AND actual_rate IS NOT NULL      -- network level, back-
 GROUP  BY method
 ORDER  BY rank_no;
 
+-- ---------- The coming days' forecast (rows without an actual rate yet) ----------
+-- Read by users and by the "Ask your system" AI, which may only see views.
+CREATE OR REPLACE VIEW v_forecast_next AS
+SELECT forecast_date,
+       TO_CHAR(forecast_date, 'DY', 'NLS_DATE_LANGUAGE=ENGLISH') AS weekday,
+       method,
+       predicted_rate                                            AS predicted_delay_rate
+FROM   delay_forecast
+WHERE  route_id IS NULL AND actual_rate IS NULL
+ORDER  BY forecast_date;
+
 CREATE OR REPLACE PACKAGE aerostate_forecast AS
   -- Forecast settings (change here, recompile, and re-run the back-test)
   c_window      CONSTANT PLS_INTEGER := 7;    -- days averaged by MOVING_AVG
