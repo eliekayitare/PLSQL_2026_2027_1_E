@@ -1,0 +1,5 @@
+ROLE_ID,ROLE_NAME,DESCRIPTION
+1,Admin,Manages users and approves motorcycle listings
+2,Seller,Registers motorcycles and creates sales listings
+3,Buyer,Searches listings and purchases motorcycles
+4,Verifier,Reviews ownership documents and verifies motorcycle records
