@@ -1,0 +1,5 @@
+FINDING 1 - Kigali (Nyarugenge) has the highest average PM2.5 of the sectors with at least 1,000 readings: 62.0 µg/m³, and 96.4% of its readings are above the WHO daily guideline of 15. Across all readings, 92.0% are above that guideline. (view v_q1_sector_pollution)
+
+FINDING 2 - Pollution is worst at 4:00 (65.4 µg/m³) and lowest at 11:00 (30.8 µg/m³), counting only hours with at least 10,000 readings. (view v_q2_hour_of_day)
+
+FINDING 3 - Sunday mornings (07:00-09:59) are cleaner than other days: 27.9 against 40.8 µg/m³ (32% lower). But a car-free Sunday is not clearly cleaner than a normal one (05 Sep car-free Sunday 34.6, 12 Sep normal Sunday 28.5, 19 Sep car-free Sunday 20.0), so the data cannot show that the car-free rule is the cause. (view v_q3_morning_by_day)
