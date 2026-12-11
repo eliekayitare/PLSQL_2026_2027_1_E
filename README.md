@@ -1,46 +1,24 @@
 # Autism Care and Development Support Monitoring System
 
 ## Project Overview
+The Autism Care and Development Support Monitoring System is a secure, structured database project designed to help parents, guardians, and authorized caregivers organize and monitor support activities for autistic children. 
 
-The Autism Care and Development Support Monitoring System is a database
-project designed to help parents, guardians and authorized caregivers
-organize and monitor support activities for autistic children.
+The system provides a structured way to maintain child profiles, individual support goals, completed activities, and observations. It also generates reports that help caregivers review recorded activities and monitor changes over time.
 
-The system will provide a structured way to maintain child profiles,
-individual support goals, completed activities and observations.
-It will also generate reports that help caregivers review recorded
-activities and monitor changes over time.
-
-The system is intended to complement professional care. It will not
-diagnose autism, replace specialists or promise a cure.
+**Database:** PostgreSQL 17  
+**Language:** PL/pgSQL  
 
 ## Problem Statement
+Parents and caregivers may face challenges organizing daily support activities, keeping records of a child's individual goals, monitoring changes over time, and sharing information between home and care centers. The proposed system addresses these challenges by providing a centralized and controlled environment for recording and reviewing support information.
 
-Parents and caregivers may face challenges organizing daily support
-activities, keeping records of a child's individual goals, monitoring
-changes over time and sharing information between home and care centers.
-Access to specialized support may also be expensive or difficult for
-some families.
-
-## Main Objectives
-
-- Maintain child profiles and individual support goals.
-- Record support activities and observations.
-- Support coordination between parents and authorized caregivers.
-- Monitor recorded activities and changes over time.
-- Generate useful reports for caregivers and coordinators.
-- Analyze relevant household and population patterns using the approved
-  public dataset.
-
-## User Roles
-
-1. Parent/Guardian
-2. Caregiver/Support Worker
-3. System Administrator/Coordinator
+## Architecture
+- **Database:** PostgreSQL with strict constraints, PL/pgSQL business rules, and automated audit triggers.
+- **Security:** Database-level access control (Caregivers can only access assigned children).
+- **Data Pipeline:** Staging tables for large-scale NSCH dataset import (51,375 rows) with rejected-row quarantine.
 
 ## Public Dataset
 
-**Rwanda Demographic and Health Survey (RDHS) 2019–2020 — Persons
+Rwanda Demographic and Health Survey (RDHS) 2019–2020 — Persons
 Records (RWPR81FL)**
 
 - Source: National Institute of Statistics of Rwanda
@@ -54,28 +32,21 @@ autistic children or make clinical conclusions.
 Dataset source:
 https://microdatabk.statistics.gov.rw/catalog/98/data-dictionary/F8
 
-## Project Scope
 
-The project will be developed in phases, beginning with requirements,
-system design and database development, followed by business rules,
-data processing, reporting, testing and integration.
+## User Roles
+1. **Parent/Guardian:** Registers a child, views goals, records home activities, and reviews reports.
+2. **Caregiver/Support Worker:** Views assigned children, records completed activities, and adds observations.
+3. **System Administrator:** Manages accounts, permissions, activity records, and generates overall reports.
 
-## Development Principles
+## Project Structure
+- `db/migration/`: Sequential database scripts (V1 to V8) for tables, functions, triggers, and views.
+- `db/scripts/`: Seed data for development and demonstration.
+- `docs/`: Complete project documentation, ERD, data dictionary, and commit reports.
 
-- Enforce business rules in the database layer.
-- Apply role-based access control.
-- Maintain audit history for important changes.
-- Validate data before storing it.
-- Use synthetic child records during development and testing.
-- Document implementation decisions and testing evidence.
+## How to Run
+1. Create a PostgreSQL database named `autism_care_db`.
+2. Run the migration scripts in `db/migration/` in numerical order (V1 through V8).
+3. Run `db/scripts/seed_data.sql` to populate the database with demo data.
 
-## Project Status
-
-**Current milestone:** Commit 01 — Project initialization and charter.
-
-Further implementation details will be documented as development
-progresses.
-
-## Approved Proposal
-
-See `docs/proposal/approved-proposal.pdf`.
+## Academic Context
+Developed for the Database Development with PL/SQL course (2026-2027). 
