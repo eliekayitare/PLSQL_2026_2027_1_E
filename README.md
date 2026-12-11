@@ -35,7 +35,11 @@ all tests. Results are in `logs\`. Run it again any time to reset to a clean sta
 In SQL Developer connect as `SYS` (role **SYSDBA**, service `xepdb1`), open `sql/00_optional_sys_setup.sql`, press **F5**.
 
 **5. Use the system** – pick one:
-- **Web page:** `python web/app.py`, then open **http://127.0.0.1:5000**. Choose a user at the top right and an action on the left.
+- **Web page:** run this command
+```powershell
+$env:AGRI_DB_PASSWORD = "<your danny password>"
+.venv\Scripts\python.exe web\app.py```
+then open **http://127.0.0.1:5000**. Choose a user at the top right and an action on the left.
 - **SQL Developer:** open `sql/menu.sql` and press **F5**. Pop-ups ask for your user id, an option number and the details.
 
 Test users: **1** admin · **2** agricultural officer · **3**, **5** data entry · **4** inactive officer (always blocked).
