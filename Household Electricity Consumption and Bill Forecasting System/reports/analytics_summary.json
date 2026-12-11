@@ -1,0 +1,84 @@
+{
+  "data_source": "Kaggle CSV Dataset (15,000 rows)",
+  "row_count": 15000,
+  "unique_customers": 750,
+  "peak_hour": 21,
+  "peak_hour_avg_kwh": 2.4495,
+  "offpeak_hour": 16,
+  "offpeak_hour_avg_kwh": 1.7138,
+  "behavior_means": {
+    "High_Usage": 2.4499,
+    "Low_Usage": 1.2621,
+    "Moderate_Usage": 1.8926,
+    "Peak_Intensive_Usage": 3.3225
+  },
+  "ev_means": {
+    "0": 1.9414,
+    "1": 2.509
+  },
+  "solar_means": {
+    "0": 2.0164,
+    "1": 1.9183
+  },
+  "forecast_month": "2025-01",
+  "actual_eom_kwh": 1571.75,
+  "linear_reg_eom_kwh": 1583.24,
+  "moving_avg_eom_kwh": 1579.03,
+  "linear_reg_error_pct": 0.73,
+  "moving_avg_error_pct": 0.46,
+  "sample_customer_id": 10099,
+  "sample_projected_eom_kwh": 69.98,
+  "sample_projected_eom_bill_rwf": 13730.02,
+  "daily_spikes_over_40pct_count": 1735,
+  "top_5_spikes": [
+    {
+      "customer_id": 10284,
+      "date": "2026-01-21",
+      "electricity_consumption_kwh": 8.92,
+      "hist_moving_avg_kwh": 1.4454166666666666,
+      "pct_above": 517.1230902277314
+    },
+    {
+      "customer_id": 10020,
+      "date": "2025-04-26",
+      "electricity_consumption_kwh": 8.185,
+      "hist_moving_avg_kwh": 1.551,
+      "pct_above": 427.72404900064475
+    },
+    {
+      "customer_id": 10108,
+      "date": "2025-04-05",
+      "electricity_consumption_kwh": 9.379,
+      "hist_moving_avg_kwh": 1.9560000000000002,
+      "pct_above": 379.4989775051124
+    },
+    {
+      "customer_id": 10011,
+      "date": "2025-11-08",
+      "electricity_consumption_kwh": 7.203,
+      "hist_moving_avg_kwh": 1.5338333333333332,
+      "pct_above": 369.607736607628
+    },
+    {
+      "customer_id": 10296,
+      "date": "2026-04-22",
+      "electricity_consumption_kwh": 7.122,
+      "hist_moving_avg_kwh": 1.66,
+      "pct_above": 329.03614457831327
+    }
+  ],
+  "findings": [
+    [
+      "Finding 1 \u2014 Evening Peak & Behavior Concentration",
+      "Peak hourly average occurs at 21:00 (2.450 kWh) vs lowest at 16:00 (1.714 kWh). Peak_Intensive_Usage customers average 3.322 kWh/hr compared to 1.262 kWh/hr for Low_Usage."
+    ],
+    [
+      "Finding 2 \u2014 EV Ownership Drives Extreme Hourly Spikes & Tier-3 Jumps",
+      "EV-owning households average 2.509 kWh/hr vs 1.941 kWh/hr without EV (+29.2%), and 100% of hourly readings above 6.0 kWh (26 events, peaking at 9.379 kWh) come from EV charging."
+    ],
+    [
+      "Finding 3 \u2014 Seasonal & Solar Effects + Anomaly Frequency",
+      "Summer records the highest total demand (10,092.3 kWh) while Winter records the highest mean hourly demand (2.104 kWh/hr due to heating). Across the grid, 1735 daily events exceeded a household's historical moving average by more than 40%."
+    ]
+  ]
+}
