@@ -5,3 +5,18 @@ __pycache__/
 *.log
 data/raw/*
 data/processed/*
+
+# environment variables and secrets
+app/.env
+*.env
+
+# python cache files
+__pycache__/
+*.py[cod]
+
+# virtual environments
+.venv/
+venv/
+
+# editor configuration
+.vscode/
