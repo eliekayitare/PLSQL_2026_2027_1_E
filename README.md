@@ -38,7 +38,8 @@ In SQL Developer connect as `SYS` (role **SYSDBA**, service `xepdb1`), open `sql
 - **Web page:** run this command
 ```powershell
 $env:AGRI_DB_PASSWORD = "<your danny password>"
-.venv\Scripts\python.exe web\app.py```
+.venv\Scripts\python.exe web\app.py
+```
 then open **http://127.0.0.1:5000**. Choose a user at the top right and an action on the left.
 - **SQL Developer:** open `sql/menu.sql` and press **F5**. Pop-ups ask for your user id, an option number and the details.
 
