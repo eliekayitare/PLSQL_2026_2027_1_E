@@ -27,6 +27,7 @@ VALUES (SUPPLIER_SEQ.NEXTVAL, 'Rwanda Agro & Dairy Supply', 'Aline Mukamana', '+
 -- Shop Users (Owner & Cashier)
 INSERT INTO USERS (USER_ID, FULL_NAME, USERNAME, PASSWORD_HASH, ROLE)
 VALUES (USER_SEQ.NEXTVAL, 'Ornella Uwanyana', 'ornella_owner', 'hashed_pw_owner_123', 'Owner');
+Types
 
 INSERT INTO USERS (USER_ID, FULL_NAME, USERNAME, PASSWORD_HASH, ROLE)
 VALUES (USER_SEQ.NEXTVAL, 'Eric Nshimiyimana', 'eric_cashier', 'hashed_pw_cashier_123', 'Cashier');
