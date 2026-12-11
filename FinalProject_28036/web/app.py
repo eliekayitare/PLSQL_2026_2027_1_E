@@ -14,7 +14,7 @@ from flask import Flask, abort, redirect, render_template, request, session, url
 
 from import_data.staging import stage_sample
 
-from .ask_data import ask_project
+from .ask_data import NO_ANSWER, ask_project
 
 app = Flask(__name__)
 app.config.update(
@@ -107,44 +107,64 @@ def database_error(exc):
     return "Oracle could not complete the request. Check XEPDB1 and the project setup scripts."
 
 
-def question_facts(cursor, question):
-    """Retrieve only report facts the signed-in account can read."""
-    words = question.lower()
-    if any(word in words for word in ("follower", "username", "author")):
-        return []
+ASK_SCOPE = (
+    "I’m designed to help with this Social Engagement project, including tweets, "
+    "hashtags, engagement trends, and forecasts."
+)
+
+
+def route_question(question):
+    """Choose one Oracle report or a reply that needs no report."""
+    words = " ".join(re.findall(r"\w+", question.casefold()))
+    greeting = re.match(
+        r"^(good (?:morning|afternoon|evening|day)|(?:hello|hi|hey)(?: there)?|hiya|greetings)\b",
+        words,
+    )
+    if greeting:
+        words = words[greeting.end():].strip()
+    if re.fullmatch(r"how (?:are you(?: doing)?|s it going)(?: today)?", words):
+        return None, f"I’m doing well, thanks for asking! {ASK_SCOPE}"
+    if greeting and not words:
+        return None, f"{greeting[0].capitalize()}! {ASK_SCOPE}"
+    if re.search(r"\b(?:followers?|usernames?|authors?|who (?:posted|wrote|authored))\b", words):
+        return None, NO_ANSWER
     if "hashtag" in words and (
         "how many hashtags" in words or "total number of hashtags" in words
     ):
-        return []
+        return None, NO_ANSWER
 
     sources = (
-        (("hashtag",), "show_top_hashtags"),
-        (("forecast", "predict", "alert"), "show_forecasts"),
-        (("language",), "show_engagement_by_language"),
-        (("hour", "posting time"), "show_engagement_by_time"),
-        (("day", "daily", "trend"), "show_daily_engagement"),
-        (("tweet", "likes", "retweets", "replies"), "show_top_tweets"),
+        (r"hashtags?", "show_top_hashtags"),
+        (r"forecasts?|predictions?|predicted|alerts?", "show_forecasts"),
+        (r"languages?", "show_engagement_by_language"),
+        (r"posting times?|posting hours?", "show_engagement_by_time"),
+        (r"daily|engagement trends?", "show_daily_engagement"),
+        (r"tweets?|likes|retweets|replies|(?:top|best) posts?", "show_top_tweets"),
     )
-    selected = next(
-        (procedure for keywords, procedure in sources
-         if any(keyword in words for keyword in keywords)), None
-    )
-    methods = [selected] if selected else REPORTS
-    candidates = []
+    if re.search(r"\bhours?\b", words) and re.search(r"\b(?:engagement|post|posting)\b", words):
+        return "show_engagement_by_time", None
+    if re.search(r"\bdays?\b", words) and re.search(r"\b(?:engagement|post|posting)\b", words):
+        return "show_daily_engagement", None
+    for keywords, procedure in sources:
+        if re.search(rf"\b(?:{keywords})\b", words):
+            return procedure, None
+    if re.search(r"\bposts?\b", words) and "engagement" in words:
+        return "show_top_tweets", None
+    return None, f"Thanks for asking! {ASK_SCOPE}"
 
-    for procedure in methods:
-        title = REPORTS[procedure]
-        lines = [line for line in report_output(cursor, REPORT + procedure) if " | " in line]
-        if lines and procedure == "show_top_hashtags":
-            lines[0] = "First by combined likes and retweets: " + lines[0]
-        if lines and procedure == "show_daily_engagement":
-            # The daily report already includes rounded Oracle averages.
-            scores = [float(line.rsplit(": ", 1)[1].replace(",", ".")) for line in lines]
-            highest = max(scores)
-            peaks = [line for line, score in zip(lines, scores) if score == highest]
-            lines.insert(0, "Highest daily average in this sample: " + "; ".join(peaks))
-        candidates.extend((title, line) for line in lines)
-    return candidates
+
+def question_facts(cursor, procedure):
+    """Read the data rows from the selected Oracle report."""
+    lines = [line for line in report_output(cursor, REPORT + procedure) if " | " in line]
+    if lines and procedure == "show_top_hashtags":
+        lines[0] = "First by combined likes and retweets: " + lines[0]
+    if lines and procedure == "show_daily_engagement":
+        # The daily report already includes rounded Oracle averages.
+        scores = [float(line.rsplit(": ", 1)[1].replace(",", ".")) for line in lines]
+        highest = max(scores)
+        peaks = [line for line, score in zip(lines, scores) if score == highest]
+        lines.insert(0, "Highest daily average in this sample: " + "; ".join(peaks))
+    return [(REPORTS[procedure], line) for line in lines]
 
 
 @app.before_request
@@ -207,7 +227,11 @@ def dashboard():
                     if not question or len(question) > 400:
                         error = "Enter a question of up to 400 characters."
                     else:
-                        candidates = question_facts(cursor, question)
+                        procedure, reply = route_question(question)
+                        if procedure:
+                            candidates = question_facts(cursor, procedure)
+                        else:
+                            result = [reply]
                 elif action in ("stage", "stage_test"):
                     title = "Stage sample CSV"
                     test_mode = action == "stage_test"
@@ -254,4 +278,4 @@ def dashboard():
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=8000)
+    app.run(host="127.0.0.1", port=5001)
