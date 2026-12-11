@@ -1,0 +1,5 @@
+.env
+data/ml-100k/
+notebooks/.ipynb_checkpoints/
+__pycache__/
+*.log
