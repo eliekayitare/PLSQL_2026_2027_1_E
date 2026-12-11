@@ -1,0 +1,30 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+.streamlit/secrets.toml
+.ipynb_checkpoints/
+*:Zone.Identifier
+.env
+.env.*
+!.env.example
+
+# Python environment
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Confidential configuration
+.env
+.env.*
+!.env.example
+secrets.toml
+
+# Windows metadata
+*Zone.Identifier
+
+# Temporary files
+*.log
+*.tmp
