@@ -1,13 +1,7 @@
-Java compiled files
-*.class
-Private API keys and environment files
+# Keep credentials and local notebook checkpoints out of Git.
 .env
 .env.*
-Logs
-*.log
-Temporary files
-*.tmp
-*.bak
-IDE settings
-.idea/
-.vscode/
+!.env.example
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
