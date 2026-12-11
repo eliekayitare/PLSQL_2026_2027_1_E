@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+/import_data/tweets_ai_sample.csv
+# Local launcher state and process logs
+/.launcher/
