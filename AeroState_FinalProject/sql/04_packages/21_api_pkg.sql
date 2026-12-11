@@ -7,7 +7,7 @@
 --   3) does the work, 4) COMMITs and prints the result with DBMS_OUTPUT.
 -- The business rules themselves stay in the triggers (R5 close rule, audit,
 -- alert raising), so they also protect direct SQL, not only this package.
--- Needs: 05 (security), 07 (loader), 12 (audit) and triggers 14-19.
+-- Needs: 05 (security), 07 (loader), 12 (audit), triggers 14-19, 22 (views), 23 (forecast).
 -- Run first in SQL Developer:  SET SERVEROUTPUT ON
 -- =====================================================================
 CREATE OR REPLACE PACKAGE aerostate_api AS
@@ -46,6 +46,13 @@ CREATE OR REPLACE PACKAGE aerostate_api AS
 
   -- Any active user: print the worst OPEN alerts
   PROCEDURE show_open_alerts (p_username IN VARCHAR2, p_limit IN NUMBER DEFAULT 10);
+
+  -- ADMIN or CONTROLLER: re-run the forecast back-test (two methods) and forecast
+  -- the next p_days days with the better one (see 23_forecast_pkg.sql)
+  PROCEDURE run_forecast (p_username IN VARCHAR2, p_days IN NUMBER DEFAULT 7);
+
+  -- Any active user: print the method comparison and the latest forecast
+  PROCEDURE show_forecast (p_username IN VARCHAR2);
 
   -- Function: number of OPEN alerts (used by show_open_alerts, handy in SQL)
   FUNCTION count_open_alerts RETURN NUMBER;
@@ -180,6 +187,42 @@ CREATE OR REPLACE PACKAGE BODY aerostate_api AS
     COMMIT;
     DBMS_OUTPUT.PUT_LINE('User ' || p_target || ' is now ' || UPPER(p_status) || '.');
   END set_user_status;
+
+  PROCEDURE run_forecast (p_username IN VARCHAR2, p_days IN NUMBER DEFAULT 7) IS
+  BEGIN
+    -- Each forecast procedure checks the role itself (ADMIN or CONTROLLER)
+    aerostate_forecast.run_backtest(p_username);          -- compare the two methods
+    aerostate_forecast.forecast_next(p_username, p_days); -- forecast with the better one
+  END run_forecast;
+
+  PROCEDURE show_forecast (p_username IN VARCHAR2) IS
+    l_found BOOLEAN := FALSE;
+  BEGIN
+    aerostate_security.check_access(p_username, 'ADMIN,CONTROLLER,AGENT');
+
+    DBMS_OUTPUT.PUT_LINE('Method comparison (average error in points of delay rate):');
+    FOR m IN (SELECT method, days_tested, mae FROM v_forecast_accuracy ORDER BY rank_no) LOOP
+      DBMS_OUTPUT.PUT_LINE('  ' || RPAD(m.method, 12) || ' MAE ' || m.mae
+                           || ' over ' || m.days_tested || ' days');
+    END LOOP;
+
+    -- Forecast rows are the ones without an actual rate yet
+    FOR f IN (SELECT forecast_date, method, predicted_rate
+              FROM   delay_forecast
+              WHERE  route_id IS NULL AND actual_rate IS NULL
+              ORDER  BY forecast_date) LOOP
+      IF NOT l_found THEN
+        DBMS_OUTPUT.PUT_LINE('Forecast delay rate (' || f.method || '):');
+        l_found := TRUE;
+      END IF;
+      DBMS_OUTPUT.PUT_LINE('  ' || TO_CHAR(f.forecast_date, 'DY DD-MON-YYYY', 'NLS_DATE_LANGUAGE=ENGLISH')
+                           || '  ' || f.predicted_rate || '%');
+    END LOOP;
+
+    IF NOT l_found THEN
+      DBMS_OUTPUT.PUT_LINE('No forecast yet: an admin or controller must run run_forecast.');
+    END IF;
+  END show_forecast;
 
   FUNCTION count_open_alerts RETURN NUMBER IS
     l_count NUMBER;
