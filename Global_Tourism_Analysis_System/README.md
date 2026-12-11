@@ -2,12 +2,12 @@
 
 ## Project Information
 
-NAMES:MANZI Dickson 
-ID: 29863 
-Course INSY 8311 — Database Development with PL/SQL 
-Database Oracle Database 
-Application: Python and Streamlit 
-Git branch `29863_manzi_dickson_finalproject` 
+**NAMES:** MANZI Dickson  
+**ID:** 29863  
+**Course:** INSY 8311 — Database Development with PL/SQL  
+**Database:** Oracle Database  
+**Application:** Python and Streamlit  
+**Git branch:** `29863_manzi_dickson_finalproject`
 
 ## 1. Project Overview
 
@@ -220,16 +220,33 @@ These findings describe the loaded historical dataset, not current tourism condi
 ```text
 Global_Tourism_Analysis_System/
 ├── 01_Dataset/
+│   ├── Raw_Data/
+│   └── Cleaned_Data/
 ├── 03_SQL_PLSQL/
-├── 04_Application/
+│   ├── 01_create_tables.sql
+│   ├── 02_load_data.sql
+│   ├── 03_data_validation.sql
+│   ├── 04_data_processing.sql
+│   ├── 05_functions.sql
+│   ├── 06_procedures.sql
+│   ├── 07_triggers.sql
+│   ├── 08_packages.sql
+│   ├── 09_analytics.sql
+│   └── 10_predictions.sql
+├── 04_Application (python)/
+│   ├── ai_assistant.py
 │   ├── app.py
-│   ├── database.py
 │   ├── auth.py
-│   └── ai_assistant.py
+│   ├── create_users.py
+│   └── database.py
+├── 05_Screenshots/
+├── 06_Documentation/
 └── README.md
 ```
 
-This tree highlights the known core directories and application files rather than every repository file.
+The dataset directory contains raw and cleaned tourism data. The SQL directory contains database implementation scripts, the application directory contains Python source code, and the screenshots and documentation directories contain project evidence and documentation. The proposal PDF is stored separately at the repository root.
+
+Local credentials and generated Python cache files are intentionally excluded from this structure.
 
 ## 18. Installation and Execution
 
@@ -258,7 +275,7 @@ ollama serve
 If Ollama is already running, do not start a second server. Open a separate terminal at the project root and run:
 
 ```powershell
-python -m streamlit run 04_Application/app.py
+python -m streamlit run "04_Application (python)/app.py"
 ```
 
 Open the local URL printed by Streamlit (normally `http://localhost:8501`). Sign in using an existing authorized GTAS account. Passwords are intentionally not included in this public documentation.
