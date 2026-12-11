@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+.streamlit/secrets.toml
+
+*.log
+*.lst
+
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

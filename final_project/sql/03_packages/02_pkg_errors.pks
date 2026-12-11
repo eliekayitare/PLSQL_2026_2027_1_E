@@ -1,0 +1,40 @@
+CREATE OR REPLACE PACKAGE pkg_errors AS
+    e_inactive_user    EXCEPTION;
+    e_not_permitted    EXCEPTION;
+    e_wrong_site       EXCEPTION;
+    e_bad_login        EXCEPTION;
+    e_out_of_range     EXCEPTION;
+    e_session_closed   EXCEPTION;
+    e_out_of_sequence  EXCEPTION;
+    e_device_busy      EXCEPTION;
+    e_bad_input        EXCEPTION;
+    e_spoiled_sale     EXCEPTION;
+    e_needs_approval   EXCEPTION;
+    e_batch_closed     EXCEPTION;
+    e_reason_required  EXCEPTION;
+    e_alert_closed     EXCEPTION;
+    e_not_found        EXCEPTION;
+    e_ai_unavailable   EXCEPTION;
+    e_ai_unsafe_sql    EXCEPTION;
+    e_load_failed      EXCEPTION;
+
+    PRAGMA EXCEPTION_INIT(e_inactive_user,   -20001);
+    PRAGMA EXCEPTION_INIT(e_not_permitted,   -20002);
+    PRAGMA EXCEPTION_INIT(e_wrong_site,      -20003);
+    PRAGMA EXCEPTION_INIT(e_bad_login,       -20004);
+    PRAGMA EXCEPTION_INIT(e_out_of_range,    -20010);
+    PRAGMA EXCEPTION_INIT(e_session_closed,  -20011);
+    PRAGMA EXCEPTION_INIT(e_out_of_sequence, -20012);
+    PRAGMA EXCEPTION_INIT(e_device_busy,     -20013);
+    PRAGMA EXCEPTION_INIT(e_bad_input,       -20014);
+    PRAGMA EXCEPTION_INIT(e_spoiled_sale,    -20020);
+    PRAGMA EXCEPTION_INIT(e_needs_approval,  -20021);
+    PRAGMA EXCEPTION_INIT(e_batch_closed,    -20022);
+    PRAGMA EXCEPTION_INIT(e_reason_required, -20030);
+    PRAGMA EXCEPTION_INIT(e_alert_closed,    -20031);
+    PRAGMA EXCEPTION_INIT(e_not_found,       -20040);
+    PRAGMA EXCEPTION_INIT(e_ai_unavailable,  -20050);
+    PRAGMA EXCEPTION_INIT(e_ai_unsafe_sql,   -20051);
+    PRAGMA EXCEPTION_INIT(e_load_failed,     -20060);
+END pkg_errors;
+/
