@@ -55,9 +55,19 @@ urlpatterns = [
         name="api_admin_create_season",
     ),
     path(
+        "api/v1/admin/seasons/<str:season_code>/",
+        api.admin_rename_season,
+        name="api_admin_rename_season",
+    ),
+    path(
         "api/v1/admin/price-policies/",
         api.admin_set_price_policy,
         name="api_admin_set_price_policy",
+    ),
+    path(
+        "api/v1/admin/credit-risk-policy/",
+        api.admin_set_credit_risk_policy,
+        name="api_admin_set_credit_risk_policy",
     ),
     path(
         "api/v1/admin/users/<int:app_user_id>/",

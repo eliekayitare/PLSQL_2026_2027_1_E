@@ -116,13 +116,16 @@ def loan_application(request):
     commodities, _seasons = services.fetch_harvest_form_options(
         request.oracle_connection, principal.get("district_id")
     )
+    credit_profile = services.fetch_credit_profile(
+        request.oracle_connection, principal["farmer_id"]
+    )
     form = LoanApplicationForm(
         request.POST if request.method == "POST" else None,
         commodities=commodities,
     )
     if request.method == "POST" and form.is_valid():
         try:
-            loan_id = services.apply_for_loan(
+            loan_id, interest_rate = services.apply_for_loan(
                 request.oracle_connection,
                 principal,
                 form.cleaned_data,
@@ -138,10 +141,18 @@ def loan_application(request):
                     "The loan request could not be completed. Please try again later.",
                 )
         else:
-            messages.success(request, f"Loan application {loan_id} was submitted.")
+            messages.success(
+                request,
+                f"Loan application {loan_id} was submitted at a "
+                f"{interest_rate}% repayment-history rate.",
+            )
             return redirect("dashboard")
 
-    return render(request, "portal/loan_application.html", {"form": form})
+    return render(
+        request,
+        "portal/loan_application.html",
+        {"form": form, "credit_profile": credit_profile},
+    )
 
 
 @application_login_required

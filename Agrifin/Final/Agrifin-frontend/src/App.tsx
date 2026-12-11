@@ -16,11 +16,13 @@ import {
   LogOut,
   Menu,
   MessageCircle,
+  Moon,
   Search,
   ShieldCheck,
   ShoppingBag,
   SlidersHorizontal,
   Sprout,
+  Sun,
   TrendingUp,
   Users,
   Wheat,
@@ -77,6 +79,27 @@ interface HarvestSale {
   sold_at: string
 }
 
+interface CropPerformance {
+  commodity_name: string
+  harvest_count: Amount
+  harvested_quantity_kg: Amount
+  sold_quantity_kg: Amount
+  remaining_quantity_kg: Amount
+  gross_sales_rwf: Amount
+  realized_price_per_kg: Amount
+}
+
+interface SeasonPerformance {
+  season_code: string
+  season_start_date: string
+  season_end_date: string
+  harvest_count: Amount
+  harvested_quantity_kg: Amount
+  sold_quantity_kg: Amount
+  remaining_quantity_kg: Amount
+  gross_sales_rwf: Amount
+}
+
 interface Loan {
   loan_id: number
   farmer_id?: number
@@ -87,8 +110,27 @@ interface Loan {
   applied_at?: string
   approved_at?: string
   disbursed_at?: string
+  repayment_term_months?: number
   loan_purpose?: string
   target_commodity_name?: string
+}
+
+interface CreditProfile {
+  credit_score: Amount
+  recommended_interest_rate_pct: Amount
+  on_time_installments: Amount
+  late_installments: Amount
+  defaulted_installments: Amount
+}
+
+interface RepaymentInstallment {
+  loan_id: number
+  installment_number: number
+  due_date: string
+  expected_amount: Amount
+  amount_paid: Amount
+  outstanding_amount: Amount
+  installment_status: string
 }
 
 interface FarmerDashboard {
@@ -101,6 +143,10 @@ interface FarmerDashboard {
     gross_sales_rwf: Amount
     remaining_quantity_kg: Amount
   }
+  crop_performance?: CropPerformance[]
+  season_performance?: SeasonPerformance[]
+  credit_profile?: CreditProfile
+  repayment_schedule?: RepaymentInstallment[]
   recent_harvests: Harvest[]
   recent_loans: Loan[]
   recent_repayments: {
@@ -140,6 +186,12 @@ interface Analytics {
     average_price_rwf: Amount
     observation_count: Amount
   }[]
+  district_potato_comparison: {
+    month_label: string
+    district_name: string
+    median_price_rwf: Amount
+    observation_count: Amount
+  }[]
   province_prices: {
     province_name: string
     median_price_rwf: Amount
@@ -149,6 +201,20 @@ interface Analytics {
     flag_reason: string
     flagged_rows: Amount
   }[]
+  recent_price_deviations: {
+    deviation_count: Amount
+    latest_attempted_at: string | null
+  }
+}
+
+interface DistrictLoanPortfolio {
+  district_id: number
+  district_name: string
+  loan_count: Amount
+  approved_principal_rwf: Amount
+  outstanding_balance_rwf: Amount
+  defaulted_loan_count: Amount
+  disbursed_loan_default_rate_pct: Amount
 }
 
 interface AnalyticsCommodity {
@@ -202,6 +268,13 @@ interface AdminOptions {
     updated_at: string | null
   }[]
   seasons: { season_code: string; season_start_date: string; season_end_date: string }[]
+  credit_risk_policy: {
+    base_interest_rate_pct: Amount
+    late_payment_premium_pct: Amount
+    default_premium_pct: Amount
+    maximum_interest_rate_pct: Amount
+    grace_period_days: Amount
+  }
 }
 
 interface HarvestOptions {
@@ -252,12 +325,18 @@ const navigation: {
 ]
 
 function App() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
+    window.localStorage.getItem('agrifin-theme') === 'dark' ? 'dark' : 'light',
+  )
   const [principal, setPrincipal] = useState<Principal | null>(null)
   const [screen, setScreen] = useState<Screen>('dashboard')
   const [dashboard, setDashboard] = useState<
     FarmerDashboard | OfficerDashboard | AdminDashboard | null
   >(null)
   const [analytics, setAnalytics] = useState<Analytics | null>(null)
+  const [districtLoanPortfolio, setDistrictLoanPortfolio] = useState<
+    DistrictLoanPortfolio[] | null
+  >(null)
   const [analyticsCommodities, setAnalyticsCommodities] = useState<AnalyticsCommodity[]>([])
   const [analyticsCommodityId, setAnalyticsCommodityId] = useState(51)
   const [forecasts, setForecasts] = useState<Forecast[]>([])
@@ -276,78 +355,99 @@ function App() {
   const [assistantAnswer, setAssistantAnswer] = useState('')
   const [assistantQuestion, setAssistantQuestion] = useState('')
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    window.localStorage.setItem('agrifin-theme', theme)
+  }, [theme])
+
+  const toggleTheme = () =>
+    setTheme((currentTheme) => currentTheme === 'dark' ? 'light' : 'dark')
+
   const refresh = useCallback(async (user: Principal) => {
     setLoading(true)
     setError('')
-    try {
-      const [dashboardResponse, analyticsResponse, marketResponse] =
-        await Promise.all([
-          request<DashboardResponse<
-            FarmerDashboard | OfficerDashboard | AdminDashboard
-          >>('/api/v1/dashboard/'),
-          request<{
-            analytics: Analytics
-            forecasts: Forecast[]
-            commodities: AnalyticsCommodity[]
-            selected_commodity_id: number
-          }>(
-            '/api/v1/analytics/?commodity_id=51',
-          ),
-          request<{ markets: MarketPrice[] }>('/api/v1/markets/'),
-        ])
-      setDashboard(dashboardResponse.dashboard)
-      setAnalytics(analyticsResponse.analytics)
-      setForecasts(analyticsResponse.forecasts)
-      setAnalyticsCommodities(analyticsResponse.commodities)
-      setAnalyticsCommodityId(analyticsResponse.selected_commodity_id)
-      setMarkets(marketResponse.markets)
-
-      if (user.roles.includes('FARMER')) {
-        const [harvestData, loanData] = await Promise.all([
-          request<HarvestOptions>('/api/v1/farmer/harvests/'),
-          request<{ loans: Loan[] }>('/api/v1/farmer/loans/'),
-        ])
-        setHarvestOptions(harvestData)
-        setFarmerLoans(loanData.loans)
+    const failures: string[] = []
+    const load = async <T,>(
+      path: string,
+      onSuccess: (value: T) => void,
+    ): Promise<void> => {
+      try {
+        onSuccess(await request<T>(path))
+      } catch (requestError) {
+        failures.push(errorMessage(requestError))
       }
-
-      if (user.roles.includes('MARKET_OFFICER')) {
-        const queue = await request<{ queue: OfficerDashboard }>(
-          '/api/v1/officer/queue/',
-        )
-        setDashboard((current) =>
-          current && 'loan_summary' in current ? queue.queue : current,
-        )
-      }
-
-      if (
-        user.roles.includes('MARKET_OFFICER') ||
-        user.roles.includes('SYSTEM_ADMIN')
-      ) {
-        const paymentOptions = await request<{
-          disbursed_loans: DisbursedLoan[]
-        }>('/api/v1/repayment-options/')
-        setDisbursedLoans(paymentOptions.disbursed_loans)
-      }
-
-      if (user.roles.includes('SYSTEM_ADMIN')) {
-        const [usersData, approvedData] = await Promise.all([
-          request<{ users: AdminUser[]; options: AdminOptions }>(
-            '/api/v1/admin/users/',
-          ),
-          request<{ approved_loans: Loan[] }>(
-            '/api/v1/admin/approved-loans/',
-          ),
-        ])
-        setAdminUsers(usersData.users)
-        setAdminOptions(usersData.options)
-        setApprovedLoans(approvedData.approved_loans)
-      }
-    } catch (requestError) {
-      setError(errorMessage(requestError))
-    } finally {
-      setLoading(false)
     }
+
+    await Promise.all([
+      load<DashboardResponse<
+        FarmerDashboard | OfficerDashboard | AdminDashboard
+      >>('/api/v1/dashboard/', (response) =>
+        setDashboard(response.dashboard),
+      ),
+      load<{
+        analytics: Analytics
+        forecasts: Forecast[]
+        commodities: AnalyticsCommodity[]
+        selected_commodity_id: number
+        district_loan_portfolio?: DistrictLoanPortfolio[]
+      }>('/api/v1/analytics/?commodity_id=51', (response) => {
+        setAnalytics(response.analytics)
+        setDistrictLoanPortfolio(response.district_loan_portfolio ?? null)
+        setForecasts(response.forecasts)
+        setAnalyticsCommodities(response.commodities)
+        setAnalyticsCommodityId(response.selected_commodity_id)
+      }),
+      load<{ markets: MarketPrice[] }>('/api/v1/markets/', (response) =>
+        setMarkets(response.markets),
+      ),
+    ])
+
+    if (user.roles.includes('FARMER')) {
+      await Promise.all([
+        load<HarvestOptions>('/api/v1/farmer/harvests/', setHarvestOptions),
+        load<{ loans: Loan[] }>('/api/v1/farmer/loans/', (response) =>
+          setFarmerLoans(response.loans),
+        ),
+      ])
+    }
+
+    if (user.roles.includes('MARKET_OFFICER')) {
+      await load<{ queue: OfficerDashboard }>(
+        '/api/v1/officer/queue/',
+        (response) => setDashboard(response.queue),
+      )
+    }
+
+    if (
+      user.roles.includes('MARKET_OFFICER') ||
+      user.roles.includes('SYSTEM_ADMIN')
+    ) {
+      await load<{ disbursed_loans: DisbursedLoan[] }>(
+        '/api/v1/repayment-options/',
+        (response) => setDisbursedLoans(response.disbursed_loans),
+      )
+    }
+
+    if (user.roles.includes('SYSTEM_ADMIN')) {
+      await Promise.all([
+        load<{ users: AdminUser[]; options: AdminOptions }>(
+          '/api/v1/admin/users/',
+          (response) => {
+            setAdminUsers(response.users)
+            setAdminOptions(response.options)
+          },
+        ),
+        load<{ approved_loans: Loan[] }>(
+          '/api/v1/admin/approved-loans/',
+          (response) => setApprovedLoans(response.approved_loans),
+        ),
+      ])
+    }
+
+    if (failures.length) {
+      setError(`Some workspace data could not be loaded: ${[...new Set(failures)].join(' ')}`)
+    }
+    setLoading(false)
   }, [])
 
   async function selectAnalyticsCommodity(commodityId: number) {
@@ -476,6 +576,8 @@ function App() {
         error={error}
         working={working || loading}
         onSubmit={handleSignIn}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
     )
   }
@@ -567,6 +669,7 @@ function App() {
             <strong>{allowedNavigation.find((item) => item.key === screen)?.label ?? 'Overview'}</strong>
           </div>
           <div className="topbar-actions">
+            <ThemeToggle theme={theme} onToggle={toggleTheme} />
             <span className="live-indicator"><i /> Live system</span>
             <button className="icon-button" aria-label="Help" title="AgriFin help">
               <CircleHelp size={18} />
@@ -611,6 +714,7 @@ function App() {
           {screen === 'analytics' && (
             <AnalyticsPage
               analytics={analytics}
+              districtLoanPortfolio={districtLoanPortfolio}
               forecasts={forecasts}
               commodities={analyticsCommodities}
               selectedCommodityId={analyticsCommodityId}
@@ -705,8 +809,19 @@ function App() {
               onCreateSeason={(body) =>
                 perform('/api/v1/admin/seasons/', 'POST', body, 'Harvest season created.')
               }
+              onRenameSeason={(oldCode, newCode) =>
+                perform(
+                  `/api/v1/admin/seasons/${encodeURIComponent(oldCode)}/`,
+                  'PATCH',
+                  { season_code: newCode },
+                  'Season code updated; linked harvest records were preserved.',
+                )
+              }
               onSetPricePolicy={(body) =>
                 perform('/api/v1/admin/price-policies/', 'POST', body, 'Commodity price guide saved.')
+              }
+              onSetCreditRiskPolicy={(body) =>
+                perform('/api/v1/admin/credit-risk-policy/', 'PATCH', body, 'Credit-risk rules saved.')
               }
             />
           )}
@@ -739,14 +854,41 @@ function App() {
   )
 }
 
+function ThemeToggle({
+  theme,
+  onToggle,
+}: {
+  theme: 'light' | 'dark'
+  onToggle: () => void
+}) {
+  const nextTheme = theme === 'dark' ? 'light' : 'dark'
+
+  return (
+    <button
+      className="icon-button theme-toggle"
+      type="button"
+      aria-label={`Switch to ${nextTheme} mode`}
+      aria-pressed={theme === 'dark'}
+      title={`Switch to ${nextTheme} mode`}
+      onClick={onToggle}
+    >
+      {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+    </button>
+  )
+}
+
 function SignIn({
   error,
   working,
   onSubmit,
+  theme,
+  onToggleTheme,
 }: {
   error: string
   working: boolean
   onSubmit: (username: string, password: string) => Promise<void>
+  theme: 'light' | 'dark'
+  onToggleTheme: () => void
 }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -778,6 +920,7 @@ function SignIn({
         <small className="login-caption">SUPPORTING RWANDA’S AGRICULTURAL ECONOMY</small>
       </div>
       <div className="login-panel">
+        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
         <div className="login-form-wrap">
           <div className="login-mobile-brand"><span className="brand-icon"><Sprout size={20} /></span><strong>AgriFin</strong></div>
           <span className="eyebrow">WELCOME BACK</span>
@@ -872,10 +1015,52 @@ function DashboardPage({
           <div className="metrics-grid">
             <MetricCard icon={HandCoins} label="Loan ceiling" value={farmerData.max_loan == null ? '—' : money(farmerData.max_loan)} detail={farmerData.max_loan == null ? 'Two benchmarked seasons required' : '50% of benchmarked harvest value'} tone="green" />
             <MetricCard icon={Activity} label="Open loan requests" value={number(farmerData.active_loan_count)} detail={`${money(farmerData.active_loan_amount)} requested`} tone="blue" />
-            <MetricCard icon={Wheat} label="Harvest records" value={farmerData.recent_harvests?.length ?? 0} detail="Most recent records shown" tone="gold" />
+            <MetricCard icon={Wheat} label="Harvest records" value={(farmerData.crop_performance ?? []).reduce((total, crop) => total + Number(crop.harvest_count || 0), 0)} detail={`${farmerData.season_performance?.length ?? 0} recorded seasons`} tone="gold" />
             <MetricCard icon={ShoppingBag} label="Sales proceeds" value={money(farmerData.sales_summary?.gross_sales_rwf)} detail={`${number(farmerData.sales_summary?.sold_quantity_kg)} kg sold · ${number(farmerData.sales_summary?.remaining_quantity_kg)} kg remaining`} tone="green" />
             <MetricCard icon={Coins} label="Payments recorded" value={money(farmerData.total_repaid)} detail="Cumulative receipts, not an outstanding balance" tone="purple" />
           </div>
+          <section className="field-to-market">
+            <div className="field-to-market-heading">
+              <div>
+                <span className="field-to-market-eyebrow"><TrendingUp size={13} /> FIELD-TO-MARKET TRACKER</span>
+                <h2>See how each harvest turns into sales</h2>
+                <p>Follow recorded production, sales and unsold stock across your seasons.</p>
+              </div>
+              <div className="field-to-market-badge"><Activity size={15} /> Oracle-recorded activity</div>
+            </div>
+            <div className="field-to-market-grid">
+              <div className="season-performance">
+                <div className="insight-subheading">
+                  <div><strong>Season by season</strong><small>Harvested quantity compared with sold quantity</small></div>
+                  <div className="production-legend"><span><i className="legend-harvested" /> Harvested</span><span><i className="legend-sold" /> Sold</span></div>
+                </div>
+                <SeasonPerformanceChart rows={farmerData.season_performance ?? []} />
+              </div>
+              <div className="crop-performance">
+                <div className="insight-subheading">
+                  <div><strong>Crop scorecard</strong><small>Actual gross proceeds from recorded sales</small></div>
+                </div>
+                {(farmerData.crop_performance ?? []).length ? (farmerData.crop_performance ?? []).map((crop) => {
+                  const harvested = Number(crop.harvested_quantity_kg) || 0
+                  const sold = Number(crop.sold_quantity_kg) || 0
+                  const soldPercent = harvested > 0 ? Math.min((sold / harvested) * 100, 100) : 0
+                  return (
+                    <div className="crop-scorecard" key={crop.commodity_name}>
+                      <div className="crop-scorecard-heading"><strong>{crop.commodity_name}</strong><span>{number(crop.harvest_count)} harvests</span></div>
+                      <div className="crop-quantity-line"><span>{number(crop.sold_quantity_kg)} of {number(crop.harvested_quantity_kg)} kg sold</span><strong>{soldPercent.toFixed(0)}%</strong></div>
+                      <div className="crop-progress"><span style={{ width: `${soldPercent}%` }} /></div>
+                      <div className="crop-scorecard-footer">
+                        <span><small>Gross proceeds</small><strong>{money(crop.gross_sales_rwf)}</strong></span>
+                        <span><small>Still in stock</small><strong>{number(crop.remaining_quantity_kg)} kg</strong></span>
+                      </div>
+                      {crop.realized_price_per_kg != null && <div className="crop-realized-price">Average realized price <strong>{money(crop.realized_price_per_kg)} / kg</strong></div>}
+                    </div>
+                  )
+                }) : <div className="insight-empty"><Sprout size={19} /><span>Record your first harvest to build your crop scorecard.</span></div>}
+              </div>
+            </div>
+            <div className="field-to-market-note"><CircleHelp size={13} /> Gross proceeds reflect sales recorded in AgriFin; they are not net profit because farm expenses are not tracked here.</div>
+          </section>
           <div className="dashboard-grid">
             <section className="panel panel-span-two">
               <PanelHeading title="Recent harvest activity" subtitle="Your latest submissions and market benchmarks" action="View harvests" onAction={() => setScreen('harvests')} />
@@ -997,6 +1182,7 @@ function MarketsPage({ markets, forecasts }: { markets: MarketPrice[]; forecasts
 
 function AnalyticsPage({
   analytics,
+  districtLoanPortfolio,
   forecasts,
   commodities,
   selectedCommodityId,
@@ -1004,6 +1190,7 @@ function AnalyticsPage({
   onCommodityChange,
 }: {
   analytics: Analytics | null
+  districtLoanPortfolio: DistrictLoanPortfolio[] | null
   forecasts: Forecast[]
   commodities: AnalyticsCommodity[]
   selectedCommodityId: number
@@ -1043,6 +1230,10 @@ function AnalyticsPage({
           <PanelHeading title="Provincial price comparison" subtitle={`${selectedCommodity?.commodity_name ?? 'Selected commodity'} · latest month`} />
           <ProvinceBars points={analytics?.province_prices ?? []} />
         </section>
+        <section className="panel panel-span-two">
+          <PanelHeading title="Irish potato prices: Musanze vs Huye" subtitle="Monthly WFP retail medians · RWF per kg" />
+          <DistrictPriceComparison points={analytics?.district_potato_comparison ?? []} />
+        </section>
         <section className="panel">
           <PanelHeading title="Maize price forecast" subtitle="Latest persisted maize-model predictions; historical crop trends are shown separately" />
           {forecasts.slice(0, 5).map((item, index) => (
@@ -1063,6 +1254,59 @@ function AnalyticsPage({
             {!analytics?.outlier_summary?.length && <EmptyRows text="No outlier summary rows are available." />}
           </div>
         </section>
+        <section className="panel">
+          <PanelHeading title="Harvest price checks" subtitle="Listings outside the WFP benchmark tolerance · last 30 days" />
+          <div className="quality-card deviation-summary">
+            <span>WFP-band rejections</span>
+            <strong>{number(analytics?.recent_price_deviations?.deviation_count)}</strong>
+          </div>
+          <p className="chart-footnote">
+            {analytics?.recent_price_deviations?.latest_attempted_at
+              ? `Most recent attempt: ${day(analytics.recent_price_deviations.latest_attempted_at)}`
+              : 'No WFP-band rejections recorded in this period.'}
+          </p>
+        </section>
+        {districtLoanPortfolio !== null && (
+          <section className="panel panel-span-two">
+            <PanelHeading
+              title="District loan portfolio"
+              subtitle="Approved principal and outstanding balances by farmer district; default rate uses disbursed loans only."
+            />
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>District</th>
+                    <th>Loans</th>
+                    <th>Approved principal</th>
+                    <th>Outstanding balance</th>
+                    <th>Defaulted loans</th>
+                    <th>Default rate</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {districtLoanPortfolio.map((row) => (
+                    <tr key={row.district_id}>
+                      <td><strong>{row.district_name}</strong></td>
+                      <td>{number(row.loan_count)}</td>
+                      <td className="money-cell">{money(row.approved_principal_rwf)}</td>
+                      <td className="money-cell">{money(row.outstanding_balance_rwf)}</td>
+                      <td>{number(row.defaulted_loan_count)}</td>
+                      <td>
+                        {row.disbursed_loan_default_rate_pct == null
+                          ? '—'
+                          : `${number(row.disbursed_loan_default_rate_pct)}%`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!districtLoanPortfolio.length && (
+                <EmptyRows text="No district loan portfolio data is available." />
+              )}
+            </div>
+          </section>
+        )}
       </div>
     </>
   )
@@ -1185,36 +1429,49 @@ function LoansPage({
   working: boolean
   onApply: (body: Record<string, unknown>) => Promise<void>
 }) {
+  const [requestAmount, setRequestAmount] = useState('')
+  const [repaymentTerm, setRepaymentTerm] = useState('12')
+  const recommendedRate = Number(
+    dashboard?.credit_profile?.recommended_interest_rate_pct ?? 0,
+  )
+  const estimatedInstallment = requestAmount
+    ? Number(requestAmount) * (1 + recommendedRate / 100) / Number(repaymentTerm)
+    : null
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     void onApply({
       amount: form.get('amount'),
-      interest_rate: form.get('interest_rate'),
       purpose: form.get('purpose'),
       target_commodity_id: form.get('target_commodity_id'),
+      repayment_term_months: form.get('repayment_term_months'),
     })
     event.currentTarget.reset()
+    setRequestAmount('')
+    setRepaymentTerm('12')
   }
 
   return (
     <>
       <PageTitle eyebrow="RESPONSIBLE CREDIT" title="Loan applications" subtitle="Explain the planned use and crop so staff can assess your request alongside verified harvests, actual sales and repayment receipts." />
       <div className="metrics-grid metrics-three">
-        <MetricCard icon={HandCoins} label="Current loan ceiling" value={dashboard?.max_loan == null ? 'Not available' : money(dashboard.max_loan)} detail="PL/SQL BR3 limit from two latest seasons' benchmarked harvests; not an ML credit decision" tone="green" />
+        <MetricCard icon={ShieldCheck} label="Repayment profile score" value={number(dashboard?.credit_profile?.credit_score)} detail={`${number(dashboard?.credit_profile?.on_time_installments)} on-time · ${number(dashboard?.credit_profile?.late_installments)} late · ${number(dashboard?.credit_profile?.defaulted_installments)} defaulted installments`} tone="green" />
         <MetricCard icon={Activity} label="Active requests" value={number(dashboard?.active_loan_count)} detail={`${money(dashboard?.active_loan_amount)} requested`} tone="blue" />
-        <MetricCard icon={Coins} label="Receipts recorded" value={money(dashboard?.total_repaid)} detail="Payment history only; no interest schedule is configured" tone="gold" />
+        <MetricCard icon={HandCoins} label="Current loan ceiling" value={dashboard?.max_loan == null ? 'Not available' : money(dashboard.max_loan)} detail="PL/SQL BR3 limit from two latest seasons' benchmarked harvests" tone="gold" />
       </div>
       <div className="dashboard-grid">
         <section className="panel">
           <PanelHeading title="Start an application" subtitle="The PL/SQL cap remains the hard limit; staff make the governed decision" />
           {dashboard?.max_loan == null && <div className="alert alert-warning">A loan ceiling is not available yet. Two configured seasons of benchmarked harvest history are required.</div>}
           <form className="stack-form" onSubmit={submit}>
-            <label>Requested amount (RWF)<input name="amount" type="number" min="0.01" step="0.01" required placeholder="Enter amount" /></label>
-            <label>Interest rate (%)<input name="interest_rate" type="number" min="0" max="15" step="0.01" required placeholder="Maximum 15%" /></label>
+            <label>Requested amount (RWF)<input name="amount" type="number" min="0.01" step="0.01" required placeholder="Enter amount" value={requestAmount} onChange={(event) => setRequestAmount(event.target.value)} /></label>
+            <label>Repayment term<select name="repayment_term_months" value={repaymentTerm} onChange={(event) => setRepaymentTerm(event.target.value)}>{[3, 6, 9, 12, 18, 24, 36].map((months) => <option value={months} key={months}>{months} months</option>)}</select></label>
             <label>What will the loan fund?<textarea name="purpose" minLength={10} maxLength={1000} required placeholder="For example: seed, fertilizer, and land preparation for the next bean season." /></label>
             <label>Crop planned for the next season<select name="target_commodity_id" required defaultValue=""><option value="" disabled>Select a comparable crop</option>{commodities.map((item) => <option value={item.commodity_id} key={item.commodity_id}>{item.commodity_name}</option>)}</select></label>
-            <div className="form-hint"><ShieldCheck size={16} />BR1, BR3 and BR4 are enforced by the database package and triggers.</div>
+            <div className="form-hint"><ShieldCheck size={16} />Recommended rate: {number(dashboard?.credit_profile?.recommended_interest_rate_pct)}%. PL/SQL calculates the final rate from repayment history, with a configurable cap no higher than 15%.</div>
+            {estimatedInstallment !== null && <div className="form-hint"><Coins size={16} />Estimated installment: {money(estimatedInstallment)} RWF × {repaymentTerm} months. This uses flat interest and is recalculated by the database.</div>}
+            <div className="form-hint"><ShieldCheck size={16} />Receipts recorded: {money(dashboard?.total_repaid)} RWF · credit score is a transparent rules-based prototype, not a machine-learning or real lending decision.</div>
             <button className="button button-primary" type="submit" disabled={working || dashboard?.max_loan == null}>{working ? 'Submitting…' : 'Submit application'}</button>
           </form>
         </section>
@@ -1231,6 +1488,13 @@ function LoansPage({
       <section className="panel">
         <PanelHeading title="My loan history" subtitle="Status is driven by the Oracle workflow" />
         <LoanTable rows={loans} empty="No loan applications are linked to your account." />
+      </section>
+      <section className="panel">
+        <PanelHeading title="Repayment schedule" subtitle="Installments are allocated to the earliest outstanding due date" />
+        <div className="table-scroll"><table><thead><tr><th>Loan</th><th>Installment</th><th>Due</th><th>Expected</th><th>Paid</th><th>Remaining</th><th>Status</th></tr></thead><tbody>
+          {(dashboard?.repayment_schedule ?? []).map((installment) => <tr key={`${installment.loan_id}-${installment.installment_number}`}><td>#{installment.loan_id}</td><td>{installment.installment_number}</td><td>{day(installment.due_date)}</td><td>{money(installment.expected_amount)}</td><td>{money(installment.amount_paid)}</td><td>{money(installment.outstanding_amount)}</td><td><StatusPill value={installment.installment_status} /></td></tr>)}
+          {(dashboard?.repayment_schedule ?? []).length === 0 && <tr><td colSpan={7} className="empty-cell">No repayment schedule is available yet.</td></tr>}
+        </tbody></table></div>
       </section>
     </>
   )
@@ -1439,12 +1703,16 @@ function AdminPoliciesPage({
   options,
   working,
   onCreateSeason,
+  onRenameSeason,
   onSetPricePolicy,
+  onSetCreditRiskPolicy,
 }: {
   options: AdminOptions | null
   working: boolean
   onCreateSeason: (body: Record<string, unknown>) => Promise<void>
+  onRenameSeason: (oldCode: string, newCode: string) => Promise<void>
   onSetPricePolicy: (body: Record<string, unknown>) => Promise<void>
+  onSetCreditRiskPolicy: (body: Record<string, unknown>) => Promise<void>
 }) {
   const [commodityId, setCommodityId] = useState(
     String(options?.commodities[0]?.commodity_id ?? ''),
@@ -1486,9 +1754,21 @@ function AdminPoliciesPage({
     })
   }
 
+  function saveCreditRiskPolicy(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    void onSetCreditRiskPolicy({
+      base_interest_rate_pct: form.get('base_interest_rate_pct'),
+      late_payment_premium_pct: form.get('late_payment_premium_pct'),
+      default_premium_pct: form.get('default_premium_pct'),
+      maximum_interest_rate_pct: form.get('maximum_interest_rate_pct'),
+      grace_period_days: form.get('grace_period_days'),
+    })
+  }
+
   return (
     <>
-      <PageTitle eyebrow="ADMINISTRATOR CONTROLS" title="Seasons & price guides" subtitle="Configure the active harvest season and publish transparent per-kg commodity guidance. Actual sale prices remain recorded as received." />
+      <PageTitle eyebrow="ADMINISTRATOR CONTROLS" title="Seasons, prices & credit rules" subtitle="Configure harvest seasons, transparent commodity guidance, and the explainable repayment-history policy." />
       <div className="dashboard-grid">
         <section className="panel">
           <PanelHeading title="Configure a harvest season" subtitle="A season is selectable when today's date is inside its configured range" />
@@ -1498,8 +1778,11 @@ function AdminPoliciesPage({
             <label>End date<input name="end_date" type="date" required /></label>
             <button className="button button-primary" type="submit" disabled={working}>Create season</button>
           </form>
-          <div className="table-scroll"><table><thead><tr><th>Season</th><th>Start</th><th>End</th></tr></thead><tbody>
-            {(options?.seasons ?? []).map((season) => <tr key={season.season_code}><td><strong>{season.season_code}</strong></td><td>{day(season.season_start_date)}</td><td>{day(season.season_end_date)}</td></tr>)}
+          <div className="table-scroll"><table><thead><tr><th>Season</th><th>Start</th><th>End</th><th>Actions</th></tr></thead><tbody>
+            {(options?.seasons ?? []).map((season) => <tr key={season.season_code}><td><strong>{season.season_code}</strong></td><td>{day(season.season_start_date)}</td><td>{day(season.season_end_date)}</td><td><button className="button button-small button-outline" disabled={working} onClick={() => {
+              const nextCode = window.prompt('Enter the professional season code (up to 20 letters, numbers, dots, underscores or hyphens).', season.season_code)
+              if (nextCode && nextCode.trim() !== season.season_code) void onRenameSeason(season.season_code, nextCode.trim())
+            }}>Rename code</button></td></tr>)}
           </tbody></table>{!options?.seasons.length && <EmptyRows text="No configured seasons." />}</div>
         </section>
         <section className="panel">
@@ -1521,6 +1804,22 @@ function AdminPoliciesPage({
         <div className="table-scroll"><table><thead><tr><th>Commodity</th><th>Minimum</th><th>Agreed</th><th>Maximum</th><th>Updated by</th></tr></thead><tbody>
           {(options?.commodities ?? []).filter((item) => item.agreed_price_rwf != null).map((item) => <tr key={item.commodity_id}><td><strong>{item.commodity_name}</strong></td><td>{money(item.minimum_price_rwf)}</td><td>{money(item.agreed_price_rwf)}</td><td>{money(item.maximum_price_rwf)}</td><td>{item.updated_by ?? '—'} · {day(item.updated_at)}</td></tr>)}
         </tbody></table>{!options?.commodities.some((item) => item.agreed_price_rwf != null) && <EmptyRows text="No admin-set price ranges yet; the existing WFP tolerance remains active." />}</div>
+      </section>
+      <section className="panel">
+        <PanelHeading title="Configure repayment-history credit rules" subtitle="PL/SQL applies these settings consistently to future applications" />
+        <form className="stack-form" onSubmit={saveCreditRiskPolicy}>
+          <div className="form-two-col">
+            <label>Base interest rate (%)<input name="base_interest_rate_pct" type="number" min="0" max="15" step="0.01" required defaultValue={options?.credit_risk_policy?.base_interest_rate_pct ?? 8} /></label>
+            <label>Premium per late installment (%)<input name="late_payment_premium_pct" type="number" min="0" max="15" step="0.01" required defaultValue={options?.credit_risk_policy?.late_payment_premium_pct ?? 0.5} /></label>
+          </div>
+          <div className="form-two-col">
+            <label>Premium per defaulted installment (%)<input name="default_premium_pct" type="number" min="0" max="15" step="0.01" required defaultValue={options?.credit_risk_policy?.default_premium_pct ?? 2} /></label>
+            <label>Maximum interest rate (%)<input name="maximum_interest_rate_pct" type="number" min="0" max="15" step="0.01" required defaultValue={options?.credit_risk_policy?.maximum_interest_rate_pct ?? 15} /></label>
+          </div>
+          <label>Grace period before default (days)<input name="grace_period_days" type="number" min="0" max="180" step="1" required defaultValue={options?.credit_risk_policy?.grace_period_days ?? 30} /></label>
+          <button className="button button-primary" type="submit" disabled={working}>Save credit-risk policy</button>
+        </form>
+        <div className="notice-card"><ShieldCheck size={18} /><div><strong>Transparent prototype rules</strong><span>Credit score starts at 650, then changes by +10 for each on-time installment, −15 for each late installment, and −50 for each installment unpaid beyond the grace period. The loan rate adds configured late/default premiums to the base and never exceeds the configured cap (at most 15%). This is not a machine-learning or real lending decision.</span></div></div>
       </section>
     </>
   )
@@ -1634,6 +1933,49 @@ function AssistantPage({
 
 function Suggestion({ text, onClick }: { text: string; onClick: (value: string) => void }) {
   return <button className="suggestion" onClick={() => onClick(text)}>{text}<ArrowRight size={15} /></button>
+}
+
+function SeasonPerformanceChart({ rows }: { rows: SeasonPerformance[] }) {
+  if (!rows.length) {
+    return <div className="insight-empty"><Activity size={19} /><span>Season performance will appear when harvests are recorded.</span></div>
+  }
+
+  const maximumHarvest = Math.max(
+    ...rows.map((row) => Number(row.harvested_quantity_kg) || 0),
+    1,
+  )
+  const sequenceByYear = new Map<string, number>()
+  const seasonLabels = rows.map((row) => {
+    const year = row.season_start_date.slice(0, 4)
+    const sequence = (sequenceByYear.get(year) ?? 0) + 1
+    sequenceByYear.set(year, sequence)
+    return /^(DEMO|PROFILE)-/i.test(row.season_code)
+      ? `${year} · Season ${sequence}`
+      : row.season_code
+  })
+
+  return (
+    <div className="season-chart">
+      {rows.map((row, index) => {
+        const harvested = Math.max(Number(row.harvested_quantity_kg) || 0, 0)
+        const sold = Math.min(Math.max(Number(row.sold_quantity_kg) || 0, 0), harvested)
+        const harvestWidth = Math.max((harvested / maximumHarvest) * 100, harvested ? 2 : 0)
+        const soldWidth = harvested ? (sold / harvested) * 100 : 0
+        const label = seasonLabels[index] ?? row.season_code
+        return (
+          <div className="season-chart-row" key={row.season_code}>
+            <div className="season-chart-label"><strong>{label}</strong><small>{day(row.season_start_date)}</small></div>
+            <div className="season-chart-track" role="img" aria-label={`${label}: ${number(row.harvested_quantity_kg)} kilograms harvested, ${number(row.sold_quantity_kg)} kilograms sold`}>
+              <span className="season-chart-harvested" style={{ width: `${harvestWidth}%` }}>
+                <span className="season-chart-sold" style={{ width: `${soldWidth}%` }} />
+              </span>
+            </div>
+            <div className="season-chart-values"><strong>{number(row.harvested_quantity_kg)} kg</strong><small>{number(row.sold_quantity_kg)} sold</small></div>
+          </div>
+        )
+      })}
+    </div>
+  )
 }
 
 function MetricCard({
@@ -1752,6 +2094,77 @@ function ProvinceBars({ points }: { points: Analytics['province_prices'] }) {
   const max = Math.max(...points.map((point) => Number(point.median_price_rwf ?? 0)), 1)
   if (!points.length) return <EmptyRows text="No provincial prices are available." />
   return <div className="province-bars">{points.slice(0, 8).map((point) => <div className="province-row" key={point.province_name}><div><span>{point.province_name}</span><strong>{money(point.median_price_rwf)}</strong></div><div className="bar-track"><span style={{ width: `${Math.max((Number(point.median_price_rwf ?? 0) / max) * 100, 4)}%` }} /></div></div>)}</div>
+}
+
+function DistrictPriceComparison({ points }: { points: Analytics['district_potato_comparison'] }) {
+  const months = [...new Set(points.map((point) => point.month_label))].sort()
+  const series = [
+    { key: 'MUSANZE', label: 'Musanze', color: '#278451' },
+    { key: 'HUYE', label: 'Huye', color: '#db8b32' },
+  ].map((district) => ({
+    ...district,
+    points: points
+      .filter((point) => point.district_name.toUpperCase() === district.key)
+      .filter((point) => Number.isFinite(Number(point.median_price_rwf))),
+  }))
+  const values = series.flatMap((district) => district.points.map((point) => Number(point.median_price_rwf)))
+  if (!months.length || !values.length) {
+    return <EmptyRows text="No Irish potato observations are available for Musanze or Huye." />
+  }
+
+  const width = 720
+  const height = 190
+  const padding = 22
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const range = max - min || 1
+  const monthIndex = new Map(months.map((month, index) => [month, index]))
+  const coordinate = (month: string, value: Amount) => {
+    const index = monthIndex.get(month) ?? 0
+    const x = padding + (index / Math.max(months.length - 1, 1)) * (width - padding * 2)
+    const y = height - padding - ((Number(value) - min) / range) * (height - padding * 2)
+    return `${x},${y}`
+  }
+  const labels = months.filter((_, index) =>
+    index % Math.max(Math.ceil(months.length / 6), 1) === 0 || index === months.length - 1,
+  )
+
+  return (
+    <div className="chart-wrap">
+      <div className="chart-topline">
+        <span>RWF {money(min)} – {money(max)}</span>
+        <span>{months.length} months · Irish potato retail</span>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Monthly Irish potato median price comparison for Musanze and Huye">
+        {series.map((district) => (
+          <g key={district.key}>
+            <polyline
+              points={district.points.map((point) => coordinate(point.month_label, point.median_price_rwf)).join(' ')}
+              fill="none"
+              stroke={district.color}
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {district.points.map((point) => {
+              const [cx, cy] = coordinate(point.month_label, point.median_price_rwf).split(',')
+              return (
+                <circle key={`${district.key}-${point.month_label}`} cx={cx} cy={cy} r="3" fill="#fff" stroke={district.color} strokeWidth="2">
+                  <title>{`${district.label} · ${point.month_label}: ${money(point.median_price_rwf)}`}</title>
+                </circle>
+              )
+            })}
+          </g>
+        ))}
+      </svg>
+      <div className="chart-labels">{labels.map((month) => <span key={month}>{month}</span>)}</div>
+      <div className="chart-footnote">
+        {series.map((district) => (
+          <span key={district.key}><i className="legend-dot" style={{ backgroundColor: district.color }} />{district.label}</span>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 function JourneyStep({ number: stepNumber, title, text }: { number: string; title: string; text: string }) {

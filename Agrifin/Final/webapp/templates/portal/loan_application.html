@@ -7,7 +7,15 @@
     <div class="mt-3 mb-4">
       <span class="eyebrow">FARMER FINANCE</span>
       <h1 class="h2 fw-bold mt-2">Apply for a loan</h1>
-      <p class="text-secondary">Your request is checked against your active farmer status, benchmarked harvest history, and the 15% interest-rate ceiling.</p>
+      <p class="text-secondary">Your request is checked against your active farmer status and benchmarked harvest history. The system calculates a repayment-history rate and creates a monthly installment schedule if staff disburse the loan.</p>
+    </div>
+    <div class="alert alert-success">
+      <strong>Current recommended interest rate:</strong>
+      {{ credit_profile.recommended_interest_rate_pct|floatformat:2 }}%
+      <span class="d-block small mt-1">
+        Indicative only. The database recalculates the final rate when you submit,
+        using your repayment history and the current administrator-set policy.
+      </span>
     </div>
     <div class="card app-card border-0">
       <div class="card-body p-4 p-lg-5">
@@ -22,7 +30,7 @@
             {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
           </div>
           {% endfor %}
-          <div class="rule-note mb-4"><strong>Important:</strong> The final eligible amount is calculated by the database from your harvests in the two latest configured seasons.</div>
+          <div class="rule-note mb-4"><strong>Important:</strong> The final eligible amount is calculated by the database from your harvests in the two latest configured seasons. Rates are capped at the administrator-configured limit, which cannot exceed 15%.</div>
           <button class="btn btn-success btn-lg" type="submit">Submit application</button>
         </form>
       </div>

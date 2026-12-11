@@ -20,78 +20,111 @@ from ai_assistant.ai_chatbot import (
     chat,
     generate_query,
     get_ai_connection,
+    read_database_schema,
     validate_generated_sql,
 )
 
 
 ALLOWED_OBJECTS = frozenset(
-    {"FARMERS", "HARVESTS", "LOANS", "REPAYMENTS", "FOOD_PRICES"}
+    {
+        "V_AI_BUSINESS_RULES",
+        "V_AI_DISTRICT_LOAN_PORTFOLIO",
+        "V_AI_FARMER_ELIGIBILITY",
+        "V_AI_FOOD_PRICES",
+        "V_AI_MARKETS",
+        "V_AI_MARKET_INTELLIGENCE",
+        "V_AI_MAIZE_PREDICTIONS",
+        "V_AI_SCREENING_SUMMARY",
+    }
 )
 SCHEMA = DatabaseSchema(
     owner="LECTURER",
     object_names=ALLOWED_OBJECTS,
     description=(
-        "LECTURER.FARMERS (FARMER_ID NUMBER, NAME VARCHAR2)\n"
-        "LECTURER.HARVESTS (FARMER_ID NUMBER, QUANTITY_KG NUMBER)\n"
-        "LECTURER.LOANS (FARMER_ID NUMBER, AMOUNT NUMBER)\n"
-        "LECTURER.REPAYMENTS (LOAN_ID NUMBER, AMOUNT_PAID NUMBER)"
+        "LECTURER.V_AI_FOOD_PRICES "
+        "(PROVINCE_NAME VARCHAR2, COMMODITY_NAME VARCHAR2, MEDIAN_PRICE_RWF NUMBER)\n"
+        "LECTURER.V_AI_MARKETS "
+        "(PROVINCE_NAME VARCHAR2, REGISTERED_MARKET_COUNT NUMBER)\n"
+        "LECTURER.V_AI_FARMER_ELIGIBILITY "
+        "(FARMER_TOKEN VARCHAR2, INDICATIVE_MAX_LOAN_RWF NUMBER)"
     ),
 )
 
 
 class GeneratedSqlValidationTests(unittest.TestCase):
+    def test_schema_metadata_is_restricted_to_curated_views(self) -> None:
+        class FakeCursor:
+            sql = ""
+
+            def execute(self, sql, _parameters):
+                self.sql = sql
+
+            def fetchall(self):
+                return [
+                    ("V_AI_MARKETS", "PROVINCE_NAME", "VARCHAR2", "N"),
+                    ("MARKETS", "MARKET_ID", "NUMBER", "N"),
+                ]
+
+        cursor = FakeCursor()
+        schema = read_database_schema(cursor, "LECTURER")
+
+        self.assertIn("'V_AI_MARKETS'", cursor.sql)
+        self.assertNotIn("'MARKETS'", cursor.sql)
+        self.assertEqual(schema.object_names, {"V_AI_MARKETS"})
+        self.assertNotIn("LECTURER.MARKETS", schema.description)
+
     def test_accepts_multi_table_history_query_with_cte(self) -> None:
         sql = """
-        WITH repayment_totals AS (
-            SELECT l.farmer_id, SUM(r.amount_paid) AS total_repaid
-            FROM LECTURER.LOANS l
-            JOIN LECTURER.REPAYMENTS r ON r.loan_id = l.loan_id
-            GROUP BY l.farmer_id
+        WITH price_summary AS (
+            SELECT province_name, SUM(observation_count) AS price_observations
+            FROM LECTURER.V_AI_FOOD_PRICES
+            GROUP BY province_name
         )
-        SELECT f.name, SUM(h.quantity_kg) AS total_harvest_kg,
-               SUM(l.amount) AS loan_principal,
-               NVL(rt.total_repaid, 0) AS total_repaid
-        FROM LECTURER.FARMERS f
-        LEFT JOIN LECTURER.HARVESTS h ON h.farmer_id = f.farmer_id
-        LEFT JOIN LECTURER.LOANS l ON l.farmer_id = f.farmer_id
-        LEFT JOIN repayment_totals rt ON rt.farmer_id = f.farmer_id
-        GROUP BY f.name, rt.total_repaid
+        SELECT p.province_name, p.price_observations,
+               m.registered_market_count
+        FROM price_summary p
+        JOIN LECTURER.V_AI_MARKETS m ON m.province_name = p.province_name
         """
 
         validated = validate_generated_sql(sql, "LECTURER", ALLOWED_OBJECTS)
 
-        self.assertIn("LECTURER.FARMERS", validated)
-        self.assertIn("LECTURER.REPAYMENTS", validated)
+        self.assertIn("LECTURER.V_AI_FOOD_PRICES", validated)
+        self.assertIn("LECTURER.V_AI_MARKETS", validated)
 
     def test_rejects_dml_and_ddl(self) -> None:
         for sql in (
-            "DELETE FROM LECTURER.FARMERS",
-            "UPDATE LECTURER.FARMERS SET status = 'INACTIVE'",
-            "DROP TABLE LECTURER.FARMERS",
+            "DELETE FROM LECTURER.V_AI_FARMER_ELIGIBILITY",
+            "UPDATE LECTURER.V_AI_FOOD_PRICES SET median_price_rwf = 0",
+            "DROP TABLE LECTURER.V_AI_FOOD_PRICES",
         ):
             with self.subTest(sql=sql), self.assertRaises(ValueError):
                 validate_generated_sql(sql, "LECTURER", ALLOWED_OBJECTS)
 
     def test_rejects_multiple_statements(self) -> None:
-        sql = "SELECT name FROM LECTURER.FARMERS; DELETE FROM LECTURER.FARMERS"
+        sql = (
+            "SELECT province_name FROM LECTURER.V_AI_MARKETS; "
+            "DELETE FROM LECTURER.V_AI_MARKETS"
+        )
 
         with self.assertRaisesRegex(ValueError, "forbidden construct"):
             validate_generated_sql(sql, "LECTURER", ALLOWED_OBJECTS)
 
     def test_qualifies_allowlisted_unqualified_tables(self) -> None:
         validated = validate_generated_sql(
-            "SELECT name FROM FARMERS",
+            "SELECT province_name FROM V_AI_MARKETS",
             "LECTURER",
             ALLOWED_OBJECTS,
         )
 
-        self.assertIn("FROM LECTURER.FARMERS", validated)
+        self.assertIn("FROM LECTURER.V_AI_MARKETS", validated)
 
     def test_rejects_other_schema_or_unapproved_objects(self) -> None:
         for sql in (
-            "SELECT name FROM OTHER.FARMERS",
+            "SELECT name FROM OTHER.V_AI_MARKETS",
             "SELECT name FROM LECTURER.SECRET_TABLE",
             "SELECT name FROM SECRET_TABLE",
+            "SELECT name FROM LECTURER.MARKETS",
+            "SELECT name FROM LECTURER.FOOD_PRICES",
         ):
             with self.subTest(sql=sql), self.assertRaises(ValueError):
                 validate_generated_sql(sql, "LECTURER", ALLOWED_OBJECTS)
@@ -99,8 +132,8 @@ class GeneratedSqlValidationTests(unittest.TestCase):
     def test_rejects_system_objects_and_package_calls(self) -> None:
         for sql in (
             "SELECT username FROM SYS.USER_USERS",
-            "SELECT DBMS_LOCK.SLEEP(1) FROM LECTURER.FARMERS",
-            "SELECT name FROM LECTURER.FARMERS FOR UPDATE",
+            "SELECT DBMS_LOCK.SLEEP(1) FROM LECTURER.V_AI_MARKETS",
+            "SELECT province_name FROM LECTURER.V_AI_MARKETS FOR UPDATE",
         ):
             with self.subTest(sql=sql), self.assertRaises(ValueError):
                 validate_generated_sql(sql, "LECTURER", ALLOWED_OBJECTS)
@@ -109,6 +142,14 @@ class GeneratedSqlValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "at least one approved"):
             validate_generated_sql("SELECT 1", "LECTURER", ALLOWED_OBJECTS)
 
+    def test_base_tables_are_rejected_even_if_passed_as_allowed_objects(self) -> None:
+        with self.assertRaisesRegex(ValueError, "curated view"):
+            validate_generated_sql(
+                "SELECT market_id FROM LECTURER.MARKETS",
+                "LECTURER",
+                ALLOWED_OBJECTS | {"MARKETS"},
+            )
+
 
 class NaturalLanguageQueryTests(unittest.TestCase):
     def test_free_form_question_is_sent_for_query_planning(self) -> None:
@@ -116,11 +157,9 @@ class NaturalLanguageQueryTests(unittest.TestCase):
         model_response = json.dumps(
             {
                 "sql": (
-                    "SELECT f.name, SUM(h.quantity_kg) AS harvest_kg "
-                    "FROM LECTURER.FARMERS f "
-                    "LEFT JOIN LECTURER.HARVESTS h "
-                    "ON h.farmer_id = f.farmer_id "
-                    "GROUP BY f.name"
+                    "SELECT farmer_token, recent_harvest_count, loan_count, "
+                    "total_repaid_rwf "
+                    "FROM LECTURER.V_AI_FARMER_ELIGIBILITY"
                 ),
                 "clarification": None,
                 "out_of_scope": False,
@@ -134,14 +173,14 @@ class NaturalLanguageQueryTests(unittest.TestCase):
 
         self.assertIsInstance(plan.sql, str)
         assert plan.sql is not None
-        self.assertIn("LECTURER.HARVESTS", plan.sql)
+        self.assertIn("LECTURER.V_AI_FARMER_ELIGIBILITY", plan.sql)
         user_message = chat.call_args.args[0][1]["content"]
         self.assertEqual(json.loads(user_message)["question"], question)
 
     def test_ambiguous_request_returns_clarification_without_sql(self) -> None:
         model_response = json.dumps(
             {
-                "sql": "SELECT COUNT(*) FROM LECTURER.MARKETS",
+                "sql": "SELECT COUNT(*) FROM LECTURER.V_AI_MARKETS",
                 "clarification": "Which farmer do you mean?",
                 "out_of_scope": False,
             }
@@ -184,7 +223,7 @@ class NaturalLanguageQueryTests(unittest.TestCase):
     def test_out_of_scope_question_is_flagged_without_sql(self) -> None:
         model_response = json.dumps(
             {
-                "sql": "SELECT COUNT(*) FROM LECTURER.MARKETS",
+                "sql": "SELECT COUNT(*) FROM LECTURER.V_AI_MARKETS",
                 "clarification": None,
                 "out_of_scope": True,
             }

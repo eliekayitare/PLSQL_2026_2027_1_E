@@ -69,6 +69,68 @@ def fetch_dashboard(connection, farmer_id):
 
         cursor.execute(
             """
+            SELECT c.commodity_name,
+                   COUNT(DISTINCT h.harvest_id) AS harvest_count,
+                   SUM(h.quantity_kg) AS harvested_quantity_kg,
+                   SUM(NVL(s.sold_quantity_kg, 0)) AS sold_quantity_kg,
+                   SUM(GREATEST(h.quantity_kg - NVL(s.sold_quantity_kg, 0), 0))
+                       AS remaining_quantity_kg,
+                   SUM(NVL(s.gross_sales_rwf, 0)) AS gross_sales_rwf,
+                   CASE
+                       WHEN SUM(NVL(s.sold_quantity_kg, 0)) > 0
+                       THEN ROUND(
+                           SUM(NVL(s.gross_sales_rwf, 0))
+                           / SUM(NVL(s.sold_quantity_kg, 0)),
+                           2
+                       )
+                   END AS realized_price_per_kg
+            FROM harvests h
+            JOIN commodities c ON c.commodity_id = h.commodity_id
+            LEFT JOIN (
+                SELECT harvest_id,
+                       SUM(quantity_kg) AS sold_quantity_kg,
+                       SUM(gross_amount_rwf) AS gross_sales_rwf
+                FROM harvest_sales
+                GROUP BY harvest_id
+            ) s ON s.harvest_id = h.harvest_id
+            WHERE h.farmer_id = :farmer_id
+            GROUP BY c.commodity_name
+            ORDER BY gross_sales_rwf DESC, harvested_quantity_kg DESC
+            """,
+            {"farmer_id": farmer_id},
+        )
+        crop_performance = _fetch_dicts(cursor)
+
+        cursor.execute(
+            """
+            SELECT h.season_code,
+                   hs.season_start_date,
+                   hs.season_end_date,
+                   COUNT(DISTINCT h.harvest_id) AS harvest_count,
+                   SUM(h.quantity_kg) AS harvested_quantity_kg,
+                   SUM(NVL(s.sold_quantity_kg, 0)) AS sold_quantity_kg,
+                   SUM(GREATEST(h.quantity_kg - NVL(s.sold_quantity_kg, 0), 0))
+                       AS remaining_quantity_kg,
+                   SUM(NVL(s.gross_sales_rwf, 0)) AS gross_sales_rwf
+            FROM harvests h
+            JOIN harvest_seasons hs ON hs.season_code = h.season_code
+            LEFT JOIN (
+                SELECT harvest_id,
+                       SUM(quantity_kg) AS sold_quantity_kg,
+                       SUM(gross_amount_rwf) AS gross_sales_rwf
+                FROM harvest_sales
+                GROUP BY harvest_id
+            ) s ON s.harvest_id = h.harvest_id
+            WHERE h.farmer_id = :farmer_id
+            GROUP BY h.season_code, hs.season_start_date, hs.season_end_date
+            ORDER BY hs.season_start_date
+            """,
+            {"farmer_id": farmer_id},
+        )
+        season_performance = _fetch_dicts(cursor)
+
+        cursor.execute(
+            """
             SELECT h.harvest_id, c.commodity_name, h.harvest_date,
                    h.quantity_kg, h.listing_price, h.wfp_benchmark_price,
                    h.season_code, h.verification_status,
@@ -94,12 +156,14 @@ def fetch_dashboard(connection, farmer_id):
 
         cursor.execute(
             """
-            SELECT loan_id, amount, interest_rate, status, applied_at,
-                   approved_at, reviewed_by, reviewed_at, review_notes,
-                   disbursed_at
-            FROM loans
+            SELECT l.loan_id, l.amount, l.interest_rate, l.status, l.applied_at,
+                   l.approved_at, l.reviewed_by, l.reviewed_at, l.review_notes,
+                   l.disbursed_at, l.loan_purpose,
+                   c.commodity_name AS target_commodity_name
+            FROM loans l
+            LEFT JOIN commodities c ON c.commodity_id = l.target_commodity_id
             WHERE farmer_id = :farmer_id
-            ORDER BY applied_at DESC, loan_id DESC
+            ORDER BY l.applied_at DESC, l.loan_id DESC
             FETCH FIRST 5 ROWS ONLY
             """,
             {"farmer_id": farmer_id},
@@ -119,6 +183,22 @@ def fetch_dashboard(connection, farmer_id):
         )
         recent_repayments = _fetch_dicts(cursor)
 
+        cursor.execute(
+            """
+            SELECT s.loan_id, s.installment_number, s.due_date,
+                   s.expected_amount, s.amount_paid, s.outstanding_amount,
+                   s.installment_status
+            FROM v_loan_repayment_status s
+            JOIN loans l ON l.loan_id = s.loan_id
+            WHERE l.farmer_id = :farmer_id
+              AND s.outstanding_amount > 0
+            ORDER BY s.due_date, s.loan_id, s.installment_number
+            FETCH FIRST 6 ROWS ONLY
+            """,
+            {"farmer_id": farmer_id},
+        )
+        repayment_schedule = _fetch_dicts(cursor)
+
         try:
             max_loan = cursor.callfunc(
                 "AGRIFIN_UTILS_PKG.FN_CALC_MAX_LOAN",
@@ -131,15 +211,47 @@ def fetch_dashboard(connection, farmer_id):
             else:
                 raise
 
+    credit_profile = fetch_credit_profile(connection, farmer_id)
     return {
         "active_loan_count": active_loan_count,
         "active_loan_amount": active_loan_amount,
         "total_repaid": total_repaid,
         "sales_summary": sales_summary,
+        "crop_performance": crop_performance,
+        "season_performance": season_performance,
         "max_loan": max_loan,
         "recent_harvests": recent_harvests,
         "recent_loans": recent_loans,
         "recent_repayments": recent_repayments,
+        "credit_profile": credit_profile,
+        "repayment_schedule": repayment_schedule,
+    }
+
+
+def fetch_credit_profile(connection, farmer_id):
+    with connection.cursor() as cursor:
+        credit_score = cursor.var(oracledb.DB_TYPE_NUMBER)
+        interest_rate = cursor.var(oracledb.DB_TYPE_NUMBER)
+        on_time_count = cursor.var(oracledb.DB_TYPE_NUMBER)
+        late_count = cursor.var(oracledb.DB_TYPE_NUMBER)
+        default_count = cursor.var(oracledb.DB_TYPE_NUMBER)
+        cursor.callproc(
+            "AGRIFIN_UTILS_PKG.GET_CREDIT_PROFILE",
+            [
+                farmer_id,
+                credit_score,
+                interest_rate,
+                on_time_count,
+                late_count,
+                default_count,
+            ],
+        )
+    return {
+        "credit_score": credit_score.getvalue(),
+        "recommended_interest_rate_pct": interest_rate.getvalue(),
+        "on_time_installments": on_time_count.getvalue(),
+        "late_installments": late_count.getvalue(),
+        "defaulted_installments": default_count.getvalue(),
     }
 
 
@@ -267,11 +379,57 @@ def fetch_analytics(connection, commodity_id=51):
         )
         outlier_summary = _fetch_dicts(cursor)
 
+        cursor.execute(
+            """
+            SELECT TO_CHAR(TRUNC(fp.price_date, 'MM'), 'YYYY-MM') AS month_label,
+                   d.district_name,
+                   ROUND(MEDIAN(fp.price_rwf), 2) AS median_price_rwf,
+                   COUNT(*) AS observation_count
+            FROM food_prices fp
+            JOIN markets m ON m.market_id = fp.market_id
+            JOIN districts d ON d.district_id = m.district_id
+            JOIN commodities c ON c.commodity_id = fp.commodity_id
+            WHERE c.commodity_id = 148
+              AND fp.price_type = 'Retail'
+              AND c.unit_type = 'WEIGHT'
+              AND c.is_non_comparable = 'N'
+              AND UPPER(c.unit) = 'KG'
+              AND UPPER(d.district_name) IN ('MUSANZE', 'HUYE')
+            GROUP BY TRUNC(fp.price_date, 'MM'), d.district_name
+            ORDER BY TRUNC(fp.price_date, 'MM'), d.district_name
+            """
+        )
+        district_potato_comparison = _fetch_dicts(cursor)
+
+        cursor.execute(
+            """
+            SELECT deviation_count, latest_attempted_at
+            FROM v_recent_harvest_price_deviations
+            """
+        )
+        recent_price_deviations = _fetch_dicts(cursor)[0]
+
     return {
         "monthly_prices": monthly_prices,
         "province_prices": province_prices,
         "outlier_summary": outlier_summary,
+        "district_potato_comparison": district_potato_comparison,
+        "recent_price_deviations": recent_price_deviations,
     }
+
+
+def fetch_district_loan_portfolio(connection):
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT district_id, district_name, loan_count,
+                   approved_principal_rwf, outstanding_balance_rwf,
+                   defaulted_loan_count, disbursed_loan_default_rate_pct
+            FROM v_district_loan_portfolio
+            ORDER BY outstanding_balance_rwf DESC, district_name
+            """
+        )
+        return _fetch_dicts(cursor)
 
 
 def fetch_analytics_options(connection):
@@ -383,6 +541,7 @@ def fetch_admin_overview(connection):
         "AGRIFIN_AUDIT_PKG",
         "AGRIFIN_EXCEPTIONS_PKG",
         "TRG_VALIDATE_HARVEST_PRICE",
+        "TRG_HARVEST_DEVIATION_LOG_IMMUTABLE",
         "TRG_VALIDATE_LOAN_CAP",
         "TRG_VALIDATE_LOAN_RATE",
         "TRG_GUARD_HARVEST_VERIFICATION",
@@ -400,6 +559,13 @@ def fetch_admin_overview(connection):
         "TRG_GUARD_COMMODITY_PRICE_POLICY",
         "TRG_AUDIT_HARVEST_SALES",
         "TRG_AUDIT_COMMODITY_PRICE_POLICIES",
+        "TRG_AUDIT_CREDIT_RISK_POLICY",
+        "TRG_AUDIT_CREDIT_SCORE_HISTORY",
+        "TRG_AUDIT_LOAN_SCHEDULE",
+        "TRG_AUDIT_REPAYMENT_ALLOCATIONS",
+        "V_LOAN_REPAYMENT_STATUS",
+        "V_DISTRICT_LOAN_PORTFOLIO",
+        "V_RECENT_HARVEST_PRICE_DEVIATIONS",
     )
     with connection.cursor() as cursor:
         cursor.execute(
@@ -416,7 +582,12 @@ def fetch_admin_overview(connection):
                     AS active_login_count,
                 (SELECT COUNT(*) FROM harvest_sales) AS sale_count,
                 (SELECT COUNT(*) FROM commodity_price_policies)
-                    AS price_policy_count
+                    AS price_policy_count,
+                (SELECT COUNT(*) FROM loan_repayment_schedules)
+                    AS repayment_schedule_count,
+                (SELECT COUNT(*) FROM v_loan_repayment_status
+                    WHERE installment_status = 'DEFAULTED')
+                    AS defaulted_installment_count
             FROM dual
             """
         )
@@ -447,6 +618,7 @@ def fetch_admin_overview(connection):
                 'AGRIFIN_AUTH_PKG', 'AGRIFIN_UTILS_PKG', 'AGRIFIN_WORKFLOW_PKG',
                 'AGRIFIN_ADMIN_PKG', 'AGRIFIN_AUDIT_PKG',
                 'AGRIFIN_EXCEPTIONS_PKG', 'TRG_VALIDATE_HARVEST_PRICE',
+                'TRG_HARVEST_DEVIATION_LOG_IMMUTABLE',
                 'TRG_VALIDATE_LOAN_CAP', 'TRG_VALIDATE_LOAN_RATE',
                 'TRG_GUARD_HARVEST_VERIFICATION', 'TRG_GUARD_LOAN_WORKFLOW',
                 'TRG_AUDIT_FARMERS', 'TRG_AUDIT_HARVESTS', 'TRG_AUDIT_LOANS',
@@ -455,7 +627,13 @@ def fetch_admin_overview(connection):
                 'TRG_AUDIT_APP_SESSIONS', 'TRG_PROTECT_TRANSACTION_AUDIT',
                 'TRG_GUARD_HARVEST_SEASONS', 'TRG_GUARD_COMMODITY_PRICE_POLICY',
                 'TRG_AUDIT_HARVEST_SALES',
-                'TRG_AUDIT_COMMODITY_PRICE_POLICIES'
+                'TRG_AUDIT_COMMODITY_PRICE_POLICIES',
+                'TRG_AUDIT_CREDIT_RISK_POLICY',
+                'TRG_AUDIT_CREDIT_SCORE_HISTORY',
+                'TRG_AUDIT_LOAN_SCHEDULE',
+                'TRG_AUDIT_REPAYMENT_ALLOCATIONS',
+                'V_LOAN_REPAYMENT_STATUS', 'V_DISTRICT_LOAN_PORTFOLIO',
+                'V_RECENT_HARVEST_PRICE_DEVIATIONS'
             )
             ORDER BY object_type, object_name
             """,
@@ -472,6 +650,7 @@ def fetch_admin_overview(connection):
                 'AGRIFIN_AUTH_PKG', 'AGRIFIN_UTILS_PKG', 'AGRIFIN_WORKFLOW_PKG',
                 'AGRIFIN_ADMIN_PKG', 'AGRIFIN_AUDIT_PKG',
                 'AGRIFIN_EXCEPTIONS_PKG', 'TRG_VALIDATE_HARVEST_PRICE',
+                'TRG_HARVEST_DEVIATION_LOG_IMMUTABLE',
                 'TRG_VALIDATE_LOAN_CAP', 'TRG_VALIDATE_LOAN_RATE',
                 'TRG_GUARD_HARVEST_VERIFICATION', 'TRG_GUARD_LOAN_WORKFLOW',
                 'TRG_AUDIT_FARMERS', 'TRG_AUDIT_HARVESTS', 'TRG_AUDIT_LOANS',
@@ -480,7 +659,13 @@ def fetch_admin_overview(connection):
                 'TRG_AUDIT_APP_SESSIONS', 'TRG_PROTECT_TRANSACTION_AUDIT',
                 'TRG_GUARD_HARVEST_SEASONS', 'TRG_GUARD_COMMODITY_PRICE_POLICY',
                 'TRG_AUDIT_HARVEST_SALES',
-                'TRG_AUDIT_COMMODITY_PRICE_POLICIES'
+                'TRG_AUDIT_COMMODITY_PRICE_POLICIES',
+                'TRG_AUDIT_CREDIT_RISK_POLICY',
+                'TRG_AUDIT_CREDIT_SCORE_HISTORY',
+                'TRG_AUDIT_LOAN_SCHEDULE',
+                'TRG_AUDIT_REPAYMENT_ALLOCATIONS',
+                'V_LOAN_REPAYMENT_STATUS', 'V_DISTRICT_LOAN_PORTFOLIO',
+                'V_RECENT_HARVEST_PRICE_DEVIATIONS'
             )
             ORDER BY name, sequence
             """,
@@ -799,23 +984,25 @@ def create_harvest(connection, principal, data):
 def apply_for_loan(connection, principal, data):
     with connection.cursor() as cursor:
         loan_id_var = cursor.var(oracledb.DB_TYPE_NUMBER)
+        interest_rate_var = cursor.var(oracledb.DB_TYPE_NUMBER)
         try:
             cursor.callproc(
                 "AGRIFIN_UTILS_PKG.APPLY_FOR_LOAN",
                 [
                     principal["farmer_id"],
                     data["amount"],
-                    data["interest_rate"],
                     data["purpose"],
                     int(data["target_commodity_id"]),
+                    int(data["repayment_term_months"]),
                     loan_id_var,
+                    interest_rate_var,
                 ],
             )
             connection.commit()
         except oracledb.DatabaseError:
             connection.rollback()
             raise
-        return loan_id_var.getvalue()
+        return loan_id_var.getvalue(), interest_rate_var.getvalue()
 
 
 def review_loan(connection, loan_id, decision, notes):
@@ -912,12 +1099,34 @@ def fetch_admin_options(connection):
             """
         )
         seasons = _fetch_dicts(cursor)
+        base_rate = cursor.var(oracledb.DB_TYPE_NUMBER)
+        late_premium = cursor.var(oracledb.DB_TYPE_NUMBER)
+        default_premium = cursor.var(oracledb.DB_TYPE_NUMBER)
+        maximum_rate = cursor.var(oracledb.DB_TYPE_NUMBER)
+        grace_period = cursor.var(oracledb.DB_TYPE_NUMBER)
+        cursor.callproc(
+            "AGRIFIN_ADMIN_PKG.GET_CREDIT_RISK_POLICY",
+            [
+                base_rate,
+                late_premium,
+                default_premium,
+                maximum_rate,
+                grace_period,
+            ],
+        )
     return {
         "farmers_without_login": farmers_without_login,
         "districts": districts,
         "commodities": price_policies,
         "price_policies": price_policies,
         "seasons": seasons,
+        "credit_risk_policy": {
+            "base_interest_rate_pct": base_rate.getvalue(),
+            "late_payment_premium_pct": late_premium.getvalue(),
+            "default_premium_pct": default_premium.getvalue(),
+            "maximum_interest_rate_pct": maximum_rate.getvalue(),
+            "grace_period_days": grace_period.getvalue(),
+        },
     }
 
 
@@ -1001,6 +1210,14 @@ def create_harvest_season(connection, season_code, start_date, end_date):
     )
 
 
+def rename_harvest_season(connection, old_season_code, new_season_code):
+    _call_admin(
+        connection,
+        "RENAME_HARVEST_SEASON",
+        [old_season_code, new_season_code],
+    )
+
+
 def set_commodity_price_policy(
     connection,
     commodity_id,
@@ -1030,6 +1247,20 @@ def set_user_role(connection, app_user_id, role_name, is_active):
 
 def reset_user_password(connection, app_user_id, password_hash):
     _call_admin(connection, "RESET_USER_PASSWORD", [app_user_id, password_hash])
+
+
+def set_credit_risk_policy(connection, data):
+    _call_admin(
+        connection,
+        "SET_CREDIT_RISK_POLICY",
+        [
+            data["base_interest_rate_pct"],
+            data["late_payment_premium_pct"],
+            data["default_premium_pct"],
+            data["maximum_interest_rate_pct"],
+            data["grace_period_days"],
+        ],
+    )
 
 
 def _call_workflow(connection, procedure, parameters):

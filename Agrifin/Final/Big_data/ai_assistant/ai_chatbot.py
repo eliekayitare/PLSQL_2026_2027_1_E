@@ -36,32 +36,33 @@ _BLOCKED_SQL_PATTERN = re.compile(
     r"(?i)(?:--|/\*|\*/|@|\bFOR\s+UPDATE\b|\b(?:DBMS|UTL|JAVA|SYS)\w*\s*\.)"
 )
 _IDENTIFIER_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_$#]*$")
+_APPROVED_AI_VIEWS = frozenset(
+    {
+        "V_AI_BUSINESS_RULES",
+        "V_AI_DISTRICT_LOAN_PORTFOLIO",
+        "V_AI_FARMER_ELIGIBILITY",
+        "V_AI_FOOD_PRICES",
+        "V_AI_MARKETS",
+        "V_AI_MARKET_INTELLIGENCE",
+        "V_AI_MAIZE_PREDICTIONS",
+        "V_AI_SCREENING_SUMMARY",
+    }
+)
 _METADATA_SQL = """
 SELECT table_name, column_name, data_type, nullable
 FROM all_tab_columns
 WHERE owner = :owner
+  AND table_name IN (
+      'V_AI_BUSINESS_RULES',
+      'V_AI_DISTRICT_LOAN_PORTFOLIO',
+      'V_AI_FARMER_ELIGIBILITY',
+      'V_AI_FOOD_PRICES',
+      'V_AI_MARKETS',
+      'V_AI_MARKET_INTELLIGENCE',
+      'V_AI_MAIZE_PREDICTIONS',
+      'V_AI_SCREENING_SUMMARY'
+  )
 ORDER BY table_name, column_id
-"""
-_RELATIONSHIPS_SQL = """
-SELECT fk.table_name,
-       fk_column.column_name,
-       pk.table_name,
-       pk_column.column_name
-FROM all_constraints fk
-JOIN all_cons_columns fk_column
-  ON fk_column.owner = fk.owner
- AND fk_column.constraint_name = fk.constraint_name
-JOIN all_constraints pk
-  ON pk.owner = fk.r_owner
- AND pk.constraint_name = fk.r_constraint_name
- AND pk.constraint_type = 'P'
-JOIN all_cons_columns pk_column
-  ON pk_column.owner = pk.owner
- AND pk_column.constraint_name = pk.constraint_name
- AND pk_column.position = fk_column.position
-WHERE fk.owner = :owner
-  AND fk.constraint_type = 'R'
-ORDER BY fk.table_name, fk.constraint_name, fk_column.position
 """
 
 
@@ -107,7 +108,7 @@ def get_ai_connection() -> oracledb.Connection:
 
 
 def read_database_schema(cursor: oracledb.Cursor, owner: str) -> DatabaseSchema:
-    """Read column and foreign-key metadata visible to the read-only account."""
+    """Read metadata for the curated view-only AI data surface."""
     cursor.execute(_METADATA_SQL, {"owner": owner})
     column_rows = cursor.fetchall()
     if not column_rows:
@@ -118,23 +119,22 @@ def read_database_schema(cursor: oracledb.Cursor, owner: str) -> DatabaseSchema:
 
     columns_by_object: dict[str, list[str]] = {}
     for object_name, column_name, data_type, nullable in column_rows:
+        object_name = object_name.upper()
+        if object_name not in _APPROVED_AI_VIEWS:
+            continue
         columns_by_object.setdefault(object_name, []).append(
             f"{column_name} {data_type}{' NULL' if nullable == 'Y' else ' NOT NULL'}"
         )
+    if not columns_by_object:
+        raise RuntimeError(
+            f"No curated AI views were found for schema {owner}. "
+            "Check the AI account's view-only SELECT grants and AI_ORACLE_SCHEMA."
+        )
 
-    cursor.execute(_RELATIONSHIPS_SQL, {"owner": owner})
-    relationships = cursor.fetchall()
     schema_lines = [
         f"{owner}.{object_name} ({', '.join(columns)})"
         for object_name, columns in sorted(columns_by_object.items())
     ]
-    if relationships:
-        schema_lines.append("Foreign-key relationships:")
-        schema_lines.extend(
-            f"{owner}.{child}.{child_column} -> "
-            f"{owner}.{parent}.{parent_column}"
-            for child, child_column, parent, parent_column in relationships
-        )
 
     return DatabaseSchema(
         owner=owner,
@@ -148,7 +148,8 @@ def validate_generated_sql(
     owner: str,
     allowed_objects: frozenset[str] | set[str],
 ) -> str:
-    """Accept one read-only query that references only granted objects in owner."""
+    """Accept one query against only the curated read-only AI views."""
+    permitted_objects = set(allowed_objects).intersection(_APPROVED_AI_VIEWS)
     statement_text = sql.strip()
     if not statement_text:
         raise ValueError("The model did not provide a SQL query.")
@@ -187,9 +188,10 @@ def validate_generated_sql(
             raise ValueError(
                 f"Queries may only read schema-qualified objects from {owner}."
             )
-        if table_name not in allowed_objects:
+        if table_name not in permitted_objects:
             raise ValueError(
-                f"The AI account has not allowlisted object {owner}.{table_name}."
+                f"The AI account has not allowlisted curated view "
+                f"{owner}.{table_name}."
             )
         if not table.db:
             table.set("db", exp.to_identifier(owner))
@@ -281,8 +283,9 @@ def generate_query(question: str, schema: DatabaseSchema) -> QueryPlan:
 
     system_prompt = (
         "You translate user questions into Oracle SELECT queries for an "
-        "authorized local AgriFin analyst. The schema below is the complete "
-        "allowlisted data surface visible to the read-only database account. "
+        "authorized local AgriFin analyst. The schema below lists the only "
+        "curated read-only views the AI may query. Never query base tables. "
+        "The database role also grants SELECT on these views only. "
         "Use only those objects and columns, and schema-qualify every table or "
         "view with the exact owner shown. Never query Oracle system schemas or "
         "use database links, PL/SQL, package calls, DML, DDL, or multiple "
@@ -301,8 +304,8 @@ def generate_query(question: str, schema: DatabaseSchema) -> QueryPlan:
         "countries recorded in a specific AgriFin dataset is in scope. "
         "Greetings, jokes, weather, and unrelated requests are out of scope. "
         "Do not ask for clarification when one table clearly answers a simple "
-        "aggregate. For example, when MARKETS is listed, answer 'How many "
-        "markets do we have?' with a COUNT(*) query on that table. "
+        "aggregate. For example, when V_AI_MARKETS is listed, answer 'How many "
+        "markets do we have?' with a COUNT(*) query on that view. "
         "A clarification must ask for missing information, not repeat the "
         "user's question. "
         "Return only a JSON object with exactly these fields: "

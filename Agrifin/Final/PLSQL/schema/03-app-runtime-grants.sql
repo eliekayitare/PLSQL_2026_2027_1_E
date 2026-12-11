@@ -15,12 +15,16 @@ GRANT SELECT ON commodities TO AGRIFIN_APP;
 GRANT SELECT ON loans TO AGRIFIN_APP;
 GRANT SELECT ON harvest_sales TO AGRIFIN_APP;
 GRANT SELECT ON repayments TO AGRIFIN_APP;
+GRANT SELECT ON loan_repayment_schedules TO AGRIFIN_APP;
 GRANT SELECT ON food_prices TO AGRIFIN_APP;
 GRANT SELECT ON markets TO AGRIFIN_APP;
 GRANT SELECT ON price_outliers_log TO AGRIFIN_APP;
 GRANT SELECT ON transaction_audit TO AGRIFIN_APP;
 GRANT SELECT ON v_ai_food_prices TO AGRIFIN_APP;
 GRANT SELECT ON v_ai_maize_predictions TO AGRIFIN_APP;
+GRANT SELECT ON v_loan_repayment_status TO AGRIFIN_APP;
+GRANT SELECT ON v_district_loan_portfolio TO AGRIFIN_APP;
+GRANT SELECT ON v_recent_harvest_price_deviations TO AGRIFIN_APP;
 
 GRANT EXECUTE ON agrifin_auth_pkg TO AGRIFIN_APP;
 GRANT EXECUTE ON agrifin_utils_pkg TO AGRIFIN_APP;

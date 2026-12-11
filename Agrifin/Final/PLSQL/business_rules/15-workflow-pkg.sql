@@ -30,6 +30,92 @@ END agrifin_workflow_pkg;
 /
 
 CREATE OR REPLACE PACKAGE BODY agrifin_workflow_pkg AS
+    PROCEDURE create_repayment_schedule(p_loan_id IN NUMBER) IS
+        l_amount loans.amount%TYPE;
+        l_interest_rate loans.interest_rate%TYPE;
+        l_term loans.repayment_term_months%TYPE;
+        l_total_due NUMBER(14,2);
+        l_regular_amount NUMBER(12,2);
+    BEGIN
+        SELECT amount, interest_rate, repayment_term_months
+        INTO l_amount, l_interest_rate, l_term
+        FROM loans
+        WHERE loan_id = p_loan_id
+        FOR UPDATE;
+
+        l_total_due := ROUND(l_amount * (1 + l_interest_rate / 100), 2);
+        l_regular_amount := ROUND(l_total_due / l_term, 2);
+
+        FOR installment_number IN 1 .. l_term LOOP
+            INSERT INTO loan_repayment_schedules (
+                loan_id,
+                installment_number,
+                due_date,
+                expected_amount
+            )
+            VALUES (
+                p_loan_id,
+                installment_number,
+                ADD_MONTHS(TRUNC(SYSDATE), installment_number),
+                CASE
+                    WHEN installment_number = l_term THEN
+                        l_total_due - (l_regular_amount * (l_term - 1))
+                    ELSE l_regular_amount
+                END
+            );
+        END LOOP;
+    END create_repayment_schedule;
+
+    PROCEDURE allocate_repayment(
+        p_loan_id      IN NUMBER,
+        p_repayment_id IN NUMBER,
+        p_amount_paid  IN NUMBER
+    ) IS
+        l_remaining_amount NUMBER(12,2) := p_amount_paid;
+        l_allocated_amount NUMBER(12,2);
+        l_already_paid NUMBER(12,2);
+        l_available_amount NUMBER(12,2);
+    BEGIN
+        FOR installment IN (
+            SELECT schedule_id, expected_amount
+            FROM loan_repayment_schedules
+            WHERE loan_id = p_loan_id
+            ORDER BY installment_number
+            FOR UPDATE
+        ) LOOP
+            EXIT WHEN l_remaining_amount <= 0;
+
+            SELECT NVL(SUM(amount_allocated), 0)
+            INTO l_already_paid
+            FROM loan_repayment_allocations
+            WHERE schedule_id = installment.schedule_id;
+
+            l_available_amount := installment.expected_amount - l_already_paid;
+            IF l_available_amount > 0 THEN
+                l_allocated_amount := LEAST(
+                    l_remaining_amount,
+                    l_available_amount
+                );
+                INSERT INTO loan_repayment_allocations (
+                    repayment_id, schedule_id, amount_allocated
+                )
+                VALUES (
+                    p_repayment_id,
+                    installment.schedule_id,
+                    l_allocated_amount
+                );
+                l_remaining_amount := l_remaining_amount - l_allocated_amount;
+            END IF;
+        END LOOP;
+
+        IF l_remaining_amount > 0 THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'Repayment cannot exceed the remaining scheduled balance.'
+            );
+        END IF;
+    END allocate_repayment;
+
     FUNCTION current_username RETURN VARCHAR2 IS
         l_username app_users.username%TYPE;
     BEGIN
@@ -109,6 +195,8 @@ CREATE OR REPLACE PACKAGE BODY agrifin_workflow_pkg AS
         SET status = 'DISBURSED',
             disbursed_at = SYSTIMESTAMP
         WHERE loan_id = p_loan_id;
+
+        create_repayment_schedule(p_loan_id);
     EXCEPTION
         WHEN NO_DATA_FOUND THEN
             agrifin_exceptions_pkg.raise_error(-20009, 'Loan was not found.');
@@ -169,6 +257,14 @@ CREATE OR REPLACE PACKAGE BODY agrifin_workflow_pkg AS
         p_repayment_id OUT NUMBER
     ) IS
         l_status loans.status%TYPE;
+        l_farmer_id loans.farmer_id%TYPE;
+        l_schedule_count PLS_INTEGER;
+        l_outstanding_amount NUMBER(14,2);
+        l_credit_score NUMBER;
+        l_interest_rate NUMBER;
+        l_on_time_count NUMBER;
+        l_late_count NUMBER;
+        l_default_count NUMBER;
     BEGIN
         IF NOT agrifin_auth_pkg.has_role('MARKET_OFFICER')
            AND NOT agrifin_auth_pkg.has_role('SYSTEM_ADMIN')
@@ -199,9 +295,60 @@ CREATE OR REPLACE PACKAGE BODY agrifin_workflow_pkg AS
             );
         END IF;
 
+        SELECT COUNT(*)
+        INTO l_schedule_count
+        FROM loan_repayment_schedules
+        WHERE loan_id = p_loan_id;
+        IF l_schedule_count = 0 THEN
+            create_repayment_schedule(p_loan_id);
+        END IF;
+
+        SELECT NVL(SUM(
+            s.expected_amount - NVL((
+                SELECT SUM(a.amount_allocated)
+                FROM loan_repayment_allocations a
+                WHERE a.schedule_id = s.schedule_id
+            ), 0)
+        ), 0)
+        INTO l_outstanding_amount
+        FROM loan_repayment_schedules s
+        WHERE s.loan_id = p_loan_id;
+
+        IF p_amount_paid > l_outstanding_amount THEN
+            agrifin_exceptions_pkg.raise_error(
+                -20009,
+                'Payment exceeds the remaining scheduled loan balance.'
+            );
+        END IF;
+
         INSERT INTO repayments (loan_id, amount_paid, payment_date)
         VALUES (p_loan_id, p_amount_paid, p_payment_date)
         RETURNING repayment_id INTO p_repayment_id;
+
+        allocate_repayment(p_loan_id, p_repayment_id, p_amount_paid);
+
+        SELECT farmer_id
+        INTO l_farmer_id
+        FROM loans
+        WHERE loan_id = p_loan_id;
+        agrifin_utils_pkg.get_credit_profile(
+            l_farmer_id,
+            l_credit_score,
+            l_interest_rate,
+            l_on_time_count,
+            l_late_count,
+            l_default_count
+        );
+        INSERT INTO farmer_credit_score_history (
+            farmer_id, credit_score, reason, loan_id, repayment_id
+        )
+        VALUES (
+            l_farmer_id,
+            l_credit_score,
+            'Credit profile recalculated after repayment',
+            p_loan_id,
+            p_repayment_id
+        );
     EXCEPTION
         WHEN NO_DATA_FOUND THEN
             agrifin_exceptions_pkg.raise_error(-20009, 'Loan was not found.');

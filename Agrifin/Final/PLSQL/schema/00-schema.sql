@@ -137,18 +137,19 @@ CREATE TABLE harvests (
         CHECK (verification_status IN ('PENDING', 'VERIFIED', 'REJECTED'))
 );
 
-CREATE TABLE commodity_price_policies (
-    commodity_id       NUMBER PRIMARY KEY REFERENCES commodities(commodity_id),
-    minimum_price_rwf  NUMBER(12,2) NOT NULL,
-    agreed_price_rwf   NUMBER(12,2) NOT NULL,
-    maximum_price_rwf  NUMBER(12,2) NOT NULL,
-    updated_by         VARCHAR2(100) NOT NULL,
-    updated_at         TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
-    CONSTRAINT chk_commodity_policy_prices CHECK (
-        minimum_price_rwf > 0
-        AND minimum_price_rwf <= agreed_price_rwf
-        AND agreed_price_rwf <= maximum_price_rwf
-    )
+CREATE TABLE harvest_price_deviation_log (
+        deviation_id          NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        farmer_id             NUMBER NOT NULL,
+        commodity_id          NUMBER NOT NULL,
+        season_code           VARCHAR2(20) NOT NULL,
+        listing_price_rwf     NUMBER(12,2) NOT NULL,
+        benchmark_price_rwf   NUMBER(12,2) NOT NULL,
+        deviation_pct         NUMBER(8,2) NOT NULL,
+        actor_username        VARCHAR2(100) NOT NULL,
+        attempted_at          TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+        CONSTRAINT chk_harvest_deviation_benchmark CHECK (
+            listing_price_rwf > 0 AND benchmark_price_rwf > 0
+        )
 );
 
 CREATE TABLE harvest_sales (

@@ -1,24 +1,28 @@
-# AgriFin Big Data Project Journey and Reproduction Guide
+# AgriFin Project Journey: Case Study and Classmate Playbook
 
-This guide records how the AgriFin Big Data foundation was built, in the order
-the work happened. It combines the decisions, commands, observed results,
-failures, fixes, and the next checks needed to move safely into PL/SQL.
+This guide records how the AgriFin project was built, in the order the work
+happened. Its commands, paths, data, schema, results, and decisions document
+**AgriFin only**; they are not a starter implementation for another student.
 
-It is also a playbook for classmates. The **workflow** can be reused; the
-AgriFin topic, schema, data, business rules, thresholds, and numeric results
-must not be copied as if they applied to another project. Each student needs
-their own approved topic and evidence from their own files and database.
+Classmates may reuse the **process** in Sections 5–7 after replacing every
+project-specific decision with evidence from their own approved proposal,
+requirements, source data, and repository. Do not execute AgriFin commands or
+copy its implementation into another student's project.
 
-> **Current status at a glance:** the WFP Rwanda ETL data, analysis, forecast
-> prototype, interactive local chatbot, and role-based React web application
-> have been run and checked. The chatbot has answered a live market-count
-> question and rejected a worldwide general-knowledge question as out of scope.
-> Before calling the AI requirement fully rubric-compliant, close the
-> read-only-views gap described in
-> [AI: what works and what still needs checking](#step-9-design-ai-data-access-and-protect-oracle-credentials).
-> The PL/SQL packages and triggers compile as `VALID` in the development
-> schema; authenticated harvest, loan, disbursement, repayment, and account
-> workflows have also passed a live temporary-data integration check.
+> **Current status at a glance:** local ETL, chatbot, Django portal, and frontend
+> checks have passed. The workflow, credit-risk, and harvest-price-deviation
+> migrations are applied in the configured LECTURER development schema, and
+> the current AgriFin packages, triggers, and expected views compile as valid.
+> Dashboard and farmer-record API smoke tests passed for all three synthetic
+> profiles. The authenticated PL/SQL regression script and revised AI grants
+> still need separate verification.
+
+> **For classmates using an AI coding agent:** First open the classmate playbook
+> in Sections 5–7 and use the starter prompt in Section 6 inside **your own
+> project repository**. Do not ask the agent to continue this AgriFin
+> implementation. It must identify your project's actual name and requirements
+> before proposing work; if it cannot find your proposal or rubric, it must ask
+> you for them rather than filling gaps with AgriFin details.
 
 ## 1. Start with the actual requirements
 
@@ -28,7 +32,10 @@ the project's own approved proposal. The course requires an individual,
 approved topic using real public data; do not copy another student's topic or
 AgriFin's business rules.
 
-The project specification is worth 40 marks. Its rubric breaks down as follows:
+The official project specification used for AgriFin is worth 40 marks. Its
+rubric breaks down as follows. Classmates must compare this table with their
+own current assignment; their official requirements take precedence if they
+differ:
 
 | Component | Marks | Evidence expected |
 |---|---:|---|
@@ -55,7 +62,7 @@ Important shared technical requirements include:
   Python layer. The requirements also call for at least four meaningful
   triggers and an immutable, queryable audit trail.
 - The AI feature is specified as using **read-only views, with no direct table
-  access**. See the important status note in Step 10 below.
+  access**. See the important status note in Step 9 below.
 - Keep credentials in environment variables, submit the required SQL,
   notebooks, README, short report, and progressive Git history, and be ready
   to explain and modify the work during the demo.
@@ -65,6 +72,12 @@ object, a notebook output, or a demo step. A file existing in the repository
 does not prove the database object was deployed or the feature works.
 
 ## 2. Project goal and scope
+
+**This section and the chronological build log in Section 3 are an AgriFin case
+study, not instructions to reproduce AgriFin.** Classmates should read them for
+process lessons only. Do not reuse the AgriFin business domain, database
+objects, code, dataset, thresholds, model results, synthetic records, UI
+screens, or credentials.
 
 AgriFin is an Oracle-backed micro-credit and harvest-valuation platform for
 Rwandan smallholders. Its Big Data work connects public WFP food-price and
@@ -400,31 +413,32 @@ sequential farmer ID. Harvest seasons need real configured date boundaries;
 do not invent season codes or claim a final eligibility decision when policy
 enforcement has not been implemented.
 
-For the dynamic local chatbot, a dedicated Oracle account and role were
-created. We verified that the `AI_ANALYST` account was open, had
-`CREATE SESSION`, and held `AGRIFIN_AI_READONLY`. The role had 17 `SELECT`
-grants on `LECTURER` application tables. The actual password is local-only and
-must never be included in this guide.
+Earlier live verification found `AI_ANALYST` open with `CREATE SESSION` and
+`AGRIFIN_AI_READONLY`, but that role then had 17 `SELECT` grants on
+`LECTURER` application tables. The previous chatbot also queried a base table.
+Those are historical results, not evidence that the revised source configuration
+has been deployed.
 
-#### Important rubric gap to close
+The current source allowlists only eight curated `V_AI_*` views in metadata
+discovery and SQL validation. The updated DBA script removes object grants on
+the project schema from both `AGRIFIN_AI_READONLY` and `AI_ANALYST`, then grants
+`SELECT` on the curated views only. A new
+`V_AI_DISTRICT_LOAN_PORTFOLIO` view exposes district-level aggregates without
+farmer identifiers. The source change is covered by unit tests, but database
+grants and the new views still require deployment and live verification.
 
-The written specification says the AI should use **read-only views and have no
-direct table access**. The chatbot that was successfully tested dynamically
-generated and validated a query against `LECTURER.MARKETS`, which is a base
-table. That proves the chatbot works; it does **not** prove compliance with
-view-only access. The view SQL file existing is not proof the views were
-deployed or that the chatbot uses them.
+#### Deployment validation still required
 
 Before claiming full AI rubric compliance:
 
-1. Verify which `V_AI_*` views actually exist in Oracle.
-2. Deploy and test only the approved views, if not already present.
-3. Give the chatbot account `SELECT` on those views only; remove direct
-   base-table grants from its effective roles.
-4. Make the chatbot's metadata discovery and SQL validator allow only those
-   views, not every granted schema table.
-5. Re-run read-only tests and confirm that a direct base-table query is denied
-   by Oracle as well as by the application.
+1. Apply `04-ai-read-only-views.sql` after the credit-risk migration and
+   `07-ai-security.sql` as a DBA in a development schema first.
+2. Verify the AI account has only `CREATE SESSION` and the read-only role, and
+   that the role has `SELECT` only on the approved views.
+3. Confirm Oracle denies direct queries against base tables as well as the
+   application validator rejecting those queries.
+4. Re-run the local chatbot with the dedicated account and test aggregate,
+   out-of-scope, and privacy-sensitive questions.
 
 This is especially important if the AI can return named farmer history:
 database read-only is not the same as privacy-limited. Keep the model local
@@ -607,18 +621,22 @@ latest comparable per-kilogram retail price in the farmer's district.
 
 Financial records do not expose arbitrary edit/delete operations: state
 changes go through role-checked PL/SQL packages and guarded triggers. The
-current repayment schema has no schedule, fee, or interest-allocation policy,
-so the UI records dated payments without inventing an outstanding balance.
+current source now includes flat-interest installment schedules, repayment
+allocation, and rules-based credit scoring. These current schema objects have
+been applied and compiled in the configured LECTURER development schema.
 
-On 2026-12-09, the latest workflow packages and guard triggers compiled with no
-related `USER_ERRORS`; all checked auth, business, workflow, and admin objects
-were `VALID`. A live temporary-data test verified harvest creation and review,
-the two-season BR3 cap, loan approval, farmer role denial, admin disbursement,
-repayment receipt entry, admin account creation, farmer pseudonym creation,
-and last-admin protection. The test cleaned up its temporary accounts and
-business rows. The live schema has one active account for each app role. The
-Django suite passes 37 tests, and the frontend passes strict lint and a
-production TypeScript/Vite build.
+The earlier workflow baseline was checked in Oracle on 2026-12-09: its packages
+compiled without related `USER_ERRORS`, and a live temporary-data test covered
+harvest creation/review, the two-season BR3 cap, loan approval, role denial,
+disbursement, repayment receipt entry, account creation, pseudonym creation,
+and last-admin protection. On 2026-12-10, the additive workflow and credit-risk
+migrations were applied; 276 schedule installments and 299 repayment
+allocations were backfilled, and the current AgriFin packages/triggers/views
+were valid. Farmer dashboard, harvest/sales, and loan APIs returned the
+expected data for the three synthetic demonstration profiles. The standalone
+authenticated PL/SQL regression script remains unrun. Two receipts on an older
+synthetic demo loan exceed its scheduled total and remain unallocated; they
+were not modified in this work.
 
 ## 4. What is complete, what is not, and what comes next
 
@@ -634,34 +652,39 @@ production TypeScript/Vite build.
 - Baseline/Linear Regression/Random Forest comparison and persisted maize
   forecast rows.
 - A locally running interactive chatbot with a dedicated AI account and
-  answer-only UI.
+  answer-only UI; current view-only grants still need Oracle verification.
 - A React/TypeScript web application with a Django JSON API, role-based
   dashboards, package-backed business workflows, scoped analytics/reports,
   assistant integration, and an admin audit/trigger monitor.
 - A live temporary-data Oracle integration check covering staff review,
   disbursement, repayment, account provisioning, and authorization boundaries.
+- Current credit-risk, workflow, and price-deviation migrations deployed and
+  compiled in the configured development schema; dashboard and farmer-record
+  API smoke checks passed for all three synthetic profiles.
 
 ### Still required before the full project is finished
 
-1. **Close view-only AI access** as described in Step 9; the tested dynamic
-   chatbot currently queried a base table.
+1. **Deploy and verify the view-only AI access** as described in Step 9. The
+   source allowlist and grant script have been tightened, but those changes
+   have not been applied to or tested against Oracle.
 2. **Complete the broader PL/SQL regression testing.** Scripts are in
    `Agrifin/Final/PLSQL/business_rules/10-business-rules-pkg.sql` and
    `11-business-rule-triggers.sql`. They implement the documented BR1–BR4
    behavior, farmer-facing package operations, harvest-price and loan checks,
    autonomous auditing, and protection from audit-row updates/deletes.
-   The current BR4 implementation enforces the 15% cap; risk-tier pricing is
-   not implemented because the live loan schema has no risk-tier field or
-   approved tier mapping. The live workflow smoke test passed, but still run
-   the dedicated boundary and audit-immutability scripts.
+   Credit profiles now derive a transparent score and capped interest rate
+   from installment outcomes; this is a rules-based prototype, not a trained
+   credit model. The current packages/migration compile in Oracle; the
+   standalone authenticated integration test still needs to be run.
 3. Run
    `Agrifin/Final/PLSQL/business_rules/13-authenticated-integration-tests.sql`
-   to test actual harvest and loan DML, including two-season eligibility,
-   inactive-farmer rejection, loan-cap boundaries, interest-rate rejection,
-   and audit immutability. Demo fixtures should be loaded before the
-   business-rule triggers because some are intentionally ineligible for a new
-   loan. The integration script itself commits temporary setup and cleanup;
-   immutable autonomous audit entries remain as test evidence.
+   only in a dedicated development schema. It exercises two-season eligibility,
+   inactive-farmer rejection, loan-cap boundaries, risk-rate calculation,
+   repayment schedule status, score recalculation, overpayment rejection, and
+   audit immutability. Demo fixtures should be loaded before business-rule
+   triggers because some are intentionally ineligible for a new loan. The test
+   commits temporary setup and cleanup; immutable autonomous audit and
+   harvest-price-deviation entries remain as test evidence.
 4. Verify audit INSERT/UPDATE/DELETE entries, audit-row immutability, and each
    user role with positive and negative cases. The app service account should
    use package operations and have no direct DML grants on guarded tables.
@@ -675,10 +698,12 @@ production TypeScript/Vite build.
 6. Finish the README and short report with screenshots and actual, reproducible
    results. Push work progressively to the student's own required branch.
 
-## 5. Reusable gates for a classmate's different project
+## 5. Classmate playbook: gates for a different project
 
-Use the gates in order. A downstream phase should not be called complete just
-because a script ran once.
+Use these gates in order **against that student's own approved project**.
+Sections 2–4 above explain what happened in AgriFin; do not treat their
+project-specific details or commands as requirements for another project. A
+downstream phase is not complete just because a script ran once.
 
 1. **Proposal gate:** approved topic, real public source, users, rules, and
    questions are clear.
@@ -702,44 +727,187 @@ because a script ran once.
    out-of-scope and adversarial prompts tested.
 10. **PL/SQL gate:** every approved business rule enforced and tested in
     procedures/functions/packages/triggers with useful exceptions and audit.
-11. **Demo gate:** demonstrate a normal case, an invalid/unauthorized case, a
-    report/chart, a prediction, and a safe AI query; explain the implementation
-    without relying on the assistant to answer technical questions.
+11. **Interface gate:** implement the interface required by the actual rubric
+    and users; if it is a website, see the UI guidance below. Verify complete
+    user flows against the API and database, not just a successful page load.
+12. **Demo gate:** demonstrate a normal case, an invalid/unauthorized case, a
+     report/chart, a prediction, and a safe AI query when those features are in
+     the approved scope; explain the implementation without relying on the
+     assistant to answer technical questions.
 
 For each gate, ask the AI helper to report **evidence, uncertainty, blockers,
 and the next smallest action**. Require it to distinguish facts from
 assumptions.
 
+### 5.1 Big Data parity checklist
+
+The goal is for each student to complete the same **end-to-end Big Data
+workflow**, when required by their own rubric—not to copy AgriFin's Rwanda
+dataset, crop/price analysis, screening threshold, model winner, forecast,
+chatbot answers, or counts. The agent should mark each item **required,
+optional, or not applicable** using that student's official requirements and
+proposal, explain any omission, and produce evidence for each applicable item:
+
+1. **Find and profile the real source:** record its provider, license/terms,
+   download date, file path, row count, fields, units, date coverage, update
+   frequency, and known limitations. Preserve an untouched source copy and
+   provenance. Meet the rubric's real-data volume using genuine source rows;
+   never pad a dataset with invented records to meet a threshold.
+2. **Inspect before modeling:** measure actual headers and types, missingness,
+   duplicates, keys, valid ranges, categorical values, outliers, and
+   cross-file relationships. Resolve proposal-versus-data discrepancies from
+   evidence and explain any limitation.
+3. **Design a traceable pipeline:** define raw/staging and normalized or
+   analytical structures that fit the student's domain; make transformations
+   reproducible and testable; retain source-row traceability; and record
+   rejected or screened rows with reasons rather than silently discarding them.
+4. **Load and reconcile:** implement the required Oracle load technique
+   (including PL/SQL `BULK COLLECT`/`FORALL` when the rubric requires it), test
+   small batches and failure paths first, then reconcile source, accepted,
+   rejected, staging, and target counts. Verify keys, duplicates, orphans,
+   rerun/idempotency behavior, and incremental/full-load rules where relevant.
+5. **Produce reproducible EDA:** keep the SQL/notebook/scripts that generate
+   the analysis; include relevant charts and at least three evidence-backed
+   findings when required by the rubric. Each finding must point to the query
+   or calculation that supports it.
+6. **Evaluate predictions honestly:** when prediction is required and suitable
+   data exists, compare a simple baseline with at least two suitable models,
+   use a split that respects time/order when the data is temporal, explain
+   metrics and leakage controls, and persist predictions only if the design or
+   rubric calls for it. Report measured results from that student's own run;
+   forecasts are not observed facts.
+7. **Implement the AI feature separately from predictive ML:** if required,
+   connect natural-language questions only to approved, least-privilege
+   read-only views; restrict queries and result sizes; document privacy
+   boundaries; and test in-scope, out-of-scope, and sensitive questions.
+   Database grants—not prompt wording alone—must enforce read-only access.
+
+Do not claim a stage is complete from code inspection alone: show the
+corresponding dataset evidence, test, database query/result, saved analysis, or
+demonstration. If a requirement cannot be satisfied with the available source
+or environment, explain the blocker and ask for a project-appropriate
+alternative instead of substituting AgriFin assumptions.
+
+### 5.2 Choose and build the interface for the actual project
+
+The rubric awards marks for an **easy interface**; it does not require Django
+or React. Neither framework is inherently necessary for a beautiful interface:
+React builds the browser UI, while Django is a server-side framework/API layer.
+Visual quality comes from a coherent design and well-finished user flows, not
+from choosing a particular framework.
+
+If a website fits the approved proposal and team skills, **React with
+TypeScript plus a Django JSON API is the recommended option for a project that
+needs a rich, role-aware web application**. It is the stack used by AgriFin,
+not a mandate. The agent must first check the rubric, existing repository,
+deployment environment, and team constraints; if that stack adds unjustified
+complexity or conflicts with requirements, choose and explain a simpler
+appropriate alternative. A PL/SQL menu is also valid if it satisfies the
+official rubric and the users' needs.
+
+For any chosen website, design the UI from the student's own roles and
+proposal-specific workflows:
+
+- Define each role's pages and permitted actions; do not import AgriFin roles,
+  screens, or workflows.
+- Use a consistent layout, typography, spacing, color palette, and reusable
+  components. Provide responsive layouts, keyboard-accessible controls, useful
+  labels, and clear focus states.
+- Include polished loading, empty, success, validation, and error states. Keep
+  navigation usable and the sign-out control reachable even on long pages.
+- Build the flows that demonstrate the actual project: forms and input
+  validation, searchable/filterable records where useful, relevant summaries
+  and charts, and reports/exports only when justified by the requirements.
+- Keep authorization, data scoping, and business-rule enforcement on trusted
+  server/database layers. The browser must not connect directly to Oracle or
+  be the only enforcement point for a business rule.
+- Specify and test the API contract between frontend and backend. For a
+  Django/React split, Django should expose authenticated, validated JSON
+  endpoints; React should consume those endpoints and render the interface.
+  Keep PL/SQL as the authority for required database business rules.
+- Test complete role-specific flows, including denied/invalid actions and
+  narrow-screen behavior. A dashboard with attractive cards but no working
+  end-to-end behavior is not a finished interface.
+
 ## 6. Starter prompt for an AI project helper
 
-Classmates can adapt this prompt after sharing their own approved proposal,
-official rubric, source-data path/header, current scripts, and sanitized error
-messages:
+Copy this prompt into the AI coding agent while it is open in the classmate's
+own repository. Provide the student's approved proposal, official rubric,
+source-data location, and any instructor feedback if they are not already
+available in that workspace:
 
-> I am completing an individual database, PL/SQL, and Big Data final project.
-> First read my official project requirements and approved proposal. My topic
-> and data are my own; do not copy another student's schema, thresholds,
-> metrics, or business rules. Start by inventorying my current files, database
-> state, dataset shape, and completed evidence. Do not claim a database object
-> or load succeeded unless I provide a query result or you can verify it.
+> You are helping me complete **my individual final project**, not AgriFin and
+> not another student's project. Work only in the repository that is currently
+> open. First verify its root and inspect its Git status; do not modify this
+> guide's AgriFin repository or copy its files, code, database design, data,
+> UI, business rules, thresholds, credentials, or measured results. AgriFin
+> may be mentioned only as a process example; none of its project facts apply
+> to my work unless independently supported by my own approved requirements.
 >
-> Guide me through one phase at a time: data inspection; relational schema;
-> secure environment configuration; transformation and tests; raw staging and
-> PL/SQL `BULK COLLECT`/`FORALL` loading; count reconciliation; read-only EDA
-> with findings/charts; chronological model comparison and prediction; a
-> view-only read-only AI interface; then PL/SQL business-rule packages,
-> procedures, functions, exceptions, roles, triggers, audit, and demo.
+> Read my official assignment requirements, approved proposal, instructor
+> feedback, README, source tree, and relevant existing tests before planning.
+> Treat those documents and my actual project files as the source of truth.
+> If an essential document or project decision is missing, identify what is
+> missing and ask focused questions; do not fill the gap with AgriFin
+> assumptions. If the documents conflict, show the conflict and ask me which
+> approved direction to follow.
 >
-> Before any database write, explain what it changes and ask for approval.
-> Never print, request, or commit credentials. Do not put business rules in
-> Python or a web client. Test the smallest relevant behavior, preserve raw
-> inputs, log rejected rows, and report exact commands/results and remaining
-> limitations. If the requirements conflict with my design, show the conflict
-> before implementation.
+> Start by reporting: (1) the project name and problem as stated in my
+> proposal, (2) the rubric requirements and acceptance evidence, (3) what is
+> already implemented and verified in my repository/database, (4) gaps,
+> uncertainties, and blockers, and (5) a sequenced, project-specific plan to
+> the final demonstration/submission. Do not claim something works just
+> because a file exists. Distinguish inspected facts, test results, and
+> assumptions. Ask me only for decisions that genuinely block safe or correct
+> progress.
+>
+> Implement the work in small, connected steps based on that plan. For every
+> requirement, identify its implementation layer and how it will be tested.
+> Use my project's actual domain, users, business rules, data source, and
+> approved scope. Preserve source data and provenance; use real data for
+> required analysis, and label any synthetic demonstration data clearly.
+> Follow the rubric's Oracle, PL/SQL, ETL, analytics, AI, interface, testing,
+> and documentation requirements where they apply; do not add unrelated
+> features just because another project has them.
+>
+> For the Big Data work, explicitly assess and complete each applicable stage:
+> source/license/provenance and dataset profiling; data-quality inspection;
+> traceable raw/staging and deterministic transformations; reject logging;
+> the rubric-required Oracle bulk-load path and count reconciliation;
+> reproducible EDA with evidence-backed charts/findings; baseline-versus-model
+> comparison and honest prediction evaluation when required; and, separately,
+> a least-privilege view-only natural-language AI feature when required. For
+> every stage, label it required, optional, or not applicable based on my
+> rubric, give the reason, and retain evidence from my own data and run. Never
+> copy AgriFin's dataset, cleaning rules, thresholds, results, predictions, or
+> chatbot outputs.
+>
+> For the interface, first determine what the rubric and my users actually
+> need. Django and React are not mandatory and do not by themselves make a UI
+> beautiful. If a rich website is appropriate, prefer React/TypeScript for the
+> frontend and a Django JSON API when Python/Django fits the existing project;
+> explain any alternative. Build a cohesive, responsive and accessible design
+> with role-appropriate navigation, working forms/data flows, and explicit
+> loading, empty, success, and error states. Connect it to the real backend and
+> verify complete user journeys. Keep authorization and business rules out of
+> the browser; required PL/SQL rules must be enforced in the database.
+>
+> Before any Oracle/database write, explain the exact target, objects/data
+> affected, transaction/rollback behavior, and verification query, then get my
+> approval. Use a development schema and least-privilege accounts. Never ask
+> me to reveal secrets; never print or commit credentials. Run focused tests,
+> builds, and checks for each change, then the relevant regression suite.
+> Report exact commands and results, blockers, known limitations, and the
+> next action. Finish only when each applicable rubric requirement has
+> evidence and I have a reproducible demo and submission checklist.
 
 ## 7. Final practical advice
 
 - Work from the approved proposal and rubric, not a copied implementation.
+- Keep the AI agent in the classmate's own repository; the AgriFin chronology
+  is a case study, not code or requirements to port.
+- Choose Django/React only when they fit the student's rubric and project;
+  neither is a prerequisite for a polished, usable interface.
 - Keep a dated evidence log in your report or Git history: command, query,
   result, and what it proves.
 - Run tests before writing to Oracle; verify counts after writes.

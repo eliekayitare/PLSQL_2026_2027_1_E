@@ -370,6 +370,35 @@ WHEN NOT MATCHED THEN
     )
 """
 
+_MERGE_TRANSFORM_ERROR = """
+MERGE INTO wfp_transform_errors target
+USING (
+    SELECT
+        :source_type AS source_type,
+        :source_file_name AS source_file_name,
+        :source_file_hash AS source_file_hash,
+        :source_row_id AS source_row_id,
+        :error_reason AS error_reason
+    FROM dual
+) source
+ON (
+    target.source_type = source.source_type
+    AND target.source_file_name = source.source_file_name
+    AND target.source_file_hash = source.source_file_hash
+    AND target.source_row_id = source.source_row_id
+)
+WHEN MATCHED THEN UPDATE SET
+    target.error_reason = source.error_reason,
+    target.logged_at = SYSTIMESTAMP
+WHEN NOT MATCHED THEN INSERT (
+    source_type, source_file_name, source_file_hash, source_row_id,
+    error_reason, logged_at
+) VALUES (
+    source.source_type, source.source_file_name, source.source_file_hash,
+    source.source_row_id, source.error_reason, SYSTIMESTAMP
+)
+"""
+
 _RAW_WFP_MARKET_COLUMNS = (
     "source_file_name",
     "source_file_hash",
@@ -670,6 +699,31 @@ def _merge_raw_markets(
     )
 
 
+def _merge_transform_errors(
+    cursor: oracledb.Cursor, errors: pd.DataFrame, batch_size: int
+) -> int:
+    for batch in _batches(errors, batch_size):
+        records = [
+            {
+                "source_type": str(source_type),
+                "source_file_name": str(source_file_name),
+                "source_file_hash": str(source_file_hash),
+                "source_row_id": int(source_row_id),
+                "error_reason": str(error_reason),
+            }
+            for (
+                source_type,
+                source_file_name,
+                source_file_hash,
+                source_row_id,
+                error_reason,
+            ) in batch.itertuples(index=False, name=None)
+        ]
+        if records:
+            cursor.executemany(_MERGE_TRANSFORM_ERROR, records)
+    return len(errors)
+
+
 def _insert_price_batch(
     cursor: oracledb.Cursor, batch: pd.DataFrame
 ) -> int:
@@ -716,6 +770,7 @@ def load_transformed_data(
     raw_rows = tables["wfp_raw_prices"]
     raw_market_rows = tables["wfp_raw_markets"]
     screening_flags = tables["price_outliers_log"]
+    transform_errors = tables["transform_errors"]
     if price_rows.empty and raw_rows.empty and raw_market_rows.empty:
         raise ValueError("There are no raw or normalized WFP rows to load.")
     if price_rows.empty and not screening_flags.empty:
@@ -750,6 +805,9 @@ def load_transformed_data(
             raw_market_rows_loaded = _merge_raw_markets(
                 cursor, raw_market_rows, batch_size
             )
+            transform_errors_logged = _merge_transform_errors(
+                cursor, transform_errors, batch_size
+            )
             _merge_dimensions(cursor, tables)
 
             database_rejections = 0
@@ -770,6 +828,7 @@ def load_transformed_data(
         "price_rows": len(price_rows) - database_rejections,
         "screening_flags": len(screening_flags),
         "database_rejections": database_rejections,
+        "transform_errors": transform_errors_logged,
     }
 
 
@@ -786,6 +845,7 @@ def main() -> None:
     print(f"Preserved raw market rows: {result['raw_market_rows']:,}")
     print(f"Screening flags recorded: {result['screening_flags']:,}")
     print(f"Database rejections logged: {result['database_rejections']:,}")
+    print(f"Transformation rejections logged: {result['transform_errors']:,}")
 
 
 if __name__ == "__main__":

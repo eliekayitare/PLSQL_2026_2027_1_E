@@ -7,7 +7,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from etl.pipeline import _filter_newer_rows
+from etl.pipeline import _filter_newer_rows, _validate_tables
 
 
 class FilterNewerRowsTests(unittest.TestCase):
@@ -60,6 +60,24 @@ class FilterNewerRowsTests(unittest.TestCase):
 
         self.assertTrue(result["food_prices"].empty)
         self.assertTrue(result["price_outliers_log"].empty)
+
+    def test_all_invalid_price_rows_are_valid_when_quarantined(self) -> None:
+        tables = {
+            "provinces": pd.DataFrame(),
+            "districts": pd.DataFrame(),
+            "markets": pd.DataFrame(),
+            "commodity_categories": pd.DataFrame(),
+            "commodities": pd.DataFrame(),
+            "wfp_raw_prices": pd.DataFrame([{"source_row_id": 2}]),
+            "wfp_raw_markets": pd.DataFrame([{"source_row_id": 2}]),
+            "food_prices": pd.DataFrame(),
+            "price_outliers_log": pd.DataFrame(),
+            "transform_errors": pd.DataFrame(
+                [{"source_type": "PRICE", "source_row_id": 2}]
+            ),
+        }
+
+        _validate_tables(tables)
 
 
 if __name__ == "__main__":

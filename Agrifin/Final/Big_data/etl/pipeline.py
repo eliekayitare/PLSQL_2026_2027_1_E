@@ -23,6 +23,7 @@ _REQUIRED_TABLES = {
     "wfp_raw_markets",
     "food_prices",
     "price_outliers_log",
+    "transform_errors",
 }
 
 
@@ -65,11 +66,18 @@ def _validate_tables(tables: dict[str, pd.DataFrame]) -> None:
         raise RuntimeError(
             f"Transformation output is missing required tables: {sorted(missing)}"
         )
-    if tables["food_prices"].empty:
-        raise ValueError("The transformed WFP data contains no price rows.")
+    if tables["wfp_raw_prices"].empty:
+        raise ValueError("The transformed WFP data contains no raw source rows.")
+    if tables["food_prices"].empty and tables["transform_errors"].empty:
+        raise ValueError(
+            "The transformed WFP data contains neither valid prices nor "
+            "row-level transformation errors."
+        )
 
 
-def _database_totals(connection: oracledb.Connection) -> tuple[int, int, int, int]:
+def _database_totals(
+    connection: oracledb.Connection,
+) -> tuple[int, int, int, int, int]:
     with connection.cursor() as cursor:
         cursor.execute("SELECT COUNT(*) FROM wfp_raw_prices")
         raw_count = int(cursor.fetchone()[0])
@@ -79,7 +87,9 @@ def _database_totals(connection: oracledb.Connection) -> tuple[int, int, int, in
         price_count = int(cursor.fetchone()[0])
         cursor.execute("SELECT COUNT(*) FROM price_outliers_log")
         flag_count = int(cursor.fetchone()[0])
-    return raw_count, raw_market_count, price_count, flag_count
+        cursor.execute("SELECT COUNT(*) FROM wfp_transform_errors")
+        transform_error_count = int(cursor.fetchone()[0])
+    return raw_count, raw_market_count, price_count, flag_count, transform_error_count
 
 
 def run_pipeline(*, incremental: bool = True) -> dict[str, int]:
@@ -110,11 +120,12 @@ def run_pipeline(*, incremental: bool = True) -> dict[str, int]:
             logger.info("No price rows are newer than the latest loaded date.")
         logger.info(
             "Loading %s raw price rows, %s raw market rows, %s price rows, "
-            "and %s screening flags",
+            "%s screening flags, and %s transform rejections",
             f"{len(tables['wfp_raw_prices']):,}",
             f"{len(tables['wfp_raw_markets']):,}",
             f"{price_rows:,}",
             f"{len(tables['price_outliers_log']):,}",
+            f"{len(tables['transform_errors']):,}",
         )
         load_result = load_transformed_data(
             connection,
@@ -122,9 +133,13 @@ def run_pipeline(*, incremental: bool = True) -> dict[str, int]:
             allow_incremental=max_loaded_date is not None,
         )
 
-        total_raw_rows, total_raw_market_rows, total_prices, total_flags = (
-            _database_totals(connection)
-        )
+        (
+            total_raw_rows,
+            total_raw_market_rows,
+            total_prices,
+            total_flags,
+            total_transform_errors,
+        ) = _database_totals(connection)
         elapsed_seconds = time.perf_counter() - started_at
         summary = {
             "raw_rows_loaded": load_result["raw_rows"],
@@ -132,24 +147,29 @@ def run_pipeline(*, incremental: bool = True) -> dict[str, int]:
             "price_rows_loaded": load_result["price_rows"],
             "screening_flags_logged": load_result["screening_flags"],
             "database_rejections": load_result["database_rejections"],
+            "transform_errors_logged": load_result["transform_errors"],
             "total_raw_rows": total_raw_rows,
             "total_raw_market_rows": total_raw_market_rows,
             "total_price_rows": total_prices,
             "total_screening_flags": total_flags,
+            "total_transform_errors": total_transform_errors,
         }
         logger.info(
             "Pipeline completed: raw_prices_loaded=%s, raw_markets_loaded=%s, "
             "prices_loaded=%s, flags=%s, db_rejections=%s, total_raw_prices=%s, "
-            "total_raw_markets=%s, total_prices=%s, total_flags=%s, elapsed=%.1fs",
+            "transform_errors=%s, total_raw_markets=%s, total_prices=%s, "
+            "total_flags=%s, total_transform_errors=%s, elapsed=%.1fs",
             f"{summary['raw_rows_loaded']:,}",
             f"{summary['raw_market_rows_loaded']:,}",
             f"{summary['price_rows_loaded']:,}",
             f"{summary['screening_flags_logged']:,}",
             f"{summary['database_rejections']:,}",
+            f"{summary['transform_errors_logged']:,}",
             f"{total_raw_rows:,}",
             f"{total_raw_market_rows:,}",
             f"{total_prices:,}",
             f"{total_flags:,}",
+            f"{total_transform_errors:,}",
             elapsed_seconds,
         )
         return summary

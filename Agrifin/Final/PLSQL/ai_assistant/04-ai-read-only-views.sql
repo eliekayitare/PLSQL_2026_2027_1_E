@@ -219,6 +219,16 @@ GROUP BY
     NVL(rh.maize_harvest_count, 0),
     NVL(rh.two_season_maize_value_rwf, 0);
 
+CREATE OR REPLACE VIEW v_ai_district_loan_portfolio AS
+SELECT
+    district_name,
+    loan_count,
+    approved_principal_rwf,
+    outstanding_balance_rwf,
+    defaulted_loan_count,
+    disbursed_loan_default_rate_pct
+FROM v_district_loan_portfolio;
+
 CREATE OR REPLACE VIEW v_ai_business_rules AS
 SELECT
     'BR1' AS rule_id,

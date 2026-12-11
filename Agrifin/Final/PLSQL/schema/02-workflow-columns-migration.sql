@@ -44,6 +44,30 @@ BEGIN
 
     SELECT COUNT(*)
     INTO l_constraint_count
+    FROM user_tables
+    WHERE table_name = 'HARVEST_PRICE_DEVIATION_LOG';
+
+    IF l_constraint_count = 0 THEN
+        EXECUTE IMMEDIATE q'[
+            CREATE TABLE harvest_price_deviation_log (
+                deviation_id NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                farmer_id NUMBER NOT NULL,
+                commodity_id NUMBER NOT NULL,
+                season_code VARCHAR2(20) NOT NULL,
+                listing_price_rwf NUMBER(12,2) NOT NULL,
+                benchmark_price_rwf NUMBER(12,2) NOT NULL,
+                deviation_pct NUMBER(8,2) NOT NULL,
+                actor_username VARCHAR2(100) NOT NULL,
+                attempted_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+                CONSTRAINT chk_harvest_deviation_benchmark CHECK (
+                    listing_price_rwf > 0 AND benchmark_price_rwf > 0
+                )
+            )
+        ]';
+    END IF;
+
+    SELECT COUNT(*)
+    INTO l_constraint_count
     FROM user_constraints
     WHERE constraint_name = 'CHK_HARVEST_VERIFICATION_STATUS';
 

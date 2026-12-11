@@ -19,8 +19,10 @@ from .forms import (
     AdminUserCreateForm,
     ChatForm,
     FarmerAccountCreateForm,
+    CreditRiskPolicyForm,
     HarvestSaleForm,
     HarvestSeasonForm,
+    HarvestSeasonRenameForm,
     HarvestForm,
     HarvestReviewForm,
     LoanApplicationForm,
@@ -202,16 +204,21 @@ def analytics(request):
     commodity_options = services.fetch_analytics_options(request.oracle_connection)
     if not any(item["commodity_id"] == commodity_id for item in commodity_options):
         return JsonResponse({"error": "Select a commodity with comparable price data."}, status=400)
-    return JsonResponse(
-        {
-            "analytics": services.fetch_analytics(
-                request.oracle_connection, commodity_id
-            ),
-            "forecasts": services.fetch_forecasts(request.oracle_connection),
-            "commodities": commodity_options,
-            "selected_commodity_id": commodity_id,
-        }
-    )
+    response = {
+        "analytics": services.fetch_analytics(
+            request.oracle_connection, commodity_id
+        ),
+        "forecasts": services.fetch_forecasts(request.oracle_connection),
+        "commodities": commodity_options,
+        "selected_commodity_id": commodity_id,
+    }
+    if {"MARKET_OFFICER", "SYSTEM_ADMIN"}.intersection(
+        request.principal["roles"]
+    ):
+        response["district_loan_portfolio"] = (
+            services.fetch_district_loan_portfolio(request.oracle_connection)
+        )
+    return JsonResponse(response)
 
 
 @require_http_methods(["GET"])
@@ -325,12 +332,19 @@ def farmer_loans(request):
     if not form.is_valid():
         return _form_error(form)
     try:
-        loan_id = services.apply_for_loan(
+        loan_id, interest_rate = services.apply_for_loan(
             request.oracle_connection, principal, form.cleaned_data
         )
     except oracledb.DatabaseError as error:
         return _oracle_error(error, "The loan request could not be completed.")
-    return JsonResponse({"loan_id": loan_id, "status": "PENDING"}, status=201)
+    return JsonResponse(
+        {
+            "loan_id": loan_id,
+            "interest_rate": interest_rate,
+            "status": "PENDING",
+        },
+        status=201,
+    )
 
 
 @require_http_methods(["GET"])
@@ -521,6 +535,30 @@ def admin_create_season(request):
     return JsonResponse({"season_code": form.cleaned_data["season_code"]}, status=201)
 
 
+@require_http_methods(["PATCH"])
+@api_application_login_required
+@api_role_required("SYSTEM_ADMIN")
+def admin_rename_season(request, season_code):
+    payload, error = _read_payload(request)
+    if error:
+        return error
+    form = HarvestSeasonRenameForm(payload)
+    if not form.is_valid():
+        return _form_error(form)
+    new_season_code = form.cleaned_data["season_code"]
+    try:
+        services.rename_harvest_season(
+            request.oracle_connection,
+            season_code,
+            new_season_code,
+        )
+    except oracledb.DatabaseError as error:
+        return _oracle_error(error, "The harvest season could not be renamed.")
+    return JsonResponse(
+        {"old_season_code": season_code, "season_code": new_season_code}
+    )
+
+
 @require_http_methods(["POST"])
 @api_application_login_required
 @api_role_required("SYSTEM_ADMIN")
@@ -548,6 +586,26 @@ def admin_set_price_policy(request):
         {"commodity_id": int(form.cleaned_data["commodity_id"])},
         status=200,
     )
+
+
+@require_http_methods(["PATCH"])
+@api_application_login_required
+@api_role_required("SYSTEM_ADMIN")
+def admin_set_credit_risk_policy(request):
+    payload, error = _read_payload(request)
+    if error:
+        return error
+    form = CreditRiskPolicyForm(payload)
+    if not form.is_valid():
+        return _form_error(form)
+    try:
+        services.set_credit_risk_policy(
+            request.oracle_connection,
+            form.cleaned_data,
+        )
+    except oracledb.DatabaseError as error:
+        return _oracle_error(error, "The credit-risk policy could not be saved.")
+    return JsonResponse({"status": "saved"})
 
 
 @require_http_methods(["PATCH"])

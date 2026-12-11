@@ -12,44 +12,88 @@ from django.test import Client, SimpleTestCase, override_settings
 from django.urls import reverse
 
 from . import assistant, auth, db, services
-from .forms import ChatForm, HarvestForm, LoanApplicationForm
+from .forms import (
+    ChatForm,
+    CreditRiskPolicyForm,
+    HarvestForm,
+    HarvestSeasonRenameForm,
+    LoanApplicationForm,
+)
+
+
+class HarvestSeasonRenameFormTests(SimpleTestCase):
+    def test_accepts_professional_season_code(self):
+        form = HarvestSeasonRenameForm({"season_code": "2026-27-SEASON-A"})
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_rejects_spaces_and_overlong_codes(self):
+        form = HarvestSeasonRenameForm({"season_code": "2026 season " + "x" * 20})
+        self.assertFalse(form.is_valid())
+        self.assertIn("season_code", form.errors)
 
 
 class LoanApplicationFormTests(SimpleTestCase):
-    def test_accepts_interest_rate_at_ceiling(self):
+    def test_accepts_a_supported_repayment_term(self):
         form = LoanApplicationForm(
             {
                 "amount": "1000.00",
-                "interest_rate": "15.00",
                 "purpose": "Buy bean seeds for the next season",
                 "target_commodity_id": "1",
+                "repayment_term_months": "12",
             }
         )
         self.assertTrue(form.is_valid(), form.errors)
 
-    def test_rejects_interest_rate_above_ceiling(self):
+    def test_rejects_unsupported_repayment_term(self):
         form = LoanApplicationForm(
             {
                 "amount": "1000.00",
-                "interest_rate": "15.01",
                 "purpose": "Buy bean seeds for the next season",
                 "target_commodity_id": "1",
+                "repayment_term_months": "48",
             }
         )
         self.assertFalse(form.is_valid())
-        self.assertIn("interest_rate", form.errors)
+        self.assertIn("repayment_term_months", form.errors)
 
     def test_rejects_non_positive_amount(self):
         form = LoanApplicationForm(
             {
                 "amount": "0",
-                "interest_rate": "10",
                 "purpose": "Buy bean seeds for the next season",
                 "target_commodity_id": "1",
+                "repayment_term_months": "12",
             }
         )
         self.assertFalse(form.is_valid())
         self.assertIn("amount", form.errors)
+
+
+class CreditRiskPolicyFormTests(SimpleTestCase):
+    def test_accepts_rates_below_the_project_cap(self):
+        form = CreditRiskPolicyForm(
+            {
+                "base_interest_rate_pct": "8",
+                "late_payment_premium_pct": "0.5",
+                "default_premium_pct": "2",
+                "maximum_interest_rate_pct": "15",
+                "grace_period_days": "30",
+            }
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_rejects_base_rate_above_configured_cap(self):
+        form = CreditRiskPolicyForm(
+            {
+                "base_interest_rate_pct": "12",
+                "late_payment_premium_pct": "0.5",
+                "default_premium_pct": "2",
+                "maximum_interest_rate_pct": "10",
+                "grace_period_days": "30",
+            }
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("base_interest_rate_pct", form.errors)
 
 
 class HarvestFormTests(SimpleTestCase):
@@ -241,12 +285,107 @@ class AuthenticationSessionRegistrationTests(SimpleTestCase):
 
 
 class BusinessProcedureTests(SimpleTestCase):
-    def test_loan_submission_calls_package_with_authenticated_farmer(self):
+    def test_credit_risk_policy_uses_governed_admin_package(self):
         calls = []
 
+        class FakeCursor:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def callproc(self, procedure, parameters):
+                calls.append((procedure, parameters))
+
+        class FakeConnection:
+            def cursor(self):
+                return FakeCursor()
+
+            def commit(self):
+                calls.append(("COMMIT", None))
+
+            def rollback(self):
+                calls.append(("ROLLBACK", None))
+
+        services.set_credit_risk_policy(
+            FakeConnection(),
+            {
+                "base_interest_rate_pct": Decimal("8"),
+                "late_payment_premium_pct": Decimal("0.5"),
+                "default_premium_pct": Decimal("2"),
+                "maximum_interest_rate_pct": Decimal("15"),
+                "grace_period_days": 30,
+            },
+        )
+
+        self.assertEqual(
+            calls,
+            [
+                (
+                    "AGRIFIN_ADMIN_PKG.SET_CREDIT_RISK_POLICY",
+                    [
+                        Decimal("8"),
+                        Decimal("0.5"),
+                        Decimal("2"),
+                        Decimal("15"),
+                        30,
+                    ],
+                ),
+                ("COMMIT", None),
+            ],
+        )
+
+    def test_season_rename_uses_governed_admin_package(self):
+        calls = []
+
+        class FakeCursor:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def callproc(self, procedure, parameters):
+                calls.append((procedure, parameters))
+
+        class FakeConnection:
+            def cursor(self):
+                return FakeCursor()
+
+            def commit(self):
+                calls.append(("COMMIT", None))
+
+            def rollback(self):
+                calls.append(("ROLLBACK", None))
+
+        services.rename_harvest_season(
+            FakeConnection(),
+            "DEMO-2026-CURRENT",
+            "2026-27-SEASON-A",
+        )
+
+        self.assertEqual(
+            calls,
+            [
+                (
+                    "AGRIFIN_ADMIN_PKG.RENAME_HARVEST_SEASON",
+                    ["DEMO-2026-CURRENT", "2026-27-SEASON-A"],
+                ),
+                ("COMMIT", None),
+            ],
+        )
+
+    def test_loan_submission_calls_package_with_authenticated_farmer(self):
+        calls = []
+        output_values = iter((321, Decimal("8.5")))
+
         class OutputVariable:
+            def __init__(self, value):
+                self.value = value
+
             def getvalue(self):
-                return 321
+                return self.value
 
         class FakeCursor:
             def __enter__(self):
@@ -256,7 +395,7 @@ class BusinessProcedureTests(SimpleTestCase):
                 return False
 
             def var(self, _data_type):
-                return OutputVariable()
+                return OutputVariable(next(output_values))
 
             def callproc(self, procedure, parameters):
                 calls.append((procedure, parameters))
@@ -278,20 +417,63 @@ class BusinessProcedureTests(SimpleTestCase):
             principal,
             {
                 "amount": Decimal("1000"),
-                "interest_rate": Decimal("15"),
                 "purpose": "Buy bean seeds for the next season",
                 "target_commodity_id": "3",
+                "repayment_term_months": "12",
             },
         )
 
-        self.assertEqual(result, 321)
+        self.assertEqual(result, (321, Decimal("8.5")))
         self.assertEqual(
             calls[0][0],
             "AGRIFIN_UTILS_PKG.APPLY_FOR_LOAN",
         )
-        self.assertEqual(calls[0][1][:3], [21, Decimal("1000"), Decimal("15")])
-        self.assertEqual(calls[0][1][3:5], ["Buy bean seeds for the next season", 3])
+        self.assertEqual(
+            calls[0][1][:5],
+            [
+                21,
+                Decimal("1000"),
+                "Buy bean seeds for the next season",
+                3,
+                12,
+            ],
+        )
         self.assertEqual(calls[1], ("COMMIT", None))
+
+    def test_credit_profile_is_returned_from_the_database_package(self):
+        calls = []
+        values = (675, Decimal("9.5"), 4, 1, 0)
+        output_values = iter(values)
+
+        class OutputVariable:
+            def __init__(self, value):
+                self.value = value
+
+            def getvalue(self):
+                return self.value
+
+        class FakeCursor:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def var(self, _data_type):
+                return OutputVariable(next(output_values))
+
+            def callproc(self, procedure, parameters):
+                calls.append((procedure, parameters))
+
+        class FakeConnection:
+            def cursor(self):
+                return FakeCursor()
+
+        result = services.fetch_credit_profile(FakeConnection(), 21)
+
+        self.assertEqual(result["credit_score"], 675)
+        self.assertEqual(result["recommended_interest_rate_pct"], Decimal("9.5"))
+        self.assertEqual(calls[0][0], "AGRIFIN_UTILS_PKG.GET_CREDIT_PROFILE")
 
     @patch("portal.services.fetch_harvest_benchmark")
     @patch("portal.services.harvest_season_contains_date", return_value=True)
@@ -393,6 +575,45 @@ class ReportQueryTests(SimpleTestCase):
     def test_unknown_report_is_rejected(self):
         with self.assertRaisesMessage(ValueError, "Unsupported report type"):
             services.fetch_report(object(), "users")
+
+
+class AnalyticsServiceTests(SimpleTestCase):
+    def test_recent_harvest_deviation_metric_uses_the_deviation_view(self):
+        statements = []
+
+        class FakeCursor:
+            description = ()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def execute(self, statement, _parameters=None):
+                statements.append(statement)
+                if "v_recent_harvest_price_deviations" in statement:
+                    self.description = (
+                        ("DEVIATION_COUNT",),
+                        ("LATEST_ATTEMPTED_AT",),
+                    )
+                    self.rows = [(2, datetime(2026, 12, 10, 12, 0))]
+                else:
+                    self.description = (("RESULT",),)
+                    self.rows = []
+
+            def fetchall(self):
+                return self.rows
+
+        class FakeConnection:
+            def cursor(self):
+                return FakeCursor()
+
+        result = services.fetch_analytics(FakeConnection())
+
+        self.assertEqual(result["recent_price_deviations"]["deviation_count"], 2)
+        self.assertIn("v_recent_harvest_price_deviations", statements[-1])
+        self.assertNotIn("food_prices", statements[-1].lower())
 
 
 class AssistantScopeTests(SimpleTestCase):
@@ -527,7 +748,8 @@ class PortalPageTests(SimpleTestCase):
         load_current_principal,
         fetch_admin_overview,
     ):
-        authenticated_connection.return_value = nullcontext(object())
+        connection = object()
+        authenticated_connection.return_value = nullcontext(connection)
         load_current_principal.return_value = {
             "username": "farmer-one",
             "farmer_id": 21,
@@ -706,8 +928,10 @@ class PortalPageTests(SimpleTestCase):
     @patch("portal.auth.load_current_principal")
     @patch("portal.db.authenticated_connection")
     @patch("portal.views.services.fetch_harvest_form_options")
+    @patch("portal.views.services.fetch_credit_profile")
     def test_loan_form_renders_for_a_linked_farmer(
         self,
+        fetch_credit_profile,
         fetch_harvest_form_options,
         authenticated_connection,
         load_current_principal,
@@ -717,11 +941,19 @@ class PortalPageTests(SimpleTestCase):
             "farmer_id": 21,
             "roles": ("FARMER",),
         }
-        authenticated_connection.return_value = nullcontext(object())
+        connection = object()
+        authenticated_connection.return_value = nullcontext(connection)
         fetch_harvest_form_options.return_value = (
             [{"commodity_id": 1, "commodity_name": "Beans"}],
             [],
         )
+        fetch_credit_profile.return_value = {
+            "credit_score": 675,
+            "recommended_interest_rate_pct": Decimal("9.5"),
+            "on_time_installments": 4,
+            "late_installments": 1,
+            "defaulted_installments": 0,
+        }
         load_current_principal.return_value = principal
         client = _authenticated_client()
 
@@ -729,8 +961,10 @@ class PortalPageTests(SimpleTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Submit application")
-        self.assertContains(response, "interest_rate")
+        self.assertContains(response, "Current recommended interest rate")
+        self.assertContains(response, "9.50%")
         self.assertContains(response, "Planned commodity")
+        fetch_credit_profile.assert_called_once_with(connection, 21)
 
     @patch("portal.views.services.fetch_harvest_form_options")
     @patch("portal.auth.load_current_principal")
@@ -805,6 +1039,53 @@ class PortalPageTests(SimpleTestCase):
 
 
 class PortalApiTests(SimpleTestCase):
+    @patch("portal.api.services.fetch_district_loan_portfolio")
+    @patch("portal.api.services.fetch_forecasts")
+    @patch("portal.api.services.fetch_analytics")
+    @patch("portal.api.services.fetch_analytics_options")
+    @patch("portal.api.auth.load_current_principal")
+    @patch("portal.api.db.authenticated_connection")
+    def test_staff_analytics_returns_district_loan_portfolio(
+        self,
+        authenticated_connection,
+        load_current_principal,
+        fetch_analytics_options,
+        fetch_analytics,
+        fetch_forecasts,
+        fetch_district_loan_portfolio,
+    ):
+        connection = object()
+        portfolio = [
+            {
+                "district_id": 8,
+                "district_name": "Gasabo",
+                "loan_count": 4,
+                "approved_principal_rwf": 500000,
+                "outstanding_balance_rwf": 150000,
+                "defaulted_loan_count": 1,
+                "disbursed_loan_default_rate_pct": 25,
+            }
+        ]
+        authenticated_connection.return_value = nullcontext(connection)
+        load_current_principal.return_value = {
+            "username": "officer-one",
+            "farmer_id": None,
+            "roles": ("MARKET_OFFICER",),
+        }
+        fetch_analytics_options.return_value = [{"commodity_id": 51}]
+        fetch_analytics.return_value = {}
+        fetch_forecasts.return_value = []
+        fetch_district_loan_portfolio.return_value = portfolio
+
+        response = _authenticated_client().get(
+            reverse("api_analytics"),
+            {"commodity_id": 51},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["district_loan_portfolio"], portfolio)
+        fetch_district_loan_portfolio.assert_called_once_with(connection)
+
     def test_api_returns_json_unauthorized_instead_of_redirecting(self):
         response = Client().get(reverse("api_dashboard"))
 

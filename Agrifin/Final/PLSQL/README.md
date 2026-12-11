@@ -2,11 +2,12 @@
 
 SQL scripts are grouped by their role:
 
-- `schema/` — core AgriFin tables, additive web-workflow migration, and
+- `schema/` — core AgriFin tables, additive workflow and credit-risk migrations, and
   optional least-privilege app-runtime grants.
 - `business_rules/` — authorization, business-rule and audit packages/triggers.
 - `etl/` — raw WFP staging tables.
-- `analytics/` — forecast persistence table.
+- `analytics/` — forecast persistence and aggregate harvest-price deviation
+  views.
 - `ai_assistant/` — AI views, farmer-context schema, and read-only role/grants.
 - `demo_data/` — synthetic development fixtures and row-count verification.
 - `demo_menu/` — SQL*Plus/SQL Developer prompt scripts for the rule demo.
@@ -15,20 +16,26 @@ For a fresh development schema, apply the current schema objects in this order:
 
 1. `schema/00-schema.sql`
 2. `schema/01-app-auth-tables.sql`
-3. `etl/01-wfp-raw-staging.sql`
-4. `etl/02-wfp-markets-staging.sql`
-5. `analytics/03-maize-predictions.sql`
-6. `ai_assistant/04-ai-read-only-views.sql`
-7. Optionally run `demo_data/06-demo-data.sql` to seed test records.
-8. Have a DBA run `ai_assistant/07-ai-security.sql` when provisioning the
-   dedicated read-only AI account and role.
-9. `business_rules/08-exceptions-pkg.sql`
-10. `business_rules/09-auth-pkg.sql`
-11. `business_rules/10-business-rules-pkg.sql`
-12. `business_rules/11-business-rule-triggers.sql`
-13. `business_rules/15-workflow-pkg.sql`
-14. `business_rules/16-admin-pkg.sql`
-15. `business_rules/14-demo-menu-pkg.sql`
+3. `schema/04-credit-risk-migration.sql`
+4. `etl/01-wfp-raw-staging.sql`
+5. `etl/02-wfp-markets-staging.sql`
+6. `etl/03-transform-errors.sql`
+7. `analytics/03-maize-predictions.sql`
+8. `analytics/04-harvest-price-deviations.sql`
+9. `ai_assistant/04-ai-read-only-views.sql`
+10. Optionally run `demo_data/06-demo-data.sql` to seed test records.
+11. Have a DBA run `ai_assistant/07-ai-security.sql` when provisioning the
+    dedicated AI account and role; it revokes old object grants and grants
+    `SELECT` only on the curated `V_AI_*` views.
+12. `business_rules/08-exceptions-pkg.sql`
+13. `business_rules/09-auth-pkg.sql`
+14. `business_rules/10-business-rules-pkg.sql`
+15. `business_rules/11-business-rule-triggers.sql`
+16. `business_rules/15-workflow-pkg.sql`
+17. `business_rules/16-admin-pkg.sql`
+18. `business_rules/14-demo-menu-pkg.sql`
+19. Optionally run `business_rules/13-authenticated-integration-tests.sql` in a
+    dedicated development schema to test the full authenticated workflow.
 
 Run the optional demo-data script before installing the business-rule triggers.
 The current synthetic fixtures include a loan for an inactive farmer and a
@@ -38,11 +45,24 @@ intentionally rejects those as new loan applications.
 `00-schema.sql` creates the core schema; do not rerun it against a populated
 database. It includes the farmer pseudonym and harvest-season objects,
 workflow metadata, `COMMODITY_PRICE_POLICIES`, `HARVEST_SALES`, and the loan
-purpose/crop fields. Existing schemas created before the web workflows should
-run the additive, rerunnable `schema/02-workflow-columns-migration.sql` before
-recompiling `business_rules/10-business-rules-pkg.sql`,
+purpose/crop fields, plus the immutable harvest-price deviation event log.
+Rejected attempts priced more than 20% above or below the WFP benchmark are
+committed to that log independently of the rejected harvest transaction and summarized through
+`V_RECENT_HARVEST_PRICE_DEVIATIONS` for the web analytics. Existing schemas
+created before the web workflows should run the additive, rerunnable
+`schema/02-workflow-columns-migration.sql`, then
+`schema/04-credit-risk-migration.sql` before recompiling
+`business_rules/10-business-rules-pkg.sql`,
 `11-business-rule-triggers.sql`, `15-workflow-pkg.sql`, and `16-admin-pkg.sql`
-in that order. Skip the migration on a fresh schema.
+in that order. Create `analytics/04-harvest-price-deviations.sql` after the
+workflow migration and before applying the runtime grants. Run the additive
+`etl/03-transform-errors.sql` on both fresh and
+existing schemas before running the Big Data ETL; it records malformed source
+rows while preserving the original raw snapshots. Skip the workflow migration
+on a fresh schema. The credit-risk migration adds repayment schedules and
+allocates existing receipts to installments for already disbursed or closed
+loans; review it against a development copy before applying it to a populated
+schema.
 `schema/01-app-auth-tables.sql` is a one-time DDL migration. Before running it
 against the live schema, check whether any of its tables already exist:
 
@@ -59,12 +79,19 @@ Do not rerun the DDL if those tables already exist; compare their definitions
 with the script first.
 
 For a least-privilege web runtime account, have a DBA create `AGRIFIN_APP`,
-then run `schema/03-app-runtime-grants.sql` as the AgriFin schema owner. The
-script grants required read access and package execution, but no direct
+then run `schema/03-app-runtime-grants.sql` as the AgriFin schema owner after
+the credit-risk migration creates its reporting views. The script grants
+required read access and package execution, but no direct
 business-table DML. Set the webapp's `ORACLE_USER=AGRIFIN_APP` and
 `ORACLE_SCHEMA_OWNER` to the schema owner. For local class-project development,
 the existing `LECTURER` schema-owner account can run the webapp, but it has
 broader privileges and should not be used as a production service account.
+
+The AI query planner and `AGRIFIN_AI_READONLY` role are restricted to curated
+`V_AI_*` views. Apply `ai_assistant/04-ai-read-only-views.sql` before the
+security script. The AI account should have only `CREATE SESSION` and
+`AGRIFIN_AI_READONLY`; verify effective grants and deny direct queries to base
+tables before claiming view-only compliance.
 
 `ai_assistant/05-ai-farmer-context.sql` is a migration for an older schema that
 does not yet have those objects and the `HARVESTS.SEASON_CODE` column; review

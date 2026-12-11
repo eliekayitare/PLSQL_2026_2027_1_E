@@ -39,8 +39,11 @@ from dated receipts.
 ## Database setup
 
 For a fresh schema, run `PLSQL/schema/00-schema.sql` and
-`PLSQL/schema/01-app-auth-tables.sql` before the existing ETL, analytics,
-business-rule packages, and triggers.
+`PLSQL/schema/01-app-auth-tables.sql`, then
+`PLSQL/schema/04-credit-risk-migration.sql` before compiling the business-rule
+packages and triggers. Also run
+`PLSQL/etl/03-transform-errors.sql` before loading WFP data so malformed source
+rows are recorded instead of aborting the entire transformation.
 
 For an existing AgriFin schema created before the web workflows:
 
@@ -48,11 +51,17 @@ For an existing AgriFin schema created before the web workflows:
    `PLSQL/schema/02-workflow-columns-migration.sql`. It is additive and
    rerunnable: it adds workflow metadata, loan purpose/crop columns,
    `COMMODITY_PRICE_POLICIES`, and `HARVEST_SALES`; it does not delete or rewrite
-   existing business rows.
-2. Recompile `PLSQL/business_rules/10-business-rules-pkg.sql`, then
+   existing business rows. It also creates the immutable harvest-price
+   deviation event log.
+2. Review and run `PLSQL/schema/04-credit-risk-migration.sql` in a development
+   schema first. It adds repayment schedules and backfills them for existing
+   disbursed/closed loans, allocating historical receipts to installments.
+3. Run `PLSQL/analytics/04-harvest-price-deviations.sql` to create the aggregate
+   view used by the 30-day analytics metric.
+4. Recompile `PLSQL/business_rules/10-business-rules-pkg.sql`, then
    `11-business-rule-triggers.sql`, `15-workflow-pkg.sql`, and
    `16-admin-pkg.sql` in that order.
-3. Check `USER_ERRORS` and `USER_OBJECTS` for invalid AgriFin objects before
+5. Check `USER_ERRORS` and `USER_OBJECTS` for invalid AgriFin objects before
    starting the app.
 
 Do not run the additive migration on a fresh schema whose `00-schema.sql`
@@ -66,7 +75,8 @@ For a restricted runtime account, have a DBA create `AGRIFIN_APP`, then run
 `PLSQL/schema/03-app-runtime-grants.sql` as the schema owner and set
 `ORACLE_USER=AGRIFIN_APP` plus `ORACLE_SCHEMA_OWNER=LECTURER` in the webapp
 environment. The grants allow required reads and package execution, not direct
-business-table DML. The grants script does not create the Oracle login.
+business-table DML. Run it after the credit-risk migration has created its
+reporting views. The grants script does not create the Oracle login.
 
 ## Local development
 

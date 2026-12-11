@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from django import forms
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MinValueValidator
 
 
 class LoginForm(forms.Form):
@@ -40,20 +40,20 @@ class LoanApplicationForm(forms.Form):
             attrs={"class": "form-control", "min": "0.01", "step": "0.01"}
         ),
     )
-    interest_rate = forms.DecimalField(
-        label="Interest rate (%)",
-        max_digits=5,
-        decimal_places=2,
-        validators=[
-            MinValueValidator(Decimal("0")),
-            MaxValueValidator(Decimal("15")),
-        ],
-        widget=forms.NumberInput(
-            attrs={"class": "form-control", "min": "0", "max": "15", "step": "0.01"}
-        ),
-    )
     purpose = forms.CharField(max_length=1000, strip=True, min_length=10)
     target_commodity_id = forms.IntegerField(min_value=1)
+    repayment_term_months = forms.ChoiceField(
+        choices=(
+            ("3", "3 months"),
+            ("6", "6 months"),
+            ("9", "9 months"),
+            ("12", "12 months"),
+            ("18", "18 months"),
+            ("24", "24 months"),
+            ("36", "36 months"),
+        ),
+        initial="12",
+    )
 
     def __init__(self, *args, commodities=(), **kwargs):
         super().__init__(*args, **kwargs)
@@ -177,6 +177,14 @@ class HarvestSeasonForm(forms.Form):
         return cleaned_data
 
 
+class HarvestSeasonRenameForm(forms.Form):
+    season_code = forms.RegexField(
+        regex=r"^[A-Za-z0-9._-]{1,20}$",
+        max_length=20,
+        strip=True,
+    )
+
+
 class CommodityPricePolicyForm(forms.Form):
     commodity_id = forms.IntegerField(min_value=1)
     minimum_price_rwf = forms.DecimalField(
@@ -216,6 +224,46 @@ class CommodityPricePolicyForm(forms.Form):
                 "agreed_price_rwf",
                 "Prices must be ordered: minimum, agreed, then maximum.",
             )
+        return cleaned_data
+
+
+class CreditRiskPolicyForm(forms.Form):
+    base_interest_rate_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0"),
+        max_value=Decimal("15"),
+    )
+    late_payment_premium_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0"),
+        max_value=Decimal("15"),
+    )
+    default_premium_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0"),
+        max_value=Decimal("15"),
+    )
+    maximum_interest_rate_pct = forms.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0"),
+        max_value=Decimal("15"),
+    )
+    grace_period_days = forms.IntegerField(min_value=0, max_value=180)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        base_rate = cleaned_data.get("base_interest_rate_pct")
+        maximum_rate = cleaned_data.get("maximum_interest_rate_pct")
+        if base_rate is not None and maximum_rate is not None:
+            if base_rate > maximum_rate:
+                self.add_error(
+                    "base_interest_rate_pct",
+                    "The base rate cannot exceed the maximum rate.",
+                )
         return cleaned_data
 
 

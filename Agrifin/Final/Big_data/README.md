@@ -22,8 +22,23 @@ C:\Python314\python.exe Agrifin\Final\Big_data\ai_assistant\ai_chatbot.py
 ```
 
 The ETL pipeline writes to Oracle. Review the configured database and current
-row counts before running it. The AI Analyst requires its dedicated read-only
-Oracle account and a running local Ollama model.
+row counts before running it. Apply `Agrifin/Final/PLSQL/etl/03-transform-errors.sql`
+once as the schema owner before the first load. Invalid individual source rows
+are retained in the raw snapshot and recorded in `WFP_TRANSFORM_ERRORS`; valid
+rows continue through normalization. Missing source files, missing required
+columns, and an unusable market registry still stop the load because they are
+file-level problems. The AI Analyst requires its dedicated read-only Oracle
+account and a running local Ollama model.
+
+The chatbot query planner and Oracle `AGRIFIN_AI_READONLY` role are restricted
+to curated `V_AI_*` views. Apply
+`PLSQL/ai_assistant/04-ai-read-only-views.sql` before
+`PLSQL/ai_assistant/07-ai-security.sql`; the security script removes older
+object grants from the AI user and role before granting `SELECT` on those
+views. Do not grant the AI account direct table privileges or use the
+schema-owner account for chatbot queries. Apply the script and confirm effective
+Oracle grants in a development schema before claiming the deployed AI path is
+view-only.
 
 Open `eda_ml/eda_and_ml.ipynb` or `ai_assistant/ai_chatbot.ipynb` in VS Code
 for the interactive notebooks.
