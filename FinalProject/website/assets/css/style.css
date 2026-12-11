@@ -1,0 +1,453 @@
+/* =====================================
+   RWANDA AGROCONNECT
+   Global Stylesheet
+===================================== */
+
+:root {
+    --primary: #176B45;
+    --primary-dark: #104D32;
+    --secondary: #E8F3EC;
+    --accent: #F2B544;
+
+    --background: #F7F9F7;
+    --white: #FFFFFF;
+    --text: #26352C;
+    --text-muted: #718078;
+    --border: #E1E8E3;
+
+    --shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+
+    --radius: 12px;
+}
+
+/* RESET */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    line-height: 1.6;
+}
+
+/* LINKS */
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+/* BUTTONS */
+
+.btn {
+    display: inline-block;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: bold;
+    transition: 0.3s ease;
+    cursor: pointer;
+    border: none;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: var(--white);
+}
+
+.btn-primary:hover {
+    background: var(--primary-dark);
+}
+
+.btn-outline {
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    background: transparent;
+}
+
+.btn-outline:hover {
+    background: var(--secondary);
+}
+
+/* CONTAINER */
+
+.container {
+    width: 90%;
+    max-width: 1200px;
+    margin: auto;
+}
+
+/* NAVIGATION */
+
+.navbar {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 0;
+    box-shadow: var(--shadow);
+}
+
+.navbar-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+}
+
+.logo {
+    color: var(--primary);
+    font-size: 23px;
+    font-weight: bold;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    list-style: none;
+}
+
+.nav-links a {
+    font-size: 14px;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+.nav-links a:hover {
+    color: var(--primary);
+}
+
+/* HERO SECTION */
+
+.hero {
+    padding: 90px 0;
+    background: var(--secondary);
+}
+
+.hero-content {
+    max-width: 720px;
+}
+
+.hero h1 {
+    font-size: clamp(34px, 5vw, 52px);
+    line-height: 1.2;
+    margin-bottom: 20px;
+    color: var(--primary-dark);
+}
+
+.hero p {
+    font-size: 17px;
+    color: var(--text-muted);
+    margin-bottom: 28px;
+    max-width: 650px;
+}
+
+.hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+/* SECTION */
+
+.section {
+    padding: 65px 0;
+}
+
+.section-title {
+    font-size: 28px;
+    margin-bottom: 12px;
+    color: var(--primary-dark);
+}
+
+.section-description {
+    color: var(--text-muted);
+    margin-bottom: 32px;
+}
+
+/* STATISTICS CARDS */
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+}
+
+.stat-card {
+    background: var(--white);
+    padding: 28px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+}
+
+.stat-card h3 {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+.stat-card .number {
+    font-size: 32px;
+    font-weight: bold;
+    color: var(--primary);
+}
+
+/* FEATURE CARDS */
+
+.features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+}
+
+.feature-card {
+    background: var(--white);
+    padding: 28px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+}
+
+.feature-card h3 {
+    color: var(--primary);
+    margin-bottom: 12px;
+}
+
+.feature-card p {
+    color: var(--text-muted);
+}
+
+/* FOOTER */
+
+.footer {
+    background: var(--primary-dark);
+    color: var(--white);
+    padding: 28px 0;
+    text-align: center;
+    margin-top: 40px;
+}
+
+.footer p {
+    font-size: 14px;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 768px) {
+
+    .navbar-content {
+        flex-direction: column;
+    }
+
+    .nav-links {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 16px;
+    }
+
+    .stats-grid,
+    .features-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .hero {
+        padding: 60px 0;
+    }
+
+}
+/* =====================================
+   HERO BACKGROUND IMAGE
+===================================== */
+
+.hero {
+    position: relative;
+    min-height: 560px;
+    display: flex;
+    align-items: center;
+    padding: 90px 0;
+
+    background:
+        linear-gradient(
+            90deg,
+            rgba(0, 35, 20, 0.82) 0%,
+            rgba(0, 35, 20, 0.55) 50%,
+            rgba(0, 35, 20, 0.10) 100%
+        ),
+        url("../images/rwanda-farm.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.hero .container {
+    position: relative;
+    z-index: 1;
+}
+
+.hero h1 {
+    color: #FFFFFF;
+    max-width: 850px;
+}
+
+.hero p {
+    color: #FFFFFF;
+    max-width: 720px;
+}
+
+.hero .btn-outline {
+    color: #FFFFFF;
+    border-color: #FFFFFF;
+}
+
+.hero .btn-outline:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+/* HERO HEADLINE HIGHLIGHT */
+
+.hero h1 .highlight {
+    color: #F2B544;
+}
+/* STATISTICS ICONS */
+
+.stat-card {
+    background: var(--white);
+    padding: 32px 24px;
+    border-radius: 16px;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.07);
+    border: 1px solid var(--border);
+    text-align: center;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.10);
+}
+
+.stat-icon {
+    width: 65px;
+    height: 65px;
+    margin: 0 auto 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary);
+    background: var(--secondary);
+    border-radius: 50%;
+}
+
+.stat-icon svg {
+    width: 38px;
+    height: 38px;
+}
+/* ENHANCED STATISTICS DESIGN */
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 30px;
+    margin-top: 35px;
+}
+
+.stat-card {
+    background: #FFFFFF;
+    padding: 40px 25px;
+    border: 1px solid #DCEAE0;
+    border-radius: 18px;
+    text-align: center;
+    box-shadow: 0 8px 25px rgba(23, 107, 69, 0.10);
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 35px rgba(23, 107, 69, 0.18);
+    border-color: #176B45;
+}
+
+.stat-icon {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #176B45;
+    background: #E8F3EC;
+    border-radius: 50%;
+}
+
+.stat-icon svg {
+    width: 42px;
+    height: 42px;
+}
+
+.stat-card h3 {
+    font-size: 16px;
+    color: #718078;
+    margin-bottom: 12px;
+}
+
+.stat-card .number {
+    font-size: 38px;
+    font-weight: 800;
+    color: #176B45;
+}
+/* ==========================================
+   REGISTRATION FORM
+========================================== */
+
+.form-group {
+    margin-bottom: 22px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #244B35;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid #D5E2D9;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.3s ease;
+}
+
+.form-group input:focus {
+    border-color: #176B45;
+    box-shadow: 0 0 0 3px rgba(23, 107, 69, 0.10);
+}
+
+.form-errors {
+    background: #FDECEC;
+    border: 1px solid #E7B5B5;
+    color: #A12626;
+    padding: 15px 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.form-errors p {
+    margin: 5px 0;
+}
+
+form .btn {
+    border: none;
+    cursor: pointer;
+    width: 100%;
+    font-size: 16px;
+}
