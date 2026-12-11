@@ -883,6 +883,7 @@ create or replace package body load_pkg is
     begin
         -- clear student user links first so the student users can be deleted
         update students set user_id = null;
+        delete from history;
         delete from users where role_name = 'STUDENT';
 
         -- delete in reverse dependency order (child tables first)
@@ -913,7 +914,11 @@ create or replace package body load_pkg is
         load_registration;
         load_assessments;
         create_student_accounts;
+        
+        execute immediate 'alter trigger trg_auto_support disable';
         load_submissions;
+        execute immediate 'alter trigger trg_auto_support enable';
+        
         assign_lecturers;
 
         -- demo setup: STU_6516 (AAA-2014J) inactive, for the rule 3 demo
