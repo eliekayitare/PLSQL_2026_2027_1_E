@@ -22,6 +22,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 RAW = DATA / "raw"
+(ROOT / "reports" / "figures").mkdir(parents=True, exist_ok=True)  # notebooks save their charts here
 GUIDE = RAW / "dft-road-casualty-statistics-road-safety-open-dataset-data-guide-2025.xlsx"
 
 try:

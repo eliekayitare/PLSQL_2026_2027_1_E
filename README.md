@@ -39,30 +39,23 @@ All the rules and checks are written in **PL/SQL**. Python is only used for the 
 | **Q3: factors (speed limit)** | **Forecasts and model comparison** |
 | ![](docs/screenshots/03_q3_factors.jpg) | ![](docs/screenshots/04_forecasts.jpg) |
 
-All the analysis charts are in [`reports/figures/`](reports/figures).
+All the analysis charts are in the notebooks and in [`reports/report.pdf`](reports/report.pdf).
 
 ---
 
 ## 2. How to set it up (Windows)
 
-You need Oracle 21c XE installed and internet access the first time (for Python and Ollama). Everything is a double-click on a file in the `tools\` folder, and each one saves a log in `logs\`.
+You need Oracle 21c XE, SQL Developer, Python 3.12 and (for the chatbot) Ollama.
 
-| Step | File | What it does |
-|---|---|---|
-| 1 | `check_env.bat` | checks what's installed (Oracle, sqlplus, Python, Git, Ollama) and the free disk space |
-| 2 | `setup_data.bat` | unzips the 3 CSV files into `C:\rsams_data`, where Oracle's external tables read them |
-| 3 | `build_database.bat` | asks for the SYSTEM password (or just press Enter to log in with your Windows account), then **one password** for the project. It creates the 3 database accounts and builds everything, then loads the data. It also writes a `.env` file with the passwords, which git ignores |
-| 4 | `setup_python_ai.bat` | installs Python 3.12, the libraries in `requirements.txt` (in `%USERPROFILE%\rsams_venv`, outside OneDrive) and Ollama, then downloads the chatbot model. It picks the smaller model if the disk is nearly full |
-| 5 | `load_predictions_and_test.bat` | saves the forecasts into Oracle and runs the 28 demo tests |
-| 6 | `run_app.bat` | starts the website at **http://localhost:8501** |
-| – | `run_notebooks.bat` | opens Jupyter on the `notebooks\` folder |
-| – | `apply_fixes.bat` | re-runs `sql\fix_run.sql`. I used it while fixing compile errors |
-| – | `add_hotspots.bat` | adds the hotspot finder to a database built before it existed, re-runs the tests and notebook 05 (a fresh build already includes it) |
-| – | `run_all_notebooks.bat` | runs all 5 notebooks against the database and saves their outputs (about 10–15 min) |
-
-The SQL scripts can also be run by hand in SQL Developer: `00_setup_users.sql` as SYSTEM, then `run_all.sql` as RSAMS. I always used the `.bat` files though, so that's the path I actually tested.
-
-No passwords are saved in the repo. The scripts ask for them (see `.env.example`).
+1. **Get the data.** Download the 3 CSV files for 2025 (collisions, vehicles, casualties) from the DfT link above. Put the 3 zip files in `data/raw/` (the notebooks read them from there) and unzip the CSVs into one folder, for example `C:\rsams_data` (Oracle's external tables read them from there).
+2. **Create the accounts.** In SQL Developer, connect as SYSTEM to `XEPDB1` and run `sql/00_setup_users.sql` with **F5**. It asks for the 3 account passwords and the CSV folder.
+3. **Build the system.** Connect as `rsams` to `localhost:1521/XEPDB1`, open `sql/run_all.sql` and press **F5** (it runs 01 to 12 and 17 in order).
+4. **Users and data.** Still as `rsams`, run `sql/13_seed_users.sql` (asks for the app user passwords), then `sql/14_run_etl.sql` (loads the 413 356 rows, about 1 minute).
+5. **Python.** `py -3.12 -m venv venv`, then `venv\Scripts\pip install -r requirements.txt`. For the chatbot, install Ollama and run `ollama pull qwen2.5:3b`.
+6. **Passwords.** Copy `.env.example` to `.env` and fill in the passwords. `.env` is git-ignored, so no password is ever in the repo.
+7. **Forecasts and tests.** Run `notebooks/03_prediction.ipynb` (it writes `sql/15_predictions_data.sql`), then run `sql/15_predictions_data.sql` and `sql/16_demo_tests.sql` as `rsams` in SQL Developer. All 28 tests should say PASS.
+8. **Website.** `venv\Scripts\streamlit run app/streamlit_app.py`, then open **http://localhost:8501**.
+9. **Notebooks.** `venv\Scripts\jupyter notebook notebooks`.
 
 **App users** (they all use the password you choose in step 3):
 
@@ -128,7 +121,7 @@ The other tables are `LOOKUP_CODES` (all the smaller code lists), `AUDIT_LOG`, `
 - CHECK constraints cover things like coordinates inside Great Britain, speed limits of 20/30/40/50/60/70, time in HH:MI format, ages from 0 to 110 and Y/N flags.
 - UNIQUE constraints are on the collision ID, (collision, vehicle reference) and (collision, casualty reference).
 
-The code labels (weather, vehicle type and so on) come from the official DfT data guide that sits in `data/raw/`.
+The code labels (weather, vehicle type and so on) come from the official DfT data guide that comes with the dataset.
 
 ---
 
@@ -207,7 +200,7 @@ On my laptop the full load (413 356 rows) took **62 seconds**. The counts Oracle
 
 ## 7. Answers to the 6 questions
 
-From `notebooks/02_answers_charts_findings.ipynb` (charts in `reports/figures/`). The same queries are in the website and in `PKG_ANALYST.q1 … q6`.
+From `notebooks/02_answers_charts_findings.ipynb` (the charts are also in the report). The same queries are in the website and in `PKG_ANALYST.q1 … q6`.
 
 | Question | What I found (2025) |
 |---|---|
@@ -258,8 +251,6 @@ The 6 questions tell you *which areas* have the most crashes, like "Birmingham".
 - **25% of all 101 523 collisions happen in 1 001 of the 32 847 occupied 1 km squares (3%)**, so fixing a small number of spots could have a big effect.
 - **By total harm**, all of the top 10 squares are in central London. #1 is in Westminster (128 collisions, 23 serious), then the A400 (113 collisions, 2 fatal, 20 serious) and the A4.
 - **By severity** (squares with at least 10 crashes) the picture is completely different: #1 is in Burnley, where 62.5% of 16 crashes killed or seriously injured someone. Next come the B6280 in Darlington, Barnsley and the B2066 in Brighton. These places would never show up in a "busiest areas" list.
-
-![Hotspot map](reports/figures/hotspots_map.png)
 
 It's on the website (**Hotspot map 🗺️**: an interactive map, then click a hotspot to see its crashes), in the chatbot (view `V_AI_HOTSPOTS`, e.g. "Where are the 5 most dangerous spots?"), in `notebooks/05_hotspots.ipynb`, and as `EXEC pkg_hotspots.print_hotspots(10)` in SQL Developer. Tests T27 and T28 check it.
 
@@ -316,7 +307,7 @@ I also clicked through the website as all 3 users, and that's where the screensh
 
 ## 11. Honest notes / limitations
 
-- All 5 notebooks in the repo were run on my PC against the Oracle database (`tools\run_all_notebooks.bat`), so the charts and numbers come straight from the loaded data. Notebook 01 profiles the raw CSV files on purpose, since its job is to find the problems before loading. While checking the notebook results I caught a wrong label (casualty type 23 means "Personal Powered Transporter" since the 2024 DfT spec, not "Electric motorcycle") and fixed it in the lookup table.
+- All 5 notebooks in the repo were run on my PC against the Oracle database, so the charts and numbers come straight from the loaded data. Notebook 01 profiles the raw CSV files on purpose, since its job is to find the problems before loading. While checking the notebook results I caught a wrong label (casualty type 23 means "Personal Powered Transporter" since the 2024 DfT spec, not "Electric motorcycle") and fixed it in the lookup table.
 - There's only one year of data, so the prediction can't learn seasons. It mostly goes off the last few weeks.
 - The chatbot is slow on a laptop CPU (about a minute per question), and the small 3B model sometimes misreads a question (see the darkness example above). The PL/SQL check and the read-only account make sure a wrong answer can never change any data, and the table under each answer shows the real numbers.
 - The data doesn't have the police "contributory factors" (like speeding or distraction), so Q3 is answered with the recorded conditions instead.
@@ -326,11 +317,9 @@ I also clicked through the website as all 3 users, and that's where the screensh
 ## 12. Folder layout
 
 ```
-sql/          00–17 build scripts, run_all.sql, fix_run.sql, after_load.sql
+sql/          00–17 build scripts and run_all.sql
 app/          streamlit_app.py (website) · db.py (calls the PL/SQL) · ai.py (chatbot)
 notebooks/    01 EDA · 02 answers & findings · 03 prediction · 04 chatbot · 05 hotspots · rsams_data.py
-reports/      report.pdf · figures/*.png · findings.txt
-tools/        the double-click Windows scripts
-data/raw/     original DfT zip files + data guide
-docs/         screenshots
+reports/      report.pdf
+docs/         screenshots · demo video
 ```

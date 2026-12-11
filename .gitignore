@@ -8,3 +8,7 @@ data/*.csv
 .venv/
 venv/
 logs/
+data/raw/
+reports/figures/
+reports/findings.txt
+reports/hotspots.txt

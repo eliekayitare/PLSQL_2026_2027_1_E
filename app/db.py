@@ -49,8 +49,7 @@ def connect(kind: str = "app") -> oracledb.Connection:
     user = os.environ.get(f"RSAMS_{kind.upper()}_USER")
     password = os.environ.get(f"RSAMS_{kind.upper()}_PASSWORD")
     if not user or not password:
-        raise RuntimeError("No database credentials: create the .env file (tools\\build_database.bat writes it, "
-                           "or copy .env.example).")
+        raise RuntimeError("No database credentials: copy .env.example to .env and fill in the passwords.")
     conn = oracledb.connect(user=user, password=password, dsn=DSN)
     with conn.cursor() as cur:
         cur.execute("ALTER SESSION SET CURRENT_SCHEMA = RSAMS")
