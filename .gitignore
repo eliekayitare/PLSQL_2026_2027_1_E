@@ -1,0 +1,11 @@
+# Secrets & local Python environment (NEVER commit these!)
+.env
+app/.env
+.venv/
+app/.venv/
+__pycache__/
+*.pyc
+
+# macOS & Jupyter clutter
+.DS_Store
+.ipynb_checkpoints/
