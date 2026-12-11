@@ -1,0 +1,8 @@
+pandas
+openpyxl
+matplotlib
+oracledb
+requests
+flask
+jupyter
+reportlab
