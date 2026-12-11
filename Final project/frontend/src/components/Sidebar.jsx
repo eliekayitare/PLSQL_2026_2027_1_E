@@ -42,7 +42,7 @@ function Sidebar() {
       name: 'AI Assistant',
       path: '/ai-assistant',
       icon: '✧',
-      roles: [1],
+      roles: [1, 2, 3, 4],
     },
     {
       name: 'Settings',

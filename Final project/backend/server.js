@@ -12,6 +12,7 @@ const dashboardRoutes = require('./routes/dashboardRoutes')
 const queueRoutes = require('./routes/queueRoutes')
 const authRoutes = require('./routes/authRoutes')
 const notificationRoutes = require('./routes/notificationRoutes')
+const aiAssistantRoutes = require('./routes/aiAssistantRoutes')
 
 
 // Middleware
@@ -72,6 +73,7 @@ app.use('/api/dashboard', dashboardRoutes)
 app.use('/api/queue', queueRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/notifications', notificationRoutes)
+app.use('/api/ai-assistant', aiAssistantRoutes)
 app.use('/api/users', require('./routes/userRoutes'))
 
 

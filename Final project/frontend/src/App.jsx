@@ -64,7 +64,7 @@ function ProtectedLayout() {
             <Route
               path="/ai-assistant"
               element={
-                <RoleProtectedRoute allowedRoles={[1]}>
+                <RoleProtectedRoute allowedRoles={[1, 2, 3, 4]}>
                   <AIAssistant />
                 </RoleProtectedRoute>
               }
