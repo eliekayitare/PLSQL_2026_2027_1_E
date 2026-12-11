@@ -1,0 +1,82 @@
+
+-- ============================================================
+-- GLOBAL COMMODITY PRICE PREDICTION AND EARLY WARNING SYSTEM
+-- AI READ-ONLY FORECAST VIEW
+-- Author: Manzi Kevin
+-- Script: 57_create_ai_forecast_view.sql
+-- ============================================================
+
+CREATE OR REPLACE VIEW VW_AI_FORECAST_RESULTS AS
+SELECT
+    pp.PREDICTION_ID,
+    pp.MODEL_RUN_ID,
+
+    c.COUNTRY_ISO3,
+    c.COUNTRY_NAME,
+
+    m.MARKET_ID,
+    m.MARKET_NAME,
+
+    aa.ADMIN_AREA_NAME,
+
+    co.COMMODITY_ID,
+    co.COMMODITY_NAME,
+
+    cc.CATEGORY_NAME,
+
+    pp.PREDICTION_DATE,
+    pp.FORECAST_DATE,
+
+    pp.PREDICTED_PRICE,
+    pp.LOWER_BOUND,
+    pp.UPPER_BOUND,
+
+    mr.CURRENCY_CODE,
+    cur.CURRENCY_NAME,
+
+    u.UNIT_CODE,
+    u.DESCRIPTION AS UNIT_DESCRIPTION,
+
+    mr.MODEL_NAME,
+    mr.MODEL_VERSION,
+    mr.ALGORITHM_NAME,
+
+    mr.TRAINING_START_DATE,
+    mr.TRAINING_END_DATE,
+    mr.TEST_START_DATE,
+    mr.TEST_END_DATE,
+
+    mr.FORECAST_HORIZON_MONTHS,
+    mr.MAE,
+    mr.RMSE,
+    mr.STATUS AS MODEL_RUN_STATUS,
+
+    pp.GENERATED_AT
+
+FROM PRICE_PREDICTIONS pp
+
+JOIN MODEL_RUNS mr
+    ON pp.MODEL_RUN_ID = mr.MODEL_RUN_ID
+
+JOIN MARKETS m
+    ON mr.MARKET_ID = m.MARKET_ID
+
+JOIN COUNTRIES c
+    ON m.COUNTRY_ID = c.COUNTRY_ID
+
+LEFT JOIN ADMIN_AREAS aa
+    ON m.ADMIN_AREA_ID = aa.ADMIN_AREA_ID
+
+JOIN COMMODITIES co
+    ON mr.COMMODITY_ID = co.COMMODITY_ID
+
+LEFT JOIN COMMODITY_CATEGORIES cc
+    ON co.CATEGORY_ID = cc.CATEGORY_ID
+
+JOIN UNITS u
+    ON mr.UNIT_ID = u.UNIT_ID
+
+JOIN CURRENCIES cur
+    ON mr.CURRENCY_CODE = cur.CURRENCY_CODE
+
+WITH READ ONLY;
