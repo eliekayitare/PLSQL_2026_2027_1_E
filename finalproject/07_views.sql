@@ -142,3 +142,11 @@ from assessments a
 left join submissions s on s.id_assessment = a.id_assessment and s.is_banked = 'N'
 where a.assessment_type = 'TMA' and a.weight > 0
 group by a.code_module, a.code_presentation, a.id_assessment, a.assessment_type, a.weight, a.due_date, a.due_day;
+
+-- risk predictions written by the notebook (section 4), with readable names
+create or replace view v_risk_predictions as
+select p.prediction_id, r.registration_id,
+ 'STU_' || r.id_student  as username, r.code_module || '-' || r.code_presentation as course,
+ p.method, p.predicted_value, p.risk_level, p.predicted_at
+from predictions p
+join registration r on r.registration_id = p.registration_id;
