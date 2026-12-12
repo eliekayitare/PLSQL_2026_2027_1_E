@@ -584,3 +584,10 @@ Retrieves relevant Oracle database information and supports natural-language ana
     |   |-- epidemiologist_pages.py
     |   |-- ai_page.py
     |   |-- setup_users
+
+ ## 20. Entity Relationship Diagram (ERD)
+
+The PHDS database consists of 20 tables connected through
+31 foreign key relationships.
+
+![PHDS Entity Relationship Diagram](07_Documentation/PHDS_ER_Diagram.png)
