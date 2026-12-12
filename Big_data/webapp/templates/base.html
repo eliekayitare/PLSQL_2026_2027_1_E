@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a43">
+  <title>{% block title %}LandRights{% endblock %} · Rwanda</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('dashboard') if current_user else url_for('login') }}">
+      <span class="brand-mark">L</span>
+      <span>Land<span class="brand-light">Rights</span><small>RWANDA · REGISTRATION INSIGHTS</small></span>
+    </a>
+    {% if current_user %}
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="{{ url_for('dashboard') }}">Overview</a>
+      <a href="{{ url_for('assistant') }}">Ask the system</a>
+      {% if current_role == 'LANDHOLDER' %}
+      <a href="{{ url_for('parcels') }}">My land & applications</a>
+      {% endif %}
+      {% if current_role == 'OFFICER' %}
+      <a href="{{ url_for('officer_queue') }}">Review queue</a>
+      <a href="{{ url_for('officer_disputes') }}">Disputes</a>
+      {% endif %}
+      {% if current_role in ['OFFICER', 'ADMIN'] %}
+      <a href="{{ url_for('analytics') }}">EDA & ML</a>
+      <a href="{{ url_for('reports') }}">Reports</a>
+      {% endif %}
+      {% if current_role == 'ADMIN' %}
+      <a href="{{ url_for('admin_users') }}">Accounts</a>
+      <a href="{{ url_for('admin_settings') }}">Settings</a>
+      {% endif %}
+    </nav>
+    <div class="user-menu">
+      <span class="avatar">{{ current_user[:1]|upper }}</span>
+      <span class="user-name">{{ current_user }}<small>{{ role_label(current_role) }}</small></span>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button button-quiet" type="submit">Sign out</button>
+      </form>
+    </div>
+    {% endif %}
+  </header>
+
+  <main class="page-shell">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <section class="flash-stack" aria-live="polite">
+        {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </section>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <span>Non-Registered Land Analysis System</span>
+    <span>Insights support awareness; they do not prove land ownership.</span>
+  </footer>
+</body>
+</html>

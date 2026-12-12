@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<section class="page-heading"><div class="eyebrow">ADMINISTRATION</div><h1>System parameters</h1><p class="muted">Change only approved business-rule settings. The package validates allowed ranges and writes each update to the immutable audit log.</p></section>
+<section class="content-grid content-grid-equal">
+  {% for parameter in parameters %}
+  <article class="panel setting-card">
+    <div class="eyebrow">CONFIGURATION</div>
+    <h2>{{ parameter.parameter_name|replace('_',' ')|title }}</h2>
+    <p class="muted">Current value: <b>{{ parameter.parameter_value }}</b>{% if parameter.parameter_name == 'MIN_OCCUPATION_YEARS' %} years{% else %} days{% endif %}</p>
+    <form method="post" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="parameter_name" value="{{ parameter.parameter_name }}">
+      <label for="value-{{ loop.index }}">New value</label>
+      <input id="value-{{ loop.index }}" name="parameter_value" type="number" min="{{ 0 if parameter.parameter_name == 'MIN_OCCUPATION_YEARS' else 1 }}" max="{{ 100 if parameter.parameter_name == 'MIN_OCCUPATION_YEARS' else 365 }}" required>
+      <button class="button button-primary" type="submit">Save setting</button>
+    </form>
+  </article>
+  {% else %}
+  <div class="panel empty-state">No configurable business parameters are available.</div>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}EDA & ML{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div class="eyebrow">EXPLORATORY DATA ANALYSIS · MODEL EVALUATION</div>
+  <h1>EDA & machine learning</h1>
+  <p class="muted">Descriptive summaries use current Oracle records. Model scores summarize stored, one-year holdout comparisons; they are not future guarantees.</p>
+</section>
+
+<section class="callout-row">
+  <div><b>Run the analysis yourself</b><p>Use the notebook for guided raw-CSV EDA, charts, model evaluation, and an optional local assistant query—no Flask app needed. Its raw-data counts can differ from these Oracle-backed summaries.</p></div>
+  <a class="button button-secondary" href="{{ url_for('analysis_notebook') }}">Download Jupyter notebook <span>↓</span></a>
+</section>
+
+<section class="metric-grid">
+  <article class="metric-card metric-dark">
+    <span class="metric-label">RAW STAGING ROWS</span>
+    <strong>{{ "{:,}".format(data_quality.staging_rows) }}</strong>
+    <small>Source rows read by Oracle ETL</small>
+  </article>
+  <article class="metric-card">
+    <span class="metric-label">UNIQUE PARCEL IDS</span>
+    <strong>{{ "{:,}".format(data_quality.unique_parcel_ids) }}</strong>
+    <small>Distinct IDs in source staging</small>
+  </article>
+  <article class="metric-card">
+    <span class="metric-label">DUPLICATE EXTRA ROWS</span>
+    <strong>{{ "{:,}".format(data_quality.duplicate_extra_rows) }}</strong>
+    <small>Repeated non-null parcel IDs</small>
+  </article>
+  <article class="metric-card metric-accent">
+    <span class="metric-label">INCOMPLETE CORE FIELDS</span>
+    <strong>{{ "{:,}".format(data_quality.incomplete_core_rows) }}</strong>
+    <small>Rows missing a location, type, or status field</small>
+  </article>
+  <article class="metric-card">
+    <span class="metric-label">CLEAN STAGING ROWS</span>
+    <strong>{{ "{:,}".format(data_quality.clean_rows) }}</strong>
+    <small>Passed Oracle validation</small>
+  </article>
+  <article class="metric-card">
+    <span class="metric-label">REJECTED ROWS</span>
+    <strong>{{ "{:,}".format(data_quality.rejected_rows) }}</strong>
+    <small>Logged during ETL validation</small>
+  </article>
+  <article class="metric-card">
+    <span class="metric-label">LOADED PARCELS</span>
+    <strong>{{ "{:,}".format(data_quality.loaded_parcels) }}</strong>
+    <small>Current parcel records in Oracle</small>
+  </article>
+  <article class="metric-card metric-accent">
+    <span class="metric-label">STORED MODEL COMPARISONS</span>
+    <strong>{{ model_metrics.prediction_count }}</strong>
+    <small>District/year rows in Oracle</small>
+  </article>
+</section>
+
+<section class="content-grid content-grid-equal">
+  <article class="panel">
+    <div class="panel-heading"><div><div class="eyebrow">EDA · STATUS MIX</div><h2>Registration status distribution</h2></div><span class="source-tag">LIVE ORACLE</span></div>
+    <p class="panel-intro">Counts and shares among the parcel records currently exposed to the web application.</p>
+    <div class="bar-list">
+      {% for row in status_counts %}
+      <div class="bar-row">
+        <span class="bar-name">{{ row.current_status|replace('_',' ')|title }}</span>
+        <span class="bar-track"><span class="bar-fill" style="width: {{ row.share_percent }}%"></span></span>
+        <b>{{ "%.1f"|format(row.share_percent) }}%</b>
+        <small>{{ "{:,}".format(row.parcel_count) }}</small>
+      </div>
+      {% else %}<div class="empty-state">No parcel records are available.</div>{% endfor %}
+    </div>
+  </article>
+  <article class="panel">
+    <div class="panel-heading"><div><div class="eyebrow">EDA · LAND-RIGHT TYPE</div><h2>Unregistered by right type</h2></div><span class="source-tag">LIVE ORACLE</span></div>
+    <p class="panel-intro">This view reports the unregistered count for each right type.</p>
+    {% if right_types %}
+    <div class="table-wrap"><table><thead><tr><th>Right type</th><th>Parcels</th><th>Unregistered</th></tr></thead><tbody>
+      {% for row in right_types %}<tr><td>{{ row.land_right_type }}</td><td>{{ "{:,}".format(row.parcel_count) }}</td><td><b>{{ "{:,}".format(row.unregistered_count) }}</b></td></tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty-state">No right-type records are available.</div>{% endif %}
+  </article>
+</section>
+
+<section class="panel">
+  <div class="panel-heading"><div><div class="eyebrow">EDA · GEOGRAPHIC DISTRIBUTION</div><h2>Registration gap by district</h2></div><span class="source-tag">LIVE ORACLE</span></div>
+  <p class="panel-intro">Gap is the share of parcels marked unregistered, partially registered, or pending registration. The list is ordered from highest to lowest gap.</p>
+  <div class="bar-list">
+    {% for row in gaps[:20] %}
+    <div class="bar-row">
+      <span class="bar-name">{{ row.district_name }}</span>
+      <span class="bar-track"><span class="bar-fill" style="width: {{ [row.gap_percent or 0, 100]|min }}%"></span></span>
+      <b>{{ "%.1f"|format(row.gap_percent or 0) }}%</b>
+      <small>{{ "{:,}".format(row.gap_parcel_count) }}/{{ "{:,}".format(row.parcel_count) }}</small>
+    </div>
+    {% else %}<div class="empty-state">No district summaries are available.</div>{% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-heading"><div><div class="eyebrow">ML · HELD-OUT COMPARISON</div><h2>Last-observation baseline vs linear regression</h2></div><span class="source-tag">STORED ORACLE OUTPUT</span></div>
+  <p class="panel-intro">The Python pipeline compares each district’s last observed annual gap share with a linear-regression estimate on a held-out year. With one held-out observation per row, the stored per-row RMSE equals that row’s absolute error; the averages below summarize those rows.</p>
+  {% if model_metrics.comparable_count %}
+  <div class="metric-grid">
+    <article class="metric-card"><span class="metric-label">AVERAGE BASELINE ERROR</span><strong>{{ "%.1f"|format(model_metrics.baseline_rmse * 100) }}%</strong><small>Mean per-row RMSE on the gap-share scale</small></article>
+    <article class="metric-card"><span class="metric-label">AVERAGE LINEAR ERROR</span><strong>{{ "%.1f"|format(model_metrics.model_rmse * 100) }}%</strong><small>Mean per-row RMSE on the gap-share scale</small></article>
+    <article class="metric-card"><span class="metric-label">LINEAR MODEL BETTER</span><strong>{{ model_metrics.model_wins }} / {{ model_metrics.comparable_count }}</strong><small>Comparisons with lower error than baseline</small></article>
+    <article class="metric-card"><span class="metric-label">INTERPRETATION</span><strong>{% if model_metrics.model_rmse < model_metrics.baseline_rmse %}Linear{% else %}Baseline{% endif %}</strong><small>Lower average stored error in this holdout</small></article>
+  </div>
+  {% else %}<div class="empty-state">No comparable model results are stored yet. Run the prediction pipeline and load its results into Oracle.</div>{% endif %}
+  {% if predictions %}
+  <div class="table-wrap"><table><thead><tr><th>District</th><th>Held-out year</th><th>Baseline estimate</th><th>Linear estimate</th><th>Baseline error</th><th>Linear error</th></tr></thead><tbody>
+    {% for row in predictions %}<tr><td>{{ row.district_name }}</td><td>{{ row.prediction_year }}</td><td>{{ "%.1f"|format((row.baseline_share or 0)*100) }}%</td><td>{{ "%.1f"|format((row.linear_share or 0)*100) }}%</td><td>{{ "%.2f"|format((row.baseline_rmse or 0)*100) }}%</td><td>{{ "%.2f"|format((row.model_rmse or 0)*100) }}%</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% endif %}
+  <p class="form-hint">This is a small, sparse-history holdout comparison—not a validated long-range forecast. District-name variants and limited years can affect the results.</p>
+</section>
+{% endblock %}

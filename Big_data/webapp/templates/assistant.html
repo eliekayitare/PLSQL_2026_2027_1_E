@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Ask the system{% endblock %}
+{% block content %}
+<section class="page-heading"><div class="eyebrow">LOCAL AI · READ-ONLY DATA ASSISTANT</div><h1>Ask your system</h1><p class="muted">Your question is classified by the local Ollama model. The app runs only a fixed, approved read-only query; the model never writes or executes SQL.</p></section>
+<section class="assistant-layout">
+  <article class="panel assistant-panel">
+    <div class="assistant-icon">AI</div>
+    <h2>What would you like to understand?</h2>
+    <p class="panel-intro">Ask naturally about district registration gaps, applications, land-right types, disputes, or stored predictions.</p>
+    <form method="post" class="assistant-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="sr-only" for="question">Your question</label>
+      <textarea id="question" name="question" maxlength="500" required placeholder="e.g. Which district has the highest registration gap?">{{ question }}</textarea>
+      <div class="assistant-submit"><span>Up to 500 characters</span><button class="button button-primary" type="submit">Ask <span>→</span></button></div>
+    </form>
+    {% if answer_text %}
+    <section class="chat-thread" aria-live="polite" aria-label="Latest assistant exchange">
+      <article class="chat-message chat-user">
+        <div class="chat-label">YOU ASKED</div>
+        <p>{{ question }}</p>
+      </article>
+      <article class="chat-message chat-assistant">
+        <div class="chat-label">PROJECT ASSISTANT</div>
+        <p>{{ answer_text }}</p>
+        <small>Based on approved read-only project views.</small>
+      </article>
+    </section>
+    {% endif %}
+  </article>
+  <aside class="panel assistant-aside">
+    <div class="eyebrow">SAFE BY DESIGN</div><h2>Project data only</h2>
+    <ul class="safety-list">
+      <li><span>✓</span><span>Ollama runs locally and classifies your question.</span></li>
+      <li><span>✓</span><span>Queries use fixed, approved aggregate views.</span></li>
+      <li><span>✓</span><span>No direct access to private base tables.</span></li>
+      <li><span>✓</span><span>No insert, update, or delete actions.</span></li>
+      <li><span>✓</span><span>No model-generated SQL is executed.</span></li>
+      <li><span>✓</span><span>Questions outside project scope are declined.</span></li>
+    </ul>
+    <div class="privacy-note">Registration-gap estimates describe this dataset; they are not legal determinations of ownership.</div>
+  </aside>
+</section>
+{% if current_role in ['OFFICER', 'ADMIN'] %}
+<section class="callout-row">
+  <div><b>Prefer a hands-on analysis?</b><p>Download the Jupyter notebook to run the EDA and ML steps manually without the website.</p></div>
+  <a class="button button-secondary" href="{{ url_for('analysis_notebook') }}">Download Jupyter notebook <span>↓</span></a>
+</section>
+{% endif %}
+{% endblock %}

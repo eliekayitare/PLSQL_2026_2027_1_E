@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Accounts{% endblock %}
+{% block content %}
+<section class="page-heading"><div class="eyebrow">ADMINISTRATION</div><h1>Account access</h1><p class="muted">Change a user's active state, role, or officer district. PL/SQL prevents disabling or demoting the last active administrator.</p></section>
+<section class="panel">
+  <div class="panel-heading"><div><div class="eyebrow">USER DIRECTORY</div><h2>{{ users|length }} account{{ '' if users|length == 1 else 's' }}</h2></div></div>
+  {% if users %}<div class="table-wrap"><table><thead><tr><th>Account</th><th>Current role / district</th><th>Access settings</th></tr></thead><tbody>
+    {% for user in users %}
+    <tr><td><b>{{ user.full_name or user.username }}</b><small>{{ user.username }}</small></td><td><span class="badge">{{ user.role_name|replace('_',' ')|title }}</span><small>{{ user.district_name or 'No district assigned' }}</small></td><td><form method="post" action="{{ url_for('update_user_account') }}" class="account-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="user_id" value="{{ user.user_id }}"><label class="sr-only" for="role-{{ user.user_id }}">Role for {{ user.username }}</label><select id="role-{{ user.user_id }}" name="role"><option value="LANDHOLDER" {{ 'selected' if user.role_name == 'LANDHOLDER' }}>Landholder</option><option value="OFFICER" {{ 'selected' if user.role_name == 'OFFICER' }}>Officer</option><option value="ADMIN" {{ 'selected' if user.role_name == 'ADMIN' }}>Admin</option><option value="AI_ANALYST" {{ 'selected' if user.role_name == 'AI_ANALYST' }}>AI Analyst</option></select><label class="sr-only" for="status-{{ user.user_id }}">Status for {{ user.username }}</label><select id="status-{{ user.user_id }}" name="account_status"><option value="ACTIVE" {{ 'selected' if user.account_status == 'ACTIVE' }}>Active</option><option value="INACTIVE" {{ 'selected' if user.account_status == 'INACTIVE' }}>Inactive</option></select><label class="sr-only" for="district-{{ user.user_id }}">Assigned district for {{ user.username }}</label><select id="district-{{ user.user_id }}" name="district_id"><option value="">No district</option>{% for district in districts %}<option value="{{ district.district_id }}" {{ 'selected' if user.assigned_district_id == district.district_id }}>{{ district.district_name }}</option>{% endfor %}</select><button class="button button-secondary button-small" type="submit">Save access</button></form></td></tr>
+    {% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-state">No project accounts found.</div>{% endif %}
+</section>
+{% endblock %}
