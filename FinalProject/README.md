@@ -1,6 +1,9 @@
 # SkyTrack | Smart Lost Luggage Pattern Analysis System (SLLPAS)
 
+**SINGIZWA BENITHA | ID:27908**
+
 **INSY 8311 final project**
+
 
 SLLPAS combines an Oracle-based claim-management workflow with analysis of historical U.S. Transportation Security Administration (TSA) lost-property claims. The database design supports historical claim loading, passenger claims, staff decisions, audit history, operational rules, analytics, forecasts, and an AI question interface.
 
@@ -84,3 +87,4 @@ try {
 ```
 
 Open http://127.0.0.1:5000 only for an authorized live demonstration. Login uses Oracle and claim actions can change records. Stop your own session with Ctrl+C and close the dedicated shell.
+Link for the demo video: https://docs.google.com/videos/d/1tHttuq1aoEtYjgbQDpVrvzyNW6Zl8jkhFm-2A6NM4GU/play?usp=sharing
