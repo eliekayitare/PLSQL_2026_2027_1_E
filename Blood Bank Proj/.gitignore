@@ -1,0 +1,43 @@
+# Python virtual environment
+.venv/
+__pycache__/
+*.pyc
+
+# Private credentials
+.env
+.env.*
+
+# Sensitive donor data
+blood_donation.csv
+
+# Private database backup
+Sql/00_existing_database_backup.sql
+# Backup files
+*.bak
+
+# Environment variables
+.env
+.env.*
+
+# Python cache
+__pycache__/
+*.pyc
+# Private credentials
+user passwords.txt
+.env
+.env.*
+
+# Backup files
+*.bak
+
+# Private dataset
+blood_donation.csv
+Sql/00_existing_database_backup.sql
+.venv/
+.vscode/
+__pycache__/
+*.pyc
+*.bak
+.env
+.env.*
+00_existing_database_backup.sql
