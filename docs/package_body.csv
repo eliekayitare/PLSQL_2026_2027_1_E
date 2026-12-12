@@ -1,0 +1,353 @@
+REM INSERTING into EXPORT_TABLE
+SET DEFINE OFF;
+Insert into EXPORT_TABLE (TEXT) values ('PACKAGE BODY pkg_wildlife_actions AS
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('  ------------------------------------------------------------------
+');
+Insert into EXPORT_TABLE (TEXT) values ('  PROCEDURE log_sighting (p_username     VARCHAR2,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                          p_species_name VARCHAR2,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                          p_latitude     NUMBER,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                          p_longitude    NUMBER,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                          p_event_date   DATE,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                          p_count        NUMBER   DEFAULT NULL,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                          p_locality     VARCHAR2 DEFAULT NULL,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                          p_commit       BOOLEAN  DEFAULT TRUE) IS
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_uid     NUMBER;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_species NUMBER;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_dataset NUMBER;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_park    NUMBER;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_id      NUMBER;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_flag    VARCHAR2(15);
+');
+Insert into EXPORT_TABLE (TEXT) values ('  BEGIN
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_uid := pkg_security.check_access(p_username, ''LOG_SIGHTING'');
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    -- Rule 5: inside Rwanda, and not in the future
+');
+Insert into EXPORT_TABLE (TEXT) values ('    IF p_latitude IS NULL OR p_longitude IS NULL
+');
+Insert into EXPORT_TABLE (TEXT) values ('       OR p_latitude  NOT BETWEEN pkg_loader.c_min_lat AND pkg_loader.c_max_lat
+');
+Insert into EXPORT_TABLE (TEXT) values ('       OR p_longitude NOT BETWEEN pkg_loader.c_min_lon AND pkg_loader.c_max_lon THEN
+');
+Insert into EXPORT_TABLE (TEXT) values ('      RAISE_APPLICATION_ERROR(-20004, ''The location is outside Rwanda'');
+');
+Insert into EXPORT_TABLE (TEXT) values ('    END IF;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    IF p_event_date IS NULL OR p_event_date > TRUNC(SYSDATE) THEN
+');
+Insert into EXPORT_TABLE (TEXT) values ('      RAISE_APPLICATION_ERROR(-20004, ''The date is missing or in the future'');
+');
+Insert into EXPORT_TABLE (TEXT) values ('    END IF;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    IF p_count IS NOT NULL AND p_count <= 0 THEN
+');
+Insert into EXPORT_TABLE (TEXT) values ('      RAISE_APPLICATION_ERROR(-20004, ''The count must be positive'');
+');
+Insert into EXPORT_TABLE (TEXT) values ('    END IF;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    BEGIN
+');
+Insert into EXPORT_TABLE (TEXT) values ('      SELECT species_id INTO v_species FROM species
+');
+Insert into EXPORT_TABLE (TEXT) values ('       WHERE species_name = p_species_name;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    EXCEPTION
+');
+Insert into EXPORT_TABLE (TEXT) values ('      WHEN NO_DATA_FOUND THEN
+');
+Insert into EXPORT_TABLE (TEXT) values ('        RAISE_APPLICATION_ERROR(-20004, ''Unknown species: '' || p_species_name);
+');
+Insert into EXPORT_TABLE (TEXT) values ('    END;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    SELECT dataset_id INTO v_dataset FROM datasets WHERE dataset_key = ''USER_LOGGED'';
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    SELECT MIN(park_id) INTO v_park FROM parks
+');
+Insert into EXPORT_TABLE (TEXT) values ('     WHERE p_latitude  BETWEEN min_latitude  AND max_latitude
+');
+Insert into EXPORT_TABLE (TEXT) values ('       AND p_longitude BETWEEN min_longitude AND max_longitude;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_flag := CASE WHEN p_count IS NULL THEN ''COUNT_MISSING''
+');
+Insert into EXPORT_TABLE (TEXT) values ('                   WHEN p_count > pkg_loader.c_large_count THEN ''COUNT_LARGE''
+');
+Insert into EXPORT_TABLE (TEXT) values ('              END;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    INSERT INTO sightings
+');
+Insert into EXPORT_TABLE (TEXT) values ('      (species_id, dataset_id, park_id, created_by, event_date, date_precision,
+');
+Insert into EXPORT_TABLE (TEXT) values ('       latitude, longitude, locality, individual_count, count_flag,
+');
+Insert into EXPORT_TABLE (TEXT) values ('       basis_of_record, recorded_by)
+');
+Insert into EXPORT_TABLE (TEXT) values ('    VALUES
+');
+Insert into EXPORT_TABLE (TEXT) values ('      (v_species, v_dataset, v_park, v_uid, TRUNC(p_event_date), ''DAY'',
+');
+Insert into EXPORT_TABLE (TEXT) values ('       p_latitude, p_longitude, p_locality, p_count, v_flag,
+');
+Insert into EXPORT_TABLE (TEXT) values ('       ''HUMAN_OBSERVATION'', LOWER(p_username))
+');
+Insert into EXPORT_TABLE (TEXT) values ('    RETURNING sighting_id INTO v_id;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    DBMS_OUTPUT.PUT_LINE(''Sighting '' || v_id || '' logged for '' || p_species_name ||
+');
+Insert into EXPORT_TABLE (TEXT) values ('      CASE WHEN v_park IS NOT NULL THEN '' (inside a park)'' ELSE '' (outside the parks)'' END);
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    IF p_commit THEN COMMIT; END IF;
+');
+Insert into EXPORT_TABLE (TEXT) values ('  END log_sighting;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('  ------------------------------------------------------------------
+');
+Insert into EXPORT_TABLE (TEXT) values ('  PROCEDURE verify_sighting (p_username    VARCHAR2,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                             p_sighting_id NUMBER,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                             p_decision    VARCHAR2,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                             p_comment     VARCHAR2 DEFAULT NULL,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                             p_commit      BOOLEAN  DEFAULT TRUE) IS
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_uid      NUMBER;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_park     NUMBER;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_creator  NUMBER;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_role     roles.role_name%TYPE;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_decision VARCHAR2(10) := UPPER(p_decision);
+');
+Insert into EXPORT_TABLE (TEXT) values ('  BEGIN
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_uid := pkg_security.check_access(p_username, ''VERIFY_SIGHTING'');
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    IF v_decision NOT IN (''VERIFIED'', ''REJECTED'') THEN
+');
+Insert into EXPORT_TABLE (TEXT) values ('      RAISE_APPLICATION_ERROR(-20004, ''Decision must be VERIFIED or REJECTED'');
+');
+Insert into EXPORT_TABLE (TEXT) values ('    END IF;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    BEGIN
+');
+Insert into EXPORT_TABLE (TEXT) values ('      SELECT park_id, created_by INTO v_park, v_creator
+');
+Insert into EXPORT_TABLE (TEXT) values ('        FROM sightings WHERE sighting_id = p_sighting_id;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    EXCEPTION
+');
+Insert into EXPORT_TABLE (TEXT) values ('      WHEN NO_DATA_FOUND THEN
+');
+Insert into EXPORT_TABLE (TEXT) values ('        RAISE_APPLICATION_ERROR(-20004, ''Sighting '' || p_sighting_id || '' does not exist'');
+');
+Insert into EXPORT_TABLE (TEXT) values ('    END;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    -- Rule 3: a ranger acts only in assigned parks
+');
+Insert into EXPORT_TABLE (TEXT) values ('    IF v_park IS NOT NULL THEN
+');
+Insert into EXPORT_TABLE (TEXT) values ('      pkg_security.require_park(v_uid, v_park);
+');
+Insert into EXPORT_TABLE (TEXT) values ('    ELSE
+');
+Insert into EXPORT_TABLE (TEXT) values ('      SELECT r.role_name INTO v_role
+');
+Insert into EXPORT_TABLE (TEXT) values ('        FROM app_users u JOIN roles r ON r.role_id = u.role_id
+');
+Insert into EXPORT_TABLE (TEXT) values ('       WHERE u.user_id = v_uid;
+');
+Insert into EXPORT_TABLE (TEXT) values ('      IF v_role <> ''ADMIN'' THEN
+');
+Insert into EXPORT_TABLE (TEXT) values ('        RAISE_APPLICATION_ERROR(-20002,
+');
+Insert into EXPORT_TABLE (TEXT) values ('          ''Only an admin can verify a sighting outside the parks'');
+');
+Insert into EXPORT_TABLE (TEXT) values ('      END IF;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    END IF;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    -- Rule 6: nobody verifies their own sighting
+');
+Insert into EXPORT_TABLE (TEXT) values ('    IF v_creator = v_uid THEN
+');
+Insert into EXPORT_TABLE (TEXT) values ('      RAISE_APPLICATION_ERROR(-20002, ''You cannot verify your own sighting'');
+');
+Insert into EXPORT_TABLE (TEXT) values ('    END IF;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    INSERT INTO sighting_verifications (sighting_id, verified_by, decision, comment_text)
+');
+Insert into EXPORT_TABLE (TEXT) values ('    VALUES (p_sighting_id, v_uid, v_decision, p_comment);
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    UPDATE sightings SET verification_status = v_decision
+');
+Insert into EXPORT_TABLE (TEXT) values ('     WHERE sighting_id = p_sighting_id;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    DBMS_OUTPUT.PUT_LINE(''Sighting '' || p_sighting_id || '' marked '' || v_decision);
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    IF p_commit THEN COMMIT; END IF;
+');
+Insert into EXPORT_TABLE (TEXT) values ('  END verify_sighting;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('  ------------------------------------------------------------------
+');
+Insert into EXPORT_TABLE (TEXT) values ('  PROCEDURE set_threshold (p_username      VARCHAR2,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                           p_species_name  VARCHAR2,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                           p_min_sightings NUMBER,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                           p_period        VARCHAR2 DEFAULT ''YEAR'',
+');
+Insert into EXPORT_TABLE (TEXT) values ('                           p_commit        BOOLEAN  DEFAULT TRUE) IS
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_uid     NUMBER;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_species NUMBER;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_n       PLS_INTEGER;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_period  VARCHAR2(10) := UPPER(p_period);
+');
+Insert into EXPORT_TABLE (TEXT) values ('  BEGIN
+');
+Insert into EXPORT_TABLE (TEXT) values ('    -- Rule 4: only an admin has SET_THRESHOLD
+');
+Insert into EXPORT_TABLE (TEXT) values ('    v_uid := pkg_security.check_access(p_username, ''SET_THRESHOLD'');
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    IF v_period NOT IN (''YEAR'', ''MONTH'') THEN
+');
+Insert into EXPORT_TABLE (TEXT) values ('      RAISE_APPLICATION_ERROR(-20004, ''Period must be YEAR or MONTH'');
+');
+Insert into EXPORT_TABLE (TEXT) values ('    END IF;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    IF p_min_sightings IS NULL OR p_min_sightings < 0 THEN
+');
+Insert into EXPORT_TABLE (TEXT) values ('      RAISE_APPLICATION_ERROR(-20004, ''The threshold cannot be negative'');
+');
+Insert into EXPORT_TABLE (TEXT) values ('    END IF;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    BEGIN
+');
+Insert into EXPORT_TABLE (TEXT) values ('      SELECT species_id INTO v_species FROM species
+');
+Insert into EXPORT_TABLE (TEXT) values ('       WHERE species_name = p_species_name;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    EXCEPTION
+');
+Insert into EXPORT_TABLE (TEXT) values ('      WHEN NO_DATA_FOUND THEN
+');
+Insert into EXPORT_TABLE (TEXT) values ('        RAISE_APPLICATION_ERROR(-20004, ''Unknown species: '' || p_species_name);
+');
+Insert into EXPORT_TABLE (TEXT) values ('    END;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    -- Rule 7: thresholds exist only for protected species
+');
+Insert into EXPORT_TABLE (TEXT) values ('    SELECT COUNT(*) INTO v_n FROM protected_species WHERE species_id = v_species;
+');
+Insert into EXPORT_TABLE (TEXT) values ('    IF v_n = 0 THEN
+');
+Insert into EXPORT_TABLE (TEXT) values ('      RAISE_APPLICATION_ERROR(-20004,
+');
+Insert into EXPORT_TABLE (TEXT) values ('        p_species_name || '' is not a protected species'');
+');
+Insert into EXPORT_TABLE (TEXT) values ('    END IF;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    MERGE INTO alert_thresholds t
+');
+Insert into EXPORT_TABLE (TEXT) values ('    USING (SELECT v_species AS sid, v_period AS per FROM dual) s
+');
+Insert into EXPORT_TABLE (TEXT) values ('       ON (t.species_id = s.sid AND t.period_type = s.per)
+');
+Insert into EXPORT_TABLE (TEXT) values ('     WHEN MATCHED THEN
+');
+Insert into EXPORT_TABLE (TEXT) values ('       UPDATE SET t.min_sightings = p_min_sightings,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                  t.set_by        = v_uid,
+');
+Insert into EXPORT_TABLE (TEXT) values ('                  t.set_at        = SYSTIMESTAMP
+');
+Insert into EXPORT_TABLE (TEXT) values ('     WHEN NOT MATCHED THEN
+');
+Insert into EXPORT_TABLE (TEXT) values ('       INSERT (species_id, period_type, min_sightings, set_by)
+');
+Insert into EXPORT_TABLE (TEXT) values ('       VALUES (s.sid, s.per, p_min_sightings, v_uid);
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    DBMS_OUTPUT.PUT_LINE(''Threshold for '' || p_species_name || '' set to '' ||
+');
+Insert into EXPORT_TABLE (TEXT) values ('                         p_min_sightings || '' per '' || v_period);
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('    IF p_commit THEN COMMIT; END IF;
+');
+Insert into EXPORT_TABLE (TEXT) values ('  END set_threshold;
+');
+Insert into EXPORT_TABLE (TEXT) values ('
+');
+Insert into EXPORT_TABLE (TEXT) values ('END pkg_wildlife_actions;');

@@ -1,0 +1,71 @@
+-- 13_views.sql
+
+CREATE OR REPLACE VIEW ai_sightings_clean AS
+SELECT s.sighting_id,
+       sp.species_name,
+       sp.class_name,
+       sp.family_name,
+       NVL(p.park_name, 'Outside the parks')  AS park_name,
+       s.event_date,
+       EXTRACT(YEAR  FROM s.event_date)       AS event_year,
+       EXTRACT(MONTH FROM s.event_date)       AS event_month,
+       s.date_precision,
+       s.state_province,
+       s.latitude,
+       s.longitude,
+       s.individual_count,
+       s.verification_status,
+       CASE WHEN ps.species_id IS NOT NULL THEN 'YES' ELSE 'NO' END AS is_protected
+FROM   sightings s
+JOIN   species sp ON sp.species_id = s.species_id
+LEFT JOIN parks p ON p.park_id = s.park_id
+LEFT JOIN protected_species ps ON ps.species_id = s.species_id
+WHERE  s.record_type = 'OBSERVATION';
+
+CREATE OR REPLACE VIEW ai_species_yearly AS
+SELECT species_name, event_year, COUNT(*) AS sightings
+FROM   ai_sightings_clean
+GROUP  BY species_name, event_year;
+
+CREATE OR REPLACE VIEW ai_protected_by_park AS
+SELECT park_name, species_name, COUNT(*) AS sightings
+FROM   ai_sightings_clean
+WHERE  is_protected = 'YES'
+GROUP  BY park_name, species_name;
+
+CREATE OR REPLACE VIEW ai_protected_by_month AS
+SELECT species_name,
+       event_month,
+       TO_CHAR(ADD_MONTHS(DATE '2000-01-01', event_month - 1), 'Mon',
+               'NLS_DATE_LANGUAGE=ENGLISH') AS month_name,
+       COUNT(*) AS sightings
+FROM   ai_sightings_clean
+WHERE  is_protected = 'YES'
+  AND  date_precision IN ('DAY', 'MONTH')
+GROUP  BY species_name, event_month;
+
+CREATE OR REPLACE VIEW ai_threshold_status AS
+SELECT sp.species_name,
+       y.yr                      AS event_year,
+       t.min_sightings,
+       NVL(c.n, 0)               AS sightings,
+       CASE WHEN NVL(c.n, 0) < t.min_sightings THEN 'BELOW' ELSE 'OK' END AS status
+FROM   alert_thresholds t
+JOIN   species sp ON sp.species_id = t.species_id
+CROSS JOIN (SELECT 2019 + LEVEL AS yr FROM dual
+            CONNECT BY LEVEL <= EXTRACT(YEAR FROM SYSDATE) - 2019) y
+LEFT JOIN (SELECT species_name, event_year, COUNT(*) AS n
+           FROM   ai_sightings_clean
+           WHERE  is_protected = 'YES'
+           GROUP  BY species_name, event_year) c
+       ON c.species_name = sp.species_name AND c.event_year = y.yr
+WHERE  t.period_type = 'YEAR';
+
+CREATE OR REPLACE VIEW ai_province_summary AS
+SELECT NVL(state_province, 'Unknown')  AS province,
+       COUNT(*)                        AS sightings,
+       COUNT(DISTINCT species_name)    AS species
+FROM   ai_sightings_clean
+GROUP  BY NVL(state_province, 'Unknown');
+
+SELECT view_name FROM user_views WHERE view_name LIKE 'AI\_%' ESCAPE '\' ORDER BY view_name;

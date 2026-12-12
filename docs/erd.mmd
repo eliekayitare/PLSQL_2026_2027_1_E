@@ -1,0 +1,76 @@
+erDiagram
+  roles ||--o{ app_users : "has"
+  roles ||--o{ role_permissions : "grants"
+  app_users ||--o{ user_park_assignments : "manages"
+  parks ||--o{ user_park_assignments : "assigned to"
+  parks ||--o{ sightings : "contains"
+  species ||--o{ sightings : "seen in"
+  datasets ||--o{ sightings : "source of"
+  load_runs ||--o{ sightings : "loaded by"
+  load_runs ||--o{ rejected_rows : "rejected in"
+  reject_reasons ||--o{ rejected_rows : "explains"
+  app_users ||--o{ sightings : "logs"
+  sightings ||--o{ sighting_verifications : "checked by"
+  app_users ||--o{ sighting_verifications : "verifies"
+  species ||--o| protected_species : "monitored as"
+  species ||--o{ alert_thresholds : "has limit"
+  app_users ||--o{ alert_thresholds : "sets"
+  species ||--o{ alerts : "raises"
+  parks ||--o{ alerts : "in"
+  species ||--o{ species_forecasts : "predicted"
+  sightings }o..o{ province_aliases : "state_province text mapped"
+  species_forecasts }o..o{ forecast_runs : "same year and method"
+
+  roles { number role_id PK }
+  app_users { number user_id PK
+    number role_id FK
+    string status }
+  role_permissions { number role_id PK
+    string action_code PK }
+  parks { number park_id PK
+    string park_name }
+  user_park_assignments { number user_id PK
+    number park_id PK }
+  datasets { number dataset_id PK
+    string dataset_key }
+  species { number species_id PK
+    string species_key
+    string species_name }
+  reject_reasons { string reason_code PK }
+  load_runs { number load_run_id PK
+    number rows_read
+    number rows_loaded
+    number rows_rejected }
+  rejected_rows { number rejected_id PK
+    number load_run_id FK
+    string reason_code FK }
+  sightings { number sighting_id PK
+    number species_id FK
+    number dataset_id FK
+    number park_id FK
+    date event_date
+    string date_precision
+    string record_type }
+  sighting_verifications { number verification_id PK
+    number sighting_id FK
+    number verified_by FK }
+  protected_species { number species_id PK }
+  alert_thresholds { number threshold_id PK
+    number species_id FK
+    number min_sightings }
+  alerts { number alert_id PK
+    number species_id FK
+    number park_id FK
+    string status }
+  species_forecasts { number forecast_id PK
+    number species_id FK
+    number forecast_year }
+  audit_log { number audit_id PK
+    string table_name
+    string action }
+  province_aliases { string province }
+  forecast_runs { number run_id PK
+    number forecast_year
+    string method
+    number mae
+    string chosen }

@@ -1,0 +1,210 @@
+-- 11_pkg_wildlife_actions.sql
+
+INSERT INTO datasets (dataset_key, dataset_name)
+VALUES ('USER_LOGGED', 'Sightings logged by users in this system');
+COMMIT;
+
+CREATE OR REPLACE PACKAGE pkg_wildlife_actions AS
+  PROCEDURE log_sighting (p_username     VARCHAR2,
+                          p_species_name VARCHAR2,
+                          p_latitude     NUMBER,
+                          p_longitude    NUMBER,
+                          p_event_date   DATE,
+                          p_count        NUMBER   DEFAULT NULL,
+                          p_locality     VARCHAR2 DEFAULT NULL,
+                          p_commit       BOOLEAN  DEFAULT TRUE);
+
+  PROCEDURE verify_sighting (p_username    VARCHAR2,
+                             p_sighting_id NUMBER,
+                             p_decision    VARCHAR2,
+                             p_comment     VARCHAR2 DEFAULT NULL,
+                             p_commit      BOOLEAN  DEFAULT TRUE);
+
+  PROCEDURE set_threshold (p_username      VARCHAR2,
+                           p_species_name  VARCHAR2,
+                           p_min_sightings NUMBER,
+                           p_period        VARCHAR2 DEFAULT 'YEAR',
+                           p_commit        BOOLEAN  DEFAULT TRUE);
+END pkg_wildlife_actions;
+/
+
+CREATE OR REPLACE PACKAGE BODY pkg_wildlife_actions AS
+
+  ------------------------------------------------------------------
+  PROCEDURE log_sighting (p_username     VARCHAR2,
+                          p_species_name VARCHAR2,
+                          p_latitude     NUMBER,
+                          p_longitude    NUMBER,
+                          p_event_date   DATE,
+                          p_count        NUMBER   DEFAULT NULL,
+                          p_locality     VARCHAR2 DEFAULT NULL,
+                          p_commit       BOOLEAN  DEFAULT TRUE) IS
+    v_uid     NUMBER;
+    v_species NUMBER;
+    v_dataset NUMBER;
+    v_park    NUMBER;
+    v_id      NUMBER;
+    v_flag    VARCHAR2(15);
+  BEGIN
+    v_uid := pkg_security.check_access(p_username, 'LOG_SIGHTING');
+
+    -- Rule 5: inside Rwanda, and not in the future
+    IF p_latitude IS NULL OR p_longitude IS NULL
+       OR p_latitude  NOT BETWEEN pkg_loader.c_min_lat AND pkg_loader.c_max_lat
+       OR p_longitude NOT BETWEEN pkg_loader.c_min_lon AND pkg_loader.c_max_lon THEN
+      RAISE_APPLICATION_ERROR(-20004, 'The location is outside Rwanda');
+    END IF;
+    IF p_event_date IS NULL OR p_event_date > TRUNC(SYSDATE) THEN
+      RAISE_APPLICATION_ERROR(-20004, 'The date is missing or in the future');
+    END IF;
+    IF p_count IS NOT NULL AND p_count <= 0 THEN
+      RAISE_APPLICATION_ERROR(-20004, 'The count must be positive');
+    END IF;
+
+    BEGIN
+      SELECT species_id INTO v_species FROM species
+       WHERE species_name = p_species_name;
+    EXCEPTION
+      WHEN NO_DATA_FOUND THEN
+        RAISE_APPLICATION_ERROR(-20004, 'Unknown species: ' || p_species_name);
+    END;
+
+    SELECT dataset_id INTO v_dataset FROM datasets WHERE dataset_key = 'USER_LOGGED';
+
+    SELECT MIN(park_id) INTO v_park FROM parks
+     WHERE p_latitude  BETWEEN min_latitude  AND max_latitude
+       AND p_longitude BETWEEN min_longitude AND max_longitude;
+
+    v_flag := CASE WHEN p_count IS NULL THEN 'COUNT_MISSING'
+                   WHEN p_count > pkg_loader.c_large_count THEN 'COUNT_LARGE'
+              END;
+
+    INSERT INTO sightings
+      (species_id, dataset_id, park_id, created_by, event_date, date_precision,
+       latitude, longitude, locality, individual_count, count_flag,
+       basis_of_record, recorded_by)
+    VALUES
+      (v_species, v_dataset, v_park, v_uid, TRUNC(p_event_date), 'DAY',
+       p_latitude, p_longitude, p_locality, p_count, v_flag,
+       'HUMAN_OBSERVATION', LOWER(p_username))
+    RETURNING sighting_id INTO v_id;
+
+    DBMS_OUTPUT.PUT_LINE('Sighting ' || v_id || ' logged for ' || p_species_name ||
+      CASE WHEN v_park IS NOT NULL THEN ' (inside a park)' ELSE ' (outside the parks)' END);
+
+    IF p_commit THEN COMMIT; END IF;
+  END log_sighting;
+
+  ------------------------------------------------------------------
+  PROCEDURE verify_sighting (p_username    VARCHAR2,
+                             p_sighting_id NUMBER,
+                             p_decision    VARCHAR2,
+                             p_comment     VARCHAR2 DEFAULT NULL,
+                             p_commit      BOOLEAN  DEFAULT TRUE) IS
+    v_uid      NUMBER;
+    v_park     NUMBER;
+    v_creator  NUMBER;
+    v_role     roles.role_name%TYPE;
+    v_decision VARCHAR2(10) := UPPER(p_decision);
+  BEGIN
+    v_uid := pkg_security.check_access(p_username, 'VERIFY_SIGHTING');
+
+    IF v_decision NOT IN ('VERIFIED', 'REJECTED') THEN
+      RAISE_APPLICATION_ERROR(-20004, 'Decision must be VERIFIED or REJECTED');
+    END IF;
+
+    BEGIN
+      SELECT park_id, created_by INTO v_park, v_creator
+        FROM sightings WHERE sighting_id = p_sighting_id;
+    EXCEPTION
+      WHEN NO_DATA_FOUND THEN
+        RAISE_APPLICATION_ERROR(-20004, 'Sighting ' || p_sighting_id || ' does not exist');
+    END;
+
+    -- Rule 3: a ranger acts only in assigned parks
+    IF v_park IS NOT NULL THEN
+      pkg_security.require_park(v_uid, v_park);
+    ELSE
+      SELECT r.role_name INTO v_role
+        FROM app_users u JOIN roles r ON r.role_id = u.role_id
+       WHERE u.user_id = v_uid;
+      IF v_role <> 'ADMIN' THEN
+        RAISE_APPLICATION_ERROR(-20002,
+          'Only an admin can verify a sighting outside the parks');
+      END IF;
+    END IF;
+
+    -- Rule 6: nobody verifies their own sighting
+    IF v_creator = v_uid THEN
+      RAISE_APPLICATION_ERROR(-20002, 'You cannot verify your own sighting');
+    END IF;
+
+    INSERT INTO sighting_verifications (sighting_id, verified_by, decision, comment_text)
+    VALUES (p_sighting_id, v_uid, v_decision, p_comment);
+
+    UPDATE sightings SET verification_status = v_decision
+     WHERE sighting_id = p_sighting_id;
+
+    DBMS_OUTPUT.PUT_LINE('Sighting ' || p_sighting_id || ' marked ' || v_decision);
+
+    IF p_commit THEN COMMIT; END IF;
+  END verify_sighting;
+
+  ------------------------------------------------------------------
+  PROCEDURE set_threshold (p_username      VARCHAR2,
+                           p_species_name  VARCHAR2,
+                           p_min_sightings NUMBER,
+                           p_period        VARCHAR2 DEFAULT 'YEAR',
+                           p_commit        BOOLEAN  DEFAULT TRUE) IS
+    v_uid     NUMBER;
+    v_species NUMBER;
+    v_n       PLS_INTEGER;
+    v_period  VARCHAR2(10) := UPPER(p_period);
+  BEGIN
+    -- Rule 4: only an admin has SET_THRESHOLD
+    v_uid := pkg_security.check_access(p_username, 'SET_THRESHOLD');
+
+    IF v_period NOT IN ('YEAR', 'MONTH') THEN
+      RAISE_APPLICATION_ERROR(-20004, 'Period must be YEAR or MONTH');
+    END IF;
+    IF p_min_sightings IS NULL OR p_min_sightings < 0 THEN
+      RAISE_APPLICATION_ERROR(-20004, 'The threshold cannot be negative');
+    END IF;
+
+    BEGIN
+      SELECT species_id INTO v_species FROM species
+       WHERE species_name = p_species_name;
+    EXCEPTION
+      WHEN NO_DATA_FOUND THEN
+        RAISE_APPLICATION_ERROR(-20004, 'Unknown species: ' || p_species_name);
+    END;
+
+    -- Rule 7: thresholds exist only for protected species
+    SELECT COUNT(*) INTO v_n FROM protected_species WHERE species_id = v_species;
+    IF v_n = 0 THEN
+      RAISE_APPLICATION_ERROR(-20004,
+        p_species_name || ' is not a protected species');
+    END IF;
+
+    MERGE INTO alert_thresholds t
+    USING (SELECT v_species AS sid, v_period AS per FROM dual) s
+       ON (t.species_id = s.sid AND t.period_type = s.per)
+     WHEN MATCHED THEN
+       UPDATE SET t.min_sightings = p_min_sightings,
+                  t.set_by        = v_uid,
+                  t.set_at        = SYSTIMESTAMP
+     WHEN NOT MATCHED THEN
+       INSERT (species_id, period_type, min_sightings, set_by)
+       VALUES (s.sid, s.per, p_min_sightings, v_uid);
+
+    DBMS_OUTPUT.PUT_LINE('Threshold for ' || p_species_name || ' set to ' ||
+                         p_min_sightings || ' per ' || v_period);
+
+    IF p_commit THEN COMMIT; END IF;
+  END set_threshold;
+
+END pkg_wildlife_actions;
+/
+
+SELECT object_type, status FROM user_objects
+WHERE object_name = 'PKG_WILDLIFE_ACTIONS' ORDER BY object_type;

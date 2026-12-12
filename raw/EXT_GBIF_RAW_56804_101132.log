@@ -1,0 +1,346 @@
+
+
+ LOG file opened at 12/05/26 18:14:28
+
+Total Number of Files=1
+
+Data File: RWST.csv
+
+Log File: EXT_GBIF_RAW_56804_101132.log
+
+
+
+ LOG file opened at 12/05/26 18:14:28
+
+Bad File: EXT_GBIF_RAW_56804_101132.bad
+
+Field Definitions for table EXT_GBIF_RAW
+  Record format DELIMITED, delimited by 0A
+  Data in file has same endianness as the platform
+  Rows with all null fields are accepted
+
+  Fields in Data Source: 
+
+    GBIF_ID                         CHAR (30)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    DATASET_KEY                     CHAR (40)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    OCCURRENCE_ID                   CHAR (1000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    KINGDOM                         CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    PHYLUM                          CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    CLASS_NAME                      CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    ORDER_NAME                      CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    FAMILY                          CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    GENUS                           CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    SPECIES                         CHAR (500)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    INFRASPECIFIC_EPITHET           CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    TAXON_RANK                      CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    SCIENTIFIC_NAME                 CHAR (1000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    VERBATIM_SCIENTIFIC_NAME        CHAR (1000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    VERBATIM_SCI_NAME_AUTHORSHIP    CHAR (500)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    COUNTRY_CODE                    CHAR (10)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    LOCALITY                        CHAR (4000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    STATE_PROVINCE                  CHAR (500)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    OCCURRENCE_STATUS               CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    INDIVIDUAL_COUNT                CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    PUBLISHING_ORG_KEY              CHAR (40)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    DECIMAL_LATITUDE                CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    DECIMAL_LONGITUDE               CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    COORDINATE_UNCERTAINTY_M        CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    COORDINATE_PRECISION            CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    ELEVATION                       CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    ELEVATION_ACCURACY              CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    DEPTH                           CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    DEPTH_ACCURACY                  CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    EVENT_DATE                      CHAR (100)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    EVENT_DAY                       CHAR (10)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    EVENT_MONTH                     CHAR (10)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    EVENT_YEAR                      CHAR (10)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    TAXON_KEY                       CHAR (30)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    SPECIES_KEY                     CHAR (30)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    BASIS_OF_RECORD                 CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    INSTITUTION_CODE                CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    COLLECTION_CODE                 CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    CATALOG_NUMBER                  CHAR (500)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    RECORD_NUMBER                   CHAR (500)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    IDENTIFIED_BY                   CHAR (1000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    DATE_IDENTIFIED                 CHAR (100)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    LICENSE                         CHAR (100)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    RIGHTS_HOLDER                   CHAR (1000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    RECORDED_BY                     CHAR (4000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    TYPE_STATUS                     CHAR (500)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    ESTABLISHMENT_MEANS             CHAR (100)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    LAST_INTERPRETED                CHAR (100)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    MEDIA_TYPE                      CHAR (4000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    ISSUE                           CHAR (2000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+
+
+ LOG file opened at 12/05/26 18:58:11
+
+Total Number of Files=1
+
+Data File: RWST.csv
+
+Log File: EXT_GBIF_RAW_56804_101132.log
+
+
+
+ LOG file opened at 12/05/26 18:58:11
+
+Bad File: EXT_GBIF_RAW_56804_101132.bad
+
+Field Definitions for table EXT_GBIF_RAW
+  Record format DELIMITED, delimited by 0A
+  Data in file has same endianness as the platform
+  Rows with all null fields are accepted
+
+  Fields in Data Source: 
+
+    GBIF_ID                         CHAR (30)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    DATASET_KEY                     CHAR (40)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    OCCURRENCE_ID                   CHAR (1000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    KINGDOM                         CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    PHYLUM                          CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    CLASS_NAME                      CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    ORDER_NAME                      CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    FAMILY                          CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    GENUS                           CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    SPECIES                         CHAR (500)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    INFRASPECIFIC_EPITHET           CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    TAXON_RANK                      CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    SCIENTIFIC_NAME                 CHAR (1000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    VERBATIM_SCIENTIFIC_NAME        CHAR (1000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    VERBATIM_SCI_NAME_AUTHORSHIP    CHAR (500)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    COUNTRY_CODE                    CHAR (10)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    LOCALITY                        CHAR (4000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    STATE_PROVINCE                  CHAR (500)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    OCCURRENCE_STATUS               CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    INDIVIDUAL_COUNT                CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    PUBLISHING_ORG_KEY              CHAR (40)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    DECIMAL_LATITUDE                CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    DECIMAL_LONGITUDE               CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    COORDINATE_UNCERTAINTY_M        CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    COORDINATE_PRECISION            CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    ELEVATION                       CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    ELEVATION_ACCURACY              CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    DEPTH                           CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    DEPTH_ACCURACY                  CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    EVENT_DATE                      CHAR (100)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    EVENT_DAY                       CHAR (10)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    EVENT_MONTH                     CHAR (10)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    EVENT_YEAR                      CHAR (10)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    TAXON_KEY                       CHAR (30)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    SPECIES_KEY                     CHAR (30)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    BASIS_OF_RECORD                 CHAR (50)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    INSTITUTION_CODE                CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    COLLECTION_CODE                 CHAR (255)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    CATALOG_NUMBER                  CHAR (500)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    RECORD_NUMBER                   CHAR (500)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    IDENTIFIED_BY                   CHAR (1000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    DATE_IDENTIFIED                 CHAR (100)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    LICENSE                         CHAR (100)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    RIGHTS_HOLDER                   CHAR (1000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    RECORDED_BY                     CHAR (4000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    TYPE_STATUS                     CHAR (500)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    ESTABLISHMENT_MEANS             CHAR (100)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    LAST_INTERPRETED                CHAR (100)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    MEDIA_TYPE                      CHAR (4000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader
+    ISSUE                           CHAR (2000)
+      Terminated by "09"
+      Trim whitespace same as SQL Loader

@@ -1,0 +1,57 @@
+-- 08_protected_species.sql
+
+INSERT INTO protected_species (species_id, status_label, source_note)
+SELECT species_id, 'CRITICALLY ENDANGERED',
+       'IUCN Red List 2016, Eastern gorilla uplisted to Critically Endangered (iucn.org news, Sept 2016)'
+FROM species WHERE species_name = 'Gorilla beringei';
+
+INSERT INTO protected_species (species_id, status_label, source_note)
+SELECT species_id, 'ENDANGERED',
+       'IUCN Red List 2016, chimpanzee listed Endangered (iucn.org news, Sept 2016)'
+FROM species WHERE species_name = 'Pan troglodytes';
+
+INSERT INTO protected_species (species_id, status_label, source_note)
+SELECT species_id, 'ENDANGERED',
+       'BirdLife International, 21 Dec 2020: uplisted to Endangered (Bateleur)'
+FROM species WHERE species_name = 'Terathopius ecaudatus';
+
+INSERT INTO protected_species (species_id, status_label, source_note)
+SELECT species_id, 'ENDANGERED',
+       'BirdLife International, 21 Dec 2020: uplisted to Endangered (Martial eagle)'
+FROM species WHERE species_name = 'Polemaetus bellicosus';
+
+INSERT INTO protected_species (species_id, status_label, source_note)
+SELECT species_id, 'ENDANGERED',
+       'TO CONFIRM at iucnredlist.org: African savanna elephant, uplisted to Endangered in 2021'
+FROM species WHERE species_name = 'Loxodonta africana';
+
+INSERT INTO protected_species (species_id, status_label, source_note)
+SELECT species_id, 'ENDANGERED',
+       'TO CONFIRM at iucnredlist.org: Grey crowned crane'
+FROM species WHERE species_name = 'Balearica regulorum';
+
+INSERT INTO protected_species (species_id, status_label, source_note)
+SELECT species_id, 'ENDANGERED',
+       'TO CONFIRM at iucnredlist.org: Grauer''s swamp warbler'
+FROM species WHERE species_name = 'Bradypterus graueri';
+
+INSERT INTO protected_species (species_id, status_label, source_note)
+SELECT species_id, 'CRITICALLY ENDANGERED',
+       'TO CONFIRM at iucnredlist.org: Hooded vulture (African vultures uplisted 2015)'
+FROM species WHERE species_name = 'Necrosyrtes monachus';
+
+INSERT INTO protected_species (species_id, status_label, source_note)
+SELECT species_id, 'CRITICALLY ENDANGERED',
+       'TO CONFIRM at iucnredlist.org: White-headed vulture (African vultures uplisted 2015)'
+FROM species WHERE species_name = 'Trigonoceps occipitalis';
+
+INSERT INTO protected_species (species_id, status_label, source_note)
+SELECT species_id, 'CRITICALLY ENDANGERED',
+       'TO CONFIRM at iucnredlist.org: White-backed vulture (African vultures uplisted 2015)'
+FROM species WHERE species_name = 'Gyps africanus';
+
+COMMIT;
+
+SELECT sp.species_name, p.status_label
+FROM protected_species p JOIN species sp ON sp.species_id = p.species_id
+ORDER BY p.status_label, sp.species_name;

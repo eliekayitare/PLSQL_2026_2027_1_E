@@ -1,0 +1,103 @@
+-- 12_triggers.sql
+
+ALTER TABLE alerts DROP CONSTRAINT ck_alerts_type;
+ALTER TABLE alerts ADD CONSTRAINT ck_alerts_type
+  CHECK (alert_type IN ('LOW_SIGHTINGS', 'LOW_FORECAST', 'PROTECTED_SIGHTING'));
+
+CREATE OR REPLACE TRIGGER trg_sightings_protected_alert
+AFTER INSERT ON sightings
+FOR EACH ROW
+WHEN (NEW.created_by IS NOT NULL)
+DECLARE
+  v_n    PLS_INTEGER;
+  v_name species.species_name%TYPE;
+BEGIN
+  SELECT COUNT(*) INTO v_n FROM protected_species WHERE species_id = :NEW.species_id;
+  IF v_n > 0 THEN
+    SELECT species_name INTO v_name FROM species WHERE species_id = :NEW.species_id;
+    INSERT INTO alerts (species_id, park_id, alert_type, message)
+    VALUES (:NEW.species_id, :NEW.park_id, 'PROTECTED_SIGHTING',
+            'Protected species seen: ' || v_name || ' (sighting ' || :NEW.sighting_id || ')');
+  END IF;
+END;
+/
+
+CREATE OR REPLACE TRIGGER trg_sightings_no_delete_verified
+BEFORE DELETE ON sightings
+FOR EACH ROW
+BEGIN
+  IF :OLD.verification_status = 'VERIFIED' THEN
+    RAISE_APPLICATION_ERROR(-20004, 'A verified sighting cannot be deleted');
+  END IF;
+END;
+/
+
+CREATE OR REPLACE TRIGGER trg_sightings_validate
+BEFORE INSERT OR UPDATE OF event_date, latitude, longitude ON sightings
+FOR EACH ROW
+WHEN (NEW.created_by IS NOT NULL)
+BEGIN
+  IF :NEW.event_date > TRUNC(SYSDATE) THEN
+    RAISE_APPLICATION_ERROR(-20004, 'The date cannot be in the future');
+  END IF;
+  IF :NEW.latitude  NOT BETWEEN pkg_loader.c_min_lat AND pkg_loader.c_max_lat
+  OR :NEW.longitude NOT BETWEEN pkg_loader.c_min_lon AND pkg_loader.c_max_lon THEN
+    RAISE_APPLICATION_ERROR(-20004, 'The location is outside Rwanda');
+  END IF;
+END;
+/
+
+CREATE OR REPLACE TRIGGER trg_thresholds_history
+AFTER INSERT OR UPDATE OR DELETE ON alert_thresholds
+FOR EACH ROW
+DECLARE
+  v_user VARCHAR2(100);
+BEGIN
+  IF DELETING THEN
+    INSERT INTO audit_log (table_name, record_id, action, old_value, changed_by)
+    VALUES ('ALERT_THRESHOLDS', TO_CHAR(:OLD.threshold_id), 'DELETE',
+            'species ' || :OLD.species_id || ' min ' || :OLD.min_sightings,
+            SYS_CONTEXT('USERENV', 'SESSION_USER'));
+  ELSE
+    BEGIN
+      SELECT username INTO v_user FROM app_users WHERE user_id = :NEW.set_by;
+    EXCEPTION
+      WHEN NO_DATA_FOUND THEN v_user := SYS_CONTEXT('USERENV', 'SESSION_USER');
+    END;
+    IF INSERTING THEN
+      INSERT INTO audit_log (table_name, record_id, action, new_value, changed_by)
+      VALUES ('ALERT_THRESHOLDS', TO_CHAR(:NEW.threshold_id), 'INSERT',
+              'species ' || :NEW.species_id || ' min ' || :NEW.min_sightings, v_user);
+    ELSE
+      INSERT INTO audit_log (table_name, record_id, action, old_value, new_value, changed_by)
+      VALUES ('ALERT_THRESHOLDS', TO_CHAR(:NEW.threshold_id), 'UPDATE',
+              'min ' || :OLD.min_sightings, 'min ' || :NEW.min_sightings, v_user);
+    END IF;
+  END IF;
+END;
+/
+
+CREATE OR REPLACE TRIGGER trg_sightings_status_history
+AFTER UPDATE OF verification_status ON sightings
+FOR EACH ROW
+WHEN (OLD.verification_status <> NEW.verification_status)
+DECLARE
+  v_user VARCHAR2(100);
+BEGIN
+  BEGIN
+    SELECT u.username INTO v_user
+      FROM sighting_verifications v
+      JOIN app_users u ON u.user_id = v.verified_by
+     WHERE v.verification_id = (SELECT MAX(verification_id)
+                                  FROM sighting_verifications
+                                 WHERE sighting_id = :NEW.sighting_id);
+  EXCEPTION
+    WHEN NO_DATA_FOUND THEN v_user := SYS_CONTEXT('USERENV', 'SESSION_USER');
+  END;
+  INSERT INTO audit_log (table_name, record_id, action, old_value, new_value, changed_by)
+  VALUES ('SIGHTINGS', TO_CHAR(:NEW.sighting_id), 'STATUS_CHANGE',
+          :OLD.verification_status, :NEW.verification_status, v_user);
+END;
+/
+
+SELECT trigger_name, status FROM user_triggers ORDER BY trigger_name;
