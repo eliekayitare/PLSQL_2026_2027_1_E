@@ -6,513 +6,427 @@
 **Course:** PL/SQL
 **Database:** Oracle Database
 
-
 ---
 
 # 1. Project Overview
 
 NannyConnect Rwanda is a database-driven nanny recruitment and employment management system designed to connect parents looking for childcare services with nannies seeking employment.
 
-The system provides a structured platform for managing nanny information, parent accounts, children, job vacancies, applications, employment contracts, services and reviews.
+The system manages user accounts, nanny profiles, parent information, children, services, job postings, applications, employment contracts, and reviews.
 
-It uses Oracle Database and PL/SQL to manage business operations, enforce business rules, control user access, automate database activities and maintain an audit history.
-
-The system also provides business reports, data analysis, recruitment forecasting and an AI-powered question-answering feature that allows users to ask questions about database information using normal language.
+It also provides database security, automatic actions, audit history, reporting, recruitment predictions, and an AI-powered feature called Ask Your System.
 
 # 2. Problem Statement
 
-Many working parents in Rwanda need reliable childcare services but may find it difficult to identify nannies with suitable qualifications, experience, skills and availability.
+Many working parents in Rwanda need reliable information when searching for nannies to care for their children. At the same time, nannies need a platform where they can find employment opportunities and present their qualifications and experience.
 
-At the same time, people looking for nanny employment need a way to find families with available job opportunities.
+Without a centralized system, recruitment information can be difficult to manage, applications can be poorly tracked, and employment records may not be properly maintained.
 
-Without a centralized system, managing recruitment information, applications, employment agreements and service records can become difficult.
-
-NannyConnect Rwanda addresses this problem by providing a centralized database system for managing nanny recruitment and employment activities.
+NannyConnect Rwanda addresses these challenges through a structured database system that supports nanny recruitment and employment management.
 
 # 3. Project Objectives
 
 The main objectives are to:
 
-1. Develop a well-structured relational database for nanny recruitment and employment management.
-2. Manage parent, nanny and administrator accounts.
-3. Store and manage job vacancies and applications.
-4. Enforce business rules using Oracle PL/SQL.
-5. Control access according to user roles and account status.
-6. Automate important database operations using triggers.
-7. Maintain historical records of database changes.
-8. Generate reports, answer business questions and identify useful findings.
-9. Forecast future recruitment activity using historical data.
-10. Provide an AI-powered interface for asking questions about database information.
+1. Design a relational database for nanny recruitment and employment management.
+2. Use real public data and apply data cleaning techniques.
+3. Implement business rules using PL/SQL.
+4. Provide role-based access and account validation.
+5. Automate important business processes using database triggers.
+6. Maintain an audit history of important database changes.
+7. Generate reports and answer business questions using SQL.
+8. Compare prediction methods and forecast successful recruitments.
+9. Provide an AI assistant that answers questions about approved system data.
 
 # 4. System Users and Roles
 
-The system has three main user roles.
+The system supports three main user roles.
 
-## 4.1 Parent / Employer
+| Role | Responsibilities |
+|---|---|
+| Parent / Employer | Register, post nanny jobs, manage applications, and review completed employment. |
+| Nanny | Maintain a nanny profile and apply for available jobs. |
+| Administrator | Manage accounts, oversee the system, access administrative reports, and perform authorized administrative operations. |
 
-Parents use the system to:
+# 5. Database Design
 
-- Maintain their parent profiles.
-- Post nanny job vacancies.
-- Manage their own job postings.
-- Review applications.
-- Manage employment contracts.
-- Submit reviews.
+The database was designed using relational database principles. It contains 15 tables, including the main business tables and supporting tables for data cleaning and auditing.
 
-## 4.2 Nanny
+## 5.1 Main Database Tables
 
-Nannies use the system to:
+| Table | Purpose |
+|---|---|
+| USERS | Stores user account information and roles. |
+| PARENTS | Stores parent or employer information. |
+| NANNIES | Stores nanny profile information. |
+| CHILDREN | Stores information about children associated with parents. |
+| SERVICES | Stores available childcare services. |
+| NANNY_SERVICES | Connects nannies with the services they provide. |
+| JOB_POSTINGS | Stores nanny job opportunities posted by parents. |
+| APPLICATIONS | Stores nanny applications for job postings. |
+| EMPLOYMENT_CONTRACTS | Stores employment agreement information. |
+| REVIEWS | Stores reviews and ratings. |
+| STG_LFS_2025 | Stores raw staged public dataset records. |
+| LFS_2025_CLEAN | Stores accepted cleaned dataset records. |
+| LFS_2025_REJECTED | Stores rejected records and rejection reasons. |
+| LFS_2025 | Stores processed public labour force data. |
+| NANNY_HISTORY_AUDIT | Stores database change history and audit information. |
 
-- Maintain their nanny profiles.
-- Provide experience and employment information.
-- Indicate their availability.
-- Associate themselves with relevant services.
-- Apply for available job opportunities.
+The database uses primary keys, foreign keys, and constraints to maintain data integrity and relationships.
 
-## 4.3 Administrator
+## 5.2 Entity Relationship Diagram
 
-Administrators are responsible for managing and supervising the system.
+The Entity Relationship Diagram shows the relationships between the main database entities.
 
-Their responsibilities include:
+![NannyConnect Entity Relationship Diagram](NannyConnect_ER_Diagram.png)
 
-- Managing user account status.
-- Running authorized data-cleaning operations.
-- Accessing system reports.
-- Monitoring recruitment and employment information.
-- Managing administrative activities.
+# 6. Requirement 2: Public Data and Data Cleaning
 
-The database checks user roles and account status before allowing protected operations.
+NannyConnect uses real public data from the Rwanda National Institute of Statistics (NISR).
 
-# 5. Public Data Source and Data Cleaning
+**Dataset:** Rwanda Labour Force Survey 2025
+**Source:** NISR Microdata Catalog
+**Dataset identifier:** RWA-NISR-RLFS-2025-v0.1
 
-## 5.1 Public Data Source
+The dataset was loaded into a staging table before being processed.
 
-The project uses the Rwanda Labour Force Survey 2025 dataset from the National Institute of Statistics of Rwanda (NISR).
+## 6.1 Data Cleaning Process
 
-**Dataset identification:** `RWA-NISR-RLFS-2025-v0.1`
+The PL/SQL procedure `CLEAN_LFS_2025` performs the data cleaning process.
 
-**Catalog record:** 125
+The process includes:
 
-**Source:** [National Institute of Statistics of Rwanda – Microdata Catalogue](https://microdata.statistics.gov.rw/index.php/catalog/125)
+- Loading raw public data into the staging table.
+- Checking records for validity.
+- Identifying duplicate records.
+- Separating accepted and rejected records.
+- Recording rejection reasons.
+- Loading valid records into the cleaned dataset.
+- Producing a reconciliation report.
 
-The dataset provides labour-force information used as a public data source for the project's data-cleaning and analytical component.
+## 6.2 Data Cleaning Results
 
-## 5.2 Staging and Cleaning Process
-
-The original dataset is first loaded into the staging table:
-
-`STG_LFS_2025`
-
-The PL/SQL procedure `CLEAN_LFS_2025` processes the staging records and separates accepted records from rejected records.
-
-The procedure:
-
-- Identifies exact duplicate records.
-- Retains rejected records in a separate table.
-- Stores the reason for rejection.
-- Rounds valid fractional CASH values to whole RWF amounts.
-- Loads accepted records into the clean table.
-- Checks that all staging records have been accounted for.
-- Produces a cleaning report.
-
-## 5.3 Data Cleaning Results
-
-The completed cleaning process produced the following results:
-
-| Category | Records |
+| Description | Records |
 |---|---:|
-| Original staging records | 100,900 |
+| Raw staging records | 100,900 |
 | Accepted clean records | 11,900 |
-| Rejected duplicate records | 89,000 |
+| Rejected records | 89,000 |
+| Exact duplicate rejections | 89,000 |
 | Unaccounted records | 0 |
 
-All 100,900 staging records were accounted for.
+The reconciliation confirms that all 100,900 raw records were accounted for.
 
-The reconciliation was successful.
+The cleaning procedure also checks administrative authorization before allowing the cleaning operation.
 
-## 5.4 Data Cleaning Techniques
+## 6.3 Data Cleaning Evidence
 
-The procedure uses:
+![Requirement 2 - Data Cleaning](screenshoot/Requirements/R2_Data_Cleaning.png)
 
-- PL/SQL procedures.
-- Cursors.
-- `BULK COLLECT` to retrieve records in batches.
-- `FORALL` to perform bulk inserts.
-- SQL analytical functions for duplicate identification.
-- Exception handling.
-- Transaction control using `COMMIT` and `ROLLBACK`.
+Additional evidence:
 
-# 6. Database Design
+- `screenshoot/Requirements/R2_01_Raw_Staging.png`
+- `screenshoot/Requirements/R2_02_Cleaning_Procedure.png`
+- `screenshoot/Requirements/R2_03_Loaded_Rejected_Report.png`
+- `screenshoot/Requirements/R2_04_Rejection_Reconciliation.png`
 
-The system uses Oracle relational database tables with primary keys, foreign keys, unique constraints and check constraints.
+# 7. Requirement 3: PL/SQL Business Rules
 
-## 6.1 Main Database Tables
+The system implements business rules using the PL/SQL package `NANNY_BUSINESS_RULES`.
 
-The project contains the following ten main application tables:
+The package contains procedures for managing important recruitment operations.
 
-| No. | Table | Purpose |
-|---:|---|---|
-| 1 | USERS | Stores user account information and roles. |
-| 2 | PARENTS | Stores parent and employer information. |
-| 3 | NANNIES | Stores nanny profile information. |
-| 4 | CHILDREN | Stores children associated with parents. |
-| 5 | SERVICES | Stores childcare service categories. |
-| 6 | NANNY_SERVICES | Connects nannies with the services they provide. |
-| 7 | JOB_POSTINGS | Stores nanny job vacancies posted by parents. |
-| 8 | APPLICATIONS | Stores nanny applications for job vacancies. |
-| 9 | EMPLOYMENT_CONTRACTS | Stores employment agreement information. |
-| 10 | REVIEWS | Stores reviews associated with employment. |
+## 7.1 Implemented Business Operations
 
-The system also contains supporting tables for data cleaning, staging and history, including:
+1. `POST_JOB` – Allows authorized parents to post jobs.
+2. `APPLY_FOR_JOB` – Allows eligible nannies to apply for open jobs.
+3. `UPDATE_OWN_JOB` – Allows parents to update their own job postings.
+4. `CLOSE_OWN_JOB` – Allows parents to close their own job postings.
+5. `REVIEW_APPLICATION` – Allows authorized application review operations.
+6. `ADMIN_SET_ACCOUNT_STATUS` – Allows administrators to manage account status.
+7. `ADMIN_SYSTEM_REPORT` – Provides an administrative system report.
+8. `ADMIN_RECRUITMENT_FORECAST` – Provides the selected recruitment prediction.
 
-- `STG_LFS_2025`
-- `LFS_2025_CLEAN`
-- `LFS_2025_REJECTED`
-- `LFS_2025`
-- `NANNY_HISTORY_AUDIT`
+## 7.2 Business Rule Enforcement
 
-## 6.2 Database Relationships
+The package checks user roles, account status, ownership, job availability, and application conditions.
 
-The database uses foreign keys to maintain relationships between related records.
+Custom application errors are used to prevent unauthorized or invalid operations.
 
 Examples include:
 
-- A parent is associated with a user account.
-- A nanny is associated with a user account.
-- A parent can register multiple children.
-- A parent can post multiple job vacancies.
-- A nanny can submit applications for job vacancies.
-- An employment contract connects the relevant parent, nanny and application.
-- Nannies can be associated with multiple services.
-- Reviews are associated with employment contracts and the relevant users.
+- Inactive users cannot perform protected operations.
+- Users cannot perform operations outside their assigned roles.
+- Nannies must meet the required profile and approval conditions before applying.
+- Applications can only be submitted for open jobs.
+- Parents can only update or close their own job postings.
 
-The database includes primary keys, foreign keys, check constraints and unique constraints to maintain data integrity.
+## 7.3 Verification Results
 
-# 7. Implementation of the Nine Project Requirements
+The business-rule verification tests recorded:
 
-## Requirement 1: Database Design
+**7 PASS / 0 FAIL**
 
-A relational database was designed for NannyConnect Rwanda.
+![Requirement 3 - Business Rules Verification](screenshoot/Requirements/R3_01_Business_Rules_Verification.png)
 
-The database contains at least ten related application tables with primary keys, foreign keys and integrity constraints.
+# 8. Requirement 4: Roles and Access Control
 
-The database design supports the main operations of nanny recruitment and employment management.
+The system implements role-based access control to protect database operations.
 
-## Requirement 2: Real Data and Data Cleaning
+The main roles are:
 
-The project uses a public dataset from NISR.
+- Parent / Employer
+- Nanny
+- Administrator
 
-A staging table stores the original records before processing.
+The system checks both the user's role and account status before allowing protected operations.
 
-The `CLEAN_LFS_2025` procedure cleans the data, identifies duplicates, retains rejected records with rejection reasons and loads accepted records into the clean table.
+## 8.1 Security Controls
 
-The procedure also uses `BULK COLLECT` and `FORALL` for bulk processing and produces a reconciliation report.
+The implemented controls include:
 
-## Requirement 3: Business Rules
+- Active account validation.
+- Role validation.
+- Restriction of unauthorized operations.
+- Administrative-only access to protected operations.
+- Prevention of users accessing operations belonging to other roles.
 
-Business rules are implemented in the PL/SQL package:
+The data cleaning procedure also requires an authorized administrator.
 
-`NANNY_BUSINESS_RULES`
+## 8.2 Verification Evidence
 
-The package includes operations for:
+![Requirement 4 - Roles and Access Control](screenshoot/Requirements/R4_01_Roles_and_Access_Control.png)
 
-- Posting jobs.
-- Applying for jobs.
-- Updating job postings.
-- Closing job postings.
-- Reviewing applications.
-- Managing account status.
-- Generating administrator reports.
-- Generating recruitment forecasts.
+# 9. Requirement 5: Automatic Database Actions
 
-The package checks user permissions and validates operations before allowing database changes.
+The system uses database triggers to automate important business events.
 
-Custom application errors provide clear explanations when an operation is not permitted or when a business rule is violated.
-
-## Requirement 4: Users, Roles and Access Control
-
-The system supports three roles:
-
-- PARENT
-- NANNY
-- ADMIN
-
-PL/SQL procedures and packages check the user's role and account status before allowing protected operations.
-
-Inactive accounts cannot perform authorized system activities.
-
-Administrative operations, including data cleaning and system reporting, are restricted to administrators.
-
-The project also uses separate restricted Oracle accounts for website and AI database access.
-
-## Requirement 5: Automatic Actions Using Triggers
-
-The project implements four main automatic database triggers:
+Four event-based triggers were implemented.
 
 | Trigger | Automatic Action |
 |---|---|
-| `TRG_APPLICATION_ACCEPTED` | Updates a job vacancy to FILLED when an application is accepted. |
-| `TRG_VACANCY_CLOSED` | Rejects pending applications when a vacancy is closed or cancelled. |
-| `TRG_CONTRACT_END_DATE` | Automatically sets the contract end date when its status changes to COMPLETED or TERMINATED and the end date is missing. |
-| `TRG_INACTIVE_NANNY` | Changes a nanny's availability to UNAVAILABLE when the associated user account becomes inactive. |
+| TRG_APPLICATION_ACCEPTED | Updates a job posting to FILLED when an application is accepted. |
+| TRG_VACANCY_CLOSED | Rejects pending applications when a vacancy is closed. |
+| TRG_CONTRACT_END_DATE | Updates a contract to COMPLETED when its end date is reached. |
+| TRG_INACTIVE_NANNY | Updates a nanny's availability when the associated user account becomes inactive. |
 
-These triggers automate important database operations in response to events in the system.
+These triggers reduce the need for manual updates and help maintain consistent database information.
 
-## Requirement 6: History and Audit
+## 9.1 Verification Evidence
 
-The project implements an audit mechanism using:
+![Requirement 5 - Automatic Triggers](screenshoot/Requirements/R5_01_Automatic_Triggers.png)
 
-- `NANNY_AUDIT_CONTEXT`
-- `NANNY_HISTORY_AUDIT`
-- Audit triggers
+# 10. Requirement 6: History and Audit
+
+NannyConnect maintains an audit history of important database changes.
+
+The audit system records changes to ten business tables.
+
+## 10.1 Audit Information
 
 The audit system records:
 
-- The affected table.
-- The affected record.
-- The type of operation.
-- Previous and new values.
-- The actor's user ID.
-- The database session user.
-- The date and time of the change.
+- Audit ID.
+- Table name.
+- Record ID.
+- Action type.
+- Old values.
+- New values.
+- Actor user ID.
+- Database session user.
+- Date and time of the change.
 
-Audit information is maintained for the relevant application tables.
+The system uses the `NANNY_AUDIT_CONTEXT` package to identify the user responsible for a database operation.
 
 Sensitive password hash information is excluded from the audit values.
 
-## Requirement 7: Answers, Charts and Findings
+## 10.2 Audit Evidence
 
-The project includes SQL queries and reports that answer business questions using the stored database information.
+![Requirement 6 - History and Audit](screenshoot/Requirements/R6_01_History_and_Audit.png)
 
-Examples include:
+# 11. Requirement 7: Business Questions and Data Visualization
 
-- How many users are registered?
-- How many parents and nannies are registered?
-- How many job vacancies exist?
-- How many vacancies are currently open?
-- How many applications have been accepted?
-- How many applications are pending?
-- How many employment contracts are active?
-- How many employment contracts have been completed?
-- What are the monthly recruitment figures?
-- Which childcare services are available?
+The system uses SQL queries and reports to answer business questions about nanny recruitment and employment.
 
-The project includes eight charts corresponding to Questions 9–16.
+Eight questions were answered and visualized.
 
-The chart images are stored in `screenshoot/Questions/`.
+## 11.1 Business Questions
 
-The SQL queries, findings and analysis notebook are stored in `07_answers_and_facts/`.
+1. How many nannies are registered in the system?
+2. How many nannies are available?
+3. How are available nannies distributed by district?
+4. What are the job categories?
+5. How many job vacancies exist by status?
+6. How many applications exist by status?
+7. What percentage of job vacancies were successfully filled?
+8. How many successful recruitments occurred each month?
 
-### Main Findings
+## 11.2 Charts and Results
 
-1. **Registered users:** The system contains 1,910 user accounts, consisting of 700 parents, 1,200 nannies and 10 administrators.
+### Question 9: Registered Nannies
 
-2. **Job recruitment:** The database contains 1,000 job postings, including 450 open vacancies and 350 filled vacancies.
+![Registered Nannies](screenshoot/Questions/Req7_01_Q9_Registered_Nannies.png)
 
-3. **Application outcomes:** The system contains 10,000 applications, including 350 accepted, 2,550 pending, 2,550 shortlisted and 4,550 rejected applications.
+### Question 10: Available Nannies
 
-4. **Employment management:** The database contains 350 employment contracts, including 200 active, 100 completed and 50 terminated contracts.
+![Available Nannies](screenshoot/Questions/Req7_02_Q10_Available_Nannies.png)
 
-5. **Nanny availability data limitation:** The current 1,200 nanny records have NULL availability status, which limits analysis of available nannies using that field.
+### Question 11: Available Nannies by District
 
-These findings demonstrate how the database can support recruitment monitoring, employment management and decision-making.
+![Available Nannies by District](screenshoot/Questions/Req7_03_Q11_Available_Nannies_By_District.png)
 
-## Requirement 8: Recruitment Prediction
+### Question 12: Job Categories
 
-The project uses historical monthly recruitment information to estimate future recruitment activity.
+![Job Categories](screenshoot/Questions/Req7_04_Q12_Job_Categories.png)
+
+### Question 13: Job Vacancies by Status
+
+![Job Vacancies by Status](screenshoot/Questions/Req7_05_Q13_Job_Vacancies_By_Status.png)
+
+### Question 14: Applications by Status
+
+![Applications by Status](screenshoot/Questions/Req7_06_Q14_Applications_By_Status.png)
+
+### Question 15: Successful Fill Percentage
+
+![Successful Fill Percentage](screenshoot/Questions/Req7_07_Q15_Successful_Fill_Percentage.png)
+
+### Question 16: Successful Recruitments per Month
+
+![Successful Recruitments per Month](screenshoot/Questions/Req7_08_Q16_Successful_Recruitments_Per_Month.png)
+
+## 11.3 Main Findings
+
+The analysis provides the following findings:
+
+1. The system contains registered nanny and parent information that can be used to support recruitment activities.
+2. Job postings and applications have different statuses, allowing administrators to monitor recruitment progress.
+3. The recruitment reports provide monthly successful recruitment information that can support future planning.
+
+# 12. Requirement 8: Recruitment Prediction
+
+The system uses historical successful recruitment data to forecast future recruitment activity.
 
 Two prediction methods were compared:
 
 1. Three-Month Moving Average.
 2. Linear Regression.
 
-The models were evaluated using Mean Absolute Error (MAE).
+## 12.1 Prediction Method Comparison
+
+The prediction methods were evaluated using Mean Absolute Error (MAE).
 
 | Prediction Method | MAE |
 |---|---:|
 | Three-Month Moving Average | 0.56 |
 | Linear Regression | 3.57 |
 
-The Three-Month Moving Average produced the lower MAE and was selected as the preferred method.
+The Three-Month Moving Average achieved the lower MAE and was selected as the prediction method.
 
-The December 2026 recruitment forecast produced:
+## 12.2 December 2026 Predictions
 
-- Three-Month Moving Average: approximately 30.33 recruitments.
-- Linear Regression: approximately 33.2 recruitments.
+| Prediction Method | December 2026 Forecast |
+|---|---:|
+| Three-Month Moving Average | 30.33 |
+| Linear Regression | 33.2 |
 
-The selected Moving Average forecast is rounded to approximately 30 recruitments.
+**Selected prediction method:** Three-Month Moving Average
 
-The selected forecasting method is also integrated into the PL/SQL business-rules package through the administrator recruitment forecast operation.
+**Predicted successful recruitments for December 2026:** 30
 
-## Requirement 9: Ask Your System
+The selected prediction method is integrated into the PL/SQL procedure `ADMIN_RECRUITMENT_FORECAST`.
 
-The project includes an AI-powered question-answering feature implemented using Option A: a website.
+## 12.3 Prediction Evidence
 
-The website allows users to type questions in normal language and receive answers based on database information.
+![Requirement 8 - Prediction](screenshoot/Requirements/R8_Prediction.png)
 
-### Technologies Used
+# 13. Requirement 9: Ask Your System (AI Assistant)
 
-- Python
-- Streamlit
-- Oracle Database
-- Java JDBC
-- Local Ollama
-- Qwen 2.5 3B model
+NannyConnect includes an AI-powered feature called **Ask Your System**.
 
-### How It Works
+It allows users to ask questions about system information using natural language.
 
-1. A user enters a question in the Streamlit website.
-2. Python identifies the relevant database information category.
-3. The system selects an approved database view.
-4. Java JDBC connects to Oracle and retrieves the information.
-5. The retrieved records are passed to the local Ollama model.
-6. The AI generates an answer using the retrieved database information.
-7. The website displays the answer to the user.
+The assistant uses approved Oracle database views to retrieve information.
 
-### AI Database Views
+## 13.1 Technologies Used
 
-The AI assistant reads from seven approved views:
+- Streamlit for the application interface.
+- Ollama for local AI model execution.
+- Qwen 2.5:3B as the language model.
+- Oracle Database for system information.
+- Java JDBC for database connectivity.
 
-1. `AI_SYSTEM_OVERVIEW`
-2. `AI_NANNY_SUMMARY`
-3. `AI_JOB_SUMMARY`
-4. `AI_APPLICATION_SUMMARY`
-5. `AI_EMPLOYMENT_SUMMARY`
-6. `AI_MONTHLY_RECRUITMENTS`
-7. `AI_SERVICE_SUMMARY`
+## 13.2 Database Security
 
-### Read-Only Access and Security
+The AI assistant uses a dedicated read-only database account:
 
-A separate Oracle account, `NANNY_AI_READER`, is used for AI database access.
+`NANNY_AI_READER`
 
-This account has permission to read only the seven approved views.
+The assistant retrieves information through approved database views rather than receiving unrestricted access to the database tables.
 
-The AI assistant does not receive permission to modify database records.
+The approved views include:
 
-The website also uses a separate restricted account, `NANNY_WEBSITE`, to execute the authorized PL/SQL system-report wrapper.
+- `AI_APPLICATION_SUMMARY`
+- `AI_EMPLOYMENT_SUMMARY`
+- `AI_JOB_SUMMARY`
+- `AI_MONTHLY_RECRUITMENTS`
+- `AI_NANNY_SUMMARY`
+- `AI_SERVICE_SUMMARY`
+- `AI_SYSTEM_OVERVIEW`
 
-Database credentials are stored in Streamlit secrets rather than being written directly into the application source code.
+## 13.3 Example AI Question and Answer
 
-The AI assistant uses retrieved database information rather than generating arbitrary SQL statements.
+**Question:**
 
-Unsupported questions are rejected when the requested information is not available through the approved database categories.
+How many nanny records are in the system?
 
-# 8. Website and Application Structure
+**AI Answer:**
 
-The project includes a Streamlit website for interacting with the system.
+The total number of nanny records in the system is 840.
 
-The website provides:
+**Database source:** `AI_NANNY_SUMMARY`
 
-- Database information and dashboard summaries.
-- Natural-language AI questions.
-- AI-generated answers based on approved database views.
-- PL/SQL system-report execution.
-- Display of database and PL/SQL errors.
+This test demonstrates that the assistant can answer a natural-language question using information from an approved database view.
 
-The Python application communicates with Oracle through a Java JDBC bridge.
+## 13.4 AI Assistant Evidence
 
-The AI model runs locally through Ollama.
+![Requirement 9 - Ask Your System AI Assistant](screenshoot/Requirements/R9_AI_Assistant.png)
 
-# 9. Testing and Verification
-
-The project includes verification scripts for the database operations and system features.
-
-Testing and verification activities include:
-
-- Database table and constraint verification.
-- Data-cleaning procedure compilation and execution.
-- Accepted and rejected record reconciliation.
-- Business-rule procedure testing.
-- User role and account-status validation.
-- Automatic trigger testing.
-- Audit record verification.
-- Business reporting queries.
-- Recruitment forecasting.
-- AI database view and read-only security checks.
-- Website execution of PL/SQL reports.
-- Display of Oracle PL/SQL error messages.
-
-### Data Cleaning Verification
-
-| Verification | Result |
-|---|---|
-| Staging records | 100,900 |
-| Accepted records | 11,900 |
-| Rejected records | 89,000 |
-| Unaccounted records | 0 |
-| BULK COLLECT | Implemented |
-| FORALL | Implemented |
-| Reconciliation | Passed |
-
-### Automatic Trigger Verification
-
-The four automatic event-based triggers were verified as present and enabled in the database.
-
-### AI Assistant Verification
-
-The project includes tests for questions about:
-
-- Total registered users.
-- Approved nannies.
-- Open job vacancies.
-- Accepted applications.
-- Active employment contracts.
-- Monthly recruitment information.
-- Childcare services.
-
-An unsupported question about identifying the parent with the highest income is included to demonstrate handling of information that is not available through the approved AI database categories.
-
-### PL/SQL Website Verification
-
-The website includes PL/SQL report execution through the restricted website database account.
-
-The application is designed to display report results and Oracle errors when an operation is unsuccessful.
-
-# 10. Technologies Used
+# 14. Technologies Used
 
 | Technology | Purpose |
 |---|---|
-| Oracle Database | Relational database storage and management. |
-| Oracle SQL | Database queries and reporting. |
-| PL/SQL | Business rules, procedures, functions, packages and triggers. |
-| Python | AI integration and application development. |
-| Streamlit | Website interface. |
-| Java | JDBC database connection. |
-| JDBC | Communication between the application and Oracle Database. |
+| Oracle Database | Relational database management. |
+| SQL | Database creation, querying, and reporting. |
+| PL/SQL | Business rules, procedures, packages, and triggers. |
+| Python | Application and prediction development. |
+| Jupyter Notebook | Prediction method comparison and forecasting. |
+| Streamlit | Ask Your System application interface. |
 | Ollama | Local AI model execution. |
-| Qwen 2.5 3B | Natural-language question answering. |
-| PowerShell | Development and application execution. |
-| Git and GitHub | Version control and project management. |
+| Qwen 2.5:3B | Natural-language question processing. |
+| Java JDBC | Oracle database connectivity. |
+| Git and GitHub | Version control and project submission. |
 
-# 11. Project Folder Organization
+# 15. Project Structure
 
-The project is organized into files and folders according to the nine project requirements.
+The main project files are organized as follows:
 
 ```text
 Final Project/
 │
 ├── 01_create_tables.sql
+│
 ├── 02_data_cleaning.sql
 ├── 02_data_loading_report.sql
 │
-├── 03_business_rules.sql/
-│   ├── 01_nanny_business_rules_spec.sql
-│   ├── 02_nanny_business_rules_body.sql
-│   └── 03_test_business_rules.sql
+├── 03_business_rules/
 │
 ├── 04_roles_and_access/
-│   └── 01_test_roles_and_access.sql
 │
 ├── 05_automatic_actions/
-│   ├── 01_create_automatic_action_triggers.sql
-│   └── 02_test_automatic_action_triggers.sql
 │
 ├── 06_history_and_audit/
 │
-├── 07_answers_and_facts/
-│   ├── 07_findings.md
-│   ├── 07_requirement_7_queries.sql
-│   └── requirement_7_charts_and_findings.ipynb
+├── 07_business_questions/
 │
 ├── 08_prediction/
 │   ├── 08_prediction_data.sql
@@ -532,113 +446,20 @@ Final Project/
 │   └── Questions/
 │
 ├── NannyConnect_ER_Diagram.png
-├── NannyConnect_Rwanda_Project_Report.pdf
+│
 └── README.md
 ```
 
-Private configuration files, passwords, temporary files and compiled files should not be committed to the public Git repository.
+# 16. Conclusion
 
-# 12. Running the Application
+NannyConnect Rwanda demonstrates how Oracle Database, SQL, and PL/SQL can be used to develop a database-driven nanny recruitment and employment management system.
 
-## 12.1 Database Setup
+The project includes relational database design, public data cleaning, business rules, role-based access control, automatic database actions, audit history, business reporting, recruitment prediction, and an AI-powered natural-language assistant.
 
-1. Open Oracle SQL Developer.
-2. Connect to the NANNYCONNECT database.
-3. Execute the database creation script.
-4. Execute the data staging and data-cleaning scripts.
-5. Execute the business-rule package specification and body.
-6. Execute the roles and access-control scripts.
-7. Execute the automatic trigger scripts.
-8. Execute the history and audit scripts.
-9. Execute the reporting and prediction scripts.
-10. Create and verify the AI database views and restricted application accounts.
-
-Use the requirement-specific SQL scripts in the project folders.
-
-## 12.2 AI Website Setup
-
-Install the Python dependencies required by the application:
-
-```powershell
-python -m pip install streamlit pandas requests
-```
-
-Install Java and configure the Oracle JDBC driver.
-
-The project uses the Oracle JDBC driver `ojdbc11.jar`.
-
-Configure the required database credentials in the local Streamlit secrets configuration:
-
-```text
-09_ask_your_system/.streamlit/secrets.toml
-```
-
-Do not publish database passwords or private credentials.
-
-Make sure Oracle Database and Ollama are running locally.
-
-The AI model used by the project is:
-
-```text
-qwen2.5:3b
-```
-
-From the `09_ask_your_system` folder, start the website using:
-
-```powershell
-python -m streamlit run .\app.py
-```
-
-Open the local website in a browser:
-
-```text
-http://localhost:8501
-```
-
-# 13. Project Findings and Decision Support
-
-NannyConnect Rwanda demonstrates how database information can support recruitment monitoring and employment management.
-
-The system provides information about:
-
-- Registered parents and nannies.
-- Job vacancy statuses.
-- Application outcomes.
-- Employment contract statuses.
-- Recruitment trends.
-- Childcare services.
-
-The findings and charts help administrators understand the current recruitment situation and identify areas that may require attention.
-
-The recruitment forecast provides an estimated future recruitment value based on historical information.
-
-# 14. Project Limitations
-
-The system was developed as an academic database project and has some limitations:
-
-- The AI assistant can answer only questions supported by its approved database views.
-- The recruitment forecast is based on available historical recruitment information.
-- The website requires a working local Oracle Database connection.
-- The AI assistant requires Ollama and the selected local model to be available.
-- The current website demonstration uses a supplied administrator user ID for PL/SQL report authorization rather than a complete public user-login system.
-- The current nanny records have missing availability status values, limiting availability analysis.
-
-# 15. Conclusion
-
-NannyConnect Rwanda demonstrates how Oracle Database and PL/SQL can be used to develop a practical database-driven recruitment and employment management system.
-
-The project combines relational database design, public data cleaning, business-rule enforcement, role-based access control, automatic triggers, historical auditing, reporting, forecasting and AI integration.
-
-The system provides a structured way to manage nanny recruitment activities while demonstrating how database technologies can support a real-world problem in Rwanda.
-
-The AI-powered Ask Your System feature further improves accessibility by allowing users to ask questions about available database information using normal language.
-
-Overall, the project demonstrates the application of database development, PL/SQL programming, data analysis and AI technologies to a real-world problem in Rwanda.
+The system is designed to support the management of nanny recruitment activities and provide useful information for administrative decision-making.
 
 ---
 
 **Project:** NannyConnect Rwanda
-**Student:** Himbazwe Emerance
 **Student ID:** 28769
-**Database:** Oracle Database
-**Project Branch:** `28769_emerance_himbazwe_project`
+**Course:** PL/SQL
