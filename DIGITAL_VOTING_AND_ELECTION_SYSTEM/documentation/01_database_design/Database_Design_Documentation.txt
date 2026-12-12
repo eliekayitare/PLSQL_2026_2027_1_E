@@ -1,0 +1,221 @@
+ DATABASE DESIGN DOCUMENTATION
+
+Project: DIGITAL VOTING AND ELECTION SYSTEM  
+
+Student: Umuhoza Chanisse 
+ 
+Student ID: 27769 
+ 
+Database: Oracle Database XE
+  
+Schema: VOTING_OWNER 
+ 
+Academic Year: 2026–2027
+
+ 1. Introduction
+
+This document describes the database design of the Digital Voting and Election System.
+
+The database was designed using Oracle Database and SQL. It stores application users, roles, voters, geographical information, 
+elections, candidates, voting operations, historical election results, and data quality information.
+
+The design uses relational tables, primary keys, foreign keys, unique constraints, indexes, sequences, and triggers to support data 
+integrity and reliable database operations.
+
+ 2. Database Architecture
+
+The database is organized into the following logical areas:
+
+1. Application security and access management.
+2. Rwanda geographical and administrative information.
+3. Voter registration and eligibility.
+4. Election and candidate management.
+5. Voting and ballot management.
+6. Historical election data.
+7. Data loading and quality management.
+8. Election analytics and reporting.
+
+ 3. Main Database Tables
+
+ A. Application Security
+
+ Table         Purpose 
+
+ APP_USERS     Stores application user information. 
+
+ APP_ROLES     Stores available application roles. 
+
+ USER_ROLES    Associates users with roles.
+ 
+ AUDIT_LOG     Records important system activities. 
+
+ B. Geographical Information
+
+ Table               Purpose 
+
+ PROVINCES          Stores Rwanda's provinces.
+ 
+ DISTRICTS          Stores districts associated with provinces. 
+
+ ELECTORAL_AREAS    Stores national and district electoral areas. 
+
+
+The project includes five provinces and thirty districts.
+
+ C. Voter and Election Management
+
+ Table              Purpose 
+
+ VOTERS            Stores voter information. 
+
+ ELECTIONS         Stores election information. 
+
+ CONTESTS          Stores election contest information. 
+
+ CANDIDATES        Stores candidate information. 
+
+ CONTEST_CANDIDATES  Associates candidates with contests. 
+
+ VOTER_ELIGIBILITY  Stores voter eligibility records. 
+
+ USER_VOTER_LINKS  Links application users with voter records. 
+
+ D. Voting Operations
+
+ Table               Purpose 
+
+ BALLOTS           Stores submitted ballot records. 
+
+ BALLOT_CHOICES    Stores choices associated with ballots. 
+
+ PARTY_LISTS       Stores parliamentary party-list information. 
+
+ CONTEST_OPTIONS   Stores the available options for election contests. 
+
+ E. Historical Election Data
+
+ Table                    Purpose 
+
+ HIST_ELECTIONS          Stores historical election information. 
+
+ HIST_ELECTION_RESULTS   Stores historical election results. 
+
+ F. Data Loading and Quality Management
+
+ Table           Purpose 
+
+ DATA_LOAD_LOG  Records data-loading activities. 
+
+ STG_ELECTION_DATA  Stores staging election data. 
+
+Additional Rwanda-specific staging, cleaned-data, and data-quality tables support the data-loading and reporting process.
+
+ 4. Relationships and Referential Integrity
+
+The database uses primary keys to uniquely identify records and foreign keys to connect related tables.
+
+Examples of relationships include:
+
+- One province can contain multiple districts.
+
+- One election can have multiple contests.
+
+- One contest can have multiple candidates or options.
+
+- One voter can have eligibility and participation records.
+
+- One election can have multiple ballots.
+
+- One ballot can have multiple ballot choices.
+
+- Historical elections can have multiple historical result records.
+
+- Application users can be associated with multiple roles.
+
+Foreign-key constraints help prevent invalid references between related records.
+
+ 5. Constraints and Data Integrity
+
+The database uses:
+
+- Primary key constraints.
+
+- Foreign key constraints.
+
+- Unique constraints.
+
+- NOT NULL constraints.
+
+- Check constraints.
+
+For example, the VOTER_PARTICIPATION table uses a unique constraint on VOTER_ID and ELECTION_ID to prevent the same 
+voter from being recorded as participating more than once in the same election.
+
+ 6. Sequences and Triggers
+
+Oracle sequences generate unique identifier values for database records.
+
+Triggers are used to support automatic identifier generation and other database operations where configured.
+
+The project verification recorded:
+
+- 25 sequences.
+
+- 24 enabled triggers.
+
+ 7. Indexes
+
+Indexes were created to support efficient searches and joins across important database tables.
+
+The project verification recorded 53 indexes.
+
+ 8. Database Security
+
+The application uses role-based access concepts.
+
+The defined roles include:
+
+- ADMIN
+
+- ELECTION_OFFICER
+
+- VOTER
+
+- ANALYST
+
+The database also includes user-role relationships and audit logging.
+
+The role definitions demonstrate application-level access management. They should not be interpreted as proof that every operation has 
+been independently security-audited.
+
+ 9. Database Verification
+
+The following verification results were recorded:
+
+ Database object         Verified count 
+
+
+ Tables                   32 
+
+ Sequences                25 
+
+ Triggers                 24 
+
+ Indexes                  53 
+
+ Invalid database objects  0 
+
+The main PL/SQL objects ELECTION_QA_PKG, RUN_ELECTION_MENU, and SHOW_ELECTION_MENU were also verified as valid.
+
+ 10. Conclusion
+
+The database design provides a structured foundation for the Digital Voting and Election System.
+
+It separates application security, geographical information, voter records, election management, voting operations, historical results, 
+and data quality management into related database components.
+
+Oracle Database constraints, sequences, triggers, indexes, and PL/SQL support data integrity and system operations.
+
+Prepared by: Umuhoza Chanisse 
+ 
+Student ID: 27769
