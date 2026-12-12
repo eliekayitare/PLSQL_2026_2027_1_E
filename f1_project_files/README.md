@@ -2,9 +2,9 @@
 
 INSY 8311 PL/SQL Final Project. Student: Buregeya Teta Samuella, AUCA ID 28288, Group E.
 
-Short report (PDF): `docs/28288_Buregeya_Teta_Samuella_Report.pdf`. Website code: `web/`.
+report (PDF): `docs/28288_Buregeya_Teta_Samuella_Report.pdf`. Website code: `web/`.
 
-Demo video (4 min 58 s): <https://drive.google.com/file/d/1xoGMRHGpBweCQSbU9SGhd1GZXoEw1udf/view?usp=drive_link>. What each part shows, with times: `video/README.md`.
+Demo video: <https://drive.google.com/file/d/1xoGMRHGpBweCQSbU9SGhd1GZXoEw1udf/view?usp=drive_link>.
 
 ## 1. Problem
 
