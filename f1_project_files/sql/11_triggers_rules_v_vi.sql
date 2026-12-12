@@ -2,6 +2,8 @@ CREATE OR REPLACE TRIGGER trg_rule_v_circuit_risk
 FOR INSERT OR UPDATE OF status_id ON race_results
 COMPOUND TRIGGER
 
+    c_max_collision_pct CONSTANT NUMBER := 25;
+
     TYPE t_flags IS TABLE OF NUMBER INDEX BY PLS_INTEGER;
     g_races t_flags;
 
@@ -27,7 +29,7 @@ COMPOUND TRIGGER
             WHERE r.race_id = v_race
               AND r.status_id NOT IN (54, 136);
 
-            IF v_starters > 0 AND v_coll * 4 > v_starters THEN
+            IF v_starters > 0 AND v_coll * 100 > v_starters * c_max_collision_pct THEN
                 SELECT circuit_id INTO v_circuit FROM races WHERE race_id = v_race;
 
                 UPDATE circuits
@@ -46,7 +48,7 @@ COMPOUND TRIGGER
                         (v_circuit, v_race, 'HIGH_RISK', v_starters, v_coll,
                          ROUND(v_coll * 100 / v_starters, 2),
                          'Circuit flagged HIGH_RISK: ' || v_coll || ' of ' || v_starters ||
-                         ' starters had a collision (above 25 percent).');
+                         ' starters had a collision (above ' || c_max_collision_pct || ' percent).');
                 END IF;
             END IF;
 
@@ -61,6 +63,9 @@ END trg_rule_v_circuit_risk;
 CREATE OR REPLACE TRIGGER trg_rule_vi_tech_notice
 FOR INSERT OR UPDATE OF status_id ON race_results
 COMPOUND TRIGGER
+
+    c_window_races CONSTANT NUMBER := 5;
+    c_min_failures CONSTANT NUMBER := 3;
 
     TYPE t_pairs IS TABLE OF NUMBER INDEX BY PLS_INTEGER;
     g_pairs t_pairs;
@@ -98,9 +103,9 @@ COMPOUND TRIGGER
                           WHERE rr.constructor_id = v_cons
                             AND ra.race_date <= v_date
                           ORDER BY ra.race_date DESC)
-                    WHERE ROWNUM <= 5);
+                    WHERE ROWNUM <= c_window_races);
 
-            IF v_fail >= 3 THEN
+            IF v_fail >= c_min_failures THEN
                 SELECT COUNT(*) INTO v_exists
                 FROM tech_notices
                 WHERE constructor_id = v_cons AND race_id = v_race;
@@ -109,9 +114,9 @@ COMPOUND TRIGGER
                     INSERT INTO tech_notices
                         (constructor_id, race_id, failure_count, window_races, message)
                     VALUES
-                        (v_cons, v_race, v_fail, 5,
+                        (v_cons, v_race, v_fail, c_window_races,
                          'Technical notice: ' || v_fail ||
-                         ' engine, gearbox, brake or suspension failures in the last 5 races.');
+                         ' engine, gearbox, brake or suspension failures in the last ' || c_window_races || ' races.');
                 END IF;
             END IF;
 

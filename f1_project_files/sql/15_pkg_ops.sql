@@ -26,6 +26,9 @@ END pkg_ops;
 
 CREATE OR REPLACE PACKAGE BODY pkg_ops AS
 
+    c_min_reason_len CONSTANT PLS_INTEGER := 5;
+    c_min_note_len   CONSTANT PLS_INTEGER := 10;
+
     PROCEDURE require_circuit (p_circuit_id IN NUMBER) IS
         v_count NUMBER;
     BEGIN
@@ -46,8 +49,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_ops AS
     BEGIN
         pkg_security.check_access(p_username, 'SUSPEND_CERT');
         require_circuit(p_circuit_id);
-        IF p_reason IS NULL OR LENGTH(TRIM(p_reason)) < 5 THEN
-            RAISE_APPLICATION_ERROR(-20031, 'A reason of at least 5 characters is required to suspend a circuit.');
+        IF p_reason IS NULL OR LENGTH(TRIM(p_reason)) < c_min_reason_len THEN
+            RAISE_APPLICATION_ERROR(-20031, 'A reason of at least ' || c_min_reason_len || ' characters is required to suspend a circuit.');
         END IF;
         UPDATE circuits SET certification_status = 'SUSPENDED' WHERE circuit_id = p_circuit_id;
         log_audit('CIRCUITS', p_circuit_id, 'UPDATE', NULL, 'suspension reason recorded', TRIM(p_reason));
@@ -125,8 +128,8 @@ CREATE OR REPLACE PACKAGE BODY pkg_ops AS
         v_old race_results.status_id%TYPE;
     BEGIN
         pkg_security.check_access(p_username, 'UNLOCK_SEASON');
-        IF p_note IS NULL OR LENGTH(TRIM(p_note)) < 10 THEN
-            RAISE_APPLICATION_ERROR(-20031, 'An override note of at least 10 characters is mandatory.');
+        IF p_note IS NULL OR LENGTH(TRIM(p_note)) < c_min_note_len THEN
+            RAISE_APPLICATION_ERROR(-20031, 'An override note of at least ' || c_min_note_len || ' characters is mandatory.');
         END IF;
 
         BEGIN
