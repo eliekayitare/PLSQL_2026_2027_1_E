@@ -165,8 +165,11 @@ The program connects as the read-only user `quake_ai` (SELECT on a few views onl
 | "What is the weather in Kigali today?" | `I don't have that information in the system data.` | (same screenshot) |
 
 ---
+## 8. Demo Video
+https://drive.google.com/file/d/1tIpqTa3aZpYiQAI7NQhvB7azpzS0z8iR/view?usp=sharing
 
-## 8. Repository structure
+---
+## 9. Repository structure
 
 ```
 final_project/
