@@ -1,0 +1,51 @@
+ DIGITAL VOTING AND ELECTION SYSTEM
+
+
+AI ASSISTANT DOCUMENTATION
+
+Author: Umuhoza Chanisse
+  
+Student ID:27769
+
+ 1. Introduction
+
+The Digital Voting and Election System includes an Election Q&A Assistant designed to help users understand Rwanda's 2024 election results.
+
+ 2. Purpose
+
+The assistant provides easy access to election information through questions and answers.
+
+ 3. Main Features
+
+1. Answers questions about the 2024 Presidential Election.
+
+2. Answers questions about the 2024 Parliamentary Election.
+
+3. Explains voter turnout.
+
+4. Provides information about invalid votes.
+
+5. Explains important election findings.
+
+6. Presents predictions based on available historical election data.
+
+
+ 4. Data Sources
+
+The assistant uses election information stored in the project database, including historical election results and related analytical reports.
+
+ 5. Integration
+
+The assistant is accessible through the PL/SQL election system menu using option 6: Ask the Election Q&A Assistant.
+
+ 6. Limitations
+
+- Answers depend on the information available in the database.
+
+- Predictions are analytical estimates, not guaranteed election outcomes.
+
+- The assistant does not replace official election announcements.
+
+ 7. Conclusion
+
+The AI Q&A Assistant improves access to election information and supports understanding of Rwanda's electoral data.
