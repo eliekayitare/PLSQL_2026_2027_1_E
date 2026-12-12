@@ -6,7 +6,8 @@
 Student: Sebatware Bonny, ID 28321
 Branch: `28321_bonny_sebatware_finalproject`
 
-DEMO VIDEO: https://docs.google.com/videos/d/1u6SptusWbwUQLUsPSygFtSf6D_QyOac7aptxIpZosMo/play?usp=sharing
+DEMO VIDEO: https://drive.google.com/file/d/1COaJnMGBoXuYWXSCq_tvSuBI4CL1d4vx/view?usp=sharing
+
 
 > This README is also the project Description. The topic was presented and approved in class. The sections *Problem*, *Users and roles*, *Real data*, *Business rules* and *Questions* are the five parts the brief asks a proposal to contain; *Scope* states exactly what is built.
 
