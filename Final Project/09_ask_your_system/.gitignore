@@ -1,0 +1,9 @@
+# Protect database credentials
+.streamlit/secrets.toml
+
+# Ignore compiled Java files
+*.class
+
+# Ignore Python cache
+__pycache__/
+*.pyc
