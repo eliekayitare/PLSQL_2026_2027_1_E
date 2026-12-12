@@ -1,7 +1,6 @@
 
-import oracledb
 import requests
-from getpass import getpass
+import oracledb
 
 OLLAMA_URL = "http://localhost:11434/api/generate"
 MODEL = "qwen2.5:0.5b"
@@ -43,11 +42,11 @@ def save_ai_log(connection, question, answer):
             })
 
         connection.commit()
-        print("AI question saved successfully!")
+        return True
 
     except oracledb.Error as error:
         connection.rollback()
-        print("Could not save AI question:", error)
+        return False
 
 
 # Recognize supported questions
@@ -119,42 +118,14 @@ queries = {
 }
 
 
-# Connect to Oracle
-password = getpass("Enter your Oracle password: ")
+def answer_question(question, connection, log_answers=True, query_runner=None):
+    question = question.strip()
+    if not question:
+        return {"answer": "Please enter a question.", "explanation": None}
 
-try:
-    connection = oracledb.connect(
-        user="sllpas",
-        password=password,
-        dsn="localhost:1521/XEPDB1"
-    )
-except oracledb.Error as error:
-    print("Oracle connection failed:", error)
-    raise SystemExit(1)
-
-print("\nConnected to SLLPAS Oracle database!")
-print("Welcome to the Smart Lost Luggage AI Assistant!")
-print("Ask me a question in English.")
-print("Type 'exit' to stop.")
-
-
-try:
-    while True:
-        question = input("\nYou: ").strip()
-
-        if question.lower() in ["exit", "quit", "bye"]:
-            print("Assistant: Goodbye!")
-            break
-
-        if not question:
-            print("Assistant: Please enter a question.")
-            continue
-
-        question_type = identify_question(question)
-
-        # General conversation using Ollama
-        if question_type == "general":
-            prompt = f"""
+    question_type = identify_question(question)
+    if question_type == "general":
+        prompt = f"""
 You are a friendly assistant for a
 Smart Lost Luggage Analysis System.
 
@@ -163,90 +134,48 @@ User: {question}
 Reply naturally in one or two short sentences.
 Do not invent database statistics.
 """
-            answer = ask_ollama(prompt)
-            print("\nAssistant:", answer)
-            continue
+        return {"answer": ask_ollama(prompt), "explanation": None}
 
-        # Ambiguous airport question
-        if question_type == "ambiguous":
-            print(
-                "\nAssistant: Do you mean the airport "
-                "with the most luggage claims? "
-                "My database does not measure "
-                "overall passenger traffic."
-            )
-            continue
+    fixed_answers = {
+        "ambiguous": "Do you mean the airport with the most luggage claims? The database does not measure overall passenger traffic.",
+        "unsupported_year": "I currently support luggage claims questions for 2015 only.",
+        "unknown": "Ask about 2015 luggage claims, airport comparisons, or prediction accuracy.",
+    }
+    if question_type in fixed_answers:
+        return {"answer": fixed_answers[question_type], "explanation": None}
 
-        # Unsupported years
-        if question_type == "unsupported_year":
-            print(
-                "\nAssistant: I currently support "
-                "luggage claims questions for 2015 only."
-            )
-            continue
-
-        # Other unsupported questions
-        if question_type == "unknown":
-            print(
-                "\nAssistant: I can help with luggage "
-                "claims in 2015, airport comparisons, "
-                "and prediction accuracy. "
-                "Please ask a question about these topics."
-            )
-            continue
-
-        # Retrieve verified information from Oracle
-        sql = queries[question_type]
-
+    if query_runner:
+        columns, rows = query_runner(question_type)
+    else:
         with connection.cursor() as cursor:
-            cursor.execute(sql)
+            cursor.execute(queries[question_type])
             rows = cursor.fetchall()
-            columns = [col[0] for col in cursor.description]
+            columns = [column[0] for column in cursor.description]
+    results = [dict(zip(columns, row)) for row in rows]
 
-        results = [
-            dict(zip(columns, row))
-            for row in rows
-        ]
+    if not results:
+        verified_answer = "No data was found."
+    elif question_type == "airport":
+        airport = results[0]["AIRPORT_CODE"]
+        total = results[0]["TOTAL_CLAIMS"]
+        verified_answer = f"{airport} had the most luggage claims in 2015, with {total:,} claims."
+    elif question_type == "total":
+        total = results[0]["TOTAL_CLAIMS"]
+        verified_answer = (
+            "No claims data was found."
+            if total is None
+            else f"A total of {total:,} luggage claims were recorded in 2015."
+        )
+    else:
+        best = results[0]
+        verified_answer = (
+            f"{best['METHOD']} performed better overall, "
+            f"with an average MAE of {best['AVG_MAE']}."
+        )
 
-        if not results:
-            verified_answer = "No data was found."
-
-        elif question_type == "airport":
-            airport = results[0]["AIRPORT_CODE"]
-            total = results[0]["TOTAL_CLAIMS"]
-
-            verified_answer = (
-                f"{airport} had the most luggage claims "
-                f"in 2015, with {total:,} claims."
-            )
-
-        elif question_type == "total":
-            total = results[0]["TOTAL_CLAIMS"]
-
-            if total is None:
-                verified_answer = "No claims data was found."
-            else:
-                verified_answer = (
-                    f"A total of {total:,} luggage claims "
-                    f"were recorded in 2015."
-                )
-
-        else:
-            if results:
-                best = results[0]
-                verified_answer = (
-                    f"{best['METHOD']} performed better "
-                    f"overall, with an average MAE "
-                    f"of {best['AVG_MAE']}."
-                )
-
-        print("\nVerified Answer:", verified_answer)
-
-        # Save only verified database answers
+    if log_answers:
         save_ai_log(connection, question, verified_answer)
-
-        # Ollama explains the database result
-        prompt = f"""
+    prompt = f"""
 You are a Smart Lost Luggage AI Assistant.
 
 Question: {question}
@@ -256,16 +185,34 @@ Explain briefly why this information is useful.
 Use one short sentence.
 Do not invent facts or statistics.
 """
+    return {"answer": verified_answer, "explanation": ask_ollama(prompt)}
 
-        explanation = ask_ollama(prompt)
-        print("\nAI Explanation (unverified):", explanation)
 
-except oracledb.Error as error:
-    print("\nDatabase error:", error)
+def main():
+    import oracledb
+    from getpass import getpass
 
-except KeyboardInterrupt:
-    print("\nProgram stopped.")
+    connection = oracledb.connect(
+        user="sllpas",
+        password=getpass("Enter your Oracle password: "),
+        dsn="localhost:1521/XEPDB1",
+    )
+    try:
+        print("Welcome to the Smart Lost Luggage AI Assistant.")
+        print("Ask about 2015 claims, airport comparisons, or prediction accuracy.")
+        print("Type 'exit' to stop.")
+        while True:
+            question = input("\nYou: ").strip()
+            if question.lower() in {"exit", "quit", "bye"}:
+                print("Assistant: Goodbye!")
+                break
+            result = answer_question(question, connection)
+            print("\nVerified answer:", result["answer"])
+            if result["explanation"]:
+                print("AI explanation:", result["explanation"])
+    finally:
+        connection.close()
 
-finally:
-    connection.close()
-    print("\nDatabase connection closed.")
+
+if __name__ == "__main__":
+    main()
