@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<section class="page-heading"><div class="eyebrow">ANALYTICS & DECISION SUPPORT</div><h1>Project reports</h1><p class="muted">Aggregated Oracle views and stored model outputs. Predictions are estimates, not observed outcomes.</p></section>
+<section class="panel">
+  <div class="panel-heading"><div><div class="eyebrow">APPLICATION WORKFLOW</div><h2>Status by district</h2></div></div>
+  {% if applications %}<div class="table-wrap"><table><thead><tr><th>District</th><th>Status</th><th>Applications</th></tr></thead><tbody>{% for row in applications %}<tr><td>{{ row.district_name }}</td><td><span class="badge badge-{{ row.application_status|lower }}">{{ row.application_status|title }}</span></td><td><b>{{ row.application_count }}</b></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state">No application records.</div>{% endif %}
+</section>
+<section class="content-grid content-grid-equal">
+  <article class="panel"><div class="panel-heading"><div><div class="eyebrow">DISPUTES</div><h2>District overview</h2></div></div>
+    {% if disputes %}<div class="table-wrap"><table><thead><tr><th>District</th><th>Open</th><th>Resolved</th></tr></thead><tbody>{% for row in disputes[:15] %}<tr><td>{{ row.district_name }}</td><td>{{ row.open_disputes }}</td><td>{{ row.resolved_disputes }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state">No dispute records.</div>{% endif %}
+  </article>
+  <article class="panel"><div class="panel-heading"><div><div class="eyebrow">MODEL OUTPUTS</div><h2>Predicted gap shares</h2></div></div>
+    {% if predictions %}<div class="table-wrap"><table><thead><tr><th>District</th><th>Year</th><th>Baseline</th><th>Linear</th></tr></thead><tbody>{% for row in predictions[:20] %}<tr><td>{{ row.district_name }}</td><td>{{ row.prediction_year }}</td><td>{{ "%.1f"|format((row.baseline_share or 0)*100) }}%</td><td><b>{{ "%.1f"|format((row.linear_share or 0)*100) }}%</b></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state">No predictions have been stored yet.</div>{% endif %}
+  </article>
+</section>
+{% endblock %}
