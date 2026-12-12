@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIA Circuit Safety Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">FIA Circuit Safety Console</div>
+  <label class="actor">
+    <span>Acting as</span>
+    <select id="user"></select>
+  </label>
+  <span id="role" class="role"></span>
+</header>
+
+<div class="shell">
+  <main>
+    <nav class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="overview">Overview</button>
+      <button role="tab" aria-selected="false" data-tab="actions">Actions</button>
+      <button role="tab" aria-selected="false" data-tab="charts">Charts</button>
+    </nav>
+
+    <section id="tab-overview" class="pane">
+      <div id="strip" class="strip"></div>
+      <div class="split">
+        <div>
+          <h2>Collision rate by circuit</h2>
+          <p class="sub">Collisions per 100 starters, seasons up to 2022, circuits with at least 5 races. A yellow marker means the circuit is flagged HIGH_RISK.</p>
+          <ol id="tower" class="tower"></ol>
+        </div>
+        <div>
+          <h2>Mechanical failures, 2018 to 2022</h2>
+          <p class="sub">Failures per 100 entries, constructors with at least 20 entries.</p>
+          <div id="constructors"></div>
+        </div>
+      </div>
+      <h2>DNF rate by era</h2>
+      <div id="era"></div>
+      <h2>HIGH risk warnings for 2023</h2>
+      <p class="sub">Two prediction methods are stored. Both had little skill beyond the base rate on the 2018 to 2022 test, so read a warning as a screening signal.</p>
+      <div id="warnings"></div>
+      <h2>Data load report</h2>
+      <div id="load"></div>
+    </section>
+
+    <section id="tab-actions" class="pane" hidden>
+      <p class="sub">Every action goes through a PL/SQL package. The database checks your role, your account and the business rules. If it refuses, you see its own message.</p>
+      <div class="actions-grid">
+        <div id="action-list" class="action-list"></div>
+        <div>
+          <form id="action-form" class="form" autocomplete="off">
+            <h2 id="action-title">Choose an action</h2>
+            <p id="action-who" class="sub"></p>
+            <div id="fields"></div>
+            <button type="submit" id="run" disabled>Run</button>
+          </form>
+          <pre id="terminal" class="terminal" aria-live="polite">Output from the database appears here.</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-charts" class="pane" hidden>
+      <figure><img src="{{ url_for('static', filename='charts/q1_circuit_collisions.png') }}" alt="Collision rate by circuit"><figcaption>Collision rate by circuit</figcaption></figure>
+      <figure><img src="{{ url_for('static', filename='charts/q2_constructor_failures.png') }}" alt="Mechanical failures by constructor"><figcaption>Mechanical failures by constructor</figcaption></figure>
+      <figure><img src="{{ url_for('static', filename='charts/q2_failures_per_season.png') }}" alt="Failures per season"><figcaption>Failures per season</figcaption></figure>
+      <figure><img src="{{ url_for('static', filename='charts/q3_speed_altitude_dnf.png') }}" alt="Speed, altitude and DNF rate"><figcaption>Speed, altitude and DNF rate by circuit</figcaption></figure>
+      <figure><img src="{{ url_for('static', filename='charts/q4_era_dnf.png') }}" alt="DNF rate by era"><figcaption>DNF rate by era</figcaption></figure>
+      <figure><img src="{{ url_for('static', filename='charts/q5_method_comparison.png') }}" alt="Prediction method comparison"><figcaption>Prediction methods compared</figcaption></figure>
+      <figure><img src="{{ url_for('static', filename='charts/q5_top_constructors_circuits.png') }}" alt="Top warnings by constructor and circuit"><figcaption>Highest-risk constructor and circuit pairs for 2023</figcaption></figure>
+    </section>
+  </main>
+
+  <aside class="ask" id="ask-panel" aria-label="Ask your system">
+    <button type="button" class="close" id="ask-close" aria-label="Close the assistant">Close</button>
+    <h2>Ask your system</h2>
+    <p class="sub">Answers come from 8 read-only views. It cannot change data and it says so when it cannot answer.</p>
+    <div id="chat" class="chat"></div>
+    <div class="chips" id="chips">
+      {% for s in suggestions %}<button type="button" class="chip">{{ s }}</button>{% endfor %}
+    </div>
+    <form id="ask-form" class="ask-form">
+      <input id="question" type="text" maxlength="300" placeholder="Ask about circuits, constructors or warnings" aria-label="Your question">
+      <button type="submit">Ask</button>
+    </form>
+  </aside>
+</div>
+<button type="button" class="fab" id="ask-fab" aria-expanded="false" aria-controls="ask-panel"><span class="dot"></span>Ask your system</button>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
