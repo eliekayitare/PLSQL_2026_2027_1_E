@@ -4,6 +4,10 @@
 
 HEHE N'UBUSINZI is a PL/SQL-centred monitoring and analytics application for Rwanda alcohol-consumption survey data. It validates and loads staged data into Oracle, exposes controlled analytical views through a Flask API, and presents dashboards, maps, predictions, alerts, administration, and a constrained AI assistant in a React frontend.
 
+## Project Demonstration Video
+
+[Watch the official five-minute project demonstration](https://docs.google.com/videos/d/13y6YuDUGKY7zTPLvDmIaODX5it_8Cbt4agYhdSVX2bI/play?usp=sharing) covering website functionality and statistical analysis, practical Oracle PL/SQL trigger execution, automatic alert generation and audit logging, data loading and PL/SQL packages, role-based security, predictive analytics and Qwen AI integration, and successful verification of 11/11 business-rule tests and 8/8 rollback checks.
+
 This repository contains the implementation, Oracle scripts, executed analytical notebook, automated tests, and project documentation. The notebook is read-only: it analyses approved Oracle views and does not recreate or modify database objects.
 
 ## Capabilities
