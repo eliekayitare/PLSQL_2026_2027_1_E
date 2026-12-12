@@ -1,0 +1,27 @@
+instance/
+*.sqlite3*
+.env*
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log
+*.dmp
+*.dump
+*.bak
+*.zip
+deployment-backups/
+*.pem
+*.key
+
+# Local setup, test utilities and working draft
+/00_reset.sql
+/10_restricted_grants.sql
+/10_run_forecast.sql
+/test_flask_install.sql
+/test_flask_package.sql
+/test_flask_proxy_accounts.sql
+/run_sllpas_test_web.py
+/test_ollama.py
+/FINAL_REPORT_DRAFT.md
