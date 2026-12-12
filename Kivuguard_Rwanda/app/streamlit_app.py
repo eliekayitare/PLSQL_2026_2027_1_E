@@ -10,6 +10,12 @@ from dashboard import (
 import streamlit as st
 from authentication import login, logout
 
+from operations import (
+    fishing_operations,
+    enforcement_operations,
+    emergency_management
+)
+
 st.set_page_config(
     page_title="KivuGuard Rwanda",
     page_icon="🌊",
@@ -47,7 +53,7 @@ def login_page():
 
             submitted = st.form_submit_button(
                 "Sign In",
-                use_container_width=True
+                width="stretch"
             )
 
         if submitted:
@@ -87,6 +93,16 @@ def dashboard():
         "🛡️ Enforcement Statistics": enforcement_statistics,
         "📈 Predictive Analytics": predictive_analytics
     }
+
+    if role in ["FISHERMAN", "OFFICER"]:
+
+        pages["🎣 Fishing Operations"] = fishing_operations
+
+        pages["🚨 Emergency Management"] = emergency_management
+
+    if role in ["FISHERMAN", "OFFICER", "ADMIN"]:
+
+        pages["⚖️ Enforcement Operations"] = enforcement_operations
 
     with st.sidebar:
 
