@@ -1,12 +1,6 @@
 """
 09_analysis.py - answers the questions with charts and findings, straight from Oracle.
 
-Setup (once):   pip install oracledb pandas matplotlib
-Run (Windows PowerShell):
-    $env:ORACLE_PASSWORD = "your sllpas password"
-    python 09_analysis.py
-Run (Mac/Linux):
-    ORACLE_PASSWORD="your sllpas password" python 09_analysis.py
 
 It reads ONLY the views from 08_analysis.sql (no business rules live here) and writes
 charts/*.png and findings.md next to this file. The password is read from the environment,
