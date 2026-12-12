@@ -1,5 +1,7 @@
 # SDMS Oracle SQL and PL/SQL submission
 
+> **Current operational database:** the app uses the completed 18-table `APP_*` schema. Follow [the APP PL/SQL deployment guide](../17_APP_PLSQL/00_README.md) and run [the current APP deployment master](install_app_plsql.sql). This legacy SDMS continuation documentation below records an earlier design and is not a production install procedure. The old installer path is now blocked and its original source is archived under `SQL/99_ARCHIVE`.
+
 This folder contains the executable Oracle database layer for SDMS and documents the boundary between existing historical data and new operational records.
 
 ## Current live-schema reconciliation

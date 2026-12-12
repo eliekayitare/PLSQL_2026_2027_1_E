@@ -1,5 +1,7 @@
 # Database object inventory
 
+> **Historical snapshot dated 2026-12-11.** It predates the APP migration and current APP PL/SQL deployment. Use `docs/SDMS_FINAL_PLSQL_IMPLEMENTATION_REPORT.md` and `SQL/17_APP_PLSQL/12_verify_app_plsql.sql` for current application objects.
+
 Refreshed from `SMARTDISCOUNT` on Oracle 21c XE / `XEPDB1` on 2026-12-11. Counts below are direct read-only results or dictionary metadata. No passwords, account names, customer details, or source transaction values are recorded.
 
 ## Live tables and data boundaries

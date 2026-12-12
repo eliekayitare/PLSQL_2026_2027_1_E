@@ -10,3 +10,7 @@
 8. Review `USER_OBJECTS`, `USER_ERRORS`, constraints, indexes, sequences, and triggers using `verify_installation.sql`.
 
 Only `install_independent_foundation.sql` has been executed in the current live schema. The operational continuation has not been run because backup status could not be verified. The corrected master no longer treats the sales body as a reason to block unrelated schema, membership, discount, and reporting installation; it deliberately does not repair that body.
+# Historical SDMS design execution order
+
+> This file documents the earlier `SDMS_*` operational schema. Do not use it to deploy the live application. Current production objects are `APP_*`; use [the APP deployment master](install_app_plsql.sql) and [its README](../17_APP_PLSQL/00_README.md).
+
