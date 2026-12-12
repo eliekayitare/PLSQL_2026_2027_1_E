@@ -16,6 +16,11 @@
     ORA-20016  a job seeker can only join programs in their own district
     ORA-20017  job seeker is already enrolled in this program
     ORA-20018  status must be ACTIVE or INACTIVE
+
+  Menu support:
+    reload_data  only a user with LOAD_DATA (the admin) can reload the survey data
+    get_user_id  turns a username into the user id used by every procedure
+    login        checks the username and status, then shows the role and allowed actions
 */
 
 SET SERVEROUTPUT ON
@@ -29,6 +34,9 @@ CREATE OR REPLACE PACKAGE pkg_youth AS
   PROCEDURE show_my_district (p_user_id NUMBER);
   PROCEDURE show_district_report (p_user_id NUMBER);
   PROCEDURE set_user_status (p_admin_id NUMBER, p_username VARCHAR2, p_status VARCHAR2);
+  PROCEDURE reload_data (p_user_id NUMBER);
+  FUNCTION  get_user_id (p_username VARCHAR2) RETURN NUMBER;
+  PROCEDURE login (p_username VARCHAR2);
 END pkg_youth;
 /
 
@@ -230,6 +238,62 @@ CREATE OR REPLACE PACKAGE BODY pkg_youth AS
     COMMIT;
     DBMS_OUTPUT.PUT_LINE('User ' || p_username || ' is now ' || UPPER(p_status) || '.');
   END set_user_status;
+
+  PROCEDURE reload_data (p_user_id NUMBER) IS
+  BEGIN
+    pkg_access.check_access(p_user_id, 'LOAD_DATA');
+    pkg_load.run_load;
+  END reload_data;
+
+  FUNCTION get_user_id (p_username VARCHAR2) RETURN NUMBER IS
+    v_user_id NUMBER;
+  BEGIN
+    SELECT user_id INTO v_user_id
+    FROM app_users
+    WHERE username = LOWER(TRIM(p_username));
+
+    RETURN v_user_id;
+  EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+      RAISE_APPLICATION_ERROR(-20003, 'User ' || p_username || ' does not exist.');
+  END get_user_id;
+
+  PROCEDURE login (p_username VARCHAR2) IS
+    v_user_id   NUMBER;
+    v_full_name app_users.full_name%TYPE;
+    v_status    app_users.status%TYPE;
+    v_role_id   app_users.role_id%TYPE;
+    v_role      roles.role_name%TYPE;
+    v_district  VARCHAR2(50);
+
+    CURSOR c_actions IS
+      SELECT action_name
+      FROM role_permissions
+      WHERE role_id = v_role_id
+      ORDER BY action_name;
+  BEGIN
+    v_user_id := get_user_id(p_username);
+
+    SELECT u.full_name, u.status, u.role_id, r.role_name, NVL(d.district_name, 'All districts')
+    INTO v_full_name, v_status, v_role_id, v_role, v_district
+    FROM app_users u
+    JOIN roles r ON r.role_id = u.role_id
+    LEFT JOIN districts d ON d.district_id = u.district_id
+    WHERE u.user_id = v_user_id;
+
+    IF v_status = 'INACTIVE' THEN
+      RAISE_APPLICATION_ERROR(-20001, 'Account ' || p_username || ' is inactive. Contact the admin.');
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE('Welcome ' || v_full_name);
+    DBMS_OUTPUT.PUT_LINE('Role     : ' || v_role);
+    DBMS_OUTPUT.PUT_LINE('District : ' || v_district);
+    DBMS_OUTPUT.PUT_LINE('You are allowed to:');
+
+    FOR r IN c_actions LOOP
+      DBMS_OUTPUT.PUT_LINE('  - ' || r.action_name);
+    END LOOP;
+  END login;
 
 END pkg_youth;
 /
