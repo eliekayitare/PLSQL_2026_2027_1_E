@@ -1,0 +1,27 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="page-head"><h1>Users</h1></div>
+<section class="card">{% include "portal/table.html" %}</section>
+<div class="row">
+  <form method="post" class="card grow form-grid">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create">
+    <h2 class="full">Create a user</h2>
+    <label>Username <input name="username" required></label>
+    <label>Password (8+ characters) <input name="password" type="password" required></label>
+    <label>Role
+      <select name="role"><option>FARMER</option><option>OFFICER</option>
+              <option>ADMIN</option></select></label>
+    <div class="full"><button class="button">Create</button></div>
+  </form>
+  <form method="post" class="card side form-grid one">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="status">
+    <h2>Activate / deactivate</h2>
+    <label>User id <input name="user_id" type="number" min="1" required></label>
+    <label>New status
+      <select name="status"><option>ACTIVE</option><option>INACTIVE</option></select></label>
+    <button class="button">Save status</button>
+  </form>
+</div>
+{% endblock %}

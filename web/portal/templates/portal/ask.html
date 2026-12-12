@@ -1,0 +1,16 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="page-head"><h1>Ask the system</h1>
+  <button class="button light" id="new-chat" type="button">New chat</button></div>
+<section class="card chat">
+  <p class="muted">Answers come only from the loss summary views (read only).
+     Try: "loss by stage without rice", "which districts lose the most?",
+     "what will the loss be next year?"</p>
+  <div class="chat-log" id="chat-log"></div>
+  <form class="chat-form" id="chat-form" data-url="{% url 'ask_answer' %}">
+    {% csrf_token %}
+    <input name="question" autocomplete="off" placeholder="Type a question..." required>
+    <button class="button">Send</button>
+  </form>
+</section>
+{% endblock %}

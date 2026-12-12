@@ -1,0 +1,15 @@
+{# A simple table: titles = column names, body = rows #}
+{% if body %}
+<div class="table-wrap">
+  <table class="data">
+    <thead><tr>{% for title in titles %}<th>{{ title }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for row in body %}
+        <tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <p class="muted">{{ empty|default:"Nothing to show yet." }}</p>
+{% endif %}

@@ -1,0 +1,35 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="page-head"><h1>Add a harvest</h1></div>
+<div class="row">
+  <form method="post" class="card grow form-grid">
+    {% csrf_token %}
+    <p class="muted full">Leave a box empty if you do not know the value:
+       empty is not zero.</p>
+    <label>District
+      <select name="district">
+        {% for id, name in districts %}<option value="{{ id }}">{{ name }}</option>{% endfor %}
+      </select></label>
+    <label>Crop
+      <select name="crop">
+        {% for id, name in crops %}<option value="{{ id }}">{{ name }}</option>{% endfor %}
+      </select></label>
+    <label>Plot number <input name="plot_no" type="number" min="1" value="1"></label>
+    <label>Plot area (m²) <input name="area" type="number" step="any"></label>
+    <label>Harvest (kg) <input name="harvest" type="number" step="any"></label>
+    <label>Loss after harvest (kg) <input name="loss" type="number" step="any"></label>
+    <div class="full"><button class="button">Save</button></div>
+  </form>
+  <div class="card side">
+    <h2>Loss estimate</h2>
+    {% if result %}
+      <div class="big-number">{{ result.estimate|default:"-" }} kg</div>
+      <p class="muted">Estimated by the {{ result.method }} for record
+         {{ result.record_id }}.</p>
+    {% else %}
+      <p class="muted">After you save, the system estimates how many kg of
+         this harvest may be lost, from crop, district, plot area and harvest.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

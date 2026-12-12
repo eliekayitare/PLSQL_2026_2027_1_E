@@ -1,0 +1,25 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="page-head"><h1>Loss alerts</h1></div>
+<section class="card">
+  <p class="muted">Created automatically when a loss is above 10% of the
+     harvest (rule R8). Close an alert once it has been checked.</p>
+  {% if body %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr>{% for title in titles %}<th>{{ title }}</th>{% endfor %}<th></th></tr></thead>
+        <tbody>
+          {% for row in body %}
+            <tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}
+              <td><form method="post">{% csrf_token %}
+                <input type="hidden" name="alert" value="{{ row.0 }}">
+                <button class="button small">Close</button></form></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No open alerts.</p>
+  {% endif %}
+</section>
+{% endblock %}

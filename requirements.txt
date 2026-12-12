@@ -1,0 +1,6 @@
+oracledb
+python-dotenv
+pandas
+matplotlib
+streamlit
+ipykernel

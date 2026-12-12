@@ -1,0 +1,22 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Loss by district</h1>
+  <form method="get">
+    <select name="scope" class="pill-select" onchange="this.form.submit()">
+      {% for option in scopes %}
+        <option {% if option == scope %}selected{% endif %}>{{ option }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+<section class="card">
+  <div class="card-head"><h2>Top 10 districts</h2><span class="tag">{{ scope }}</span></div>
+  {% include "portal/bars.html" %}
+</section>
+<section class="card">
+  <div class="card-head"><h2>All districts</h2>
+    <input class="table-search" data-table="district-table" placeholder="Filter districts..."></div>
+  <div id="district-table">{% include "portal/table.html" %}</div>
+</section>
+{% endblock %}

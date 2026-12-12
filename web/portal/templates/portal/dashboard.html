@@ -1,0 +1,72 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="page-head">
+  <h1>Dashboard</h1>
+  <form method="get">
+    <select name="scope" class="pill-select" onchange="this.form.submit()">
+      {% for option in scopes %}
+        <option {% if option == scope %}selected{% endif %}>{{ option }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+{% if not failed %}
+<!-- Four cards -->
+<section class="cards">
+  {% for symbol, colour, label, value, note in cards %}
+    <div class="card kpi">
+      <div class="kpi-top">
+        <div class="kpi-icon" style="background: {{ colour }}">{{ symbol }}</div>
+        <div><div class="kpi-label">{{ label }}</div>
+             <div class="kpi-value">{{ value }}</div></div>
+      </div>
+      <div class="kpi-note">{{ note }}</div>
+    </div>
+  {% endfor %}
+</section>
+
+<!-- Bar chart and donut -->
+<section class="row">
+  <div class="card grow">
+    <div class="card-head"><h2>Loss by stage</h2>
+      <span class="tag">{{ scope }}</span></div>
+    {% include "portal/bars.html" %}
+    <p class="muted small">
+      <span class="dot orange"></span> Harvesting happens in the field and is
+      not part of the post-harvest total.</p>
+  </div>
+  <div class="card side">
+    <div class="card-head"><h2>Loss share by category</h2></div>
+    <div class="donut" style="background: {{ donut }}"><div class="donut-hole"></div></div>
+    <ul class="legend">
+      {% for name, colour, share in legend %}
+        <li><span class="dot" style="background: {{ colour }}"></span>
+            {{ name }} <b>{{ share }}</b></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+
+<!-- Table -->
+<section class="card">
+  <div class="card-head"><h2>Top crops by loss</h2>
+    {% if user.role == "FARMER" %}
+      <a href="{% url 'add_harvest' %}" class="button light">Add harvest</a>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Crop</th><th>Loss</th><th>% of its harvest</th>
+                 <th>% of all loss</th></tr></thead>
+      <tbody>
+        {% for name, loss, pct, share in crop_rows %}
+          <tr><td>{{ name }}</td><td>{{ loss }}</td><td>{{ pct }}</td>
+              <td>{{ share }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

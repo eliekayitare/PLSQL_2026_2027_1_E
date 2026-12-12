@@ -1,0 +1,12 @@
+{# Horizontal bars: name, label, width in %, orange or not #}
+<div class="bars">
+  {% for name, label, width, orange in bars %}
+    <div class="bar-row">
+      <span class="bar-name">{{ name }}</span>
+      <span class="bar-track">
+        <span class="bar{% if orange %} orange{% endif %}" style="width: {{ width }}%"></span>
+      </span>
+      <span class="bar-value">{{ label }}</span>
+    </div>
+  {% endfor %}
+</div>

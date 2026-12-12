@@ -1,0 +1,25 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="page-head"><h1>Survey data</h1></div>
+<section class="card">
+  <p class="muted">NISR survey rows that passed validation. Shows the 200
+     biggest losses for the chosen filters.</p>
+  <form method="get" class="filters">
+    <label>Crop
+      <select name="crop" onchange="this.form.submit()">
+        <option value="">All</option>
+        {% for id, name in crops %}
+          <option value="{{ id }}" {% if id|stringformat:"s" == crop %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select></label>
+    <label>District
+      <select name="district" onchange="this.form.submit()">
+        <option value="">All</option>
+        {% for id, name in districts %}
+          <option value="{{ id }}" {% if id|stringformat:"s" == district %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select></label>
+  </form>
+  {% include "portal/table.html" with empty="No survey rows for these filters." %}
+</section>
+{% endblock %}

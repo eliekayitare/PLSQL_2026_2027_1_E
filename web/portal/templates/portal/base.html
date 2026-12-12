@@ -1,0 +1,56 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Rwanda Post-Harvest Loss{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'portal/style.css' %}">
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar: the menu for this user's role -->
+  <aside class="sidebar">
+    <div class="brand">PHL<span>Rwanda</span></div>
+    <nav>
+      {% for name, label, icon, active in menu %}
+        <a href="{% url name %}" class="nav-item{% if active %} active{% endif %}">
+          <svg viewBox="0 0 24 24">{{ icon|safe }}</svg>{{ label }}
+        </a>
+      {% endfor %}
+    </nav>
+    <a href="{% url 'logout' %}" class="nav-item logout">
+      <svg viewBox="0 0 24 24">{{ logout_icon|safe }}</svg>Log out
+    </a>
+  </aside>
+
+  <main class="main">
+    <!-- Top bar: ask the chatbot, and who is logged in -->
+    <header class="topbar">
+      <form class="ask-box" id="ask-box" data-url="{% url 'ask_answer' %}">
+        {% csrf_token %}
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/>
+          <path d="M20 20l-3.5-3.5"/></svg>
+        <input name="question" autocomplete="off"
+               placeholder="Ask a question, e.g. which crops lose the most?">
+      </form>
+      <div class="user-chip">
+        <div class="avatar">{{ user.username|first|upper }}</div>
+        <div><strong>{{ user.username }}</strong>
+             <small>{{ user.role|title }}</small></div>
+      </div>
+    </header>
+    <div class="ask-answer" id="ask-answer" hidden></div>
+
+    <!-- Messages from Oracle: green = saved, red = a rule said no -->
+    {% for note in messages %}
+      <div class="flash {{ note.tags }}">{{ note }}</div>
+    {% endfor %}
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<script src="{% static 'portal/app.js' %}"></script>
+</body>
+</html>

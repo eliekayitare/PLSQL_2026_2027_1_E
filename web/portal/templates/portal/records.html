@@ -1,0 +1,42 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="page-head"><h1>{% if user.role == "FARMER" %}My records{% else %}Records{% endif %}</h1></div>
+{% if not failed %}
+<section class="card">
+  <form method="get" class="filters">
+    <label>Crop
+      <select name="crop" onchange="this.form.submit()">
+        <option value="">All</option>
+        {% for name in crop_list %}
+          <option {% if name == crop %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select></label>
+    <label>District
+      <select name="district" onchange="this.form.submit()">
+        <option value="">All</option>
+        {% for name in district_list %}
+          <option {% if name == district %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select></label>
+  </form>
+  {% include "portal/table.html" with empty="No records yet." %}
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Advice notes</h2></div>
+  {% include "portal/table.html" with titles=note_titles body=note_body empty="No advice yet." %}
+  {% if user.role == "OFFICER" and record_ids %}
+    <form method="post" class="form-grid top-gap">
+      {% csrf_token %}
+      <label>Record
+        <select name="record">
+          {% for id in record_ids %}<option>{{ id }}</option>{% endfor %}
+        </select></label>
+      <label class="full">Advice for the farmer
+        <textarea name="note" rows="3" required></textarea></label>
+      <div class="full"><button class="button">Add advice</button></div>
+    </form>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
