@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wildlife strike risk system</title>
+<meta name="claude:search" content="A one-page website that explains an Oracle PL/SQL final project about birds and animals hitting aircraft, built on the FAA wildlife strike database. It walks through the data load and cleaning, table design, business rules, roles, triggers, findings with charts, a forecast, a read-only AI assistant and the text interface. It looks like a sky-blue aviation poster with orange hazard accents, interactive rule and risk-score checkers, and screenshots.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1622);--ink:light-dark(#0d1b2a,#e8f0f8);--mute:light-dark(#4a5a6b,#9fb2c4);
+--sky:light-dark(#dcecff,#12263b);--sky2:light-dark(#b9d8fb,#1a3654);--blue:light-dark(#1556b8,#6fb0ff);
+--deep:#0c2a4d;--or:#ff5a1f;--orsoft:light-dark(#fff0e8,#3a1f12);--line:light-dark(#d5e1ee,#22384f);--card:light-dark(#f4f8fd,#10202f);
+--code:light-dark(#0f2136,#08121c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0 0 .4em;font-weight:700}
+h1{font-size:clamp(38px,5.4vw,58px)}h2{font-size:clamp(32px,3.8vw,46px)}h3{font-size:24px;font-weight:600}
+p{margin:0 0 1em;max-width:68ch}
+a{color:var(--blue)}
+img{max-width:100%;display:block;border-radius:8px;border:1px solid var(--line)}
+code{font:14px/1.5 "JetBrains Mono",monospace;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--code);color:#d8e6f5;padding:16px 18px;border-radius:10px;font:13.5px/1.55 "JetBrains Mono",monospace;margin:0}
+pre .k{color:#7fc4ff}pre .c{color:#7d93a8}pre .s{color:#ffb38f}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.alt{background:var(--sky)}
+.dark{background:var(--deep);color:#eaf3ff}.dark p{color:#c6d8ec}.dark a{color:#9fd0ff}
+nav{position:sticky;top:0;z-index:9;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);max-width:1340px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;padding:8px 12px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:500;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--sky)}
+nav b{flex:none;padding:8px 12px 8px 0;font-family:"Barlow Condensed";font-size:18px;color:var(--or)}
+/* hero */
+.hero{background:linear-gradient(180deg,#9fd0ff 0%,#dcefff 70%,#f6fbff 100%);color:#0d1b2a;padding-bottom:0}
+:root[data-theme=dark] .hero{background:linear-gradient(180deg,#0a1a30 0%,#163a63 75%,#1d4673 100%);color:#eaf3ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero{background:linear-gradient(180deg,#0a1a30 0%,#163a63 75%,#1d4673 100%);color:#eaf3ff}}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:860px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+.hero .who{font-weight:600;font-size:15px;opacity:.85;margin-bottom:14px}
+.hero .lead{font-size:19px;max-width:42ch}
+.hero svg{width:100%;height:auto;display:block}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;border-top:2px solid currentColor;margin-top:20px}
+.kpis div{padding:12px 10px 18px 0}
+.kpis strong{display:block;font:700 clamp(26px,2.9vw,38px)/1 "Barlow Condensed";}
+.kpis span{font-size:14px;opacity:.85}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* generic */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:860px){.two,.three{grid-template-columns:minmax(0,1fr)}}
+.say{background:var(--orsoft);border-left:4px solid var(--or);padding:12px 16px;border-radius:0 8px 8px 0;margin:14px 0 22px;max-width:72ch}
+.say b{color:var(--or);display:block;font-size:14px}
+.dark .say{background:#1b3a5f}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.dark .card{background:#123659;border-color:#25507c}
+.file{font:13px "JetBrains Mono",monospace;color:var(--mute)}
+.dark .file{color:#9fc0e0}
+figure{margin:0}figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.dark figcaption{color:#a9c4df}
+.copy{float:right;font:600 13px Barlow;background:#1d3a5c;color:#fff;border:0;border-radius:6px;padding:6px 12px;min-height:32px;cursor:pointer;margin:8px}
+.codewrap{position:relative;margin:12px 0}.codewrap .copy{position:absolute;right:0;top:0}
+/* pipeline */
+.pipe{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:18px 0 26px}
+.pipe div{flex:1 1 140px;background:var(--bg);border:2px solid var(--blue);border-radius:10px;padding:12px}
+.pipe div b{display:block;font-family:"Barlow Condensed";font-size:20px}
+.pipe div span{font-size:14px;color:var(--mute)}
+.pipe div.r{border-color:var(--or)}
+/* bars */
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:minmax(90px,13em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:22px;background:var(--sky2);border-radius:4px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--blue);border-radius:4px}
+.bar.hl .t i{background:var(--or)}
+.bar em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.bar.hl{font-weight:600}
+.cols{display:flex;align-items:flex-end;gap:4px;height:170px;border-bottom:1px solid var(--line);padding-top:16px}
+.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.cols i{display:block;width:100%;background:var(--blue);border-radius:3px 3px 0 0}
+.cols div.hl i{background:var(--or)}
+.cols small{font-size:12px;color:var(--mute);margin-bottom:3px;font-variant-numeric:tabular-nums}
+.xl{display:flex;gap:4px}.xl span{flex:1;text-align:center;font-size:13px;color:var(--mute)}
+.find{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(18px,3vw,44px);padding:28px 0;border-top:1px solid var(--line)}
+@media(max-width:860px){.find{grid-template-columns:minmax(0,1fr)}}
+.big{font:700 clamp(40px,5vw,64px)/1 "Barlow Condensed";color:var(--or)}
+/* tables */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+.dark th,.dark td{border-color:#2a5580}.dark th{color:#a9c4df}
+td code{font-size:13px}
+.tag{display:inline-block;font:600 13px Barlow;padding:2px 8px;border-radius:999px;background:var(--sky2);margin:2px 4px 2px 0}
+.dark .tag{background:#1f4a75}
+/* ERD groups */
+.erd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.erd{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.erd{grid-template-columns:minmax(0,1fr)}}
+.erd .card h3{font-size:20px}
+.erd .card.center{border:2px solid var(--or)}
+.erd ul{list-style:none;padding:0;margin:0}
+.erd li{padding:5px 0;border-bottom:1px dashed var(--line);font:500 14px "JetBrains Mono",monospace}
+.erd li small{display:block;font:13px Barlow;color:var(--mute)}
+/* forms */
+label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+input,select{font:16px Barlow;width:100%;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.out{font:14px/1.55 "JetBrains Mono",monospace;background:var(--code);color:#d8e6f5;border-radius:10px;padding:14px 16px;white-space:pre-wrap;min-height:120px}
+.out .bad{color:#ff9a7a}.out .ok{color:#8fe3a8}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.askrow{display:flex;gap:10px;flex-wrap:wrap}.askrow input{flex:1 1 360px;width:auto;border:2px solid #6fb0ff}
+.askbox button{font:600 16px Barlow;border:0;border-radius:8px;cursor:pointer;min-height:44px}
+#askbtn{background:var(--or);color:#fff;padding:0 26px}#askbtn:disabled{opacity:.6;cursor:wait}
+.chips button{background:#1f4a75;color:#eaf3ff;font-size:14px;font-weight:500;padding:6px 12px;margin:10px 6px 0 0;min-height:36px}
+.askans{background:#1b3a5f;border-left:4px solid var(--or);padding:12px 16px;border-radius:0 8px 8px 0;margin-top:16px;font-size:18px;color:#fff}
+.asklab{font-weight:700;color:#9fd0ff;margin:16px 0 6px;font-size:14px}
+.askbox pre{white-space:pre-wrap}.askbox .tbl{overflow-x:auto}
+.askbox table{border-collapse:collapse;width:100%;font-size:14px;background:#0f2a47}
+.askbox th{background:#081a2e;text-align:left;padding:7px 8px}.askbox td{padding:6px 8px;border-top:1px solid #25507c}
+.askbox .warn{color:#ffb38f}
+.meter{height:16px;border-radius:999px;background:var(--sky2);overflow:hidden;margin:10px 0}
+.meter i{display:block;height:100%;background:var(--or)}
+.check{display:flex;gap:8px;align-items:center;font-weight:500;min-height:44px}.check input{width:22px;min-height:22px}
+/* roles */
+.roles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.roles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.roles{grid-template-columns:minmax(0,1fr)}}
+.roles .card h3{margin-bottom:2px}
+.roles .who{font:13px "JetBrains Mono",monospace;color:var(--mute);margin-bottom:10px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start}
+.steps li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--or);color:#fff;font:700 18px/36px "Barlow Condensed";text-align:center}
+.dark .steps li span{color:#c6d8ec}
+footer{background:var(--deep);color:#c6d8ec;font-size:15px}
+footer b{color:#fff}
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:760px){.gal{grid-template-columns:minmax(0,1fr)}}
+svg text{font-family:Barlow,sans-serif}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:600}.stack td:empty{display:none}
+.bar{grid-template-columns:minmax(0,1fr) auto}.bar .t{grid-column:1/-1;grid-row:2}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero" id="top">
+  <div class="in hgrid">
+    <div style="padding-bottom:clamp(24px,4vw,56px)">
+      <div class="who">INSY 8311 Database Development with PL/SQL · Final project · Yousif AbuAlgasim Ibrahim Bilal, ID 27260, Group E · Lecturer Elie Kayitare</div>
+      <h1>Wildlife Strike Risk &amp; Incident Management System</h1>
+      <p class="lead">Birds and animals hit aircraft every day. This Oracle system loads 362,423 real FAA strike reports, cleans them in PL/SQL, protects them with six business rules and four roles, and turns them into findings, a forecast and a pre-flight risk score.</p>
+      <div class="kpis">
+        <div><strong>362,423</strong><span>FAA reports read</span></div>
+        <div><strong>313,068</strong><span>clean strikes loaded</span></div>
+        <div><strong>49,355</strong><span>rejected, with a reason</span></div>
+        <div><strong>181.1</strong><span>forecast error (MAE), regression wins</span></div>
+      </div>
+    </div>
+    <svg viewBox="0 0 640 430" role="img" aria-label="An airliner climbing out from a runway towards a flock of birds">
+      <defs>
+        <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd7a8"/><stop offset="1" stop-color="#ff9a5c"/></linearGradient>
+        <linearGradient id="fus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9d7e6"/></linearGradient>
+        <linearGradient id="grd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d8f5a"/><stop offset="1" stop-color="#4c6b3f"/></linearGradient>
+      </defs>
+      <circle cx="520" cy="110" r="64" fill="url(#sun)" opacity=".85"/>
+      <!-- far hills -->
+      <path d="M0 330 Q90 290 180 318 T360 306 T540 300 T640 312 V430 H0Z" fill="#a9c4dd" opacity=".7"/>
+      <path d="M0 352 Q120 322 240 345 T480 336 T640 344 V430 H0Z" fill="url(#grd)"/>
+      <!-- runway -->
+      <path d="M40 430 L250 372 L330 372 L250 430Z" fill="#3a4450"/>
+      <path d="M150 430 L278 378 L290 378 L176 430Z" fill="#f3f6f9" opacity=".85" stroke-dasharray="14 12"/>
+      <g stroke="#ffffff" stroke-width="3" stroke-dasharray="14 14"><line x1="171" y1="425" x2="286" y2="378"/></g>
+      <!-- control tower -->
+      <rect x="560" y="268" width="16" height="70" fill="#5a6b7c"/><rect x="548" y="250" width="40" height="22" rx="3" fill="#2d3f52"/><rect x="552" y="255" width="32" height="10" fill="#9fd0ff"/>
+      <!-- climb path -->
+      <path d="M270 372 Q330 300 420 230" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="4 8" opacity=".8"/>
+      <!-- aircraft -->
+      <g transform="translate(400 222) rotate(-24)">
+        <ellipse cx="0" cy="12" rx="120" ry="7" fill="#0c2a4d" opacity=".12"/>
+        <path d="M-118 0 Q-120 -14 -100 -16 L96 -16 Q128 -14 134 0 Q128 12 96 14 L-100 14 Q-120 12 -118 0Z" fill="url(#fus)" stroke="#9fb3c8"/>
+        <path d="M-100 -16 L-126 -62 L-108 -62 L-74 -16Z" fill="#1556b8"/>
+        <path d="M-20 4 L-60 64 L-36 64 L30 6Z" fill="#c9d7e6" stroke="#9fb3c8"/>
+        <ellipse cx="-28" cy="30" rx="20" ry="8" fill="#8798ab"/><ellipse cx="-12" cy="30" rx="5" ry="7" fill="#2d3f52"/>
+        <path d="M-40 -10 L-70 -40 L-56 -40 L-10 -10Z" fill="#b5c6d8"/>
+        <g fill="#2d5a8a"><rect x="-80" y="-9" width="8" height="7" rx="2"/><rect x="-64" y="-9" width="8" height="7" rx="2"/><rect x="-48" y="-9" width="8" height="7" rx="2"/><rect x="-32" y="-9" width="8" height="7" rx="2"/><rect x="-16" y="-9" width="8" height="7" rx="2"/><rect x="0" y="-9" width="8" height="7" rx="2"/><rect x="16" y="-9" width="8" height="7" rx="2"/><rect x="32" y="-9" width="8" height="7" rx="2"/><rect x="48" y="-9" width="8" height="7" rx="2"/><rect x="64" y="-9" width="8" height="7" rx="2"/></g>
+        <path d="M104 -12 Q122 -10 128 -2 L104 -2Z" fill="#1d3a5c"/>
+        <rect x="-118" y="2" width="236" height="3" fill="#1556b8"/>
+      </g>
+      <!-- birds -->
+      <g fill="none" stroke="#1d2d3d" stroke-width="3" stroke-linecap="round">
+        <path d="M480 150 q8 -8 16 0 q8 -8 16 0"/><path d="M515 178 q7 -7 14 0 q7 -7 14 0"/><path d="M455 120 q6 -6 12 0 q6 -6 12 0"/>
+        <path d="M545 140 q6 -6 12 0 q6 -6 12 0"/><path d="M500 108 q5 -5 10 0 q5 -5 10 0"/><path d="M572 175 q5 -5 10 0 q5 -5 10 0"/>
+      </g>
+      <!-- hazard tag -->
+      <g transform="translate(436 60)"><rect width="150" height="34" rx="17" fill="#ff5a1f"/><text x="75" y="22" text-anchor="middle" fill="#fff" font-size="15" font-weight="600">strike risk ahead</text></g>
+      <text x="236" y="364" fill="#ffffff" font-size="14" font-weight="600">climb: 14.2% of strikes damage</text>
+    </svg>
+  </div>
+</header>
+
+<nav aria-label="Sections"><div class="scroll">
+  <b>On this page</b>
+  <a href="#problem">Problem</a><a href="#data">Data &amp; cleaning</a><a href="#design">Tables</a><a href="#rules">Rules</a><a href="#roles">Roles</a><a href="#triggers">Triggers &amp; history</a><a href="#findings">Findings</a><a href="#predict">Prediction</a><a href="#ai">Ask your system</a><a href="#ui">Interface</a><a href="#extras">Creative extras</a><a href="#plsql">PL/SQL used</a><a href="#demo">Demo order</a>
+</div></nav>
+
+<!-- PROBLEM -->
+<section class="band" id="problem"><div class="in two">
+  <div>
+    <h2>Most strikes are harmless, but some break engines</h2>
+    <p>Birds and other animals hit aircraft thousands of times a year. Airports need to know <b>where</b>, <b>when</b> and <b>which animals</b> cause damage, so wildlife officers can act before the next flight, not after.</p>
+    <p>The system answers five questions from the approved proposal:</p>
+    <ol>
+      <li>Which airports have the most damaging strikes?</li>
+      <li>Which months and times of day are the most dangerous?</li>
+      <li>Which species cause the most damage?</li>
+      <li>Which flight phase has the most strikes?</li>
+      <li>How many strikes can we expect next month?</li>
+    </ol>
+    <div class="say"><b>Say it in one line</b>I load real FAA strike reports into Oracle, clean them with PL/SQL, let four kinds of users work on them under strict rules, and turn them into warnings airports can act on.</div>
+  </div>
+  <div class="card">
+    <h3>Tools and data</h3>
+    <table><tbody>
+      <tr><th>Database</th><td>Oracle Database 21c Express Edition, pluggable database <code>XEPDB1</code>, user <code>WILDLIFE</code></td></tr>
+      <tr><th>Client</th><td>SQL Developer 24.3.1</td></tr>
+      <tr><th>Data</th><td>FAA National Wildlife Strike Database (wildlife.faa.gov), 362,423 reports, 1990 to 2026, 74 columns</td></tr>
+      <tr><th>Charts &amp; AI</th><td>Python 3.12 notebooks (oracledb, pandas, matplotlib), Ollama with <code>qwen2.5-coder:3b</code></td></tr>
+      <tr><th>Branch</th><td><code>27260_yousif_abualgasim_finalproject</code></td></tr>
+    </tbody></table>
+  </div>
+</div></section>
+
+<!-- DATA -->
+<section class="band alt" id="data"><div class="in">
+  <h2>Every row goes in; bad rows are kept with a reason</h2>
+  <p>The CSV is never typed into tables by hand. Oracle reads it as an external table, copies it into a staging table where every column is text (so nothing fails on the way in), and then PL/SQL checks each row.</p>
+  <div class="pipe">
+    <div><b>wildlife_strikes.csv</b><span>in C:\wildlife_data, Oracle directory WILDLIFE_DIR</span></div>
+    <div><b>EXT_STRIKES</b><span>external table: Oracle reads the file like a table</span></div>
+    <div><b>STG_STRIKES</b><span>staging, all text, 362,423 rows</span></div>
+    <div><b>pkg_load.run_load</b><span>checks 1,000 rows at a time with BULK COLLECT</span></div>
+    <div><b>STRIKES + STRIKE_PARTS</b><span>313,068 good rows, saved with FORALL</span></div>
+    <div class="r"><b>LOAD_REJECTS</b><span>49,355 bad rows with a reason code</span></div>
+  </div>
+  <div class="two">
+    <div>
+      <h3>Why rows were rejected</h3>
+      <div class="bars" id="rejbars"></div>
+      <p style="margin-top:14px">The load takes about 100 seconds and writes one row to <code>LOAD_RUNS</code> with the totals.</p>
+      <h3 style="margin-top:22px">Other real problems, and what I decided</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Problem in the file</th><th>Decision</th></tr></thead><tbody>
+        <tr><td>Damage codes N, M, M? (uncertain), S, D or blank</td><td>Kept. M, M?, S and D count as damaging</td></tr>
+        <tr><td>Number struck written as a range, like "2-10"</td><td>Split into <code>num_struck_min</code> and <code>num_struck_max</code></td></tr>
+        <tr><td>Time 43%, phase 40%, height 51% blank</td><td>Kept as empty, never invented</td></tr>
+        <tr><td>Padded codes like "A&nbsp;&nbsp;"</td><td>Trimmed</td></tr>
+        <tr><td>34 yes/no columns for parts hit</td><td>One row per part in <code>STRIKE_PARTS</code></td></tr>
+      </tbody></table></div>
+    </div>
+    <div>
+      <h3>The heart of the loader</h3>
+      <p class="file">sql/06_pkg_load.sql · pkg_load.run_load</p>
+      <div class="codewrap"><button class="copy" type="button">Copy</button><pre><code><span class="k">LOOP</span>
+  <span class="k">FETCH</span> c_stg <span class="k">BULK COLLECT INTO</span> l_rows <span class="k">LIMIT</span> c_batch_size; <span class="c">-- 1,000</span>
+  <span class="k">EXIT WHEN</span> l_rows.COUNT = 0;
+
+  <span class="k">FOR</span> i <span class="k">IN</span> 1 .. l_rows.COUNT <span class="k">LOOP</span>
+    l_reason := check_row(l_rows(i), l_text);
+    <span class="k">IF</span> l_reason <span class="k">IS NULL THEN</span>
+      add_strike(l_rows(i));            <span class="c">-- good row</span>
+    <span class="k">ELSE</span>
+      add_reject(l_rows(i), l_reason, l_text);
+    <span class="k">END IF</span>;
+  <span class="k">END LOOP</span>;
+
+  <span class="k">FORALL</span> i <span class="k">IN</span> 1 .. g_strikes.COUNT
+    <span class="k">INSERT INTO</span> strikes <span class="k">VALUES</span> g_strikes(i);
+  <span class="k">FORALL</span> i <span class="k">IN</span> 1 .. g_parts.COUNT
+    <span class="k">INSERT INTO</span> strike_parts <span class="k">VALUES</span> g_parts(i);
+  <span class="k">FORALL</span> i <span class="k">IN</span> 1 .. g_rejects.COUNT
+    <span class="k">INSERT INTO</span> load_rejects (...) <span class="k">VALUES</span> (...);
+<span class="k">END LOOP</span>;</code></pre></div>
+      <div class="say"><b>Why BULK COLLECT and FORALL?</b>Without them, Oracle would switch between PL/SQL and SQL 313,068 times. In batches of 1,000 it switches about 360 times, so the load is fast. During the load a switch in <code>pkg_ctl</code> turns off row triggers, and the loader does their work once at the end.</div>
+    </div>
+  </div>
+  <figure style="margin-top:20px;max-width:640px"><img src="img/05_load_report.jpg" alt="SQL Developer output of the load report" loading="lazy"><figcaption>The load report printed by <code>pkg_load.print_report</code>.</figcaption></figure>
+</div></section>
+
+<!-- DESIGN -->
+<section class="band" id="design"><div class="in">
+  <h2>17 tables around one centre: STRIKES</h2>
+  <p>Each fact is stored once. An airport name lives only in <code>AIRPORTS</code>; a strike points to it with a foreign key, so a strike can never name an airport that does not exist. Constraints have clear names: <code>pk_</code>, <code>fk_</code>, <code>ck_</code>, <code>nn_</code>, <code>uq_</code>. Plus 4 loader tables, 21 in all.</p>
+  <div class="erd" id="erd"></div>
+  <div class="three" style="margin-top:22px">
+    <div class="card"><h3>Traceable IDs</h3><p><code>strike_id</code> is the FAA record number (INDEX_NR), so any strike can be found in the original file. New strikes come from <code>strikes_seq</code>, starting at 2,000,000.</p></div>
+    <div class="card"><h3>STRIKES is well protected</h3><p>It has 7 foreign keys and 10 check constraints, for example height and speed ranges and allowed status values.</p></div>
+    <div class="card"><h3>History survives</h3><p><code>AUDIT_LOG</code> has no foreign keys on purpose, so a history row is never lost when other data changes.</p></div>
+  </div>
+</div></section>
+
+<!-- RULES -->
+<section class="band dark" id="rules"><div class="in">
+  <h2>Six business rules, all enforced in PL/SQL</h2>
+  <p>Each rule gives its own error number, so the message says exactly which rule stopped the action. All limits are constants in <code>pkg_rules</code>, so a rule can be changed in one line and recompiled.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Rule</th><th>Meaning</th><th>Where it lives</th><th>Error</th></tr></thead><tbody id="ruletab"></tbody></table></div>
+
+  <div class="two" style="margin-top:34px">
+    <div>
+      <h3>Try the rules: submit a strike</h3>
+      <p>This copies the checks in <code>pkg_strike.submit_strike</code>. Change a value and see which rule answers.</p>
+      <form class="form" id="sf" onsubmit="return false">
+        <div><label for="s_user">User</label><select id="s_user"><option value="reporter_ali">reporter_ali (Reporter)</option><option value="reporter_old">reporter_old (inactive)</option><option value="officer_grace">officer_grace (Officer)</option></select></div>
+        <div><label for="s_air">Airport</label><select id="s_air"><option>KDEN</option><option>KSMF</option><option>KJFK</option><option>ZZZZ</option></select></div>
+        <div><label for="s_date">Strike date</label><input id="s_date" type="date"></div>
+        <div><label for="s_h">Height (ft)</label><input id="s_h" type="number" value="800"></div>
+        <div><label for="s_sp">Speed (kts)</label><input id="s_sp" type="number" value="150"></div>
+        <div><label for="s_dmg">Damage</label><select id="s_dmg"><option value="N">N none</option><option value="M">M minor</option><option value="S">S substantial</option></select></div>
+      </form>
+      <div class="out" id="sout" aria-live="polite"></div>
+      <p class="file" style="margin-top:8px">A simplified copy for explaining. The real checks run inside Oracle.</p>
+    </div>
+    <div>
+      <h3>Live change: the instructor asks for 20,000 ft</h3>
+      <p class="file">sql/05_pkg_rules.sql</p>
+      <div class="codewrap"><button class="copy" type="button">Copy</button><pre><code><span class="k">CREATE OR REPLACE PACKAGE</span> pkg_rules <span class="k">AS</span>
+  c_max_height_ft     <span class="k">CONSTANT NUMBER</span> := 30000; <span class="c">-- rule 3</span>
+  c_max_speed_kts     <span class="k">CONSTANT NUMBER</span> := 500;
+  c_high_risk_strikes <span class="k">CONSTANT NUMBER</span> := 2000;  <span class="c">-- rule 6</span>
+  c_forecast_alert    <span class="k">CONSTANT NUMBER</span> := 2000;
+<span class="k">END</span> pkg_rules;
+/</code></pre></div>
+      <ol class="steps" style="margin-top:14px">
+        <li><span>Open <code>05_pkg_rules.sql</code>, change <code>30000</code> to <code>20000</code>.</span></li>
+        <li><span>Run it (F5). SQL Developer says <i>Package PKG_RULES compiled</i>.</span></li>
+        <li><span>Submit a strike at 25,000 ft: <code>ORA-20015: Height 25000 ft must be between 0 and 20000 (rule 3).</code></span></li>
+      </ol>
+      <label for="maxh" style="margin-top:16px">Try it here: maximum height</label>
+      <select id="maxh"><option value="30000">30,000 ft (current)</option><option value="20000">20,000 ft (instructor's change)</option></select>
+    </div>
+  </div>
+  <div class="gal" style="margin-top:30px">
+    <figure><img src="img/06_rule_errors.jpg" alt="Rule errors in SQL Developer" loading="lazy"><figcaption>A wrong height and a future date are refused with my own error numbers.</figcaption></figure>
+    <figure><img src="img/07_access_denied.jpg" alt="Access denied errors" loading="lazy"><figcaption>An inactive user and a user with the wrong role are stopped by <code>pkg_security.check_access</code>.</figcaption></figure>
+  </div>
+</div></section>
+
+<!-- ROLES -->
+<section class="band" id="roles"><div class="in">
+  <h2>Four roles, and permissions are data, not code</h2>
+  <p>What each role may do is stored as rows in <code>ROLE_PERMISSIONS</code>. Every procedure first calls <code>pkg_security.check_access(user, action)</code>: does the user exist (ORA-20003), are they active (ORA-20001), does their role have this action (ORA-20002)? Only then does the work start.</p>
+  <div class="roles" id="roles-cards"></div>
+  <div class="two" style="margin-top:26px">
+    <div>
+      <h3>The access check</h3>
+      <p class="file">sql/07_security.sql · pkg_security.check_access</p>
+      <div class="codewrap"><button class="copy" type="button">Copy</button><pre><code><span class="k">IF</span> l_status &lt;&gt; <span class="s">'ACTIVE'</span> <span class="k">THEN</span>
+  RAISE_APPLICATION_ERROR(-20001,
+    <span class="s">'Your account ('</span> || l_username || <span class="s">') is inactive.'</span>);
+<span class="k">END IF</span>;
+
+<span class="k">SELECT COUNT</span>(*) <span class="k">INTO</span> l_allowed
+<span class="k">FROM</span>   role_permissions
+<span class="k">WHERE</span>  role_id = l_role_id
+<span class="k">AND</span>    action_name = UPPER(p_action);
+<span class="c">-- 0 rows -> ORA-20002, not allowed for this role</span></code></pre></div>
+    </div>
+    <div>
+      <h3>Strike life cycle</h3>
+      <ol class="steps">
+        <li><span><b>Reporter submits.</b> Trigger sets status <code>PENDING_REVIEW</code>, or <code>NEEDS_ANALYST_REVIEW</code> if the strike caused damage.</span></li>
+        <li><span><b>Officer reviews</b> strikes at their own airport (officer_grace works at KDEN) and records an action, for example "remains removed, runway checked".</span></li>
+        <li><span><b>Analyst closes</b> the strike. A damaging strike that was never reviewed is refused with ORA-20022 (rule 4).</span></li>
+        <li><span><b>Nobody deletes.</b> Every step is written to <code>AUDIT_LOG</code> (rule 5).</span></li>
+      </ol>
+    </div>
+  </div>
+</div></section>
+
+<!-- TRIGGERS -->
+<section class="band alt" id="triggers"><div class="in">
+  <h2>Eight triggers do the automatic work and keep the history</h2>
+  <div class="two">
+    <div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Trigger</th><th>Fires</th><th>What it does</th></tr></thead><tbody id="trgtab"></tbody></table></div>
+    </div>
+    <div>
+      <p class="file">sql/09_triggers.sql · trg_strike_status</p>
+      <div class="codewrap"><button class="copy" type="button">Copy</button><pre><code><span class="k">CREATE OR REPLACE TRIGGER</span> trg_strike_status
+<span class="k">BEFORE INSERT ON</span> strikes
+<span class="k">FOR EACH ROW</span>
+<span class="k">DECLARE</span>
+  l_damaging damage_levels.is_damaging%<span class="k">TYPE</span> := <span class="s">'N'</span>;
+<span class="k">BEGIN</span>
+  <span class="k">IF</span> pkg_ctl.g_bulk_load <span class="k">THEN RETURN</span>; <span class="k">END IF</span>;
+  <span class="k">IF</span> :NEW.damage_code <span class="k">IS NOT NULL THEN</span>
+    <span class="k">SELECT</span> is_damaging <span class="k">INTO</span> l_damaging
+    <span class="k">FROM</span> damage_levels
+    <span class="k">WHERE</span> damage_code = :NEW.damage_code;
+  <span class="k">END IF</span>;
+  <span class="k">IF</span> l_damaging = <span class="s">'Y'</span> <span class="k">THEN</span>
+    :NEW.status := <span class="s">'NEEDS_ANALYST_REVIEW'</span>;
+  <span class="k">ELSE</span>
+    :NEW.status := <span class="s">'PENDING_REVIEW'</span>;
+  <span class="k">END IF</span>;
+<span class="k">END</span>;
+/</code></pre></div>
+    </div>
+  </div>
+  <h3 style="margin-top:28px">History: who, what, when</h3>
+  <p>The audit triggers save the <b>application user</b> (for example officer_grace), not only the database user WILDLIFE, because <code>pkg_security</code> remembers who passed the last check.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>at_time</th><th>app_user</th><th>action</th><th>table_name</th><th>record_id</th><th>old → new</th></tr></thead><tbody>
+    <tr><td>when it happened</td><td>reporter_ali, officer_grace, analyst_sam, admin_yousif</td><td>INSERT, REVIEW, CLOSE, NOTE, UPDATE</td><td>STRIKES, APP_USERS, OFFICER_ACTIONS</td><td>the row changed</td><td>for example PENDING_REVIEW → CLOSED</td></tr>
+  </tbody></table></div>
+  <figure style="margin-top:22px"><img src="img/08_triggers.jpg" alt="Triggers firing in SQL Developer" loading="lazy"><figcaption>Triggers set the status, update airport totals, flag a high-risk airport, block a delete and fill the audit log.</figcaption></figure>
+</div></section>
+
+<!-- FINDINGS -->
+<section class="band" id="findings"><div class="in">
+  <h2>Three findings: when, where in the flight, and which animals</h2>
+  <p>Each chart comes from one view (<code>v_q1</code> to <code>v_q5</code> in <code>10_views.sql</code>), drawn in <code>notebook/analysis.ipynb</code>. A strike counts as damaging when its damage code is M, M?, S or D. Across all clean strikes, 5.7% are damaging.</p>
+
+  <div class="find">
+    <div>
+      <div class="big">4.7×</div>
+      <h3>Summer has the most strikes, but winter strikes do more damage</h3>
+      <p>August has 46,425 strikes against 9,884 in February, yet only 3.7% of August strikes are damaging. From November to March about 10% are. Fewer strikes in the cold months, but each one is riskier, likely because more of them are large birds such as geese.</p>
+      <p class="file">v_q2_month · Q2</p>
+    </div>
+    <div>
+      <h3 style="font-size:18px">Strikes per month, all years</h3>
+      <div class="cols" id="mcount"></div><div class="xl" id="mx1"></div>
+      <h3 style="font-size:18px;margin-top:18px">Share that caused damage (%)</h3>
+      <div class="cols" id="mrate" style="height:130px"></div><div class="xl" id="mx2"></div>
+    </div>
+  </div>
+
+  <div class="find">
+    <div>
+      <div class="big">14.2%</div>
+      <h3>The climb is the most dangerous phase</h3>
+      <p>Approach has the most strikes (92,245), but only 8.3% cause damage. During the climb 14.2% do: the engines are at full power and the aircraft is heavy with little room to recover.</p>
+      <p>By time of day, most strikes are in daylight (120,132), but dusk has the highest damage rate (10.4%).</p>
+      <p class="file">v_q4_phase, v_q2_time_of_day · Q4, Q2</p>
+    </div>
+    <div>
+      <h3 style="font-size:18px">Damage rate by flight phase (strikes in brackets)</h3>
+      <div class="bars" id="phase"></div>
+    </div>
+  </div>
+
+  <div class="find">
+    <div>
+      <div class="big">82%</div>
+      <h3>Size matters more than numbers</h3>
+      <p>White-tailed deer damage the aircraft in 82% of strikes and Canada geese in 45%. Small birds, the most common strikes, cause damage in under 2%. So officers should target deer, geese and vultures first.</p>
+      <div class="bars" id="size" style="margin-top:10px"></div>
+      <p class="file" style="margin-top:10px">v_q3_species_damage, v_q3_size_damage · Q3 (species with 500+ strikes)</p>
+    </div>
+    <div>
+      <h3 style="font-size:18px">Species most likely to cause damage</h3>
+      <div class="bars" id="species"></div>
+    </div>
+  </div>
+
+  <div class="find">
+    <div>
+      <div class="big">495</div>
+      <h3>Sacramento has the most damaging strikes</h3>
+      <p>Sacramento (KSMF) has 495 damaging strikes, almost twice Denver's 255, even though Denver reports 2.7 times as many strikes. More strikes does not mean more danger.</p>
+      <p class="file">v_q1_airport_damage · Q1</p>
+    </div>
+    <div>
+      <h3 style="font-size:18px">Top 10 airports by damaging strikes, 1990 to 2026</h3>
+      <div class="bars" id="airports"></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- PREDICTION -->
+<section class="band alt" id="predict"><div class="in">
+  <h2>Regression beats the moving average, so it makes the forecast</h2>
+  <p><code>pkg_predict</code> predicts strikes per month in two ways and tests both on the same 12 months, September 2025 to August 2026 (the last complete months). The one with the smaller average error wins.</p>
+  <div class="two">
+    <div>
+      <div class="bars" id="mae"></div>
+      <div class="scroll" style="margin-top:18px"><table><thead><tr><th>Method</th><th>How it works</th></tr></thead><tbody>
+        <tr><td>Seasonal moving average</td><td>Average of the same month in the 3 previous years</td></tr>
+        <tr><td><b>Regression</b></td><td>Straight trend line through the same month over the 10 previous years, with Oracle's <code>REGR_SLOPE</code> and <code>REGR_INTERCEPT</code></td></tr>
+      </tbody></table></div>
+      <div class="say"><b>Why regression wins</b>Strikes have grown almost every year. The trend line follows the growth; the average of past years always lags behind it.</div>
+      <p class="file">sql/11_pkg_predict.sql · predict_regression</p>
+      <div class="codewrap"><button class="copy" type="button">Copy</button><pre><code><span class="k">SELECT</span> REGR_SLOPE(cnt, yr), REGR_INTERCEPT(cnt, yr)
+<span class="k">INTO</span>   l_slope, l_intercept
+<span class="k">FROM</span>  (<span class="k">SELECT EXTRACT</span>(YEAR <span class="k">FROM</span> strike_date) yr, <span class="k">COUNT</span>(*) cnt
+       <span class="k">FROM</span>   strikes
+       <span class="k">WHERE</span>  <span class="k">EXTRACT</span>(MONTH <span class="k">FROM</span> strike_date) = l_mon
+       <span class="k">AND</span>    <span class="k">EXTRACT</span>(YEAR <span class="k">FROM</span> strike_date)
+              <span class="k">BETWEEN</span> l_year - 10 <span class="k">AND</span> l_year - 1
+       <span class="k">GROUP BY EXTRACT</span>(YEAR <span class="k">FROM</span> strike_date));
+<span class="c">-- prediction = l_intercept + l_slope * l_year</span></code></pre></div>
+    </div>
+    <div>
+      <h3 style="font-size:18px">Strikes per month, Sep 2021 to Aug 2026, and the forecast</h3>
+      <svg id="ts" width="100%" height="300" role="img" aria-label="Line chart of monthly strikes and the six-month forecast"></svg>
+      <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Month</th><th>Expected strikes</th></tr></thead><tbody id="fc"></tbody></table></div>
+      <p style="margin-top:12px">Months above 2,000 (<code>pkg_rules.c_forecast_alert</code>) create a <code>FORECAST_HIGH</code> row in <code>RISK_ALERTS</code>, telling officers to increase patrols.</p>
+    </div>
+  </div>
+</div></section>
+
+<!-- AI -->
+<section class="band dark" id="ai"><div class="in">
+  <h2>Ask your system: plain English in, an answer only from the views</h2>
+  <p><code>notebook/ask_your_system.ipynb</code> sends the question to a free local model (Ollama, <code>qwen2.5-coder:3b</code>). The model writes one SQL query, the query runs, and the model answers using only the rows that came back.</p>
+  <div class="card askbox" style="margin:18px 0 24px">
+    <h3>Ask it now (live on the laptop: http://127.0.0.1:5000)</h3>
+    <form id="askform" class="askrow">
+      <label for="askq" class="sr">Your question</label>
+      <input id="askq" type="text" placeholder="Type a question, e.g. Which airport has the most damaging strikes?" autocomplete="off">
+      <button type="submit" id="askbtn">Ask</button>
+    </form>
+    <div class="chips">
+      <button type="button">Which airport has the most damaging strikes?</button>
+      <button type="button">Which species has the highest damage rate?</button>
+      <button type="button">How many strikes are expected in September 2026?</button>
+      <button type="button">Which flight phase has the highest damage rate?</button>
+      <button type="button">What is the cheapest flight from Kigali to Dubai?</button>
+    </div>
+    <div id="askres" aria-live="polite"></div>
+    <p class="file" style="margin:10px 0 0">The box sends the question to <code>web_app/ask_web.py</code> (Flask), which runs the same <code>ask()</code> as the notebook. The notebook stays as a backup.</p>
+  </div>
+  <div class="pipe" style="margin-bottom:10px">
+    <div style="background:#123659"><b>Question</b><span style="color:#b8cde3">"Which airport has the most damaging strikes?"</span></div>
+    <div style="background:#123659" class="r"><b>1 Topic filter</b><span style="color:#b8cde3">off-topic questions never reach the model</span></div>
+    <div style="background:#123659"><b>Model writes SQL</b><span style="color:#b8cde3">knows only the 7 v_ai_ views</span></div>
+    <div style="background:#123659" class="r"><b>2 Python check</b><span style="color:#b8cde3">one SELECT on a v_ai_ view, no DELETE, DROP...</span></div>
+    <div style="background:#123659" class="r"><b>3 Oracle check</b><span style="color:#b8cde3">runs as AI_READER: SELECT on 7 views only</span></div>
+    <div style="background:#123659"><b>Answer</b><span style="color:#b8cde3">"KSMF, 495 damaging strikes"</span></div>
+  </div>
+  <div class="two" style="margin-top:20px">
+    <div>
+      <h3>The seven views the AI may read</h3>
+      <p><span class="tag">v_ai_airport_summary</span><span class="tag">v_ai_monthly_strikes</span><span class="tag">v_ai_species_summary</span><span class="tag">v_ai_phase_summary</span><span class="tag">v_ai_time_of_day</span><span class="tag">v_ai_predictions</span><span class="tag">v_ai_repair_costs</span></p>
+      <p>The views leave out tiny groups and "Unknown" values, so the AI cannot give a misleading answer. AI_READER cannot see users or raw strikes, and cannot change anything.</p>
+      <h3 style="margin-top:20px">Test the Python check</h3>
+      <label for="aiq">SQL the model might write</label>
+      <select id="aiq">
+        <option>SELECT airport_id, damaging_strikes FROM v_ai_airport_summary ORDER BY damaging_strikes DESC FETCH FIRST 1 ROWS ONLY</option>
+        <option>DELETE FROM strikes</option>
+        <option>SELECT * FROM app_users</option>
+        <option>SELECT * FROM wildlife.strikes</option>
+        <option>SELECT * FROM v_ai_airport_summary; DROP TABLE strikes</option>
+      </select>
+      <div class="out" id="aiout" style="margin-top:10px;min-height:60px" aria-live="polite"></div>
+      <p class="file" style="margin-top:8px">A simplified copy of <code>check_sql</code> in the notebook.</p>
+    </div>
+    <div class="gal" style="grid-template-columns:minmax(0,1fr)">
+      <figure><img src="img/12_ask_airport_species.jpg" alt="AI answering questions about airports and species" loading="lazy"><figcaption>Real answers: airports and species.</figcaption></figure>
+      <figure><img src="img/12_ask_off_topic.jpg" alt="AI refusing an off-topic question" loading="lazy"><figcaption>"What is the cheapest flight from Kigali to Dubai?" gets "I don't have data to answer that", never an invented answer.</figcaption></figure>
+    </div>
+  </div>
+  <figure style="margin-top:20px"><img src="img/12_ask_forecast_phase.jpg" alt="AI answering forecast and flight phase questions" loading="lazy"><figcaption>Forecast and flight phase questions answered from <code>v_ai_predictions</code> and <code>v_ai_phase_summary</code>.</figcaption></figure>
+</div></section>
+
+<!-- UI -->
+<section class="band" id="ui"><div class="in two">
+  <div>
+    <h2>The interface: one package, a menu for each role</h2>
+    <p><code>pkg_app</code> is a text interface inside SQL Developer (Option B). A user logs in once and sees a menu built from <code>ROLE_PERMISSIONS</code>, so each role sees only its own actions. Every command calls the packages above, so all the rules still apply. A refused action prints <code>*** NOT DONE: reason</code>.</p>
+    <div class="codewrap"><button class="copy" type="button">Copy</button><pre><code><span class="k">SET SERVEROUTPUT ON</span>
+<span class="k">EXEC</span> pkg_app.login(<span class="s">'reporter_ali'</span>);
+<span class="k">EXEC</span> pkg_app.report_strike(SYSDATE, <span class="s">'KDEN'</span>, <span class="s">'B-737-300'</span>,
+     <span class="s">'UNKBM'</span>, <span class="s">'Climb'</span>, 800, 150, <span class="s">'S'</span>);
+<span class="k">EXEC</span> pkg_app.login(<span class="s">'officer_grace'</span>);
+<span class="k">EXEC</span> pkg_app.my_queue;
+<span class="k">EXEC</span> pkg_app.review(2000003, <span class="s">'Goose remains removed, runway checked.'</span>);
+<span class="k">EXEC</span> pkg_app.login(<span class="s">'analyst_sam'</span>);
+<span class="k">EXEC</span> pkg_app.close_strike(2000003);
+<span class="k">EXEC</span> pkg_app.forecast;</code></pre></div>
+    <h3 style="margin-top:18px">Commands by role</h3>
+    <div class="scroll"><table class="stack"><thead><tr><th>Role</th><th>Commands</th></tr></thead><tbody>
+      <tr><td>Everyone</td><td><code>login</code>, <code>logout</code>, <code>menu</code></td></tr>
+      <tr><td>Reporter</td><td><code>report_strike</code>, <code>my_strikes</code></td></tr>
+      <tr><td>Wildlife Officer</td><td><code>my_queue</code>, <code>review</code>, <code>airport_risk</code>, and <code>pkg_briefing.preflight</code></td></tr>
+      <tr><td>Safety Analyst</td><td><code>close_strike</code>, <code>airport_risk</code>, <code>forecast</code>, and <code>pkg_briefing.preflight</code></td></tr>
+      <tr><td>Admin</td><td><code>add_user</code>, <code>set_user_status</code>, and <code>pkg_briefing.add_to_watchlist</code></td></tr>
+    </tbody></table></div>
+  </div>
+  <figure><img src="img/13_app_admin.jpg" alt="The admin menu in SQL Developer" loading="lazy"><figcaption>The admin's menu after <code>pkg_app.login('admin_yousif')</code>.</figcaption></figure>
+</div></section>
+
+<!-- EXTRAS -->
+<section class="band alt" id="extras"><div class="in">
+  <h2>Creative extras: a species watchlist and a pre-flight risk score</h2>
+  <div class="two">
+    <div>
+      <h3>Species watchlist</h3>
+      <p>The admin keeps a list of dangerous species in <code>SPECIES_WATCHLIST</code>. When anyone reports a watched species, trigger <code>trg_watchlist_alert</code> creates an alert in <code>RISK_ALERTS</code> straight away, before an officer even opens the queue.</p>
+      <h3 style="margin-top:20px">Pre-flight risk briefing</h3>
+      <p><code>pkg_briefing.preflight(airport, date)</code> gives an officer or analyst a score out of 100 from four parts. A HIGH briefing is saved as an alert. Sacramento in December scores 100 (HIGH); Denver in September scores 60 (MEDIUM): busy, but a low damage rate.</p>
+      <figure><img src="img/14_briefing.jpg" alt="Pre-flight briefing output for Sacramento" loading="lazy"><figcaption>The briefing for Sacramento.</figcaption></figure>
+    </div>
+    <div class="card">
+      <h3>Build a score</h3>
+      <p style="font-size:15px">The same four parts as <code>sql/14_creative.sql</code>. Pick values to see how the score is made.</p>
+      <form id="bf" onsubmit="return false">
+        <label for="b1">Busy month: this month's strikes against the airport's average month</label>
+        <select id="b1"><option value="30">1.5 times or more (+30)</option><option value="20">1 to 1.5 times (+20)</option><option value="10">quieter than average (+10)</option></select>
+        <label for="b2" style="margin-top:10px">Damage rate against the national 5.7%</label>
+        <select id="b2"><option value="30">1.5 times or more (+30)</option><option value="20">above national (+20)</option><option value="10">at or below (+10)</option></select>
+        <label for="b3" style="margin-top:10px">Share of large animals</label>
+        <select id="b3"><option value="30">10% or more (+30)</option><option value="20">5 to 10% (+20)</option><option value="10">under 5% (+10)</option></select>
+        <label class="check" style="margin-top:10px"><input type="checkbox" id="b4" checked> Airport is flagged HIGH_RISK (+10)</label>
+      </form>
+      <div class="meter"><i id="bm"></i></div>
+      <div style="font:700 34px/1 'Barlow Condensed'" id="bs"></div>
+      <p style="font-size:14px;color:var(--mute);margin-top:6px">HIGH at 70 or more, MEDIUM at 45 or more, otherwise LOW.</p>
+    </div>
+  </div>
+</div></section>
+
+<!-- PLSQL -->
+<section class="band" id="plsql"><div class="in">
+  <h2>PL/SQL features used, and where to find them</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Feature</th><th>Where</th></tr></thead><tbody id="feat"></tbody></table></div>
+  <h3 style="margin-top:26px">Files, in run order</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>File</th><th>What it does</th></tr></thead><tbody id="files"></tbody></table></div>
+</div></section>
+
+<!-- DEMO -->
+<section class="band dark" id="demo"><div class="in two">
+  <div>
+    <h2>Demo order, about 5 minutes</h2>
+    <p>Follow this page from top to bottom. Each step has one thing to show live in SQL Developer.</p>
+    <div class="say"><b>If asked to change code live</b>Know where each rule lives: limits in <code>pkg_rules</code>, checks in <code>pkg_strike</code>, access in <code>pkg_security</code>, automatic actions in the triggers. Change, run with F5, show the new behaviour.</div>
+  </div>
+  <ol class="steps" id="demosteps"></ol>
+</div></section>
+
+<footer class="band"><div class="in">
+  <p><b>Wildlife Strike Risk &amp; Incident Management System</b> · Yousif AbuAlgasim Ibrahim Bilal, ID 27260, Group E · INSY 8311, lecturer Elie Kayitare · December 2026</p>
+  <p>Data: FAA National Wildlife Strike Database, wildlife.faa.gov. Chart numbers are from the cleaned STRIKES table (313,068 rows).</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('en-US');
+const bars=(el,rows,max,lab)=>{$(el).innerHTML=rows.map(r=>`<div class="bar${r.hl?' hl':''}"><span>${r.n}</span><div class="t"><i style="width:${(100*r.v/max).toFixed(1)}%"></i></div><em>${lab(r)}</em></div>`).join('')};
+
+bars('rejbars',[{n:'UNKNOWN_AIRPORT (code ZZZZ)',v:49346,hl:1},{n:'DUPLICATE_ID',v:8},{n:'BAD_HEIGHT (over 30,000 ft)',v:1}],49346,r=>fmt(r.v));
+
+const erd=[
+ ['People and access',['ROLES|4 roles','APP_USERS|username, role, home airport, status','ROLE_PERMISSIONS|which role may do which action']],
+ ['Reference data',['AIRPORTS|name, state, total, risk flag','OPERATORS|airlines','AIRCRAFT_TYPES|','SPECIES|name, size class','FLIGHT_PHASES|','DAMAGE_LEVELS|N, M, M?, S, D and is_damaging','AIRCRAFT_PARTS|engine, windshield, nose...']],
+ ['Strikes and work',['STRIKES|the centre: 7 foreign keys','STRIKE_PARTS|one row per part hit','OFFICER_ACTIONS|what an officer did','RISK_ALERTS|HIGH_RISK, FORECAST_HIGH, watchlist','STRIKE_PREDICTIONS|both methods, per month','AUDIT_LOG|history, no foreign keys','SPECIES_WATCHLIST|dangerous species']],
+ ['Loader',['EXT_STRIKES|external table over the CSV','STG_STRIKES|staging, all text','LOAD_RUNS|one row per load','LOAD_REJECTS|bad rows and reason']]];
+$('erd').innerHTML=erd.map(([h,t],i)=>`<div class="card${i==2?' center':''}"><h3>${h}</h3><ul>${t.map(x=>{const[a,b]=x.split('|');return`<li>${a}${b?`<small>${b}</small>`:''}</li>`}).join('')}</ul></div>`).join('');
+
+const rules=[
+ ['R1','Only active users with the right role can act','pkg_security.check_access','-20001, -20002, -20003'],
+ ['R2','Airport, aircraft and species must exist; date not in the future','pkg_strike.submit_strike, loader (UNKNOWN_AIRPORT)','-20011 to -20014'],
+ ['R3','Height 0 to 30,000 ft, speed 0 to 500 kts','pkg_strike, loader (BAD_HEIGHT, BAD_SPEED), limits in pkg_rules','-20015, -20016'],
+ ['R4','A damaging strike must be reviewed before it is closed','trg_strike_status, pkg_strike.close_strike','-20022'],
+ ['R5','Strikes are never deleted; every change is logged','trg_block_strike_delete + 3 audit triggers','-20030'],
+ ['R6','An airport above 2,000 strikes is flagged HIGH_RISK','trg_airport_risk_flag + alert in RISK_ALERTS','alert']];
+$('ruletab').innerHTML=rules.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td><code>${r[2]}</code></td><td><code>${r[3]}</code></td></tr>`).join('');
+
+// rule tester
+const today=new Date(),pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+$('s_date').value=ymd(today);
+const runRules=()=>{
+  const maxh=+$('maxh').value,u=$('s_user').value,a=$('s_air').value,d=$('s_date').value,h=+$('s_h').value,sp=+$('s_sp').value,dm=$('s_dmg').value;
+  let L=[`<span>SQL&gt; EXEC pkg_app.report_strike(DATE '${d}', '${a}', ..., ${h}, ${sp}, '${dm}');</span>`],err=null;
+  if(u==='reporter_old')err='ORA-20001: Your account (reporter_old) is inactive. Contact the admin. (rule 1)';
+  else if(u==='officer_grace')err='ORA-20002: Role WILDLIFE_OFFICER cannot SUBMIT_STRIKE (rule 1).';
+  else if(a==='ZZZZ')err='ORA-20012: Airport ZZZZ is not a known airport (rule 2).';
+  else if(!d||d>ymd(today))err='ORA-20011: Strike date must be given and cannot be in the future (rule 2).';
+  else if(h<0||h>maxh)err=`ORA-20015: Height ${h} ft must be between 0 and ${maxh} (rule 3).`;
+  else if(sp<0||sp>500)err=`ORA-20016: Speed ${sp} kts must be between 0 and 500 (rule 3).`;
+  if(err)L.push(`<span class="bad">*** NOT DONE: ${err}</span>`,'Nothing was saved.');
+  else{const st=dm==='N'?'PENDING_REVIEW':'NEEDS_ANALYST_REVIEW';
+    L.push('<span class="ok">Strike 2000004 saved.</span>',`trg_strike_status      -> status = ${st}${dm!=='N'?' (rule 4)':''}`,`trg_airport_totals     -> ${a} strike total + 1`,'trg_audit_strikes      -> AUDIT_LOG: reporter_ali INSERT STRIKES 2000004');}
+  $('sout').innerHTML=L.join('\n');
+};
+['s_user','s_air','s_date','s_h','s_sp','s_dmg','maxh'].forEach(i=>$(i).addEventListener('input',runRules));
+runRules();
+
+const roles=[
+ ['Reporter','reporter_ali','Submit a strike, view own strikes',['SUBMIT_STRIKE','VIEW_OWN_STRIKES']],
+ ['Wildlife Officer','officer_grace · KDEN','Review strikes at own airport, record actions, see airport risk',['REVIEW_STRIKE','RECORD_ACTION','VIEW_AIRPORT_RISK']],
+ ['Safety Analyst','analyst_sam','Close damaging strikes, run reports and the forecast',['CLOSE_STRIKE','RUN_REPORTS','RUN_PREDICTION','VIEW_AIRPORT_RISK']],
+ ['Admin','admin_yousif','Add, activate and deactivate users, manage reference data, run the load',['MANAGE_USERS','MANAGE_REFERENCE','RUN_LOAD']]];
+$('roles-cards').innerHTML=roles.map(r=>`<div class="card"><h3>${r[0]}</h3><div class="who">${r[1]}</div><p style="font-size:15px">${r[2]}</p>${r[3].map(p=>`<span class="tag">${p}</span>`).join('')}</div>`).join('')+'';
+
+const trg=[
+ ['trg_strike_status','before insert','Sets PENDING_REVIEW or NEEDS_ANALYST_REVIEW (R4)'],
+ ['trg_airport_totals','after insert','Adds 1 to the airport strike total'],
+ ['trg_airport_risk_flag','before update of strike_count on AIRPORTS','Above 2,000 strikes: HIGH_RISK + alert (R6)'],
+ ['trg_block_strike_delete','before delete','Refuses with ORA-20030: never delete (R5)'],
+ ['trg_watchlist_alert','after insert','Alert for a watched species (creative)'],
+ ['trg_audit_strikes','after insert or update','History of strikes in AUDIT_LOG (R5)'],
+ ['trg_audit_users','after update of status or role','History of user changes'],
+ ['trg_audit_officer_actions','after insert','History of officer actions']];
+$('trgtab').innerHTML=trg.map(t=>`<tr><td><code>${t[0]}</code></td><td>${t[1]}</td><td>${t[2]}</td></tr>`).join('');
+
+// findings
+const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const mc=[10417,9884,14866,21960,30157,28015,43421,46425,40787,34929,20109,12098];
+const mr=[9.7,9.4,10.3,7.1,4.4,3.8,3.0,3.7,4.8,6.3,9.8,10.0];
+const cols=(el,vals,max,lab,hl)=>{$(el).innerHTML=vals.map((v,i)=>`<div class="${hl(i,v)?'hl':''}"><small>${lab(v)}</small><i style="height:${(85*v/max).toFixed(1)}%"></i></div>`).join('')};
+cols('mcount',mc,46425,v=>v>=1e4?Math.round(v/1000)+'k':(v/1000).toFixed(1)+'k',i=>i===7);
+cols('mrate',mr,10.3,v=>v,(i,v)=>v>=9);
+$('mx1').innerHTML=$('mx2').innerHTML=M.map(m=>`<span>${m}</span>`).join('');
+
+const ph=[['Climb',31708,14.2],['Descent',3130,13.6],['Approach',92245,8.3],['Take-off Run',36131,7.2],['Local',1530,5.9],['Landing Roll',40092,5.4],['Taxi',874,4.6],['Arrival',1298,4.1],['Departure',4392,3.0],['Parked',116,2.6]];
+bars('phase',ph.map(p=>({n:p[0],v:p[2],c:p[1],hl:p[0]==='Climb'})),14.2,r=>`${r.v}% (${fmt(r.c)})`);
+const sp=[['White-tailed deer',1405,81.8],['Canada goose',2249,44.7],['Turkey vulture',1230,41.5],['Unknown bird, large',3711,34.0],['Bald eagle',586,31.9],['Ducks',860,28.6],['Osprey',760,20.0],['Hawks',1693,17.2],['Mallard',1477,16.8],['Great blue heron',677,16.8]];
+bars('species',sp.map((s,i)=>({n:s[0],v:s[2],c:s[1],hl:i<2})),81.8,r=>`${r.v}% of ${fmt(r.c)}`);
+bars('size',[{n:'Large',v:30.3,c:20114,hl:1},{n:'Medium',v:11.3,c:63188},{n:'Small',v:1.7,c:194637}],30.3,r=>`${r.v}% of ${fmt(r.c)}`);
+const ap=[['KSMF Sacramento',495,4558],['KSLC Salt Lake City',382,4548],['KJFK New York JFK',338,6872],['KMCO Orlando',320,4450],['KDFW Dallas/Fort Worth',285,9254],["KORD Chicago O'Hare",273,7716],['KDEN Denver',255,12137],['KLGA LaGuardia',227,3850],['KEWR Newark',209,3360],['KPHL Philadelphia',207,3256]];
+bars('airports',ap.map((a,i)=>({n:a[0],v:a[1],c:a[2],hl:i===0})),495,r=>`${r.v} of ${fmt(r.c)}`);
+
+// prediction
+bars('mae',[{n:'Moving average',v:232.2},{n:'Regression (winner)',v:181.1,hl:1}],232.2,r=>`MAE ${r.v}`);
+const fc=[['Sep 2026',2510],['Oct 2026',2087],['Nov 2026',1178],['Dec 2026',697],['Jan 2027',587],['Feb 2027',558]];
+$('fc').innerHTML=fc.map(f=>`<tr><td>${f[0]}</td><td>${fmt(f[1])}${f[1]>2000?' <span class="tag" style="background:#ff5a1f;color:#fff">FORECAST_HIGH alert</span>':''}</td></tr>`).join('');
+const act=[1753,1523,828,578,355,399,691,1055,1358,1291,2095,2214,2094,1668,921,529,510,475,759,1185,1680,1420,2236,2488,2106,1916,1110,581,545,505,742,1227,1829,1741,2691,2614,2350,2094,1216,742,629,555,856,1516,2062,1893,2651,2747,2619,2065,1215,703,554,584,931,1560,2184,1991,3005,2988];
+const svg=$('ts');
+const draw=()=>{
+  const W=svg.clientWidth||600,H=300,l=44,r=12,t=14,b=30,n=act.length+fc.length,ymax=3200;
+  const x=i=>l+(W-l-r)*i/(n-1),y=v=>t+(H-t-b)*(1-v/ymax);
+  let s='';
+  [0,1000,2000,3000].forEach(v=>{s+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v?fmt(v):0}</text>`});
+  s+=`<line x1="${l}" x2="${W-r}" y1="${y(2000)}" y2="${y(2000)}" stroke="#ff5a1f" stroke-dasharray="5 4"/><text x="${l+4}" y="${y(2000)-5}" font-size="12" fill="#ff5a1f">alert line 2,000</text>`;
+  const ts=48;s+=`<rect x="${x(ts)}" y="${t}" width="${x(59)-x(ts)}" height="${H-t-b}" fill="var(--sky2)" opacity=".55"/><text x="${(x(ts)+x(59))/2}" y="${H-b-6}" text-anchor="middle" font-size="12" fill="var(--mute)">test year</text>`;
+  s+=`<polyline fill="none" stroke="var(--blue)" stroke-width="2" points="${act.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
+  s+=`<polyline fill="none" stroke="#ff5a1f" stroke-width="2.5" stroke-dasharray="6 4" points="${[[59,act[59]],...fc.map((f,i)=>[60+i,f[1]])].map(p=>x(p[0])+','+y(p[1])).join(' ')}"/>`;
+  fc.forEach((f,i)=>{s+=`<circle cx="${x(60+i)}" cy="${y(f[1])}" r="3.5" fill="#ff5a1f"/>`});
+  [[0,'Sep 2021'],[24,'Sep 2023'],[48,'Sep 2025'],[60,'Sep 2026']].forEach(([i,lb])=>{if(W<480&&i===24)return;s+=`<text x="${x(i)}" y="${H-8}" text-anchor="${i===60?'end':'middle'}" font-size="12" fill="var(--mute)">${lb}</text>`});
+  s+=`<text x="${x(61)}" y="${y(2510)-8}" text-anchor="end" font-size="12" font-weight="600" fill="#ff5a1f">forecast</text>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+};
+const tsObs=new ResizeObserver(draw);tsObs.observe(svg);
+
+// AI check
+const FORB=/\b(INSERT|UPDATE|DELETE|MERGE|DROP|ALTER|CREATE|GRANT|REVOKE|TRUNCATE|EXECUTE|EXEC|BEGIN|COMMIT|CALL)\b/i;
+const checkSql=q=>{
+  if(FORB.test(q))return['REFUSED','the query would change data'];
+  if(!/^\s*(SELECT|WITH)\b/i.test(q))return['REFUSED','it is not a SELECT query'];
+  const src=[...q.matchAll(/\b(?:FROM|JOIN)\s+([\w.]+)/gi)].map(m=>m[1].toLowerCase().replace(/^wildlife\./,''));
+  const bad=src.filter(s=>!s.startsWith('v_ai_'));
+  if(bad.length)return['REFUSED',`it reads ${bad.join(', ')}, which is not a v_ai_ view`];
+  return['OK','runs as AI_READER'];
+};
+const runAi=()=>{const q=$('aiq').value,[st,why]=checkSql(q);$('aiout').innerHTML=`${q.replace(/&/g,'&amp;').replace(/</g,'&lt;')}\n<span class="${st==='OK'?'ok':'bad'}">${st}: ${why}</span>`};
+$('aiq').addEventListener('change',runAi);runAi();
+
+// LIVE ask box: works only when the page is opened from ask_web.py (http://127.0.0.1:5000)
+const LIVE=location.port==='5000';
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+async function askLive(q){
+  q=q.trim(); if(!q) return;
+  const box=$('askres');
+  if(!LIVE){box.innerHTML='<div class="askans warn">Run <code>python web_app/ask_web.py</code> on the laptop and open http://127.0.0.1:5000 to ask live.</div>';return}
+  $('askbtn').disabled=true;
+  box.innerHTML='<div class="askans">Thinking... the AI writes SQL, Oracle runs it. The first question can take about a minute.</div>';
+  try{
+    const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});
+    const d=await r.json();
+    let h='<div class="asklab">Answer</div><div class="askans">'+esc(d.answer)+'</div>';
+    if(d.tries.length) h+='<div class="asklab">Self-correction</div>'+d.tries.map(t=>'<div class="warn">'+esc(t)+'</div>').join('');
+    if(d.sql) h+='<div class="asklab">SQL the AI wrote (checked, then run as AI_READER)</div><pre>'+esc(d.sql)+'</pre>';
+    if(d.table) h+='<div class="asklab">Rows from Oracle (first 10)</div><div class="tbl">'+d.table+'</div>';
+    box.innerHTML=h;
+  }catch(e){box.innerHTML='<div class="askans warn">No answer from ask_web.py. Is it still running in the terminal?</div>'}
+  $('askbtn').disabled=false;
+}
+$('askform').addEventListener('submit',e=>{e.preventDefault();askLive($('askq').value)});
+document.querySelectorAll('.chips button').forEach(b=>b.addEventListener('click',()=>{$('askq').value=b.textContent;askLive(b.textContent)}));
+
+// briefing
+const brief=()=>{const s=+$('b1').value+ +$('b2').value+ +$('b3').value+($('b4').checked?10:0);
+  const lv=s>=70?'HIGH':s>=45?'MEDIUM':'LOW';$('bm').style.width=s+'%';$('bs').textContent=`${s} / 100  ${lv}`};
+['b1','b2','b3','b4'].forEach(i=>$(i).addEventListener('input',brief));brief();
+
+const feat=[
+ ['Packages, procedures, functions','pkg_rules, pkg_ctl, pkg_load, pkg_security, pkg_strike, pkg_predict, pkg_app, pkg_briefing'],
+ ['BULK COLLECT with LIMIT + FORALL','pkg_load.run_load (06)'],
+ ['Cursors and cursor FOR loops','pkg_app.my_queue, airport_risk (13)'],
+ ['Associative arrays, %TYPE, %ROWTYPE','pkg_load record and table types (06)'],
+ ['RAISE_APPLICATION_ERROR, numbered errors','-20001 to -20030 across 07 and 08'],
+ ['Named exceptions, PRAGMA EXCEPTION_INIT','pkg_security (07); pkg_app turns errors into NOT DONE messages (13)'],
+ ['8 row-level triggers, BEFORE and AFTER','09_triggers.sql, 14_creative.sql'],
+ ['Sequences, views, an external table','strikes_seq, v_q and v_ai_ views, EXT_STRIKES'],
+ ['Analytic and regression functions','STATS_MODE, REGR_SLOPE, REGR_INTERCEPT (06, 11)']];
+$('feat').innerHTML=feat.map(f=>`<tr><td><b>${f[0]}</b></td><td>${f[1]}</td></tr>`).join('');
+const files=[
+ ['01_tables.sql','The tables with named constraints'],['02_external_table.sql','Directory WILDLIFE_DIR and EXT_STRIKES (part A as SYSTEM)'],['03_staging.sql','STG_STRIKES, LOAD_RUNS, LOAD_REJECTS'],['04_seed_reference.sql','Roles, damage levels, aircraft parts'],['05_pkg_rules.sql','pkg_rules limits and pkg_ctl switch'],['06_pkg_load.sql','Cleaning and loading with BULK COLLECT + FORALL'],['07_security.sql','ROLE_PERMISSIONS, test users, pkg_security'],['08_pkg_strike.sql','Submit, view, review, close'],['09_triggers.sql','7 triggers: 4 automatic + 3 audit'],['10_views.sql','v_strike_facts and v_q1 to v_q5'],['11_pkg_predict.sql','Two methods, compared, then the forecast'],['12_ai_views.sql, 12b, 12c','AI_READER and 7 v_ai_ views (12c = repair costs)'],['13_pkg_app.sql','The user interface'],['14_creative.sql, 14b','Watchlist trigger + pre-flight briefing'],['15_demo_script.sql','Every demo command in order'],['notebook/analysis.ipynb','Charts and findings'],['notebook/ask_your_system.ipynb','Ask your system (AI), notebook backup'],['web_app/ask_web.py','Serves this website at 127.0.0.1:5000 and answers the live Ask box (Flask)']];
+$('files').innerHTML=files.map(f=>`<tr><td><code>${f[0]}</code></td><td>${f[1]}</td></tr>`).join('');
+const demo=['Problem, data and the 5 questions','Branch and Git history (never main, no pull request)','Tables and constraints (17 + 4 loader)','Load report: 313,068 loaded, 49,355 rejected','Break a rule on purpose (height, future date)','Inactive user and wrong role are refused','Triggers firing, then the AUDIT_LOG history','Three findings with charts','Prediction: regression wins, MAE 181.1','Ask your system live at 127.0.0.1:5000, including an off-topic question','pkg_app menus for the four roles','Watchlist alert and pre-flight briefing','Live change in pkg_rules if asked'];
+$('demosteps').innerHTML=demo.map(d=>`<li><span>${d}</span></li>`).join('');
+
+document.addEventListener('click',e=>{const b=e.target.closest('.copy');if(!b)return;const c=b.parentElement.querySelector('pre').innerText;
+  navigator.clipboard.writeText(c).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}).catch(()=>{b.textContent='Select and copy';});});
+}
+</script>
+</body>
+</html>

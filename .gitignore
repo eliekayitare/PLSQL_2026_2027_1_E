@@ -1,0 +1,11 @@
+# Python environments and editor settings: never push these
+.venv/
+.venv312/
+venv/
+.idea/
+__pycache__/
+.ipynb_checkpoints/
+# The FAA data file is too big for GitHub (98 MB); download it from wildlife.faa.gov
+*.csv
+*.accdb
+*.zip
