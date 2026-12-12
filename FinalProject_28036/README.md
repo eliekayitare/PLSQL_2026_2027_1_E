@@ -182,3 +182,8 @@ The [final report](docs/28036_isimbi_ghislaine_Final_Project_Report.pdf) include
 **Top hashtags by combined likes and retweets**
 
 ![Top five hashtags ranked by likes and retweets](analysis/top_hashtags.png)
+
+`THE FOLLOWING IS THE LINK TO THE PROJECT DEMO`
+
+https://docs.google.com/videos/d/16n_GdzBZuEQPADSFhuu97tjq8qsZrIbCI8p1RGP0taw/play?usp=sharing
+
