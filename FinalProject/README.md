@@ -123,3 +123,20 @@ The notebook connects as `ai_reader`, which can only SELECT from the `v_ai_` vie
 
 ## Report
 See `29083_keza_kendra_report.pdf`.
+
+## Menu (Option B interface)
+
+In SQL Developer, as youth_jobs:
+
+1. Open `menu/login.sql`, press F5 and type a username.
+2. Open `menu/menu.sql`, press F5 and choose an option (0-9).
+
+Each option calls one `pkg_youth` procedure. Every action first runs `pkg_access.check_access`, which checks that the user exists, is ACTIVE and that their role is allowed. Only the admin can reload the data (`pkg_youth.reload_data`).
+
+| Username | Role |
+|---|---|
+| admin_eric | ADMIN |
+| officer_gasabo | DISTRICT_OFFICER |
+| analyst_grace | POLICY_ANALYST |
+| seeker_diane | JOB_SEEKER |
+| officer_musanze | DISTRICT_OFFICER (INACTIVE, blocked) |
