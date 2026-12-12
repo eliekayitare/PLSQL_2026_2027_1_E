@@ -6,6 +6,7 @@ CREATE OR REPLACE PROCEDURE PR_SUBMIT_CLAIM (
 )
 AS
     v_count NUMBER;
+    
 BEGIN
     IF p_claim_details IS NULL
        OR LENGTH(TRIM(p_claim_details)) = 0 THEN
