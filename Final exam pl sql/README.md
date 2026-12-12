@@ -48,6 +48,10 @@ The full report is in `report.pdf`.
 
 ## 5. Screenshots
 
+**ER diagram**
+
+![ER diagram](screenshots/00_er_diagram.png)
+
 **Load report**
 
 ![Load report](screenshots/01_load_report.png)
