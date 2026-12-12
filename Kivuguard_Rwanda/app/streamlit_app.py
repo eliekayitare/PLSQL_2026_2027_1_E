@@ -15,6 +15,7 @@ from operations import (
     enforcement_operations,
     emergency_management
 )
+from chatbot import render_chatbot
 
 st.set_page_config(
     page_title="KivuGuard Rwanda",
@@ -126,6 +127,8 @@ def dashboard():
             logout()
 
     pages[page]()
+
+    render_chatbot()
 
 if st.session_state.authenticated:
     dashboard()
