@@ -3,9 +3,9 @@
 
 **Student:** Himbazwe Emerance
 **Student ID:** 28769
-**Course:** Programming Languages / Oracle PL/SQL
+**Course:** PL/SQL
 **Database:** Oracle Database
-**Project Type:** Database-Driven Application with AI Integration
+
 
 ---
 
