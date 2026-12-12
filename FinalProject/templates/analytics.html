@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% set active_nav = 'analytics' %}
+{% block title %}Analytics · Smart Lost Luggage{% endblock %}
+{% block heading %}Claims analytics{% endblock %}
+{% block content %}
+<section class="page-intro"><div><span class="eyebrow">HISTORICAL CLAIMS DATA</span><h2>Patterns across the network</h2><p>Explore the prepared analysis charts and verified findings from the project dataset.</p></div><span class="page-pill">8 charts</span></section>
+<div class="insight-grid">
+  <article class="insight-card"><span class="insight-label">AIRPORT CONCENTRATION</span><strong>LAX · 9,437</strong><p>JFK follows with 9,107 claims. The top 10 airports account for 35% of the recorded claims.</p></article>
+  <article class="insight-card"><span class="insight-label">LONG-TERM TREND</span><strong>−68% by 2015</strong><p>Claims peaked at 26,844 in 2004 and fell to 8,498 in 2015.</p></article>
+  <article class="insight-card"><span class="insight-label">CLAIM OUTCOMES</span><strong>55% denied</strong><p>Of 169,795 decided claims, 55% were denied. Known-value paid share was 16.6%.</p></article>
+  <article class="insight-card"><span class="insight-label">ITEM CATEGORY</span><strong>4.3%–66.9% paid</strong><p>For items with at least 500 decided claims and known amounts, paid share ranges from Jewelry - Costume to Baby - Strollers.</p></article>
+  <article class="insight-card"><span class="insight-label">AIRLINE COMPARISON</span><strong>10.5%–25.4% paid</strong><p>Among airlines with at least 1,000 decided claims and known amounts, Jet Blue is lowest and America West highest.</p></article>
+  <article class="insight-card"><span class="insight-label">SEASONAL PATTERN</span><strong>January busiest</strong><p>January averages about 1,424 claims; December averages 1,094. Sundays have the most incidents (30,038).</p></article>
+</div>
+<div class="section-heading chart-heading"><div><span class="eyebrow">EXPLORATION</span><h2>Analytics charts</h2><p>Charts are existing project outputs; viewing them does not refresh database statistics.</p></div></div>
+<section class="chart-grid" aria-label="Analytics charts">
+  {% for title, filename in charts %}<article class="chart-card"><div class="chart-title"><div><span class="chart-kicker">SLLPAS ANALYSIS</span><h3>{{ title }}</h3></div><span class="chart-arrow" aria-hidden="true">↗</span></div><a class="chart-open" href="{{ url_for('static', filename='charts/' + filename) }}" target="_blank" rel="noopener"><img src="{{ url_for('static', filename='charts/' + filename) }}" alt="{{ title }} chart" loading="lazy"><span>Open chart in a new tab</span></a></article>{% endfor %}
+</section>
+<section class="notice-panel"><div><span class="notice-icon">i</span><div><strong>Data interpretation</strong><p>Claims with no recorded amount remain in claim counts but are excluded from money calculations. The existing findings report says this applies to 22% of claims. Figures above are reported in <code>output/findings.md</code>.</p></div></div></section>
+{% endblock %}

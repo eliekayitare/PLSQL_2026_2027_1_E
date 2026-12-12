@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% set active_nav = 'claims' %}
+{% block title %}Claims · Smart Lost Luggage{% endblock %}
+{% block heading %}{{ 'My claims' if role == 'PASSENGER' else 'Claims management' }}{% endblock %}
+{% block content %}
+<section class="page-intro"><div><span class="eyebrow">{{ role }} WORKSPACE</span><h2>{{ 'Track your luggage claims' if role == 'PASSENGER' else ('Assigned investigation queue' if role == 'OFFICER' else 'Claims operations') }}</h2><p>{{ 'Only claims connected to your passenger account are listed here.' if role == 'PASSENGER' else ('The database filters this list to claims assigned to your officer account.' if role == 'OFFICER' else 'Records and available actions are governed by your role and the Oracle claims package.') }}</p></div><span class="page-pill">{{ claims|length }} shown</span></section>
+
+{% if role == 'PASSENGER' %}
+<section class="data-panel form-panel"><div class="section-heading"><div><span class="eyebrow">NEW REQUEST</span><h2>Submit a luggage claim</h2><p>Provide the airport, incident date and amount. Business rules are validated by PKG_CLAIMS.</p></div></div>
+  <form method="post" class="claim-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-grid"><div><label for="airport_code">Airport code</label><input id="airport_code" name="airport_code" maxlength="4" pattern="[A-Za-z]{3,4}" placeholder="e.g. LAX" autocomplete="off" required></div>
+    <div><label for="incident_date">Incident date</label><input id="incident_date" name="incident_date" type="date" max="{{ today }}" required></div>
+    <div><label for="amount">Claim amount (USD)</label><div class="input-prefix"><span>$</span><input id="amount" name="amount" type="number" min="0.01" max="50000" step="0.01" placeholder="0.00" required></div></div></div>
+    <button class="button button-primary" type="submit">Submit claim <span aria-hidden="true">→</span></button>
+  </form>
+</section>
+{% elif role == 'OFFICER' %}
+<section class="notice-panel"><div><span class="notice-icon">i</span><div><strong>Assignment and ownership are enforced in Oracle</strong><p>You can only act on cases assigned to your authenticated account. PKG_CLAIMS checks the assignment again when each action is submitted.</p></div></div></section>
+{% elif role in ['MANAGER','ADMIN'] %}
+<section class="notice-panel"><div><span class="notice-icon">i</span><div><strong>Actions remain subject to database business rules</strong><p>Approval limits, assignment eligibility and closed-claim restrictions are enforced by PKG_CLAIMS and its triggers.</p></div></div></section>
+{% endif %}
+
+<section class="data-panel"><div class="section-heading"><div><span class="eyebrow">ORACLE CLAIM RECORDS</span><h2>{{ 'Your claims' if role == 'PASSENGER' else ('Assigned claims' if role == 'OFFICER' else 'Recent claims') }}</h2></div></div>
+{% if claims %}<div class="table-scroll"><table class="data-table claims-table"><thead><tr><th>Reference</th><th>Received</th><th>Airport</th><th>Claimed</th><th>Paid</th><th>Status</th>{% if role != 'PASSENGER' %}<th>Authorized actions</th>{% endif %}</tr></thead><tbody>
+{% for c in claims %}<tr><td><strong class="reference">{{ c[0] }}</strong><small class="cell-subtext">Claim ID {{ c[6] }}</small></td><td>{{ c[1].strftime('%d %b %Y') if c[1] else '—' }}</td><td><span class="airport-tag">{{ c[2] }}</span></td><td>{{ '${:,.2f}'.format(c[3]) if c[3] is not none else '—' }}</td><td>{{ '${:,.2f}'.format(c[4]) if c[4] is not none else '—' }}</td><td><span class="status-badge status-{{ c[5]|lower|replace(' ', '-') }}">{{ c[5] }}</span></td>
+{% if role != 'PASSENGER' %}<td class="action-cell">
+{% if c[5] in ['Approved','Settled','Denied','Canceled','Insufficient information'] %}
+  {% if role == 'ADMIN' %}<details class="action-menu"><summary>Reopen claim</summary><div class="action-stack"><form method="post" action="{{ url_for('reopen_claim', claim_id=c[6]) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Reopen reason<input name="reason" maxlength="400" placeholder="Required reason" required></label><button class="button button-warning" type="submit">Reopen claim</button></form></div></details>{% else %}<span class="cell-subtext">Closed · no action available</span>{% endif %}
+{% else %}<details class="action-menu"><summary>Choose action</summary><div class="action-stack">
+{% if role == 'OFFICER' %}<form method="post" action="{{ url_for('decide_claim', claim_id=c[6]) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Decision<select name="decision"><option value="APPROVE">Approve</option><option value="DENY">Deny</option><option value="SETTLE">Settle</option></select></label><label>Settlement amount<input name="amount" type="number" min="0" step="0.01" placeholder="Required for settle"></label><label>Reason<input name="reason" maxlength="400" placeholder="Optional note"></label><button class="button button-primary" type="submit">Record decision</button></form>
+<form method="post" action="{{ url_for('add_claim_note', claim_id=c[6]) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Investigation note<input name="note" maxlength="400" placeholder="Internal note" required></label><button class="button button-secondary" type="submit">Add note</button></form>{% endif %}
+{% if role == 'MANAGER' %}<form method="post" action="{{ url_for('approve_large', claim_id=c[6]) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Approved amount<input name="amount" type="number" min="0" step="0.01" placeholder="Amount" required></label><label>Reason<input name="reason" maxlength="400" placeholder="Reason"></label><button class="button button-primary" type="submit">Approve payout</button></form>{% endif %}
+{% if role in ['ADMIN','MANAGER'] %}<form method="post" action="{{ url_for('assign_claim', claim_id=c[6]) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Officer user ID<input name="officer_id" type="number" min="1" placeholder="Assigned officer ID" required></label><button class="button button-secondary" type="submit">Assign claim</button></form>{% endif %}
+</div></details>{% endif %}</td>{% endif %}</tr>{% endfor %}
+</tbody></table></div>
+{% else %}<div class="empty-state"><span class="empty-icon">▤</span><h3>{{ 'No claims submitted yet' if role == 'PASSENGER' else ('No claims assigned' if role == 'OFFICER' else 'No claims found') }}</h3><p>{{ 'Your submitted claims will appear here with their current status.' if role == 'PASSENGER' else 'This role-filtered list currently has no records to display.' }}</p></div>{% endif %}
+</section>
+{% endblock %}

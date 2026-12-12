@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10253f">
+  <title>{% block title %}Smart Lost Luggage{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <a class="brand" href="{{ url_for('home') }}">
+        <span class="brand-mark" aria-hidden="true">✈</span>
+        <span><strong>SkyTrack</strong><small>Lost luggage system</small></span>
+      </a>
+      <div class="nav-caption">WORKSPACE</div>
+      <nav class="side-nav">
+        <a class="nav-link {{ 'active' if active_nav == 'dashboard' else '' }}" href="{{ url_for('home') }}"><span aria-hidden="true">⌂</span> Dashboard</a>
+        <a class="nav-link {{ 'active' if active_nav == 'claims' else '' }}" href="{{ url_for('claims') }}"><span aria-hidden="true">▤</span> {{ 'My claims' if current_user.role == 'PASSENGER' else 'Claims' }}</a>
+        {% if current_user.role in ['ADMIN','MANAGER','OFFICER'] %}
+        <a class="nav-link {{ 'active' if active_nav == 'analytics' else '' }}" href="{{ url_for('analytics') }}"><span aria-hidden="true">▥</span> Analytics</a>
+        <a class="nav-link {{ 'active' if active_nav == 'predictions' else '' }}" href="{{ url_for('predictions') }}"><span aria-hidden="true">⌁</span> Predictions</a>
+        {% endif %}
+        <a class="nav-link {{ 'active' if active_nav == 'assistant' else '' }}" href="{{ url_for('assistant') }}"><span aria-hidden="true">✳</span> AI assistant</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="account-chip"><span class="avatar" aria-hidden="true">{{ current_user.full_name[:1]|upper }}</span><span class="account-meta"><strong>{{ current_user.full_name }}</strong><small>{{ current_user.role|title }}</small></span></div>
+        <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="signout-button" type="submit">Sign out</button></form>
+        <p class="environment-label"><span></span> Secure application session</p>
+      </div>
+    </aside>
+    <main class="main-panel">
+      <header class="topbar">
+        <div class="topbar-title"><span class="eyebrow">SMART LOST LUGGAGE SYSTEM</span><h1>{% block heading %}Dashboard{% endblock %}</h1></div>
+        <div class="topbar-user"><span class="status-dot"></span><span>{{ current_user.role|title }} workspace</span></div>
+        <form class="mobile-signout" method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" aria-label="Sign out">↗</button></form>
+      </header>
+      <div class="content-wrap">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}<div class="flash {{ category }}" role="status">{{ message }}</div>{% endfor %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+        <footer class="page-footer"><span>Smart Lost Luggage System</span><span>INSY 8311 · Oracle-backed workflow</span></footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

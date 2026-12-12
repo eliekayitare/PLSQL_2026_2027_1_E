@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% set active_nav = 'assistant' %}
+{% block title %}AI assistant · Smart Lost Luggage{% endblock %}
+{% block heading %}Claims assistant{% endblock %}
+{% block content %}
+<section class="page-intro"><div><span class="eyebrow">ORACLE-GROUNDED ANSWERS</span><h2>Ask about the claims data</h2><p>Verified figures come from approved read-only Oracle queries. Ollama may add a short explanation after the database answer.</p></div><span class="page-pill ai-pill">Oracle-backed</span></section>
+<div class="assistant-layout">
+  <section class="data-panel chat-panel"><div class="chat-header"><span class="assistant-avatar" aria-hidden="true">✳</span><div><strong>SkyTrack assistant</strong><small>Oracle data · verified responses</small></div><span class="online-label"><i></i> Online</span></div>
+    {% if result %}<article class="chat-message user-message"><span class="message-avatar">{{ current_user.full_name[:1]|upper }}</span><div><small>You</small><p>{{ question }}</p></div></article>
+      <article class="chat-message bot-message"><span class="assistant-avatar" aria-hidden="true">✳</span><div><small>Verified answer</small><p class="verified-answer">{{ result.answer }}</p>{% if result.explanation %}<div class="explanation-box"><strong>AI explanation</strong><p>{{ result.explanation }}</p></div>{% endif %}</div></article>
+    {% else %}<div class="chat-empty"><span class="assistant-orbit" aria-hidden="true">✳</span><h3>How can I help with your claims data?</h3><p>Choose a suggested question or write your own. Unsupported questions won’t trigger arbitrary database queries.</p></div>{% endif %}
+    {% if error %}<div class="flash error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" class="chat-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label class="visually-hidden" for="question">Ask a question about claims</label><textarea id="question" name="question" maxlength="1000" placeholder="Ask about 2015 claims, airports or prediction accuracy…" required>{{ question }}</textarea><button class="button button-primary" type="submit">Ask <span aria-hidden="true">↑</span></button></form>
+  </section>
+  <aside class="data-panel prompt-panel"><span class="eyebrow">SUGGESTED QUESTIONS</span><h3>Try asking</h3>
+    {% for prompt in ['How many claims were recorded in 2015?', 'Which airport had the most claims in 2015?', 'Which prediction method has the lower average error?'] %}<form method="post" class="prompt-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="question" value="{{ prompt }}"><button class="prompt-button" type="submit"><span aria-hidden="true">↗</span>{{ prompt }}</button></form>{% endfor %}
+    <div class="privacy-note"><strong>Data safeguards</strong><p>Questions map to approved query types. The model does not receive database credentials or execute SQL.</p></div>
+  </aside>
+</div>
+{% endblock %}
