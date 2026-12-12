@@ -41,8 +41,9 @@ Python dependencies are listed in `requirements.txt`. It requires NumPy 2.2 or n
 |   |-- 04_gemini_view_assistant.py
 |   `-- 05_charts_findings.ipynb
 |-- report/
+|   |-- EICV7_Final_Project_Report.md
+|   |-- EICV7_poverty_classifier_report.md
 |   |-- cleaning_decisions.md
-|   `-- EICV7_poverty_classifier_report.md
 |-- screenshots/
 |-- sql/
 |   |-- 01_tables.sql
@@ -50,12 +51,15 @@ Python dependencies are listed in `requirements.txt`. It requires NumPy 2.2 or n
 |   |-- 03_load_package.sql
 |   |-- 04_security_rules.sql
 |   |-- 05_views_reports.sql
-|   `-- sql/sql/06_prediction.sql
+|   `-- 06_prediction.sql
 |-- sql files/
 |   |-- 01_create_poverty_classifier.sql
 |   |-- 02_poverty_analysis.sql
 |   |-- 03_schedule_linear_cost.sql
 |   `-- 04_create_analysis_view.sql
+|-- init.sql
+|-- program1.sql
+|-- PKG_LOAD_recovered.sql
 |-- transform.py
 |-- requirements.txt
 |-- README.md
@@ -103,6 +107,72 @@ Other implemented PL/SQL objects include:
 
 These are source definitions. Consult Oracle compilation output and the target schema before treating them as deployed or valid in a particular database.
 
+## SQL scripts and execution order
+
+The project does not include SQL to create the `EICV7` Oracle schema itself. Run the data and normalized-schema scripts as `EICV7` in `XEPDB1`; `transform.py` writes into whichever schema is set in `ORACLE_USER`. The scripts use unqualified table names, so the connection schema must be the one that owns the matching raw and normalized tables. Use an authorized DBA/SYSTEM connection only for the separate `AI_READER` account steps below.
+
+### Workflow A: raw CSV, poverty classifier, and Gemini view
+
+This workflow does not require the normalized tables in `sql/01_tables.sql`.
+
+1. From the project root, inspect the CSVs without an Oracle connection:
+
+   ```powershell
+   python transform.py --inspect
+   ```
+
+2. Load the four CSVs as `EICV7`. Set the environment variables for the target `XEPDB1` service before running `python transform.py`. The loader creates the raw `EICV7_*` tables and `EICV7_LOAD_AUDIT`.
+3. As `EICV7` in `XEPDB1`, run `sql files/01_create_poverty_classifier.sql`. This creates or replaces `EICV7_CLASSIFY_POVERTY`. It is needed by the analysis examples and normalized loader.
+4. Run `sql files/02_poverty_analysis.sql` as `EICV7`. It contains read-only `SELECT` examples; it requires `EICV7_POVERTY` and the classifier function.
+5. After raw loading, run `sql files/04_create_analysis_view.sql` as `EICV7`. It creates or replaces `EICV7_ANALYSIS_V` over `EICV7_POVERTY`; this is the only approved view used by Notebook 04.
+6. To provision the assistant account in a new environment, connect as SYSTEM/DBA to `XEPDB1` and check whether `AI_READER` exists before creating it:
+
+   ```sql
+   SELECT USERNAME FROM DBA_USERS WHERE USERNAME = 'AI_READER';
+   ```
+
+   Create the account only if absent, entering its password locally in SQL Developer. Do not save an actual password in this README, a SQL file, or source control. Grant only the session privilege:
+
+   ```sql
+   GRANT CREATE SESSION TO AI_READER;
+   ```
+
+   Then connect as the view owner, `EICV7`, and grant access to that view only:
+
+   ```sql
+   GRANT SELECT ON EICV7.EICV7_ANALYSIS_V TO AI_READER;
+   ```
+
+   Do not grant `CONNECT`, `RESOURCE`, `DBA`, or unnecessary system/object privileges. `CREATE SESSION` is required for login; the view grant is the assistant's data access.
+7. In the project-root `.env`, set `ORACLE_USER=ai_reader`, the Oracle DSN/password locally, and `GEMINI_API_KEY` locally. Notebook 04 reads `.env`, checks that the connected user is `AI_READER`, and queries the owner-qualified `EICV7.EICV7_ANALYSIS_V`. Never put actual passwords or API keys in the notebook or README. The repository `.gitignore` excludes `.env`.
+
+### Workflow B: normalized tables, PL/SQL, reports, and prediction
+
+The normalized workflow depends on the raw source tables. For a **new combined EICV7 schema**, follow this order so that `sql/01_tables.sql` runs before any raw tables are created. Raw-only use does not require these normalized tables. For an existing project schema, inspect the objects created by this script before proceeding: it has no existence guards, and the project provides no upgrade or migration script. Do not execute it blindly just because normalized objects are missing.
+
+1. As `EICV7`, run `sql/01_tables.sql` once in the new schema. It creates the normalized tables, application role/user tables, audit/reject, prediction, and alert tables. It has no existence guards and is not an upgrade script.
+2. Run `sql/02_lookup_data.sql` after the tables are created. It inserts and commits the lookup rows; run it once only.
+3. Complete Workflow A steps 1–3. The raw CSVs are loaded by the project's root-level Python script, `transform.py` (run as `EICV7` with `ORACLE_DSN`, `ORACLE_USER`, and `ORACLE_PASSWORD` set; see Installation step 2). This is not a SQL load script. Workflow A step 4 is an optional read-only analysis. Step 5 creates the separate Gemini view and can be run after the raw load.
+4. Compile `sql/03_load_package.sql` after the normalized tables/lookups, raw tables, and classifier function exist. This defines `PKG_LOAD`; it does not call the loaders automatically.
+5. Run `sql/04_security_rules.sql` after the tables and classifier exist. It merges the sample application roles/users and creates `PKG_RULES`, `PKG_SECURITY`, `PKG_HOUSEHOLD`, and validation/audit/alert triggers.
+6. Only when the normalized data should be loaded, call `PKG_LOAD.RUN_ALL` as `EICV7`. It reads `EICV7_POVERTY`, `EICV7_HOUSEHOLD`, and `EICV7_PERSON`, uses the lookup tables, writes normalized rows/rejects, and commits each loader. `PKG_LOAD.LOAD_SERVICES` reads water and lighting fields from `EICV7_HOUSEHOLD`; it does not load the separate `EICV7_SERVICES` extract.
+7. After normalized data is loaded, compile `sql/05_views_reports.sql`. It creates the five `V_Q*` analysis views and `PKG_REPORT`; it defines reports but does not save or print view results by itself. The package procedures check `PKG_SECURITY` access and print with `DBMS_OUTPUT`.
+8. If prediction objects are required, compile `sql/06_prediction.sql` after `PKG_SECURITY`, the normalized tables/data, and raw `EICV7_PERSON` are available. It creates prediction feature/evaluation views and `PKG_PREDICTION`; it does not run the prediction procedures automatically. `SELECT * FROM V_PREDICTION_EVAL` reads the evaluation view. `PKG_PREDICTION.RUN_PREDICTIONS` deletes and rebuilds saved predictions, while `RAISE_RISK_ALERTS` inserts alerts; call them only when those data changes are intended.
+
+### Optional, destructive, and diagnostic SQL
+
+- **Do not rerun casually:** `sql/01_tables.sql` attempts to create its tables again; `sql/02_lookup_data.sql` inserts duplicate lookup rows if repeated.
+- **Raw reload:** `transform.py --replace` drops existing staging/destination tables before rebuilding them. Use it only when replacement is intended.
+- **Normalized reload:** `PKG_LOAD.CLEAR_LOADED_DATA` deletes normalized household, poverty, person, service, prediction, alert, and reject rows (but not the raw tables or lookups). It commits. Do not call it as routine setup. `PKG_LOAD.RUN_ALL` also commits as it loads; do not repeat it over already-loaded data without planning for duplicate keys.
+- **Prediction writes:** `PKG_PREDICTION.RUN_PREDICTIONS` replaces saved predictions; `RAISE_RISK_ALERTS` adds records. These are separate from the read-only `V_PREDICTION_EVAL` query.
+- **Other root SQL files:** `init.sql` only lists the current schema's tables. `program1.sql` lists tables and previews rows from `EICV7_HOUSEHOLD`. `PKG_LOAD_recovered.sql` contains a repeated `PKG_LOAD` package body; use `sql/03_load_package.sql` as the canonical source and do not run the recovered copy as part of setup.
+
+Use SQL Developer's **Run Script** action for scripts containing PL/SQL blocks, `/` terminators, or `SHOW ERRORS`. The project files define objects and sample operations; they do not prove that every object is currently compiled or that every query result has been captured.
+
+### Optional scheduler and linear-cost workflow
+
+`sql files/03_schedule_linear_cost.sql` is separate from the prediction workflow. As `EICV7` in `XEPDB1`, it creates the cost log table if missing, creates or replaces `EICV7_COMPUTE_LINEAR_COST`, runs the procedure immediately (appending a log row), then creates `EICV7_LR_COST_10MIN` or changes its interval and enables it. It requires `CREATE PROCEDURE`, `CREATE TABLE`, and `CREATE JOB`. `EICV7_LR_COST_10MIN` is currently disabled. **Do not run this script**: rerunning it can enable the recurring job.
+
 ## Poverty analysis and report views
 
 `sql/05_views_reports.sql` defines five views:
@@ -121,7 +191,7 @@ The Gemini notebook uses `EICV7_ANALYSIS_V`, created by `sql files/04_create_ana
 
 ## Prediction methods and evaluation
 
-`sql/sql/sql/06_prediction.sql` defines household features, a deterministic training/test split using `ORA_HASH`, two prediction methods, an all-non-poor baseline, and `V_PREDICTION_EVAL`:
+`sql/06_prediction.sql` defines household features, a deterministic training/test split using `ORA_HASH`, two prediction methods, an all-non-poor baseline, and `V_PREDICTION_EVAL`:
 
 - **RULE_SCORE:** adds one point for each of no clean water, no grid electricity, household size of at least six, and household-head education at primary level or below; a score of at least three predicts poor.
 - **SEGMENT_RATE:** calculates poverty rates for combinations of household-size band, area, water, electricity, and education using the training portion, then compares a segment rate with the overall training rate.
@@ -160,51 +230,41 @@ python -m venv .venv
 
 ### 2. Inspect and load the CSVs
 
-`transform.py` reads Oracle connection details from process environment variables; it does not load the `.env` file. Set them in the PowerShell session before running the loader:
+`transform.py` reads Oracle connection details from process environment variables; it does not load the `.env` file. Run inspection first; it does not require Oracle:
 
 ```powershell
-$env:ORACLE_DSN = "host:1521/service"
-$env:ORACLE_USER = "your_schema"
-$env:ORACLE_PASSWORD = "your_password"
 .\.venv\Scripts\python.exe transform.py --inspect
 ```
 
-Review the inspection output. To load the files into a schema where the destination tables do not already exist:
+Review the inspection output. To load the files as `EICV7` in `XEPDB1`, set the connection variables locally in PowerShell, then run the loader:
 
 ```powershell
+$env:ORACLE_DSN = "host:1521/XEPDB1"
+$env:ORACLE_USER = "EICV7"
+$env:ORACLE_PASSWORD = "your_oracle_password"
 .\.venv\Scripts\python.exe transform.py
 ```
 
-Do not use `--replace` unless replacing existing raw tables is intended. Keep credentials out of scripts and source control.
+The password above is a placeholder; enter the real value only in your local shell. Do not use `--replace` unless replacing existing raw tables is intended. Keep credentials out of scripts and source control.
 
 ### 3. Configure and run notebook 04
 
 The notebook loads the following values from a project-root `.env` file (or the process environment):
 
 ```text
-ORACLE_DSN=host:1521/service
-ORACLE_USER=your_schema
-ORACLE_PASSWORD=your_password
+ORACLE_DSN=host:1521/XEPDB1
+ORACLE_USER=ai_reader
+ORACLE_PASSWORD=your_oracle_password
 GEMINI_API_KEY=your_gemini_api_key
 ```
 
-Optionally set `GEMINI_MODEL` and `GEMINI_SEND_AGGREGATES`. The repository's `.gitignore` excludes `.env`; do not commit credentials. Before using notebook 04, create or confirm `EICV7_ANALYSIS_V` by running `sql files/04_create_analysis_view.sql` as a schema with access to `EICV7_POVERTY`.
+These are placeholder values, not real credentials. Set the Oracle password and Gemini API key only in your ignored project-root `.env` file; never paste actual values into this README or notebook. The repository's `.gitignore` excludes `.env`. Before running Notebook 04, complete Workflow A above: create `EICV7_ANALYSIS_V` as `EICV7`, and provision `AI_READER` with only `CREATE SESSION` and `SELECT` on that view. Optionally set `GEMINI_MODEL` and `GEMINI_SEND_AGGREGATES`.
 
 In VS Code, open the notebook, select the project `.venv` Python interpreter as the kernel, and run cells from top to bottom. Enter a question in the text area and click **Ask**. Run the final connection-closing cell only after finishing with the assistant.
 
-### 4. Set up the normalized schema (only for a new schema)
+### 4. Set up the normalized schema
 
-The normalized path is separate from the notebook view. For a new, empty Oracle schema, the source dependencies are:
-
-1. Load the raw CSV tables as described above.
-2. Run `sql files/01_create_poverty_classifier.sql`.
-3. Run `sql/01_tables.sql`, then run `sql/02_lookup_data.sql` once.
-4. Compile `sql/03_load_package.sql`.
-5. If normalized tables need loading, call `PKG_LOAD.RUN_ALL` only after confirming the raw source tables, lookup mappings, and destination schema are ready. The package commits rows; do not rerun it against already-loaded data without planning for duplicates.
-6. Run `sql/04_security_rules.sql`, then `sql/05_views_reports.sql`.
-7. Run `sql/sql/sql/06_prediction.sql` if prediction objects are required.
-
-Use SQL Developer's **Run Script** action for scripts containing PL/SQL blocks, `/` terminators, or `SHOW ERRORS`. Do not run `sql/01_tables.sql` on an existing schema: it creates tables and is explicitly intended for a new empty schema. `sql/02_lookup_data.sql` is intended to run once.
+Follow **Workflow B: normalized tables, PL/SQL, reports, and prediction** in the SQL execution order section. It depends on the raw source tables, and `sql/01_tables.sql` is for a new schema only. When both workflows share a fresh schema, create the normalized tables and lookups before loading raw CSVs. Do not rerun table creation or lookup inserts in an existing schema.
 
 ## Limitations and responsible interpretation
 

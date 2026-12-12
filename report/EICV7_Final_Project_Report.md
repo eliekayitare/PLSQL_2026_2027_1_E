@@ -2,18 +2,18 @@
 
 ## Final Project Report
 
-**Report date:** 9 December 2026  
+**Report date:** 10 December 2026
 **Project focus:** EICV7 household data loading, Oracle analysis, prediction prototypes, and an aggregate Gemini assistant.
 
-> **Evidence note:** This report describes the implementation found in the repository and reports only results that could be verified from the supplied CSVs or existing screenshots. The report-view, prediction-evaluation, object-status, and normalized-table-count screenshots described as collected were not present in the project's `screenshots/` directory when this report was prepared. No Oracle query or Gemini request was run to fill that gap.
+> **Evidence note:** The local CSV inspection and poverty-classifier recomputation can be reproduced from the supplied files. Saved Notebook 04 output shows the `AI_READER` connection in `XEPDB1` and approved-view discovery. The project owner also reports a successful view-count query and Gemini test. The screenshots do not document the five reporting views, prediction evaluation, or database object checks. Notebook 05 uses hard-coded chart values without source calculations, so those figures cannot be independently verified from the notebook.
 
 ## Executive summary
 
-The project combines a Python CSV loader, Oracle SQL and PL/SQL, Jupyter notebooks, and a Gemini-powered assistant for aggregate questions about EICV7. It contains a raw-table workflow and a separate normalized-table workflow. The assistant uses a restricted view over the raw household poverty table; the normalized schema supports data validation, role-checked reports, and prediction prototypes.
+The project combines a Python CSV loader, Oracle SQL and PL/SQL, Jupyter notebooks, and a Gemini-powered assistant for aggregate questions about EICV7. It has separate raw-table and normalized-table workflows. The assistant is designed to query a restricted view over the raw household poverty table; the normalized schema supports data validation, role-checked reports, and prediction prototypes.
 
 The local CSV inspection confirmed four extracts with 15,054 household-poverty rows, 15,054 household-characteristics rows, 62,110 person rows, and 225,810 service-access rows. A separate read-only recomputation from the poverty CSV reproduced the threshold-classifier summary and found no disagreement with the project's stated category mapping. That is an in-file consistency check, not out-of-sample predictive accuracy and not authoritative confirmation of the official value labels.
 
-The repository defines five unweighted SQL report views and a prediction evaluation view that calculates accuracy, precision, and recall. Their current query results were not available in the screenshot folder, so this report does not claim values for them. The chart notebook contains hard-coded values without traceable data provenance; its charts are not treated as verified findings.
+The repository defines five unweighted SQL report views and a prediction evaluation view that calculates accuracy, precision, and recall. No saved query results are available for those views or the evaluation. The report records the chart findings as supplied sample results, but their hard-coded values cannot be independently checked against the data or SQL outputs.
 
 ## 1. Introduction and background
 
@@ -101,9 +101,9 @@ Four CSV extracts
                                                         `--> prediction views and PKG_PREDICTION
 ```
 
-The raw ingestion path creates `EICV7_POVERTY`, `EICV7_HOUSEHOLD`, `EICV7_PERSON`, `EICV7_SERVICES`, and `EICV7_LOAD_AUDIT`. Notebook 04 uses `EICV7_ANALYSIS_V`, a restricted view created by [04_create_analysis_view.sql](<../sql files/04_create_analysis_view.sql>) over `EICV7_POVERTY`.
+The raw ingestion path creates `EICV7_POVERTY`, `EICV7_HOUSEHOLD`, `EICV7_PERSON`, `EICV7_SERVICES`, and `EICV7_LOAD_AUDIT`. Notebook 04 uses `EICV7_ANALYSIS_V`, a restricted view created by [04_create_analysis_view.sql](<../sql files/04_create_analysis_view.sql>) over `EICV7_POVERTY`. The view returns `PROVINCE`, `UR`, `AE`, `MEMBER`, `WEIGHT`, and `POVERTY` for recorded poverty codes 1, 2, and 3. It omits household and cluster identifiers, district, source-row identifiers, consumption values, and poverty thresholds.
 
-The normalized schema in [01_tables.sql](../sql/01_tables.sql) defines location and category lookup tables; `HOUSEHOLD_CLEAN`, `HOUSEHOLD_POVERTY_CLEAN`, `PERSON_CLEAN`, and `HOUSEHOLD_SERVICE`; and application users/roles, audit, reject, prediction, and alert tables. [02_lookup_data.sql](../sql/02_lookup_data.sql) supplies province, district, area, education, water, and electricity lookup rows.
+The normalized schema in [01_tables.sql](../sql/01_tables.sql) defines location and category lookup tables; `HOUSEHOLD_CLEAN`, `HOUSEHOLD_POVERTY_CLEAN`, `PERSON_CLEAN`, and `HOUSEHOLD_SERVICE`; and application-user, application-role, audit, reject, prediction, and alert tables. The `APP_USER` and `APP_ROLE` tables are application records, not Oracle login accounts. [02_lookup_data.sql](../sql/02_lookup_data.sql) supplies province, district, area, education, water, and electricity lookup rows.
 
 The two paths are not interchangeable. In particular, `PKG_LOAD.load_services` reads the `s5cq3` and `s5cq16` fields from `EICV7_HOUSEHOLD` to populate one normalized service row per household. The separate 225,810-row `EICV7_SERVICES` raw extract is not read by that package procedure. This distinction should be reflected in any final architecture diagram.
 
@@ -128,7 +128,7 @@ The two paths are not interchangeable. In particular, `PKG_LOAD.load_services` r
 
 ### 7.3 Prediction objects and optional scheduled baseline
 
-[06_prediction.sql](../sql/sql/sql/06_prediction.sql) defines feature and prediction views, `V_PREDICTION_EVAL`, and `PKG_PREDICTION`. The package can store predictions and raise a limited number of risk alerts after access checks.
+[06_prediction.sql](../sql/06_prediction.sql) defines feature and prediction views, `V_PREDICTION_EVAL`, and `PKG_PREDICTION`. The package can store predictions and raise a limited number of risk alerts after access checks.
 
 [03_schedule_linear_cost.sql](<../sql files/03_schedule_linear_cost.sql>) defines a separate one-feature linear baseline using `AE` and a binary poor flag. It logs MSE and contains code that runs the procedure and creates or enables a recurring ten-minute scheduler job. It is distinct from the two methods evaluated by `V_PREDICTION_EVAL`; the scheduler script should not be run merely to collect report evidence.
 
@@ -155,19 +155,19 @@ The threshold rule matched the stated recorded-code mapping for all 15,054 local
 2. `V_Q2_SERVICES_BY_AREA`: clean-water and grid-electricity percentages by area.
 3. `V_Q3_EDUCATION_HEAD_POVERTY`: poverty percentage by household-head education.
 4. `V_Q4_SIZE_POVERTY`: poverty percentage by household size.
-5. `V_Q5_WATER_POVERTY`: poverty percentage by drinking-water source.
+5. `V_Q5_WATER_POVERTY`: poverty percentage by drinking-water source and clean-water classification.
 
-These views use unweighted counts and averages. The weighted classifier shares above are a separate analysis and must not be presented as outputs from these views. The repository's `screenshots/` directory did not contain result captures for these five views when this report was prepared; consequently, no view-specific figures or substantive comparisons are claimed here.
+These views use unweighted counts and averages. The weighted classifier shares above are a separate analysis and must not be presented as outputs from these views. The SQL files define the views but do not save their result sets. No result capture for these five views was found in `screenshots/`, so their actual rates and comparisons cannot be verified or reported here.
 
 ## 9. Prediction methods and evaluation
 
-The prediction source uses household size, area type, water cleanliness, grid electricity, and household-head education. It assigns a deterministic train/test group using `MOD(ORA_HASH(household_id), 5)`. The split is household-key-based but is not cluster-held-out.
+The prediction source uses household size, area type, water cleanliness, grid electricity, and household-head education. It assigns rows to `TEST` when `MOD(ORA_HASH(household_id), 5) = 0` and to `TRAIN` otherwise. This is a deterministic household-key split, not a cluster-held-out split.
 
 - **RULE_SCORE:** assigns one point for each of no clean water, no grid electricity, household size of at least six, and household-head education at primary level or below. A score of at least three predicts poor.
 - **SEGMENT_RATE:** estimates poverty rates for training-set segments defined by household-size band, area, water, electricity, and education; it compares each segment rate with the overall training rate.
 - **BASELINE_NONE_POOR:** predicts no test household as poor.
 
-`V_PREDICTION_EVAL` is defined to calculate test-household count, accuracy, precision, and recall for the methods and baseline. No output screenshot or saved metric table was present in the project evidence folder at report time. Therefore, this report gives **no accuracy, precision, or recall values** and does not claim that one method outperformed another. The SQL evaluation is unweighted and does not calculate cluster-aware uncertainty.
+`V_PREDICTION_EVAL` calculates test-household count, accuracy, precision, and recall for the methods and baseline. These are metrics for a deterministic test partition within the available data, not evidence of performance on a new survey or future sample. No output screenshot or saved metric table was found. Therefore, this report gives **no accuracy, precision, or recall values** and does not claim that one method outperformed another. The SQL evaluation is unweighted and does not calculate cluster-aware uncertainty.
 
 To complete this section, attach the actual `V_PREDICTION_EVAL` output, record the run date and schema, verify the target-code mapping, and discuss the fixed split and lack of cluster-aware evaluation.
 
@@ -179,20 +179,41 @@ The notebook:
 
 - Connects to Oracle and checks/reconnects the connection before a question is processed.
 - Uses Gemini to draft a structured query plan; Python validates the plan and builds aggregate, parameterized SQL.
-- Restricts queries to `EICV7_ANALYSIS_V` and allows only the configured aggregate and filter operations.
-- Suppresses grouped results with fewer than five rows and maps known province codes to names.
+- Restricts queries to `EICV7_ANALYSIS_V`, permits only configured aggregate and filter operations, and builds SQL with bound filter values.
+- Rejects statements other than `SELECT`, limits results to at most 50 rows, and suppresses grouped results with fewer than five rows.
+- Maps known province codes to names.
 - Uses Gemini Interactions with `store=False`; temporary HTTP 429/500/502/503/504 responses are retried up to three attempts with increasing waits. HTTP 401 and 404 are not retried.
 - Keeps the Oracle table visible if temporary Gemini retries are exhausted. Aggregate results are sent to Gemini by default; `GEMINI_SEND_AGGREGATES=false` keeps them local and disables the explanation request.
 
-The approved view excludes household, person, cluster, and source-row identifiers, as well as consumption amounts and thresholds. This and the small-group suppression reduce disclosure risk but are not a guarantee of anonymity. Notebook 04 contains saved execution metadata and widget output, but the currently available screenshots do not document a completed live Ask response.
+The approved view excludes household, person, cluster, and source-row identifiers, as well as consumption amounts and thresholds. This and the small-group suppression reduce disclosure risk but are not a guarantee of anonymity.
+
+The notebook configuration requires `ORACLE_USER=ai_reader` from `.env`, checks that the connected Oracle user is `AI_READER`, and queries the owner-qualified view `EICV7.EICV7_ANALYSIS_V`. The project owner reports that `AI_READER` was created in `XEPDB1` through the `SYSTEM` connection and granted `CREATE SESSION` and `SELECT` on this view. The owner also reports successfully connecting as `AI_READER`, receiving a count of 15,054 from `SELECT COUNT(*) FROM EICV7.EICV7_ANALYSIS_V`, and testing the Gemini assistant successfully. Saved Notebook 04 output independently shows the connected user as `AI_READER` in `XEPDB1` and discovers the approved view. These are the reported grants; no broad role grant was reported, and no separate grant-audit output is saved in the project. Passwords and API keys remain in `.env` and are not included here.
 
 The workspace also contains [04_gemini_view_assistant.py](../notebooks/04_gemini_view_assistant.py), which lacks the notebook's current widget, reconnection, and retry flow. The `.ipynb` is the documented assistant implementation.
 
 ## 11. Charts and visualizations
 
-[Notebook 05](../notebooks/05_charts_findings.ipynb) contains three charts: district poverty rates, clean-water/grid-electricity access, and poverty rate by household-head education. The notebook defines their values as literal Python lists. It does not load or derive those values from the supplied CSVs or Oracle, and no provenance for the values is included.
+[Notebook 05](../notebooks/05_charts_findings.ipynb) contains charts for district poverty rates, clean-water and electricity access, and poverty by household-head education. The chart cells use hard-coded Python lists; they do not calculate the values from the supplied CSVs or execute the reporting views. The notebook contains no source calculations, denominators, or query output, so the values below cannot be independently verified from project evidence.
 
-The plots are therefore treated as illustrative, not as verified project findings. Before using them in a presentation, trace every plotted value to its source and method, including denominators, weights, category labels, and date. Otherwise, label them clearly as examples and do not draw conclusions from them.
+The findings below reproduce the supplied chart values and are presented as reported, unweighted sample results—not as verified outputs from the SQL views or as nationally representative estimates.
+
+### Three Main Findings
+
+**Finding 1: Poverty levels differ across districts**
+
+The displayed chart lists Nyamagabe at 43.6% and Gisagara at 39.9% as its two highest district values. This suggests differences among the displayed rates, but the hard-coded values do not allow the district rates or ranking to be independently checked.
+
+**Finding 2: Rural households have less access to basic services**
+
+The chart values show higher access in urban areas than rural areas for both services. Clean-water access is listed as 97.2% in urban areas and 86.2% in rural areas. Electricity access is listed as 83.4% in urban areas and 35.7% in rural areas. The displayed electricity gap is larger, but the underlying calculations are not included.
+
+**Finding 3: Education level is related to household poverty**
+
+The chart lists a poverty rate of 34.8% for households whose heads had no schooling and 26.9% for those whose heads had primary education. It lists 5.3% for upper secondary and 0% for tertiary education. These displayed values suggest an association, but they do not show that education alone causes poverty. The chart's education categories should be checked against the lookup data before publication.
+
+**Limitation**
+
+These findings are based on the available sample results and are unweighted. Therefore, they should not be presented as nationally representative poverty estimates. The results describe relationships in the analysed data and do not prove cause and effect.
 
 ## 12. Testing and validation evidence
 
@@ -200,6 +221,7 @@ The plots are therefore treated as illustrative, not as verified project finding
 
 - **CSV inspection:** `transform.py --inspect` completed locally without Oracle access and reported the four row/column counts in Section 5.
 - **Classifier recomputation:** A separate read-only calculation from the local poverty CSV reproduced the category counts and weighted shares in Section 8, with zero disagreements under the project's code mapping.
+- **AI_READER connection:** Saved output in Notebook 04 identifies `AI_READER` in `XEPDB1` and shows approved-view discovery. The project owner reports a successful count of 15,054 from the approved view and a successful Gemini assistant test.
 - **Oracle loader screenshot:** [Screenshot 2026-12-08 201309.png](<../screenshots/Screenshot 2026-12-08 201309.png>) displays `PKG_LOAD.clear_loaded_data` followed by `PKG_LOAD.run_all`. It shows 15,054 rows read/loaded with zero rejects for household, poverty, and services; for persons it shows 62,110 read, 62,109 loaded, and one `BAD_AGE` rejection. It ends with “PL/SQL procedure successfully completed.”
 
 The screenshot is evidence of that historical run only. It also shows that `clear_loaded_data` was called before loading, so it documents a destructive clear-and-reload sequence, not a safe read-only query. It does not prove the current database state.
@@ -210,11 +232,9 @@ The screenshot is evidence of that historical run only. It also shows that `clea
 
 [Screenshot 2026-12-08 151934.png](<../screenshots/Screenshot 2026-12-08 151934.png>) shows a household load and count output but has a truncated error indicator at the bottom, so it is not treated as complete success evidence.
 
-At report time, `screenshots/` contained no saved output for the five report views, `V_PREDICTION_EVAL`, object compilation status/errors, or normalized-table counts. Although those queries were prepared for manual execution, no corresponding result images were available to verify or quote. No database or Gemini query was run while preparing this report.
+The screenshots directory contains two images. [Screenshot 2026-12-08 151934.png](<../screenshots/Screenshot 2026-12-08 151934.png>) shows a household load and count, but has a truncated error indicator. [Screenshot 2026-12-08 201309.png](<../screenshots/Screenshot 2026-12-08 201309.png>) documents the historical normalized load described above. Neither image shows results for the five analysis views, `V_PREDICTION_EVAL`, or database object/error checks. The Notebook 04 output shows the `AI_READER` connection and view discovery, but the count result and Gemini response are not saved as screenshots or notebook result outputs; those two successes are reported by the project owner.
 
-Earlier development notes record two Ask-button questions and simulated Gemini retry/fallback cases. Those notes are not persisted as result screenshots or automated test artifacts in this project, so they should not substitute for current, sanitized evidence in the final submission.
-
-No dedicated automated test suite was found in the inspected project structure.
+No dedicated automated test suite is tracked in the project. This report correction did not execute database commands or Gemini requests.
 
 ## 13. Limitations and challenges
 
@@ -222,27 +242,28 @@ No dedicated automated test suite was found in the inspected project structure.
 2. **Survey design:** The five report views are unweighted. Population-representative inference requires the correct weights and survey design; the assistant view does not expose cluster or strata variables for design-based uncertainty.
 3. **Separate data paths:** Raw ingestion, normalized package loading, and the assistant view are distinct. The normalized service loader uses household-file columns rather than the separate raw service-access table.
 4. **Prediction evidence:** Metrics are defined in SQL but no result values were available. The split is not cluster-held-out, and no weighted metrics or uncertainty estimates are defined.
-5. **Chart provenance:** Notebook 05 hard-codes chart values, so those plots cannot substantiate empirical conclusions without source tracing.
+5. **Chart provenance and categories:** Notebook 05 hard-codes chart values without source calculations. Its chart lists “Nursery” but omits “ECD”, while the lookup data defines ECD and Nursery as separate categories. Confirm the category mapping and source calculations before treating the education rates as verified.
 6. **External service dependency:** Gemini explanations depend on API availability, model access, and credentials; the retry fallback preserves query results but not an explanation.
 7. **Repository consistency:** The standalone Python copy of Notebook 04 does not match the current notebook behavior. An additional root-level `PKG_LOAD_recovered.sql` contains a repeated package body; use `sql/03_load_package.sql` as the package source unless the extra copy is reconciled.
 8. **Database state:** Source files and historical screenshots do not establish the current deployment status or current table counts.
 
 ## 14. Conclusion and recommendations
 
-The repository contains an implemented workflow for structural CSV ingestion, normalized Oracle loading, threshold-based poverty classification, descriptive reporting, proxy prediction, and aggregate Gemini-assisted querying. The local household file supports a reproducible threshold-classifier consistency summary. A historical SQL Developer screenshot records a successful `PKG_LOAD.run_all` session, including one rejected person record for `BAD_AGE`.
+The repository contains code for structural CSV ingestion, normalized Oracle loading, threshold-based poverty classification, descriptive reporting, proxy prediction, and aggregate Gemini-assisted querying. Local inspection confirms the CSV row counts, and a reproducible check confirms the threshold-classifier consistency summary. A historical SQL Developer screenshot records a `PKG_LOAD.run_all` session, including one rejected person record for `BAD_AGE`.
 
-The evidence does not yet support substantive claims about district or service disparities from the five report views, comparative prediction performance, or the hard-coded chart values. Those should remain unreported until outputs and provenance are attached. The system should be described as exploratory; it should not be presented as a causal model or household eligibility tool.
+Section 11 records three unweighted chart findings, but their values and category mapping cannot be independently verified without source calculations or query results. They are not nationally representative estimates and do not establish cause and effect. The five reporting-view results and comparative prediction metrics remain unavailable. `AI_READER` provisioning and testing are reported complete, and the saved notebook output confirms its connection. The system should be described as exploratory, not as a causal model or household-eligibility tool.
 
 ### Recommendations before submission
 
 1. Add the actual screenshots or exported results for all five reporting views, `V_PREDICTION_EVAL`, object status/errors, and normalized-table counts.
 2. Capture current object-status results from the EICV7 schema; distinguish current compilation status from the historical loader screenshot.
 3. Verify and cite the official poverty-category code labels and poverty methodology.
-4. Trace the Notebook 05 values to data and calculations, or label the charts as illustrative.
+4. Trace the Notebook 05 values to data and calculations, confirm the education-category mapping, and record the weighting method.
 5. Explain the raw-versus-normalized data paths and the separate services extract in the architecture diagram.
 6. Record the Oracle, Python, package, and Gemini model versions used for the final evidence capture.
 7. Preserve sanitized screenshots and SQL outputs without credentials, household identifiers, or person identifiers.
 8. Review staged and untracked repository changes before committing the submission, and do not run `clear_loaded_data` or the recurring scheduler script merely to refresh evidence.
+9. Keep a sanitized grant-audit result and evidence of the approved-view count and Gemini notebook test if these are required for submission; exclude passwords and API keys.
 
 ## References to project implementation
 
@@ -256,7 +277,7 @@ The evidence does not yet support substantive claims about district or service d
 - [PKG_LOAD source](../sql/03_load_package.sql)
 - [Security rules and triggers](../sql/04_security_rules.sql)
 - [Reporting views and package](../sql/05_views_reports.sql)
-- [Prediction views and package](../sql/sql/sql/06_prediction.sql)
+- [Prediction views and package](../sql/06_prediction.sql)
 - [Gemini analysis view](<../sql files/04_create_analysis_view.sql>)
 - [Notebook 04](../notebooks/04_gemini_view_assistant.ipynb)
 - [Notebook 05](../notebooks/05_charts_findings.ipynb)
