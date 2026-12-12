@@ -92,7 +92,7 @@ select r.code_module || '-' || r.code_presentation as course, count(a.id_assessm
     sum(case when s.is_late = 'Y' then 1 else 0 end) as late, round(avg(s.score), 1)  as avg_score
 from registration r
 join assessments a on a.code_module = r.code_module
- and a.code_presentation = r.code_presentation and a.weight > 0 and a.assessment_type = 'IMA' and a.due_date < cp_today
+ and a.code_presentation = r.code_presentation and a.weight > 0 and a.assessment_type = 'TMA' and a.due_date < cp_today
 left join submissions s on s.registration_id = r.registration_id
   and s.id_assessment = a.id_assessment and s.submitted_date <= cp_today
 where r.id_student = cp_id
