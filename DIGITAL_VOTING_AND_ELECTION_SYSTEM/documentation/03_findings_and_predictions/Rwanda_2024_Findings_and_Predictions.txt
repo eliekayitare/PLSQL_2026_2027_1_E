@@ -1,0 +1,149 @@
+RWANDA 2024 ELECTION FINDINGS AND PREDICTIONS
+
+Project: DIGITAL VOTING AND ELECTION SYSTEM 
+
+Student: Umuhoza Chanisse 
+ 
+Student ID: 27769 
+ 
+Academic Year: 2026-2027
+
+ 1. Introduction
+
+This document presents the main findings obtained from analyzing Rwanda's 2024 presidential and parliamentary election data loaded into the 
+Digital Voting and Election System.
+
+The analysis uses stored historical election results and turnout information to produce summaries, calculate percentages, and identify 
+patterns in the available dataset.
+
+ 2. Presidential Election Findings
+
+The presidential election dataset contains three candidates.
+
+ Candidate            Votes                  Percentage 
+
+ Paul Kagame          8,822,794              99.18% 
+
+ Frank Habineza       44,479                 0.50% 
+
+ Philippe Mpayimana   28,466                 0.32% 
+
+  Total               8,895,739              100% 
+
+
+
+Finding 1: Paul Kagame received the largest number of votes in the presidential results represented in the dataset, with 8,822,794 votes (99.18%).
+
+ 3. Parliamentary Election Findings
+
+The parliamentary dataset contains seven reported options.
+
+ Party or option             Votes             Percentage         Seats represented 
+
+
+ FPR-Inkotanyi coalition     6,126,433         68.83%              37 
+
+ Liberal Party               770,896           8.66%               5
+
+ PSD                         767,143           8.62%               5 
+
+ PDI                         410,513           4.61%               2 
+
+ DGPR                        405,893           4.56%               2 
+
+ PS Imberakuri               401,524           4.51%               2 
+
+ Janvier Nsengiyumva (Independent)  19,051     0.21%               0 
+
+Finding 2: FPR-Inkotanyi received 6,126,433 votes, representing 68.83% of the parliamentary votes shown in the dataset. 
+The dataset represents 37 of the 53 directly elected seats.
+
+ 4. Voter Turnout Findings
+
+The project calculated voter turnout using the registered voter and votes-cast figures.
+
+- Registered voters: 9,071,157
+
+- Votes cast: 8,907,876
+
+- Calculated turnout: approximately 98.20%
+
+Turnout calculation:
+
+Turnout = (Votes Cast / Registered Voters) × 100
+
+Turnout = (8,907,876 / 9,071,157) × 100
+
+Turnout ≈ 98.20%
+
+Finding 3: The calculated voter turnout in the loaded dataset was approximately 98.20%.
+
+ 5. Invalid Votes
+
+The project reports the following invalid vote figures from the Rwanda National Electoral Commission (NEC) data:
+
+- Presidential election: 12,137 invalid votes.
+
+- Parliamentary election: 6,423 invalid votes.
+
+These figures are presented separately because they relate to different election contests.
+
+ 6. Main Analytical Observations
+
+The analysis identifies the following observations:
+
+1. The presidential results in the dataset show a large difference between the votes received by the leading candidate and the other candidates.
+
+2. The parliamentary dataset shows FPR-Inkotanyi with the largest reported vote share.
+
+3. The calculated voter turnout is approximately 98.20%.
+
+4. Invalid votes are recorded separately for the presidential and parliamentary elections.
+
+5. The results demonstrate how a structured database can support election reporting and statistical analysis.
+
+ 7. Predictions and Future Analytical Considerations
+
+Historical election results can help identify patterns, but they cannot independently establish the outcome of a future election.
+
+The following are future analytical considerations for this project:
+
+- If comparable election data is collected over multiple election years, turnout trends can be calculated and compared.
+
+- Additional district-level data could help identify geographical differences in voter participation.
+
+- More historical records could support statistical models for exploring possible turnout scenarios.
+
+- Consistent data collection and validation could improve the reliability of future election analysis.
+
+- Future analysis should consider changes in voter registration, electoral participation, reporting coverage, and election rules.
+
+Prediction limitation: This project does not claim to predict future candidates, parties, vote shares, or election winners. Reliable election 
+forecasting would require additional historical data, appropriate statistical methods, and clearly stated assumptions.
+
+ 8. Data Limitations
+
+The findings depend on the records loaded into the project database.
+
+- The presidential valid-vote total represents six reporting areas in the dataset.
+
+- The parliamentary dataset contains seven reported options.
+
+- The parliamentary seat figure represents 37 of the 53 directly elected seats in the dataset.
+
+- Historical figures should be interpreted according to the coverage and definitions of their original sources.
+
+- The project does not treat its sample voting records as actual Rwanda 2024 historical ballots.
+
+ 9. Conclusion
+
+The Rwanda 2024 election data demonstrates how Oracle Database and PL/SQL can be used to store, validate, analyze, and report election information.
+
+The project successfully produces presidential and parliamentary result summaries, calculates voter turnout, reports invalid votes, and provides a PL/SQL 
+Election Q&A Assistant.
+
+The findings also demonstrate the importance of data quality, transparent calculations, and responsible interpretation of election statistics.
+
+Prepared by: Umuhoza Chanisse 
+ 
+Student ID: 27769
