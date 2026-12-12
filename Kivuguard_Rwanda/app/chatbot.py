@@ -96,7 +96,7 @@ def render_chatbot():
 
         selected_question = None
 
-        with st.container(height=300):
+        with st.container(height=220):
 
             if not st.session_state.ai_messages:
 
