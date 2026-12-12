@@ -3,7 +3,7 @@
 **University assessment deadline monitoring and academic support system**
 INSY 8311 - Database Development with PL/SQL - Final project
 Student: Luce Clemence Uwimpuhwe (20251IMA036)
-
+ 
 ---
 
 ## 1. The problem
@@ -265,4 +265,19 @@ Testing: the first version gave wrong answers (numbers from the wrong table, "No
 
 ## 12. Demo video
 
-<! link to the 3-4 minute demo video -->
+## 13. Website (extra)
+
+The website code is in [app.py](app.py) (theme in [.streamlit/config.toml](.streamlit/config.toml)).
+It runs locally at http://localhost:8501 because the Oracle database is on my laptop.
+
+Watch it working in the demo video: [DeadlineRescue demo](PASTE-YOUR-VIDEO-LINK-HERE) (from 3:35).
+
+How to run it:
+
+1. Install once: python -m pip install streamlit oracledb
+2. In the finalproject folder: python -m streamlit run app.py
+3. Open http://localhost:8501, enter the database password, then a username (STU_24734, LEC_AAA, ADMIN1).
+
+![Website - lecturer dashboard](screenshots/15_website_1.png)
+
+![Website - student dashboard](screenshots/15_website_2.png)
