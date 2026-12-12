@@ -1,0 +1,7 @@
+oracledb
+groq
+httpx
+truststore
+python-dotenv
+pandas
+matplotlib
