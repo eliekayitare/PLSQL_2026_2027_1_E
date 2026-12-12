@@ -52,10 +52,10 @@ db.py                  connects Python to Oracle (passwords come from .env)
 requirements.txt       Python libraries
 .env.example           the settings needed, without passwords
 sql/
-  setup/               00_user.sql, 01_tables.sql, advisory_notes.sql
+  setup/               01_tables.sql, advisory_notes.sql
   etl/                 02_extract.sql ... 06_pipeline.sql
   features/            pkg_rules, pkg_users, pkg_prediction, pkg_records,
-                       pkg_reports, views.sql, v_data_quality.sql
+                       pkg_reports, views.sql 
   triggers/            fn_app_user.sql, 6 triggers, check_triggers.sql
   security/            security_system.sql, security_grants.sql, web_support.sql
   tests/               tests.sql (19 tests)
@@ -65,7 +65,7 @@ prediction/prediction.ipynb   3 models vs a baseline; saves the best model
 chatbot/chatbot.py     the Ask feature
 web/                   the Django website (manage.py, phl_site/, portal/)
 report/                ER diagram (er_diagram.md) and the final report
-evidence/              screenshots of each step
+evidence/              screenshots 
 ```
 
 ## What you need
