@@ -13,7 +13,6 @@
 --  * 22% of claims have an UNKNOWN amount (the TSA stopped recording amounts after 2009).
 --    They count in claim COUNTS but are left out of every amount and payout calculation.
 --  * "Decided" = Approved, Settled or Denied.
--- AUTHOR: Benitha SINGIZWA || ID: 27908
 -- =====================================================================
 SET SERVEROUTPUT ON SIZE UNLIMITED
 
@@ -152,10 +151,7 @@ END pkg_analytics;
 /
 SHOW ERRORS
 
--- Run this, then check:
-EXEC pkg_analytics.refresh_monthly_stats(1);
--- This block to check the monthly table is correct:
-SET SERVEROUTPUT ON SIZE UNLIMITED
--- To get the number of rows in the monthly table:
-SELECT COUNT(*) FROM monthly_claim_stats;
-SELECT * FROM v_q1_airports ORDER BY claims DESC FETCH FIRST 10 ROWS ONLY;
+-- Run it, then check:
+-- EXEC pkg_analytics.refresh_monthly_stats(1);
+-- SELECT COUNT(*) FROM monthly_claim_stats;
+-- SELECT * FROM v_q1_airports ORDER BY claims DESC FETCH FIRST 10 ROWS ONLY;
