@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<section class="login-layout">
+  <div class="login-story">
+    <div class="eyebrow"><span class="status-dot"></span> LAND REGISTRATION · RWANDA</div>
+    <h1>See the gap.<br><span>Secure the right.</span></h1>
+    <p>Understand registration patterns, follow applications, and support a clear, accountable land-rights process.</p>
+    <div class="login-points">
+      <div><span class="point-icon">01</span><span><b>Know your status</b><small>Follow parcel registration and application progress.</small></span></div>
+      <div><span class="point-icon">02</span><span><b>Review with context</b><small>District-level insights for authorized officers.</small></span></div>
+      <div><span class="point-icon">03</span><span><b>Every action accountable</b><small>Business decisions are enforced and audited in Oracle.</small></span></div>
+    </div>
+  </div>
+  <div class="login-card">
+    <div class="card-kicker">SECURE WORKSPACE</div>
+    <h2>Welcome back</h2>
+    <p class="muted">Sign in with your project account to continue.</p>
+    <form method="post" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" required autofocus>
+      <label for="password">Password</label>
+      <input id="password" type="password" name="password" autocomplete="current-password" required>
+      <button class="button button-primary button-wide" type="submit">Sign in <span aria-hidden="true">→</span></button>
+    </form>
+    <div class="login-note"><span>i</span><span>Access depends on your active project role. Contact the system administrator if you need an account.</span></div>
+  </div>
+</section>
+{% endblock %}

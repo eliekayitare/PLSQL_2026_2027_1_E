@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<section class="welcome-row">
+  <div>
+    <div class="eyebrow">LAND REGISTRATION INSIGHTS</div>
+    <h1>Good day, {{ current_user.split(' ')[0] }}.</h1>
+    <p class="muted">A clear view of registration coverage across the loaded Rwanda parcel records.</p>
+  </div>
+  <div class="live-pill"><span class="status-dot"></span> LIVE ORACLE DATA</div>
+</section>
+
+<section class="metric-grid">
+  <article class="metric-card metric-dark">
+    <span class="metric-label">PARCELS IN ANALYSIS</span>
+    <strong>{{ "{:,}".format(total_parcels) }}</strong>
+    <small>Records loaded into the project database</small>
+  </article>
+  {% set unregistered = status_counts|selectattr('current_status','equalto','UNREGISTERED')|first %}
+  {% set partial = status_counts|selectattr('current_status','equalto','PARTIALLY_REGISTERED')|first %}
+  <article class="metric-card">
+    <span class="metric-label">UNREGISTERED</span>
+    <strong>{{ "{:,}".format(unregistered.parcel_count if unregistered else 0) }}</strong>
+    <small>Parcels reported as unregistered</small>
+  </article>
+  <article class="metric-card">
+    <span class="metric-label">PARTIALLY REGISTERED</span>
+    <strong>{{ "{:,}".format(partial.parcel_count if partial else 0) }}</strong>
+    <small>Records marked partly registered</small>
+  </article>
+  <article class="metric-card metric-accent">
+    <span class="metric-label">DISTRICTS IN VIEW</span>
+    <strong>{{ gap|length }}</strong>
+    <small>Based on loaded parcel records</small>
+  </article>
+</section>
+
+<section class="content-grid">
+  <article class="panel panel-wide">
+    <div class="panel-heading">
+      <div><div class="eyebrow">GEOGRAPHIC COVERAGE</div><h2>Registration gap by district</h2></div>
+      <span class="source-tag">READ-ONLY VIEW</span>
+    </div>
+    <p class="panel-intro">Share of loaded parcels marked unregistered, partly registered, or pending registration.</p>
+    <div class="bar-list">
+      {% for row in gap[:12] %}
+      <div class="bar-row">
+        <span class="bar-name">{{ row.district_name }}</span>
+        <span class="bar-track"><span class="bar-fill" style="width: {{ [row.gap_percent or 0, 100]|min }}%"></span></span>
+        <b>{{ "%.1f"|format(row.gap_percent or 0) }}%</b>
+        <small>{{ row.gap_parcel_count }}/{{ row.parcel_count }}</small>
+      </div>
+      {% else %}
+      <div class="empty-state">No district summary is available yet.</div>
+      {% endfor %}
+    </div>
+  </article>
+  <article class="panel">
+    <div class="panel-heading"><div><div class="eyebrow">LAND-RIGHT TYPES</div><h2>Unregistered records</h2></div></div>
+    <div class="type-list">
+      {% for row in right_types %}
+      <div class="type-row"><span class="type-mark">{{ row.land_right_type[:1] }}</span><span><b>{{ row.land_right_type }}</b><small>{{ "{:,}".format(row.parcel_count) }} parcels</small></span><strong>{{ "{:,}".format(row.unregistered_count) }}</strong></div>
+      {% else %}
+      <div class="empty-state">No land-right summary is available yet.</div>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<section class="status-section">
+  <div class="section-title"><div><div class="eyebrow">DATA SNAPSHOT</div><h2>Parcel status mix</h2></div></div>
+  <div class="status-grid">
+    {% for row in status_counts %}
+    <div class="status-card"><span class="status-indicator status-{{ row.current_status|lower }}"></span><span>{{ row.current_status|replace('_',' ')|title }}</span><b>{{ "{:,}".format(row.parcel_count) }}</b></div>
+    {% endfor %}
+  </div>
+</section>
+
+{% if current_role == 'LANDHOLDER' %}
+<section class="callout-row"><div><b>Need to register a parcel?</b><p>Review parcel status and submit evidence for an eligible application.</p></div><a class="button button-primary" href="{{ url_for('parcels') }}">View my land <span>→</span></a></section>
+{% elif current_role == 'OFFICER' %}
+<section class="callout-row"><div><b>Explore registration patterns?</b><p>Open EDA summaries and compare stored linear-model results with the baseline.</p></div><a class="button button-primary" href="{{ url_for('analytics') }}">Open EDA & ML <span>→</span></a></section>
+{% else %}
+<section class="callout-row"><div><b>Explore EDA and model evaluation</b><p>Compare live registration patterns with stored baseline and linear-model results.</p></div><a class="button button-primary" href="{{ url_for('analytics') }}">Open EDA & ML <span>→</span></a></section>
+{% endif %}
+{% endblock %}

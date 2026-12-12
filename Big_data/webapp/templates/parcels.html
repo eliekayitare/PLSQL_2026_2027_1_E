@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}My land{% endblock %}
+{% block content %}
+<section class="page-heading"><div class="eyebrow">LANDHOLDER WORKSPACE</div><h1>Land & applications</h1><p class="muted">Check parcel records and submit a registration application with supporting evidence.</p></section>
+<section class="content-grid content-grid-equal">
+  <article class="panel">
+    <div class="panel-heading"><div><div class="eyebrow">START AN APPLICATION</div><h2>Submit for review</h2></div></div>
+    <form method="post" action="{{ url_for('submit_application') }}" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="parcel_id">Parcel ID</label>
+      <input id="parcel_id" name="parcel_id" required placeholder="e.g. PRCL-05601">
+      <label for="evidence_type">Evidence type</label>
+      <select id="evidence_type" name="evidence_type" required>
+        <option value="">Choose evidence</option>
+        <option value="inheritance">Inheritance</option>
+        <option value="family_gift">Family gift</option>
+        <option value="long_term_occupation">Long-term occupation</option>
+      </select>
+      <label for="occupation_years">Occupation years <span class="optional">(required for occupation claims)</span></label>
+      <input id="occupation_years" name="occupation_years" type="number" min="0" max="100" inputmode="numeric">
+      <button class="button button-primary" type="submit">Submit application <span>→</span></button>
+      <p class="form-hint">The database validates parcel eligibility, evidence, and minimum occupation period.</p>
+    </form>
+  </article>
+  <article class="panel">
+    <div class="panel-heading"><div><div class="eyebrow">YOUR SUBMISSIONS</div><h2>Application history</h2></div></div>
+    {% if applications %}
+    <div class="table-wrap"><table><thead><tr><th>Parcel</th><th>Status</th><th>Submitted</th></tr></thead><tbody>
+      {% for row in applications %}
+      <tr><td><b>{{ row.parcel_id }}</b><small>{{ row.district_name }} · {{ row.sector_name }}</small></td><td><span class="badge badge-{{ row.application_status|lower }}">{{ row.application_status|title }}</span></td><td>{{ row.submitted_at.strftime('%d %b %Y') if row.submitted_at else '—' }}</td></tr>
+      {% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty-state">You have not submitted an application yet.</div>{% endif %}
+  </article>
+</section>
+<section class="panel">
+  <div class="panel-heading"><div><div class="eyebrow">PARCEL LOOKUP</div><h2>Available parcel records</h2></div><form class="inline-search" method="get"><input name="parcel_id" value="{{ request.args.get('parcel_id','') }}" placeholder="Filter by parcel ID"><button class="button button-secondary" type="submit">Search</button></form></div>
+  <p class="panel-intro">Source records are not proof of ownership. Only submit an application for a parcel you are authorized to claim.</p>
+  {% if parcels %}
+  <div class="table-wrap"><table><thead><tr><th>Parcel</th><th>District / Sector</th><th>Right type</th><th>Registration status</th></tr></thead><tbody>
+    {% for row in parcels %}
+    <tr><td><b>{{ row.parcel_id }}</b></td><td>{{ row.district_name }} · {{ row.sector_name }}</td><td>{{ row.land_right_type }}</td><td><span class="badge badge-{{ row.current_status|lower }}">{{ row.current_status|replace('_',' ')|title }}</span></td></tr>
+    {% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty-state">No parcel records match this search.</div>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Review queue{% endblock %}
+{% block content %}
+<section class="page-heading"><div class="eyebrow">OFFICER WORKSPACE</div><h1>District review queue</h1><p class="muted">Only applications from your assigned district are shown. Oracle rechecks assignment and open disputes before review.</p></section>
+<section class="panel">
+  <div class="panel-heading"><div><div class="eyebrow">PENDING ACTION</div><h2>{{ applications|length }} application{{ '' if applications|length == 1 else 's' }}</h2></div></div>
+  {% if applications %}
+  <div class="table-wrap"><table><thead><tr><th>Parcel</th><th>Evidence</th><th>Status</th><th>Submitted</th><th>Review</th></tr></thead><tbody>
+    {% for row in applications %}
+    <tr><td><b>{{ row.parcel_id }}</b><small>{{ row.district_name }} · {{ row.sector_name }}</small></td><td>{{ row.evidence_type|replace('_',' ')|title }}{% if row.occupation_years %}<small>{{ row.occupation_years }} years</small>{% endif %}</td><td><span class="badge badge-{{ row.application_status|lower }}">{{ row.application_status|title }}</span></td><td>{{ row.submitted_at.strftime('%d %b %Y') if row.submitted_at else '—' }}</td><td><form method="post" action="{{ url_for('review_application') }}" class="review-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="application_id" value="{{ row.application_id }}"><input name="reason" placeholder="Reason if rejecting" aria-label="Reason if rejecting"><button class="button button-primary button-small" name="decision" value="APPROVE" type="submit">Approve</button><button class="button button-danger button-small" name="decision" value="REJECT" type="submit">Reject</button></form></td></tr>
+    {% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty-state">Your district has no applications awaiting review.</div>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Disputes{% endblock %}
+{% block content %}
+<section class="page-heading"><div class="eyebrow">OFFICER WORKSPACE</div><h1>District disputes</h1><p class="muted">Only open disputes assigned to your district are listed. PL/SQL confirms your assignment before any resolution.</p></section>
+<section class="panel">
+  <div class="panel-heading"><div><div class="eyebrow">OPEN CASES</div><h2>{{ disputes|length }} open dispute{{ '' if disputes|length == 1 else 's' }}</h2></div></div>
+  {% if disputes %}
+  <div class="table-wrap"><table><thead><tr><th>Parcel</th><th>District / Sector</th><th>Parcel status</th><th>Opened</th><th>Action</th></tr></thead><tbody>
+    {% for row in disputes %}
+    <tr><td><b>{{ row.parcel_id }}</b></td><td>{{ row.district_name }} · {{ row.sector_name }}</td><td>{{ row.parcel_status|replace('_',' ')|title }}</td><td>{{ row.opened_at.strftime('%d %b %Y') if row.opened_at else '—' }}</td><td><form method="post" action="{{ url_for('resolve_dispute') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="dispute_id" value="{{ row.dispute_id }}"><button class="button button-primary button-small" type="submit">Mark resolved</button></form></td></tr>
+    {% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty-state">No open disputes are assigned to your district.</div>{% endif %}
+</section>
+{% endblock %}
