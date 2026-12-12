@@ -188,8 +188,5 @@ Screenshots are in `screenshots/`, numbered in the order the system was built.
 
 ## 12. Demo video
 
-The recorded demo is on Google Drive, and the same file (52 MB) is in this repository at `video/28288_Buregeya_Teta_Samuella_Demo.mp4`.
-
 <https://drive.google.com/file/d/1xoGMRHGpBweCQSbU9SGhd1GZXoEw1udf/view?usp=drive_link>
 
-It lasts 4 minutes 58 seconds and has 10 parts: introduction, database design, loading the data, business rules, triggers, the website, access control, change history, charts and findings, and Ask your system. The time of each part and what is on screen are in `video/README.md`.
