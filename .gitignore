@@ -1,3 +1,4 @@
 99_demo_script.sql
 *.csv
-raw/
+raw/.ipynb_checkpoints/
+*.log
