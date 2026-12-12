@@ -1,0 +1,546 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SkillMatch Rwanda | Skills to Opportunities</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body>
+
+
+<header class="navbar">
+    <a href="{{ url_for('home') }}" class="brand">
+        <span class="brand-mark">S</span>
+        <span>skillmatch<span class="brand-light">.rw</span></span>
+    </a>
+
+    <nav class="navigation">
+        <a href="{{ url_for('home') }}#home">Home</a>
+        <a href="{{ url_for('home') }}#about">About us</a>
+        <a href="{{ url_for('home') }}#features">What we do</a>
+    </nav>
+
+    <div class="account-navigation">
+        {% if session.get('user_id') %}
+            <span class="welcome-user">
+                Hello, {{ session.get('full_name') }}
+            </span>
+            <a href="{{ url_for('logout') }}" class="nav-link">
+                Logout <span>↗</span>
+            </a>
+        {% else %}
+            <a href="{{ url_for('login') }}" class="nav-link">
+                Sign in
+            </a>
+            <a href="{{ url_for('register') }}" class="button-primary">
+                Join us <span>→</span>
+            </a>
+        {% endif %}
+    </div>
+</header>
+
+
+<main>
+
+    <section class="hero" id="home">
+
+        <div class="hero-copy">
+            <div class="location-tag">
+                <span class="location-dot"></span>
+                MADE FOR RWANDA
+            </div>
+
+            <h1>Your skills.<br>
+                Your future.<br>
+                <span>Your opportunity.</span>
+            </h1>
+
+            <p class="hero-description">
+                Finding the right job starts with understanding your skills.
+                SkillMatch Rwanda connects people, opportunities and the
+                skills employers need.
+            </p>
+
+            <div class="hero-buttons">
+                <a href="#features" class="button-primary">
+                    Discover the platform <span>→</span>
+                </a>
+                <a href="#about" class="button-text">Learn about us ↗</a>
+            </div>
+
+            <div class="hero-footnote">
+                A smarter connection between talent and opportunity.
+            </div>
+        </div>
+
+        <div class="hero-art">
+            <div class="art-circle circle-one"></div>
+            <div class="art-circle circle-two"></div>
+
+            <div class="match-card">
+                <div class="match-card-top">
+                    <span class="mini-label">THE RIGHT CONNECTION</span>
+                    <span class="match-symbol">✳</span>
+                </div>
+
+                <div class="match-illustration">
+                    <div class="person person-one">S</div>
+                    <div class="connection-line">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <div class="person person-two">J</div>
+                </div>
+
+                <h3>Skills meet opportunity.</h3>
+                <p>Helping talent find where it belongs.</p>
+
+                <div class="card-bottom">
+                    <span>PEOPLE</span>
+                    <span>SKILLS</span>
+                    <span>JOBS</span>
+                </div>
+            </div>
+
+            <div class="floating-note">
+                <span class="note-icon">✦</span>
+                <div>
+                    <strong>Built around skills</strong>
+                    <small>Not just job titles</small>
+                </div>
+            </div>
+
+            <div class="art-caption">01 / CONNECTING RWANDA</div>
+        </div>
+
+    </section>
+
+    <section class="intro-section" id="about">
+        <div class="section-label">01 — OUR PURPOSE</div>
+
+        <div class="intro-content">
+            <h2>Opportunity should begin with <span>what you can do.</span></h2>
+
+            <div class="intro-text">
+                <p>
+                    SkillMatch Rwanda is a job matching and skills gap
+                    analysis platform designed to bring jobseekers and
+                    employers closer together.
+                </p>
+
+                <p>
+                    By comparing skills with job requirements, the platform
+                    helps identify suitable opportunities and areas where
+                    additional training may be useful.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <section class="features-section" id="features">
+
+        <div class="features-heading">
+            <div>
+                <div class="section-label">02 — THE PLATFORM</div>
+                <h2>One platform.<br><span>Different possibilities.</span></h2>
+            </div>
+
+            <p>
+                Explore the tools that help people understand their skills,
+                discover opportunities and learn about Rwanda's labour market.
+            </p>
+        </div>
+
+        <div class="feature-grid">
+
+            <article class="feature-card feature-dark">
+                <div class="feature-number">01</div>
+                <div class="feature-icon">↗</div>
+                <h3>Job matching</h3>
+                <p>
+                    Compare jobseeker skills, education and experience
+                    with employer requirements.
+                </p>
+                <span class="feature-tag">SKILLS-BASED MATCHING</span>
+            </article>
+
+            <article class="feature-card">
+                <div class="feature-number">02</div>
+                <div class="feature-icon">⌁</div>
+                <h3>Skills gap analysis</h3>
+                <p>
+                    Identify missing skills and discover training
+                    recommendations that can help close the gap.
+                </p>
+                <span class="feature-tag">LEARN AND IMPROVE</span>
+            </article>
+
+            <article class="feature-card">
+                <div class="feature-number">03</div>
+                <div class="feature-icon">▤</div>
+                <h3>Labour market insights</h3>
+                <p>
+                    Explore employment and education patterns using
+                    Rwanda labour force survey data.
+                </p>
+                <span class="feature-tag">DATA AND ANALYSIS</span>
+            </article>
+
+            <article class="feature-card feature-accent">
+                <div class="feature-number">04</div>
+                <div class="feature-icon">✳</div>
+                <h3>Ask SkillMatch</h3>
+                <p>
+                    Ask questions and explore insights about jobs,
+                    skills and the labour market.
+                </p>
+                <span class="feature-tag">INTELLIGENT ASSISTANCE</span>
+            </article>
+
+        </div>
+ 
+    </section>
+
+     <section class="ask-section" id="ask-skillmatch">
+
+    <div class="section-label">03 — SKILLMATCH ASSISTANT</div>
+
+    <div class="ask-content">
+        <div class="ask-heading">
+            <span class="ask-icon">✳</span>
+            <h2>Ask <span>SkillMatch.</span></h2>
+            <p>
+                Have questions about jobs, skills or Rwanda's labour market?
+                Ask our assistant and explore useful information.
+            </p>
+        </div>
+
+        <div class="ask-box">
+            <div class="ask-message">
+                <strong>SkillMatch Assistant</strong>
+                <p>
+                    Hello! What would you like to know about jobs,
+                    skills or training?
+                </p>
+            </div>
+
+            <form id="ask-form">
+                <input
+                    type="text"
+                    id="ask-question"
+                    placeholder="Ask a question about jobs or skills..."
+                    required
+                >
+                <button type="submit">Ask →</button>
+            </form>
+
+            <div id="ask-answer" class="ask-answer">
+                Your answer will appear here.
+            </div>
+        </div>
+    </div>
+</section>
+
+    <!-- LABOUR MARKET ANALYTICS -->
+    <section class="analytics-section" id="analytics">
+
+        <div class="section-label">03 — RWANDA LABOUR MARKET DATA</div>
+
+        <div class="analytics-heading">
+            <h2>Understanding Rwanda's <span>labour market.</span></h2>
+            <p>
+                Explore insights from the Rwanda Labour Force Survey 2024
+                and SkillMatch analysis.
+            </p>
+        </div>
+
+        <div class="analytics-summary">
+            <div class="analytics-stat">
+                <span>DATASET RECORDS</span>
+                <h3>{{ "{:,}".format(total_records|default(0)) }}</h3>
+                <p>Rwanda Labour Force Survey 2024</p>
+            </div>
+        </div>
+
+        <div class="analytics-grid">
+
+            <article class="analytics-card">
+                <h3>Employment Status</h3>
+                <p>Distribution of employment status in the survey.</p>
+                <div class="chart-container">
+                    <canvas id="employmentChart"></canvas>
+                </div>
+            </article>
+
+            <article class="analytics-card">
+                <h3>Education Distribution</h3>
+                <p>Education levels represented in the dataset.</p>
+                <div class="chart-container">
+                    <canvas id="educationChart"></canvas>
+                </div>
+            </article>
+
+            <article class="analytics-card">
+                <h3>Historical Labour Market Trend</h3>
+                <p>Historical unemployment rate trend.</p>
+                <div class="chart-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </article>
+
+            <article class="analytics-card">
+                <h3>2026 Forecast Comparison</h3>
+                <p>Comparison of the two forecasting methods.</p>
+                <div class="chart-container">
+                    <canvas id="forecastChart"></canvas>
+                </div>
+                <div id="forecast-details"></div>
+            </article>
+
+            <article class="analytics-card analytics-card-wide">
+                <h3>Most Common Skills Gaps</h3>
+                <p>Skills identified as gaps in the matching results.</p>
+                <div class="chart-container">
+                    <canvas id="skillsChart"></canvas>
+                </div>
+            </article>
+
+        </div>
+
+    </section>
+
+    <section class="how-section">
+        <div class="section-label">03 — HOW IT WORKS</div>
+        <h2>A clearer path from skills to work.</h2>
+
+        <div class="steps-grid">
+            <div class="step">
+                <span>01</span>
+                <h3>Understand your skills</h3>
+                <p>Build a profile around your education, experience and abilities.</p>
+            </div>
+
+            <div class="step">
+                <span>02</span>
+                <h3>Discover your matches</h3>
+                <p>Compare your profile with available job requirements.</p>
+            </div>
+
+            <div class="step">
+                <span>03</span>
+                <h3>Grow your potential</h3>
+                <p>Identify skills to improve and explore relevant training.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="closing-section">
+        <div class="closing-decoration">✳</div>
+        <p>SKILLMATCH RWANDA</p>
+        <h2>Every skill has<br>a place to grow.</h2>
+        <a href="#home" class="closing-link">Back to the beginning ↑</a>
+    </section>
+
+</main>
+
+<footer class="footer">
+    <a href="#home" class="footer-brand">skillmatch.rw</a>
+    <span>Connecting skills with opportunities in Rwanda.</span>
+    <span>© 2026 SkillMatch Rwanda · AUCA Academic Project</span>
+</footer>
+
+<script>
+// ======================================
+// SKILLMATCH RWANDA - ANALYTICS CHARTS
+// ======================================
+
+const employmentLabels = {{ employment_labels|default([], true)|tojson }};
+const employmentValues = {{ employment_values|default([], true)|tojson }};
+
+const educationLabels = {{ education_labels|default([], true)|tojson }};
+const educationValues = {{ education_values|default([], true)|tojson }};
+
+const trendYears = {{ trend_years|default([], true)|tojson }};
+const trendRates = {{ trend_rates|default([], true)|tojson }};
+
+const forecastData = {{ forecast_data|default([], true)|tojson }};
+
+const skillsLabels = {{ skills_labels|default([], true)|tojson }};
+const skillsValues = {{ skills_values|default([], true)|tojson }};
+
+// EMPLOYMENT CHART
+if (employmentLabels.length > 0) {
+    new Chart(document.getElementById("employmentChart"), {
+        type: "doughnut",
+        data: {
+            labels: employmentLabels,
+            datasets: [{
+                data: employmentValues,
+                backgroundColor: ["#193c35", "#d6a85f", "#78a99b", "#d98d79", "#9b9baf"]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom" } }
+        }
+    });
+}
+
+// EDUCATION CHART
+if (educationLabels.length > 0) {
+    new Chart(document.getElementById("educationChart"), {
+        type: "bar",
+        data: {
+            labels: educationLabels,
+            datasets: [{
+                label: "Survey records",
+                data: educationValues,
+                backgroundColor: "#78a99b",
+                borderRadius: 6
+            }]
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true } }
+        }
+    });
+}
+
+// HISTORICAL TREND CHART
+if (trendYears.length > 0) {
+    new Chart(document.getElementById("trendChart"), {
+        type: "line",
+        data: {
+            labels: trendYears,
+            datasets: [{
+                label: "Unemployment rate (%)",
+                data: trendRates,
+                borderColor: "#193c35",
+                backgroundColor: "rgba(120,169,155,0.2)",
+                fill: true,
+                tension: 0.35
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: { display: true, text: "Rate (%)" }
+                }
+            }
+        }
+    });
+}
+
+// 2026 FORECAST CHART
+if (forecastData.length > 0) {
+    new Chart(document.getElementById("forecastChart"), {
+        type: "bar",
+        data: {
+            labels: forecastData.map(item => item.method),
+            datasets: [{
+                label: "Forecast rate (%)",
+                data: forecastData.map(item => item.rate),
+                backgroundColor: ["#193c35", "#d6a85f"],
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: { display: true, text: "Forecast rate (%)" }
+                }
+            }
+        }
+    });
+
+    document.getElementById("forecast-details").textContent =
+        forecastData.map(item =>
+            `${item.method} — MAE: ${item.mae ?? "Not available"}`
+        ).join(" | ");
+}
+
+// SKILLS GAP CHART
+if (skillsLabels.length > 0) {
+    new Chart(document.getElementById("skillsChart"), {
+        type: "bar",
+        data: {
+            labels: skillsLabels,
+            datasets: [{
+                label: "Number of identified gaps",
+                data: skillsValues,
+                backgroundColor: "#d6a85f",
+                borderRadius: 6
+            }]
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true } }
+        }
+    });
+}
+
+// ======================================
+// ASK SKILLMATCH ASSISTANT
+// ======================================
+
+document.getElementById("ask-form").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const input = document.getElementById("ask-question");
+    const answerBox = document.getElementById("ask-answer");
+    const button = this.querySelector("button");
+
+    const question = input.value.trim();
+
+    if (!question) return;
+
+    button.disabled = true;
+    button.textContent = "Thinking...";
+    answerBox.textContent = "Please wait while SkillMatch finds an answer...";
+
+    try {
+        const response = await fetch("/ask-skillmatch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: question })
+        });
+
+        const data = await response.json();
+        answerBox.textContent = data.answer || "No answer was returned.";
+
+    } catch (error) {
+        answerBox.textContent = "Unable to contact SkillMatch. Please try again.";
+    } finally {
+        button.disabled = false;
+        button.textContent = "Ask →";
+    }
+});
+</script>
+
+</body>
+
+</html>

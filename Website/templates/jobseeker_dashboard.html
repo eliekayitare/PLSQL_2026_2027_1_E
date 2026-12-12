@@ -1,0 +1,238 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jobseeker Dashboard | SkillMatch Rwanda</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .dashboard { max-width: 1150px; margin: 55px auto; padding: 0 25px; }
+        .dashboard-heading { margin-bottom: 30px; }
+        .dashboard-heading h1 { color: #173c35; font-size: 32px; }
+        .dashboard-heading p { color: #777f76; }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 30px 0; }
+        .stat-card, .panel { background: white; border: 1px solid #e7e4d9; border-radius: 14px; padding: 24px; }
+        .stat-card span { color: #777f76; font-size: 14px; }
+        .stat-card h2 { color: #173c35; font-size: 30px; margin: 12px 0 0; }
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .panel h2 { color: #173c35; font-size: 20px; margin-top: 0; }
+        .item { padding: 15px 0; border-bottom: 1px solid #e7e4d9; }
+        .item:last-child { border-bottom: 0; }
+        .item h3 { color: #173c35; font-size: 16px; margin: 0 0 6px; }
+        .item p { color: #777f76; font-size: 13px; margin: 4px 0; }
+        .profile-status { background: #f7f5ee; padding: 18px; border-radius: 10px; margin-bottom: 25px; }
+        .empty { color: #777f76; font-size: 14px; padding: 15px 0; }
+        @media(max-width:700px) {
+            .stats { grid-template-columns: 1fr; }
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+        .apply-btn {
+    background: #173c35;
+    color: white;
+    border: none;
+    padding: 11px 22px;
+    border-radius: 7px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+.apply-btn:hover {
+    background: #245b4d;
+}
+    </style>
+</head>
+<body>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="flash-container">
+            {% for category, message in messages %}
+                <div class="flash-message {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<header class="navbar">
+    <a href="{{ url_for('home') }}" class="brand">
+        <span class="brand-mark">S</span>
+        <span>skillmatch<span class="brand-light">.rw</span></span>
+    </a>
+    <div class="account-navigation">
+        <span class="welcome-user">Hello, {{ session.get('full_name') }}</span>
+        <a href="{{ url_for('logout') }}" class="nav-link">Logout ↗</a>
+    </div>
+</header>
+
+<main class="dashboard">
+
+    <section class="dashboard-heading">
+        <h1>Your jobseeker dashboard</h1>
+        <p>Track your applications, skills and job opportunities in Rwanda.</p>
+    </section>
+
+    <section class="profile-status">
+        <strong>Profile status:</strong>
+        {% if profile.profile_completed == 'Y' %}
+            Complete
+        {% else %}
+            Incomplete — complete your profile to improve your job matches.
+        {% endif %}
+    </section>
+
+    <section class="stats">
+        <div class="stat-card">
+            <span>My skills</span>
+            <h2>{{ skill_count }}</h2>
+        </div>
+        <div class="stat-card">
+            <span>Job applications</span>
+            <h2>{{ application_count }}</h2>
+        </div>
+        <div class="stat-card">
+            <span>Job matches</span>
+            <h2>{{ match_count }}</h2>
+        </div>
+    </section>
+
+    <section class="dashboard-grid">
+
+        <div class="panel">
+            <h2>My profile</h2>
+            <a href="{{ url_for('jobseeker_profile') }}" class="edit-profile-button">
+    Edit profile →
+</a>
+            <div class="item">
+                <h3>{{ session.get('full_name') }}</h3>
+                <p>Education: {{ profile.education_level or 'Not provided' }}</p>
+                <p>Experience: {{ profile.years_experience if profile.years_experience is not none else 'Not provided' }}</p>
+                <p>Location: {{ profile.location or 'Not provided' }}</p>
+            </div>
+            <p class="empty">{{ profile.profile_summary or 'Add a short professional summary to your profile.' }}</p>
+        </div>
+
+        <div class="panel">
+            <h2>Recommended job matches</h2>
+            <form method="POST" action="{{ url_for('calculate_jobseeker_matches') }}">
+    <button type="submit" class="apply-btn">
+        Calculate My Job Matches
+    </button>
+</form>
+            {% for match in matches %}
+                <div class="item">
+                    <h3>{{ match.job_title }}</h3>
+                    <p>{{ match.company_name }}</p>
+                    <p>Match score: {{ match.total_match_score }}%</p>
+                </div>
+            {% else %}
+                <p class="empty">No job matches available yet. Complete your profile and add your skills to get started.</p>
+            {% endfor %}
+        </div>
+
+        <div class="panel">
+    <h2>Recent job opportunities</h2>
+
+    {% for job in recent_jobs %}
+        <div class="item">
+            <h3>{{ job.job_title }}</h3>
+            <p>{{ job.location or 'Location not specified' }}</p>
+            <p>{{ job.employment_type or 'Employment type not specified' }}</p>
+
+            <form method="POST"
+                  action="{{ url_for('apply_job', job_id=job.job_id) }}">
+                <button type="submit" class="apply-btn">
+                    Apply Now
+                </button>
+            </form>
+        </div>
+    {% else %}
+        <p class="empty">There are no job opportunities available yet.</p>
+    {% endfor %}
+</div>
+
+    
+<div class="panel">
+    <h2>My current skills</h2>
+
+    {% for skill in skills %}
+        <div class="item">
+            <h3>{{ skill.skill_name }}</h3>
+            <p>Proficiency: {{ skill.proficiency_level }}</p>
+            <p>Years used: {{ skill.years_used }}</p>
+        </div>
+    {% else %}
+        <p class="empty">You have not added any skills yet.</p>
+    {% endfor %}
+
+    <hr>
+
+    <h3>Add a new skill</h3>
+
+    <form method="POST" action="{{ url_for('add_jobseeker_skill') }}">
+
+        <label>Choose skill</label>
+        <select name="skill_id" required>
+            {% for skill in available_skills %}
+                <option value="{{ skill.skill_id }}">
+                    {{ skill.skill_name }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <label>Proficiency level</label>
+        <select name="proficiency_level" required>
+            <option value="BEGINNER">Beginner</option>
+            <option value="INTERMEDIATE">Intermediate</option>
+            <option value="ADVANCED">Advanced</option>
+            <option value="EXPERT">Expert</option>
+        </select>
+
+        <label>Years used</label>
+        <input type="number" name="years_used"
+               min="0" step="0.5" value="0" required>
+
+        <button type="submit" class="apply-btn">Add Skill</button>
+    </form>
+</div>
+
+
+<div class="panel">
+    <h2>My skills gaps and training</h2>
+
+    {% for item in training %}
+        <div class="item">
+            <h3>Skill to improve: {{ item.skill_name }}</h3>
+            <p>{{ item.gap_description or 'This skill may be needed for a job match.' }}</p>
+            <p>Gap status: {{ item.gap_status or 'Not specified' }}</p>
+
+            {% if item.training_title %}
+                <p><strong>Recommended training:</strong> {{ item.training_title }}</p>
+                <p>Provider: {{ item.provider or 'Not specified' }}</p>
+
+                {% if item.training_url %}
+                    <a href="{{ item.training_url }}" target="_blank" rel="noopener noreferrer">
+                        Explore training →
+                    </a>
+                {% endif %}
+            {% else %}
+                <p class="empty">No training recommendation is available for this skill yet.</p>
+            {% endif %}
+        </div>
+    {% else %}
+        <p class="empty">
+            Your skills gaps will appear here after your job matching results are generated.
+        </p>
+    {% endfor %}
+</div>
+
+
+    </section>
+
+</main>
+
+</body>
+</html>

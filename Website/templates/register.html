@@ -1,0 +1,100 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | SkillMatch Rwanda</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-page">
+
+    <nav class="navbar">
+        <a href="{{ url_for('home') }}" class="brand">
+            <span class="brand-mark">S</span>
+            SkillMatch <span class="brand-light">Rwanda</span>
+        </a>
+        <a href="{{ url_for('login') }}" class="nav-link">Sign in <span>→</span></a>
+    </nav>
+
+    <main class="auth-container">
+        <section class="auth-intro">
+            <p class="section-label">YOUR NEXT OPPORTUNITY STARTS HERE</p>
+            <h1>Build your future with <span>SkillMatch.</span></h1>
+            <p>
+                Create an account to discover opportunities, connect
+                skills with jobs, and take the next step in your career.
+            </p>
+        </section>
+
+        <section class="auth-card">
+            <p class="section-label">GET STARTED</p>
+            <h2>Create your account</h2>
+            <p class="auth-subtitle">Enter your details to join SkillMatch Rwanda.</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="auth-message {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <form action="{{ url_for('register') }}" method="POST">
+                <label for="full_name">Full name</label>
+                <input type="text" id="full_name" name="full_name"
+                       placeholder="Enter your full name" required>
+
+                <label for="email">Email address</label>
+                <input type="email" id="email" name="email"
+                       placeholder="you@example.com" required>
+
+                <label for="phone_number">Phone number</label>
+                <input type="tel" id="phone_number" name="phone_number"
+                       placeholder="Your phone number">
+
+                <label for="role_name">I want to register as</label>
+                <select id="role_name" name="role_name" required>
+                    <option value="">Choose account type</option>
+                    <option value="JOBSEEKER">Jobseeker</option>
+                    <option value="EMPLOYER">Employer</option>
+                </select>
+
+                <div id="company-field" hidden>
+                    <label for="company_name">Company name</label>
+                    <input type="text" id="company_name" name="company_name"
+                           placeholder="Enter your company name">
+                </div>
+
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password"
+                       placeholder="Create a password" minlength="8" required>
+
+                <label for="confirm_password">Confirm password</label>
+                <input type="password" id="confirm_password"
+                       name="confirm_password"
+                       placeholder="Enter your password again"
+                       minlength="8" required>
+
+                <button type="submit" class="auth-submit">Create account →</button>
+            </form>
+
+            <p class="auth-switch">
+                Already have an account?
+                <a href="{{ url_for('login') }}">Sign in</a>
+            </p>
+        </section>
+    </main>
+
+    <script>
+        const roleSelect = document.getElementById("role_name");
+        const companyField = document.getElementById("company-field");
+        const companyInput = document.getElementById("company_name");
+
+        roleSelect.addEventListener("change", function () {
+            const isEmployer = this.value === "EMPLOYER";
+            companyField.hidden = !isEmployer;
+            companyInput.required = isEmployer;
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,395 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyst Dashboard | SkillMatch Rwanda</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #243247;
+        }
+
+        .navbar {
+            background: #123c35;
+            color: white;
+            padding: 20px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .navbar h2 {
+            font-size: 22px;
+        }
+
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            margin-left: 18px;
+        }
+
+        .container {
+            width: 92%;
+            max-width: 1400px;
+            margin: 30px auto;
+        }
+
+        .welcome {
+            margin-bottom: 25px;
+        }
+
+        .welcome h1 {
+            margin-bottom: 8px;
+            color: #123c35;
+        }
+
+        .welcome p {
+            color: #64748b;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card, .chart-card, .skills-card {
+            background: white;
+            padding: 23px;
+            border-radius: 12px;
+            box-shadow: 0 3px 14px rgba(0,0,0,0.05);
+        }
+
+        .stat-card h3 {
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 12px;
+        }
+
+        .stat-card strong {
+            font-size: 28px;
+            color: #123c35;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px;
+        }
+
+        .chart-card h2, .skills-card h2 {
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: #123c35;
+        }
+
+        .chart-card p {
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 18px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .skills-card {
+            margin-top: 22px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 18px;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #e5eaf0;
+            font-size: 14px;
+        }
+
+        th {
+            background: #f1f5f9;
+            color: #123c35;
+        }
+
+        .status {
+            background: #e6f4ed;
+            color: #17633d;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .empty {
+            padding: 20px;
+            color: #64748b;
+            text-align: center;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 800px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .navbar {
+                align-items: flex-start;
+            }
+
+            .navbar a {
+                margin-left: 0;
+                margin-right: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<nav class="navbar">
+    <h2>SkillMatch Rwanda</h2>
+    <div>
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('logout') }}">Logout</a>
+    </div>
+</nav>
+
+<main class="container">
+
+    <section class="welcome">
+        <h1>Labour Market Analytics</h1>
+        <p>Explore employment patterns, education, labour-market trends,
+           forecasts and skills gaps using Rwanda Labour Force Survey data.</p>
+    </section>
+
+    <section class="stats">
+        <div class="stat-card">
+            <h3>Total Survey Records</h3>
+            <strong>{{ "{:,}".format(total_records or 0) }}</strong>
+        </div>
+
+        <div class="stat-card">
+            <h3>Valid Employment Records</h3>
+            <strong>{{ "{:,}".format(employment_total or 0) }}</strong>
+        </div>
+
+        <div class="stat-card">
+            <h3>Valid Education Records</h3>
+            <strong>{{ "{:,}".format(education_total or 0) }}</strong>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-card">
+    <h3>Skills Gap Entries</h3>
+    <strong>{{ "{:,}".format(skills_gap_total or 0) }}</strong>
+</div>
+        </div>
+    </section>
+
+    <section class="charts-grid">
+
+        <div class="chart-card">
+            <h2>Employment Status Distribution</h2>
+            <p>Distribution of recorded employment-status codes.</p>
+            <div class="chart-container">
+                <canvas id="employmentChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h2>Education-Level Analysis</h2>
+            <p>Distribution of education categories in the survey.</p>
+            <div class="chart-container">
+                <canvas id="educationChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h2>Historical Labour-Market Trend</h2>
+            <p>Historical unemployment rates by year.</p>
+            <div class="chart-container">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h2>Unemployment Forecast Comparison</h2>
+            <p>Compare forecast methods for 2026.</p>
+            <div class="chart-container">
+                <canvas id="forecastChart"></canvas>
+            </div>
+        </div>
+
+    </section>
+
+    <section class="skills-card">
+        <h2>Skills Gap and Recommended Training</h2>
+        <p>Skills identified as gaps and training recommendations.</p>
+
+        {% if skills_gap_data %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Skill</th>
+                    <th>Gap Description</th>
+                    <th>Status</th>
+                    <th>Recommended Training</th>
+                    <th>Provider</th>
+                    <th>Level</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in skills_gap_data %}
+                <tr>
+                    <td>{{ item.skill }}</td>
+                    <td>{{ item.description }}</td>
+                    <td><span class="status">{{ item.status }}</span></td>
+                    <td>{{ item.training }}</td>
+                    <td>{{ item.provider }}</td>
+                    <td>{{ item.level }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty">
+            No skills-gap records are currently available.
+        </div>
+        {% endif %}
+    </section>
+
+</main>
+
+<footer>
+    SkillMatch Rwanda | Labour Market Intelligence System
+</footer>
+
+<script type="application/json" id="dashboard-data">
+{{ {
+    "employmentLabels": employment_labels,
+    "employmentValues": employment_values,
+    "educationLabels": education_labels,
+    "educationValues": education_values,
+    "trendYears": trend_years,
+    "trendRates": trend_rates,
+    "forecastData": forecast_data
+} | tojson }}
+</script>
+
+<script>
+const dashboardData = JSON.parse(document.getElementById("dashboard-data").textContent);
+const employmentLabels = dashboardData.employmentLabels;
+const employmentValues = dashboardData.employmentValues;
+const educationLabels = dashboardData.educationLabels;
+const educationValues = dashboardData.educationValues;
+const trendYears = dashboardData.trendYears;
+const trendRates = dashboardData.trendRates;
+const forecastData = dashboardData.forecastData;
+
+new Chart(document.getElementById("employmentChart"), {
+    type: "doughnut",
+    data: {
+        labels: employmentLabels,
+        datasets: [{
+            data: employmentValues,
+            backgroundColor: ["#176b55", "#e5a443", "#4779b8", "#a4aab4"]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false
+    }
+});
+
+new Chart(document.getElementById("educationChart"), {
+    type: "bar",
+    data: {
+        labels: educationLabels,
+        datasets: [{
+            label: "Number of Records",
+            data: educationValues,
+            backgroundColor: "#398c78"
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: "y",
+        scales: {
+            x: { beginAtZero: true }
+        }
+    }
+});
+
+new Chart(document.getElementById("trendChart"), {
+    type: "line",
+    data: {
+        labels: trendYears,
+        datasets: [{
+            label: "Unemployment Rate (%)",
+            data: trendRates,
+            borderColor: "#176b55",
+            backgroundColor: "rgba(23,107,85,0.12)",
+            fill: true,
+            tension: 0.3
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: { beginAtZero: true }
+        }
+    }
+});
+
+new Chart(document.getElementById("forecastChart"), {
+    type: "bar",
+    data: {
+        labels: forecastData.map(item => item.method),
+        datasets: [{
+            label: "Forecast Rate (%)",
+            data: forecastData.map(item => item.rate),
+            backgroundColor: "#4779b8"
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: { beginAtZero: true }
+        }
+    }
+});
+</script>
+
+</body>
+</html>

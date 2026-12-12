@@ -1,0 +1,325 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employer Dashboard | SkillMatch Rwanda</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .dashboard { max-width: 1150px; margin: 55px auto; padding: 0 25px; }
+        .dashboard-heading { margin-bottom: 30px; }
+        .dashboard-heading h1 { color: #173c35; font-size: 32px; }
+        .dashboard-heading p { color: #777f76; }
+        .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin: 30px 0; }
+        .stat-card, .panel { background: white; border: 1px solid #e7e4d9; border-radius: 14px; padding: 24px; }
+        .stat-card span { color: #777f76; font-size: 14px; }
+        .stat-card h2 { color: #173c35; font-size: 30px; margin: 12px 0 0; }
+        .panel h2 { color: #173c35; font-size: 20px; margin-top: 0; }
+        .item { padding: 15px 0; border-bottom: 1px solid #e7e4d9; }
+        .item:last-child { border-bottom: 0; }
+        .item h3 { color: #173c35; font-size: 16px; margin: 0 0 6px; }
+        .item p { color: #777f76; font-size: 13px; margin: 4px 0; }
+        .company-card { background: #f7f5ee; padding: 22px; border-radius: 12px; margin-bottom: 25px; }
+        .empty { color: #777f76; font-size: 14px; padding: 15px 0; }
+        .status { display: inline-block; padding: 5px 10px; border-radius: 20px; background: #f7f5ee; font-size: 12px; }
+        @media(max-width:700px) {
+            .stats { grid-template-columns: 1fr; }
+        }
+
+/* Job posting form */
+.job-form {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px 22px;
+    margin-top: 22px;
+}
+
+.job-form .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.job-form .full-width {
+    grid-column: 1 / -1;
+}
+
+.job-form label {
+    color: #173c35;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.job-form input,
+.job-form select,
+.job-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px 14px;
+    border: 1px solid #deded3;
+    border-radius: 8px;
+    background: #fbfaf6;
+    color: #173c35;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.job-form input:focus,
+.job-form select:focus,
+.job-form textarea:focus {
+    border-color: #245b4d;
+    box-shadow: 0 0 0 3px rgba(36, 91, 77, 0.10);
+}
+
+.job-form textarea {
+    resize: vertical;
+    min-height: 110px;
+}
+
+.job-form button {
+    grid-column: 1 / -1;
+    justify-self: start;
+    padding: 14px 25px;
+    background: #173c35;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.job-form button:hover {
+    background: #245b4d;
+}
+
+@media (max-width: 650px) {
+    .job-form {
+        grid-template-columns: 1fr;
+    }
+
+    .job-form .full-width,
+    .job-form button {
+        grid-column: 1;
+    }
+}
+.applications-list {
+    display: grid;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.application-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 18px;
+    border: 1px solid #e5e5dc;
+    border-radius: 10px;
+    background: #fbfaf6;
+}
+
+.application-card h3 {
+    color: #173c35;
+    margin-bottom: 10px;
+}
+
+.application-card p {
+    margin: 5px 0;
+    font-size: 14px;
+}
+
+.application-status {
+    background: #e8f0eb;
+    color: #173c35;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+@media (max-width: 650px) {
+    .application-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+    </style>
+</head>
+<body>
+
+<header class="navbar">
+    <a href="{{ url_for('home') }}" class="brand">
+        <span class="brand-mark">S</span>
+        <span>skillmatch<span class="brand-light">.rw</span></span>
+    </a>
+    <div class="account-navigation">
+        <span class="welcome-user">Hello, {{ session.get('full_name') }}</span>
+        <a href="{{ url_for('logout') }}" class="nav-link">Logout ↗</a>
+        <a href="{{ url_for('employer_profile') }}" class="edit-profile-btn">
+    Edit Company Profile
+</a>
+    </div>
+</header>
+
+<main class="dashboard">
+
+    <section class="dashboard-heading">
+        <h1>Employer dashboard</h1>
+        <p>Manage your organisation's job opportunities and applications.</p>
+    </section>
+
+    <section class="company-card">
+        <h2>{{ employer.company_name }}</h2>
+        <p>{{ employer.industry or 'Industry not provided' }}</p>
+        <p>{{ employer.location or 'Location not provided' }}</p>
+        <p>{{ employer.description or 'Add a description of your organisation.' }}</p>
+    </section>
+
+    
+<section class="panel" style="margin-bottom:25px;">
+    <h2>Post a new job</h2>
+    <p class="empty">Publish an opportunity for jobseekers on SkillMatch Rwanda.</p>
+
+    
+<form method="POST" action="{{ url_for('create_job') }}" class="job-form">
+
+    <div class="form-group">
+        <label>Job title</label>
+        <input type="text" name="job_title" maxlength="150"
+               placeholder="e.g. Junior Data Analyst" required>
+    </div>
+
+    <div class="form-group">
+        <label>Education required</label>
+        <input type="text" name="education_required"
+               placeholder="e.g. Bachelor's Degree">
+    </div>
+
+    <div class="form-group full-width">
+        <label>Job description</label>
+        <textarea name="job_description" maxlength="1000"
+                  placeholder="Describe responsibilities and requirements..."
+                  required></textarea>
+    </div>
+
+    <div class="form-group">
+        <label>Experience required (years)</label>
+        <input type="number" name="experience_required"
+               min="0" step="0.5" placeholder="e.g. 1">
+    </div>
+
+    <div class="form-group">
+        <label>Location</label>
+        <input type="text" name="location" placeholder="e.g. Kigali">
+    </div>
+
+    <div class="form-group">
+        <label>Employment type</label>
+        <select name="employment_type">
+            <option value="FULL_TIME">Full time</option>
+            <option value="PART_TIME">Part time</option>
+            <option value="CONTRACT">Contract</option>
+            <option value="INTERNSHIP">Internship</option>
+            <option value="TEMPORARY">Temporary</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>Closing date</label>
+        <input type="date" name="closing_date">
+    </div>
+
+    <div class="form-group">
+        <label>Minimum salary</label>
+        <input type="number" name="salary_min" min="0" step="0.01"
+               placeholder="Minimum salary">
+    </div>
+
+    <div class="form-group">
+        <label>Maximum salary</label>
+        <input type="number" name="salary_max" min="0" step="0.01"
+               placeholder="Maximum salary">
+    </div>
+
+    <button type="submit">Publish Job →</button>
+
+</form>
+
+</section>
+
+
+    
+<section class="panel">
+    <h2>Applications Received</h2>
+
+    {% if applications %}
+        <div class="applications-list">
+            {% for application in applications %}
+                <div class="application-card">
+                    <div>
+                        <h3>{{ application.full_name }}</h3>
+
+                        <p>
+                            <strong>Applied for:</strong>
+                            {{ application.job_title }}
+                        </p>
+
+                        <p>
+                            <strong>Email:</strong>
+                            {{ application.email }}
+                        </p>
+
+                        <p>
+                            <strong>Phone:</strong>
+                            {{ application.phone_number or 'Not provided' }}
+                        </p>
+
+                        <p>
+                            <strong>Application date:</strong>
+                            {{ application.application_date.strftime('%d %b %Y') if application.application_date else 'Not available' }}
+                        </p>
+                    </div>
+
+                    <span class="application-status">
+                        {{ application.application_status or 'SUBMITTED' }}
+                    </span>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>No applications have been received yet.</p>
+    {% endif %}
+</section>
+
+
+
+    <section class="panel">
+        <h2>My job listings</h2>
+
+        {% for job in jobs %}
+            <div class="item">
+                <h3>{{ job.job_title }}</h3>
+                <p>{{ job.location or 'Location not specified' }}</p>
+                <p>{{ job.employment_type or 'Employment type not specified' }}</p>
+                <p>Status: <span class="status">{{ job.job_status }}</span></p>
+                <p>Posted: {{ job.posted_date or 'Date not available' }}</p>
+            </div>
+        {% else %}
+            <p class="empty">You haven't posted any jobs yet.</p>
+        {% endfor %}
+    </section>
+
+    <section class="panel" style="margin-top:20px;">
+        <h2>Applications</h2>
+        <p class="empty">You have received {{ application_count }} applications across your job listings.</p>
+    </section>
+
+</main>
+
+</body>
+</html>

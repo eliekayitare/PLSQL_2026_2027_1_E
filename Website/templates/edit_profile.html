@@ -1,0 +1,188 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Profile | SkillMatch Rwanda</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .profile-page {
+            min-height: 100vh;
+            background: var(--cream);
+            padding: 55px 20px;
+        }
+
+        .profile-container {
+            max-width: 720px;
+            margin: auto;
+        }
+
+        .profile-card {
+            background: white;
+            padding: 38px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .profile-card h1 {
+            color: var(--green);
+            margin-bottom: 10px;
+        }
+
+        .profile-card p {
+            color: var(--muted);
+            margin-bottom: 25px;
+        }
+
+        .profile-field {
+            margin-bottom: 20px;
+        }
+
+        .profile-field label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--green);
+        }
+
+        .profile-field input,
+        .profile-field select,
+        .profile-field textarea {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font: inherit;
+            background: white;
+        }
+
+        .profile-field textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .profile-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-top: 25px;
+        }
+
+        .profile-actions button {
+            border: none;
+            cursor: pointer;
+            padding: 13px 24px;
+            border-radius: 8px;
+            background: var(--green);
+            color: white;
+            font-weight: 700;
+        }
+
+        .profile-actions a {
+            color: var(--green);
+            text-decoration: none;
+        }
+
+        .profile-message {
+            padding: 12px;
+            margin-bottom: 18px;
+            border-radius: 8px;
+            background: var(--cream);
+        }
+
+        @media(max-width: 600px) {
+            .profile-card {
+                padding: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="profile-page">
+        <div class="profile-container">
+            <div class="profile-card">
+
+                <h1>Edit your profile</h1>
+                <p>
+                    Tell employers about your education, experience
+                    and professional background.
+                </p>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% for category, message in messages %}
+                        <div class="profile-message">{{ message }}</div>
+                    {% endfor %}
+                {% endwith %}
+
+                <form method="POST">
+
+                    <div class="profile-field">
+                        <label for="education_level">Education level</label>
+                        <select id="education_level" name="education_level" required>
+                            <option value="">Select education level</option>
+                            {% for level in [
+                                'Secondary School',
+                                'Certificate',
+                                'Diploma',
+                                "Bachelor's Degree",
+                                "Master's Degree",
+                                'PhD',
+                                'Other'
+                            ] %}
+                                <option value="{{ level }}"
+                                    {% if profile.education_level == level %}selected{% endif %}>
+                                    {{ level }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="profile-field">
+                        <label for="years_experience">Years of experience</label>
+                        <input
+                            type="number"
+                            id="years_experience"
+                            name="years_experience"
+                            min="0"
+                            max="999"
+                            step="0.5"
+                            value="{{ profile.years_experience if profile.years_experience is not none else '' }}"
+                            required>
+                    </div>
+
+                    <div class="profile-field">
+                        <label for="location">Location</label>
+                        <input
+                            type="text"
+                            id="location"
+                            name="location"
+                            value="{{ profile.location or '' }}"
+                            placeholder="e.g. Kigali, Rwanda"
+                            maxlength="100"
+                            required>
+                    </div>
+
+                    <div class="profile-field">
+                        <label for="profile_summary">Professional summary</label>
+                        <textarea
+                            id="profile_summary"
+                            name="profile_summary"
+                            maxlength="500"
+                            placeholder="Briefly describe your education, experience and career interests."
+                            required>{{ profile.profile_summary or '' }}</textarea>
+                    </div>
+
+                    <div class="profile-actions">
+                        <button type="submit">Save profile</button>
+                        <a href="{{ url_for('jobseeker_dashboard') }}">Cancel</a>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,161 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Company Profile | SkillMatch Rwanda</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .profile-page {
+            min-height: 100vh;
+            background: #f7f5ee;
+            padding: 50px 20px;
+        }
+
+        .profile-card {
+            max-width: 700px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.07);
+        }
+
+        .profile-card h1 {
+            color: #173c35;
+            margin-bottom: 10px;
+        }
+
+        .profile-card .subtitle {
+            color: #777;
+            margin-bottom: 30px;
+        }
+
+        .profile-form label {
+            display: block;
+            margin: 18px 0 8px;
+            color: #173c35;
+            font-weight: 600;
+        }
+
+        .profile-form input,
+        .profile-form textarea {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font: inherit;
+            box-sizing: border-box;
+        }
+
+        .profile-form input:focus,
+        .profile-form textarea:focus {
+            outline: none;
+            border-color: #245b4d;
+        }
+
+        .profile-form textarea {
+            resize: vertical;
+        }
+
+        .profile-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-top: 28px;
+            flex-wrap: wrap;
+        }
+
+        .save-btn {
+            background: #173c35;
+            color: white;
+            border: none;
+            padding: 13px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .save-btn:hover {
+            background: #245b4d;
+        }
+
+        .back-link {
+            color: #173c35;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 600px) {
+            .profile-card {
+                padding: 25px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="profile-page">
+        <section class="profile-card">
+
+            <h1>Edit Company Profile</h1>
+            <p class="subtitle">
+                Keep your company information accurate and up to date.
+            </p>
+
+            <form method="POST" class="profile-form">
+
+                <label for="company_name">Company Name</label>
+                <input
+                    type="text"
+                    id="company_name"
+                    name="company_name"
+                    value="{{ profile.COMPANY_NAME or '' }}"
+                    required
+                >
+
+                <label for="industry">Industry</label>
+                <input
+                    type="text"
+                    id="industry"
+                    name="industry"
+                    value="{{ profile.INDUSTRY or '' }}"
+                >
+
+                <label for="company_location">Company Location</label>
+                <input
+                    type="text"
+                    id="company_location"
+                    name="company_location"
+                    value="{{ profile.COMPANY_LOCATION or '' }}"
+                >
+
+                <label for="company_description">Company Description</label>
+                <textarea
+                    id="company_description"
+                    name="company_description"
+                    rows="5"
+                >{{ profile.COMPANY_DESCRIPTION or '' }}</textarea>
+
+                <div class="profile-actions">
+                    <button type="submit" class="save-btn">
+                        Save Changes
+                    </button>
+
+                    <a href="{{ url_for('employer_dashboard') }}" class="back-link">
+                        Back to Dashboard
+                    </a>
+                </div>
+
+            </form>
+        </section>
+    </main>
+</body>
+</html>
