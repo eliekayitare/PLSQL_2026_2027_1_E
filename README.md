@@ -32,10 +32,7 @@ Python dependencies are listed in `requirements.txt`. It requires NumPy 2.2 or n
 ```text
 .
 |-- csv/
-|   |-- CS_EICV7_poverty_file.csv
-|   |-- CS_S01_S5_S7_Household.csv
-|   |-- CS_S0_S1_S2_S3_S4_S6A_S6B_S6C_Person.csv
-|   `-- CS_S5F_access_to_services.csv
+|   `-- (downloaded locally; source files are not included in the repository)
 |-- notebooks/
 |   |-- 04_gemini_view_assistant.ipynb
 |   |-- 04_gemini_view_assistant.py
@@ -70,7 +67,11 @@ Python dependencies are listed in `requirements.txt`. It requires NumPy 2.2 or n
 
 ## Dataset and loading
 
-The included CSVs are extracts from Rwanda's EICV7 survey (October 2023 - October 2024), documented by the National Institute of Statistics of Rwanda. Their observation units and loader destinations are:
+The data come from the National Institute of Statistics of Rwanda (NISR) Integrated Household Living Conditions Survey (EICV7), 2023-2024. The microdata are available through the [NISR Rwanda National Data Archive EICV7 catalog](https://microdata.statistics.gov.rw/index.php/catalog/119). Anyone repeating this work must download the required files from NISR; the CSV microdata are not included in this repository. The `csv/` directory is ignored by Git and is for local downloads.
+
+**Terms of use:** The NISR terms do not allow redistribution of the microdata; each user must obtain and use the files in accordance with the terms on the NISR archive.
+
+The following CSV extracts are required by the loader. Their observation units and destinations are:
 
 | CSV extract | Observation unit | Raw Oracle table |
 |---|---|---|
