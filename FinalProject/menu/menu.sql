@@ -2,7 +2,8 @@
   Project : Youth Jobs Tracker
   Student : Keza Uluat Kendra (29083)
   File    : menu/menu.sql
-  Purpose : The Option B menu. Shows the options, reads a number and runs that option's file.
+  Purpose : The Option B menu. Asks for the username, checks it (login), shows the options,
+            reads a number and runs that option's file. Press F5 for each action.
 */
 
 SET SERVEROUTPUT ON
@@ -11,7 +12,11 @@ SET VERIFY OFF
 PROMPT ==============================================
 PROMPT            YOUTH JOBS TRACKER - MENU
 PROMPT ==============================================
-PROMPT Logged in as: &v_user
+
+ACCEPT v_user CHAR PROMPT 'Username: '
+
+EXEC pkg_youth.login('&v_user');
+
 PROMPT
 PROMPT 1. View training programs       (job seeker, officer)
 PROMPT 2. View my district             (job seeker)
