@@ -5,7 +5,7 @@
 Agronomists only see crop data in yearly NISR reports, and farm records (harvest, sales, losses) are kept on paper.
 This system loads **5 years of official NISR survey data (2021–2025)** into Oracle, enforces the farm-record rules in
 PL/SQL, raises alerts automatically, answers 5 questions, **predicts 2026 production** and has a local **AI assistant**.
-
+DEMO VIDEO: https://www.loom.com/share/3899ced6c33e48fab4c0f60715cff546
 ---
 
 ## Get everything running (step by step)
