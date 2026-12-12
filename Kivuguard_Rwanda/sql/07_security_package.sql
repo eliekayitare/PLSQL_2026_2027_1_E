@@ -85,14 +85,33 @@ CREATE OR REPLACE PACKAGE BODY pkg_security AS
   END;
   PROCEDURE require_district(p_district_id NUMBER) IS
     v_district NUMBER;
-  BEGIN
-    require_role('OFFICER');
-    SELECT district_id INTO v_district FROM users WHERE user_id=g_user_id;
-    IF v_district IS NULL OR p_district_id IS NULL OR v_district<>p_district_id THEN
-      audit_event('DENIED',g_user_id);
-      RAISE_APPLICATION_ERROR(-20204,'District permission denied');
+    v_role VARCHAR2(50);
+BEGIN
+    require_login;
+
+    v_role := get_current_role();
+
+    IF v_role IS NULL
+       OR v_role NOT IN ('OFFICER', 'FISHERMAN') THEN
+        audit_event('DENIED', g_user_id);
+        RAISE_APPLICATION_ERROR(
+            -20203, 'Role permission denied'
+        );
     END IF;
-  END;
+
+    SELECT district_id INTO v_district
+    FROM users
+    WHERE user_id = g_user_id;
+
+    IF v_district IS NULL
+       OR p_district_id IS NULL
+       OR v_district <> p_district_id THEN
+        audit_event('DENIED', g_user_id);
+        RAISE_APPLICATION_ERROR(
+            -20204, 'District permission denied'
+        );
+    END IF;
+END require_district;
   PROCEDURE login(p_username VARCHAR2,p_password VARCHAR2) IS
     v_id NUMBER; v_hash VARCHAR2(255); v_status VARCHAR2(15);
   BEGIN

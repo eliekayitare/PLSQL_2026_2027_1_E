@@ -391,3 +391,19 @@ SELECT argument_name,
 FROM user_arguments
 WHERE object_name = 'FN_GET_WEATHER_RISK'
 ORDER BY position;
+
+
+SELECT z.zone_id,
+       z.zone_name,
+       d.district_name,
+       z.status
+FROM fishing_zones z
+JOIN districts d
+ON z.district_id = d.district_id
+ORDER BY z.zone_id;
+
+SELECT line, text
+FROM user_source
+WHERE name = 'FN_GET_WEATHER_RISK'
+AND type = 'FUNCTION'
+ORDER BY line;
