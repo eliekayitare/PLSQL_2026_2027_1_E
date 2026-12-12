@@ -1,0 +1,253 @@
+
+
+-- =========================================================
+-- PROJECT: DIGITAL VOTING AND ELECTION SYSTEM
+-- FILE: 01_election_summary.sql
+-- PURPOSE:
+-- Historical election analytics, findings, chart data,
+-- and illustrative scenario projections.
+-- AUTHOR: Umuhoza Chanisse | ID: 27769
+-- =========================================================
+
+SET PAGESIZE 100
+SET LINESIZE 220
+SET FEEDBACK ON
+SET VERIFY OFF
+
+PROMPT
+PROMPT ==========================================
+PROMPT 1. HISTORICAL ELECTION SUMMARY
+PROMPT ==========================================
+
+SELECT
+    E.ELECTION_YEAR,
+    E.ELECTION_TYPE,
+    COUNT(R.RESULT_ID) AS NUMBER_OF_OPTIONS,
+    SUM(R.VOTES_RECEIVED) AS TOTAL_RECORDED_VOTES
+FROM HIST_ELECTIONS E
+JOIN HIST_ELECTION_RESULTS R
+    ON E.HIST_ELECTION_ID = R.HIST_ELECTION_ID
+GROUP BY
+    E.ELECTION_YEAR,
+    E.ELECTION_TYPE
+ORDER BY E.ELECTION_TYPE;
+
+
+PROMPT
+PROMPT ==========================================
+PROMPT 2. PRESIDENTIAL VOTE SHARE
+PROMPT ==========================================
+
+SELECT
+    CANDIDATE_NAME,
+    PARTY_NAME,
+    VOTES_RECEIVED,
+    TOTAL_VALID_VOTES,
+    ROUND(
+        VOTES_RECEIVED * 100 /
+        NULLIF(TOTAL_VALID_VOTES, 0),
+        2
+    ) AS VOTE_PERCENTAGE
+FROM HIST_ELECTION_RESULTS
+WHERE CONTEST_TYPE = 'PRESIDENTIAL'
+ORDER BY VOTES_RECEIVED DESC;
+
+
+PROMPT
+PROMPT ==========================================
+PROMPT 3. PARLIAMENTARY VOTE SHARE
+PROMPT ==========================================
+
+SELECT
+    CANDIDATE_NAME AS PARTY_OR_OPTION,
+    PARTY_NAME,
+    VOTES_RECEIVED,
+    TOTAL_VALID_VOTES,
+    ROUND(
+        VOTES_RECEIVED * 100 /
+        NULLIF(TOTAL_VALID_VOTES, 0),
+        2
+    ) AS VOTE_PERCENTAGE
+FROM HIST_ELECTION_RESULTS
+WHERE CONTEST_TYPE = 'PARLIAMENTARY'
+ORDER BY VOTES_RECEIVED DESC;
+
+
+PROMPT
+PROMPT ==========================================
+PROMPT 4. TOP PRESIDENTIAL CANDIDATE
+PROMPT ==========================================
+
+SELECT
+    CANDIDATE_NAME,
+    PARTY_NAME,
+    VOTES_RECEIVED,
+    VOTE_PERCENTAGE
+FROM (
+    SELECT
+        CANDIDATE_NAME,
+        PARTY_NAME,
+        VOTES_RECEIVED,
+        ROUND(
+            VOTES_RECEIVED * 100 /
+            NULLIF(TOTAL_VALID_VOTES, 0),
+            2
+        ) AS VOTE_PERCENTAGE
+    FROM HIST_ELECTION_RESULTS
+    WHERE CONTEST_TYPE = 'PRESIDENTIAL'
+    ORDER BY VOTES_RECEIVED DESC
+)
+WHERE ROWNUM = 1;
+
+
+PROMPT
+PROMPT ==========================================
+PROMPT 5. TOP PARLIAMENTARY PARTY
+PROMPT ==========================================
+
+SELECT
+    PARTY_NAME,
+    VOTES_RECEIVED,
+    VOTE_PERCENTAGE
+FROM (
+    SELECT
+        PARTY_NAME,
+        VOTES_RECEIVED,
+        ROUND(
+            VOTES_RECEIVED * 100 /
+            NULLIF(TOTAL_VALID_VOTES, 0),
+            2
+        ) AS VOTE_PERCENTAGE
+    FROM HIST_ELECTION_RESULTS
+    WHERE CONTEST_TYPE = 'PARLIAMENTARY'
+    ORDER BY VOTES_RECEIVED DESC
+)
+WHERE ROWNUM = 1;
+
+
+PROMPT
+PROMPT ==========================================
+PROMPT 6. THREE KEY FINDINGS
+PROMPT ==========================================
+
+-- FINDING 1: Leading presidential candidate
+
+SELECT
+    'Leading presidential candidate' AS FINDING,
+    CANDIDATE_NAME AS RESULT,
+    ROUND(
+        VOTES_RECEIVED * 100 /
+        NULLIF(TOTAL_VALID_VOTES, 0),
+        2
+    ) AS PERCENTAGE
+FROM HIST_ELECTION_RESULTS
+WHERE CONTEST_TYPE = 'PRESIDENTIAL'
+AND VOTES_RECEIVED = (
+    SELECT MAX(VOTES_RECEIVED)
+    FROM HIST_ELECTION_RESULTS
+    WHERE CONTEST_TYPE = 'PRESIDENTIAL'
+);
+
+
+-- FINDING 2: Leading parliamentary party
+
+SELECT
+    'Leading parliamentary party' AS FINDING,
+    PARTY_NAME AS RESULT,
+    ROUND(
+        VOTES_RECEIVED * 100 /
+        NULLIF(TOTAL_VALID_VOTES, 0),
+        2
+    ) AS PERCENTAGE
+FROM HIST_ELECTION_RESULTS
+WHERE CONTEST_TYPE = 'PARLIAMENTARY'
+AND VOTES_RECEIVED = (
+    SELECT MAX(VOTES_RECEIVED)
+    FROM HIST_ELECTION_RESULTS
+    WHERE CONTEST_TYPE = 'PARLIAMENTARY'
+);
+
+
+-- FINDING 3: Difference between first and second
+-- presidential candidates
+
+SELECT
+    'Presidential vote difference' AS FINDING,
+    'Votes separating first and second candidates' AS RESULT,
+    (
+        SELECT MAX(VOTES_RECEIVED)
+        FROM HIST_ELECTION_RESULTS
+        WHERE CONTEST_TYPE = 'PRESIDENTIAL'
+    )
+    -
+    (
+        SELECT MAX(VOTES_RECEIVED)
+        FROM HIST_ELECTION_RESULTS
+        WHERE CONTEST_TYPE = 'PRESIDENTIAL'
+          AND VOTES_RECEIVED < (
+              SELECT MAX(VOTES_RECEIVED)
+              FROM HIST_ELECTION_RESULTS
+              WHERE CONTEST_TYPE = 'PRESIDENTIAL'
+          )
+    ) AS VOTE_DIFFERENCE
+FROM DUAL;
+
+
+PROMPT
+PROMPT ==========================================
+PROMPT 7. ILLUSTRATIVE SCENARIO PROJECTION
+PROMPT ==========================================
+
+SELECT
+    CANDIDATE_NAME,
+    VOTES_RECEIVED AS VOTES_2024,
+    ROUND(VOTES_RECEIVED * 1.05) AS SCENARIO_5_PERCENT
+FROM HIST_ELECTION_RESULTS
+WHERE CONTEST_TYPE = 'PRESIDENTIAL'
+ORDER BY VOTES_RECEIVED DESC;
+
+PROMPT
+PROMPT NOTE:
+PROMPT The 5 percent increase is an illustrative scenario,
+PROMPT not a statistically validated election prediction.
+
+
+PROMPT
+PROMPT ==========================================
+PROMPT 8. CHART DATA: PRESIDENTIAL RESULTS
+PROMPT ==========================================
+
+SELECT
+    CANDIDATE_NAME,
+    VOTES_RECEIVED
+FROM HIST_ELECTION_RESULTS
+WHERE CONTEST_TYPE = 'PRESIDENTIAL'
+ORDER BY VOTES_RECEIVED DESC;
+
+
+PROMPT
+PROMPT ==========================================
+PROMPT 9. CHART DATA: PARLIAMENTARY RESULTS
+PROMPT ==========================================
+
+SELECT
+    PARTY_NAME,
+    VOTES_RECEIVED
+FROM HIST_ELECTION_RESULTS
+WHERE CONTEST_TYPE = 'PARLIAMENTARY'
+ORDER BY VOTES_RECEIVED DESC;
+
+
+PROMPT
+PROMPT ==========================================
+PROMPT 10. DATA QUALITY SUMMARY
+PROMPT ==========================================
+
+SELECT
+    VALIDATION_STATUS,
+    COUNT(*) AS TOTAL_RECORDS
+FROM STG_ELECTION_DATA
+GROUP BY VALIDATION_STATUS
+ORDER BY VALIDATION_STATUS;
+
+

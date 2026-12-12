@@ -1,0 +1,283 @@
+
+-- ============================================================
+-- PROJECT: DIGITAL VOTING AND ELECTION SYSTEM
+-- FILE: 02_rwanda_2024_advanced_analytics.sql
+-- PURPOSE: Rwanda 2024 election analytics and reporting
+-- DATA SOURCE: Cleaned Rwanda 2024 election workbook
+-- LOAD ID: 2
+-- AUTHOR: Umuhoza Chanisse
+-- STUDENT ID: 27769
+-- ============================================================
+
+SET SERVEROUTPUT ON;
+
+PROMPT
+PROMPT ============================================================
+PROMPT 1. PRESIDENTIAL NATIONAL RESULTS
+PROMPT ============================================================
+
+SELECT
+    RESULT_NAME AS CANDIDATE,
+    SUM(VOTES) AS TOTAL_VOTES,
+    ROUND(
+        SUM(VOTES) * 100 /
+        SUM(SUM(VOTES)) OVER (), 2
+    ) AS NATIONAL_SHARE
+FROM RW24_CLEAN_RESULTS
+WHERE LOAD_ID = 2
+  AND ELECTION_CODE = 'RW-2024-PRES'
+GROUP BY RESULT_NAME
+ORDER BY TOTAL_VOTES DESC;
+
+
+PROMPT
+PROMPT ============================================================
+PROMPT 2. PRESIDENTIAL RESULTS BY REPORTING AREA
+PROMPT ============================================================
+
+SELECT
+    REPORTING_AREA,
+    RESULT_NAME AS CANDIDATE,
+    SUM(VOTES) AS TOTAL_VOTES,
+    ROUND(
+        SUM(VOTES) * 100 /
+        SUM(SUM(VOTES)) OVER (PARTITION BY REPORTING_AREA), 2
+    ) AS AREA_SHARE
+FROM RW24_CLEAN_RESULTS
+WHERE LOAD_ID = 2
+  AND ELECTION_CODE = 'RW-2024-PRES'
+GROUP BY REPORTING_AREA, RESULT_NAME
+ORDER BY REPORTING_AREA, TOTAL_VOTES DESC;
+
+
+PROMPT
+PROMPT ============================================================
+PROMPT 3. LEADING PRESIDENTIAL CANDIDATE IN EACH AREA
+PROMPT ============================================================
+
+SELECT
+    REPORTING_AREA,
+    CANDIDATE,
+    TOTAL_VOTES
+FROM (
+    SELECT
+        REPORTING_AREA,
+        RESULT_NAME AS CANDIDATE,
+        SUM(VOTES) AS TOTAL_VOTES,
+        ROW_NUMBER() OVER (
+            PARTITION BY REPORTING_AREA
+            ORDER BY SUM(VOTES) DESC
+        ) AS AREA_RANK
+    FROM RW24_CLEAN_RESULTS
+    WHERE LOAD_ID = 2
+      AND ELECTION_CODE = 'RW-2024-PRES'
+    GROUP BY REPORTING_AREA, RESULT_NAME
+)
+WHERE AREA_RANK = 1
+ORDER BY REPORTING_AREA;
+
+
+PROMPT
+PROMPT ============================================================
+PROMPT 4. PARLIAMENTARY PARTY AND CANDIDATE RESULTS
+PROMPT ============================================================
+
+SELECT
+    RESULT_NAME AS PARTY_OR_CANDIDATE,
+    SUM(VOTES) AS TOTAL_VOTES,
+    MAX(VOTE_SHARE_PERCENT) AS VOTE_SHARE,
+    MAX(DIRECTLY_ELECTED_SEATS) AS DIRECT_SEATS,
+    MAX(SEAT_SCOPE) AS SEAT_SCOPE
+FROM RW24_CLEAN_RESULTS
+WHERE LOAD_ID = 2
+  AND ELECTION_CODE = 'RW-2024-PAR'
+GROUP BY RESULT_NAME
+ORDER BY TOTAL_VOTES DESC;
+
+
+PROMPT
+PROMPT ============================================================
+PROMPT 5. PARLIAMENTARY SEAT SUMMARY
+PROMPT ============================================================
+
+SELECT
+    SUM(DIRECTLY_ELECTED_SEATS) AS TOTAL_SEATS,
+    COUNT(*) AS TOTAL_RECORDS
+FROM RW24_CLEAN_RESULTS
+WHERE LOAD_ID = 2
+  AND ELECTION_CODE = 'RW-2024-PAR';
+
+
+PROMPT
+PROMPT ============================================================
+PROMPT 6. VOTER TURNOUT ANALYSIS
+PROMPT ============================================================
+
+SELECT
+    ELECTION_CODE,
+    ELECTION_TYPE,
+    REGISTERED_VOTERS,
+    TOTAL_VOTES_CAST,
+    ROUND(
+        TOTAL_VOTES_CAST * 100 / REGISTERED_VOTERS, 2
+    ) AS CALCULATED_TURNOUT,
+    TURNOUT_PERCENT_IDEA AS IDEA_TURNOUT
+FROM RW24_CLEAN_TURNOUT
+WHERE LOAD_ID = 2
+ORDER BY ELECTION_CODE;
+
+
+PROMPT
+PROMPT ============================================================
+PROMPT 7. INVALID VOTE ANALYSIS
+PROMPT ============================================================
+
+SELECT
+    ELECTION_CODE,
+    ELECTION_TYPE,
+    VALID_VOTES_NEC,
+    INVALID_VOTES_NEC,
+    ROUND(
+        INVALID_VOTES_NEC * 100 / TOTAL_VOTES_CAST, 4
+    ) AS NEC_INVALID_RATE,
+    INVALID_RATE_PERCENT_IDEA AS IDEA_INVALID_RATE
+FROM RW24_CLEAN_TURNOUT
+WHERE LOAD_ID = 2
+ORDER BY ELECTION_CODE;
+
+
+PROMPT
+PROMPT ============================================================
+PROMPT 8. THREE EVIDENCE-BASED FINDINGS
+PROMPT ============================================================
+
+PROMPT FINDING 1:
+PROMPT The leading presidential candidate and national vote share.
+
+SELECT *
+FROM (
+    SELECT
+        RESULT_NAME AS LEADING_CANDIDATE,
+        SUM(VOTES) AS TOTAL_VOTES,
+        ROUND(
+            SUM(VOTES) * 100 /
+            SUM(SUM(VOTES)) OVER (), 2
+        ) AS VOTE_SHARE
+    FROM RW24_CLEAN_RESULTS
+    WHERE LOAD_ID = 2
+      AND ELECTION_CODE = 'RW-2024-PRES'
+    GROUP BY RESULT_NAME
+    ORDER BY SUM(VOTES) DESC
+)
+WHERE ROWNUM = 1;
+
+
+PROMPT FINDING 2:
+PROMPT The leading parliamentary party or candidate.
+
+SELECT *
+FROM (
+    SELECT
+        RESULT_NAME AS LEADING_PARTY,
+        SUM(VOTES) AS TOTAL_VOTES,
+        MAX(VOTE_SHARE_PERCENT) AS VOTE_SHARE,
+        MAX(DIRECTLY_ELECTED_SEATS) AS DIRECT_SEATS
+    FROM RW24_CLEAN_RESULTS
+    WHERE LOAD_ID = 2
+      AND ELECTION_CODE = 'RW-2024-PAR'
+    GROUP BY RESULT_NAME
+    ORDER BY SUM(VOTES) DESC
+)
+WHERE ROWNUM = 1;
+
+
+PROMPT FINDING 3:
+PROMPT Comparison of turnout and invalid-vote rates.
+
+SELECT
+    ELECTION_CODE,
+    ROUND(
+        TOTAL_VOTES_CAST * 100 / REGISTERED_VOTERS, 2
+    ) AS TURNOUT_RATE,
+    ROUND(
+        INVALID_VOTES_NEC * 100 / TOTAL_VOTES_CAST, 4
+    ) AS NEC_INVALID_RATE,
+    INVALID_RATE_PERCENT_IDEA AS IDEA_INVALID_RATE
+FROM RW24_CLEAN_TURNOUT
+WHERE LOAD_ID = 2
+ORDER BY ELECTION_CODE;
+
+
+PROMPT
+PROMPT ============================================================
+PROMPT 9. ILLUSTRATIVE TURNOUT SCENARIO
+PROMPT ============================================================
+
+PROMPT Scenario: registered voters increase by 5 percent,
+PROMPT while turnout remains at the current calculated rate.
+PROMPT This is an illustration, not a validated forecast.
+
+SELECT
+    ELECTION_CODE,
+    REGISTERED_VOTERS AS CURRENT_REGISTERED,
+    ROUND(REGISTERED_VOTERS * 1.05) AS SCENARIO_REGISTERED,
+    ROUND(
+        TOTAL_VOTES_CAST * 100 / REGISTERED_VOTERS, 2
+    ) AS CURRENT_TURNOUT,
+    ROUND(
+        ROUND(REGISTERED_VOTERS * 1.05)
+        * TOTAL_VOTES_CAST / REGISTERED_VOTERS
+    ) AS SCENARIO_VOTES
+FROM RW24_CLEAN_TURNOUT
+WHERE LOAD_ID = 2
+ORDER BY ELECTION_CODE;
+
+
+PROMPT
+PROMPT ============================================================
+PROMPT 10. CHART DATA - PRESIDENTIAL VOTES BY AREA
+PROMPT ============================================================
+
+SELECT
+    REPORTING_AREA,
+    RESULT_NAME AS CANDIDATE,
+    SUM(VOTES) AS TOTAL_VOTES
+FROM RW24_CLEAN_RESULTS
+WHERE LOAD_ID = 2
+  AND ELECTION_CODE = 'RW-2024-PRES'
+GROUP BY REPORTING_AREA, RESULT_NAME
+ORDER BY REPORTING_AREA, RESULT_NAME;
+
+
+PROMPT
+PROMPT ============================================================
+PROMPT 11. CHART DATA - PARLIAMENTARY VOTES
+PROMPT ============================================================
+
+SELECT
+    RESULT_NAME AS PARTY_OR_CANDIDATE,
+    SUM(VOTES) AS TOTAL_VOTES,
+    MAX(VOTE_SHARE_PERCENT) AS VOTE_SHARE
+FROM RW24_CLEAN_RESULTS
+WHERE LOAD_ID = 2
+  AND ELECTION_CODE = 'RW-2024-PAR'
+GROUP BY RESULT_NAME
+ORDER BY TOTAL_VOTES DESC;
+
+
+PROMPT
+PROMPT ============================================================
+PROMPT 12. CHART DATA - VOTER TURNOUT
+PROMPT ============================================================
+
+SELECT
+    ELECTION_CODE,
+    REGISTERED_VOTERS,
+    TOTAL_VOTES_CAST,
+    VALID_VOTES_NEC,
+    INVALID_VOTES_NEC
+FROM RW24_CLEAN_TURNOUT
+WHERE LOAD_ID = 2
+ORDER BY ELECTION_CODE;
+
+
