@@ -7,13 +7,22 @@
 <body style="display:flex; justify-content:center; align-items:center; height:100vh;">
     <div class="card" style="width: 400px;">
         <h2>Login to CAQHAS</h2>
-        {% if error %}<div class="result error">{{ error }}</div>{% endif %}
+        
+        {% if error %}
+        <div class="result error">{{ error }}</div>
+        {% endif %}
+
         <form method="POST">
-            <input type="text" name="full_name" placeholder="Full Name (e.g., John Citizen)" required>
-            <input type="number" name="user_id" placeholder="Student/User ID (e.g., 1)" required>
+            <label style="font-size: 12px; color: #555; font-weight: bold;">FULL NAME</label>
+            <input type="text" name="full_name" placeholder="e.g., John Citizen" required>
+            
+            <label style="font-size: 12px; color: #555; font-weight: bold; margin-top: 10px; display: block;">USERNAME</label>
+            <input type="text" name="username" placeholder="e.g., citizen1" required>
+            
             <button type="submit">Login</button>
         </form>
-        <p style="text-align:center;">Don't have an account? <a href="/register">Register here</a></p>
+        
+        <p style="text-align:center; font-size: 14px;">Don't have an account? <a href="/register">Register here</a></p>
     </div>
 </body>
 </html>

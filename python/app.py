@@ -12,7 +12,16 @@ app.config['SESSION_TYPE'] = 'filesystem'
 Session(app)
 
 def get_db_connection():
-    return oracledb.connect(user="lecturer", password="AUCA2025", dsn="localhost:1521/XEPDB1")
+    conn = oracledb.connect(user="lecturer", password="AUCA2025", dsn="localhost:1521/XEPDB1")
+    if 'username' in session:
+        cursor = conn.cursor()
+        try:
+            cursor.execute(f"begin dbms_session.set_identifier('{session['username']}'); end;")
+        except Exception:
+            pass
+    return conn
+
+# --- PAGE ROUTES ---
 
 @app.route('/')
 def home():
@@ -22,16 +31,22 @@ def home():
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
-        full_name, user_id = request.form.get('full_name'), request.form.get('user_id')
+        full_name, username = request.form.get('full_name'), request.form.get('username')
         try:
             conn = get_db_connection(); cursor = conn.cursor()
-            cursor.execute("select u.user_id, u.username, u.status, r.role_name from users u join roles r on u.role_id = r.role_id where u.user_id = :id and lower(u.full_name) = lower(:name)", id=user_id, name=full_name)
+            cursor.execute("""
+                select u.user_id, u.status, r.role_name 
+                from users u 
+                join roles r on u.role_id = r.role_id 
+                where lower(u.full_name) = lower(:name) and lower(u.username) = lower(:uname)
+            """, name=full_name, uname=username)
+            
             user = cursor.fetchone(); conn.close()
             if user:
-                if user[2] == 'inactive': return render_template('login.html', error="Account is inactive. Access denied.")
-                session['user_id'], session['username'], session['role'], session['full_name'] = user[0], user[1], user[3], full_name
+                if user[1] == 'inactive': return render_template('login.html', error="Account is inactive. Access denied.")
+                session['user_id'], session['username'], session['role'], session['full_name'] = user[0], username, user[2], full_name
                 return redirect(url_for('dashboard'))
-            return render_template('login.html', error="Invalid Name or ID.")
+            return render_template('login.html', error="Invalid Name or Username.")
         except Exception as e: return render_template('login.html', error=f"DB error: {str(e)}")
     return render_template('login.html')
 
@@ -40,7 +55,10 @@ def register():
     if request.method == 'POST':
         try:
             conn = get_db_connection(); cursor = conn.cursor()
-            cursor.execute("insert into users (username, password_hash, email, role_id, status, full_name) values (:user, 'nopassword', :email, :role, 'active', :name)", user=request.form.get('username'), email=request.form.get('email'), role=request.form.get('role_id'), name=request.form.get('full_name'))
+            cursor.execute("""
+                insert into users (username, password_hash, email, role_id, status, full_name) 
+                values (:uname, 'nopassword', :email, 1, 'active', :name)
+            """, uname=request.form.get('username'), email=request.form.get('email'), name=request.form.get('full_name'))
             conn.commit(); conn.close()
             return render_template('login.html', error="Registration successful! Please login.")
         except Exception as e: return render_template('register.html', error=f"Error: {str(e)}")
@@ -55,7 +73,7 @@ def dashboard():
     if 'user_id' not in session: return redirect(url_for('login'))
     return render_template('index.html', role=session['role'], name=session['full_name'], username=session['username'])
 
-# --- API ROUTES ---
+# --- ANALYTICS & CHART API ROUTES ---
 
 @app.route('/api/cities', methods=['GET'])
 def get_cities():
@@ -136,6 +154,8 @@ def get_report():
         return jsonify({"message": "No data loaded yet."})
     except Exception as e: return jsonify({"error": str(e)})
 
+# --- ALERTS & PREDICTIONS ---
+
 @app.route('/api/alerts', methods=['GET'])
 def get_alerts():
     city = request.args.get('city', 'beijing')
@@ -160,7 +180,6 @@ def alert_action():
         if action == 'delete': cursor.execute("delete from alerts where alert_id = :id", id=alert_id)
         elif action == 'approve': cursor.execute("update alerts set status = 'approved' where alert_id = :id", id=alert_id)
         elif action == 'block': cursor.execute("update alerts set status = 'blocked' where alert_id = :id", id=alert_id)
-        elif action == 'unblock': cursor.execute("update alerts set status = 'active' where alert_id = :id", id=alert_id)
         conn.commit(); conn.close()
         return jsonify({"result": f"Alert {alert_id} successfully {action}d."})
     except Exception as e: return jsonify({"result": f"Error: {str(e)}"})
@@ -191,20 +210,36 @@ def prediction_action():
         return jsonify({"result": f"Prediction {pred_id} successfully {action}d."})
     except Exception as e: return jsonify({"result": f"Error: {str(e)}"})
 
+# --- ACTIONS (CLEANING, ADMIN) ---
+
 @app.route('/api/clean_data', methods=['POST'])
 def clean_data():
     try:
         conn = get_db_connection(); cursor = conn.cursor()
         cursor.callproc('security_pkg.check_officer_action', [session['username']])
+        
         end_date = datetime.now().strftime('%Y-%m-%d')
         start_date = (datetime.now() - timedelta(days=5*365)).strftime('%Y-%m-%d')
+        
+        # 1. Download raw data
         subprocess.run(["python", "download_data.py"], check=True)
+        
+        # 2. Clean and load into database
         cursor.callproc('load_air_quality_data')
+        
+        # 3. Generate predictions automatically
+        cursor.execute("truncate table predictions")
+        cursor.callproc('generate_predictions_from_db')
+        
+        # 4. Generate historical alerts automatically
+        cursor.callproc('generate_alerts_from_history')
+        
         cursor.execute("select count(*) from air_quality_readings")
         total_rows = cursor.fetchone()[0]
         cursor.execute("insert into system_logs (action_type, start_date, end_date, total_rows) values ('API Download', :s, :e, :r)", s=start_date, e=end_date, r=total_rows)
+        
         conn.commit(); conn.close()
-        return jsonify({"result": f"Success! Loaded {total_rows} rows."})
+        return jsonify({"result": f"Success! Loaded {total_rows} rows, generated predictions, and generated historical alerts."})
     except Exception as e: return jsonify({"result": f"Error: {str(e)}"})
 
 @app.route('/api/admin/users', methods=['GET'])
@@ -230,15 +265,41 @@ def admin_health():
         return jsonify({"active_users": active_users, "total_readings": total_readings, "total_alerts": total_alerts, "total_audits": total_audits})
     except Exception as e: return jsonify({"error": str(e)})
 
-@app.route('/api/admin/toggle_user', methods=['POST'])
-def admin_toggle_user():
+@app.route('/api/admin/add_user', methods=['POST'])
+def admin_add_user():
     if 'role' not in session or session['role'] != 'system_admin': return jsonify({"result": "Access Denied"})
     data = request.json
     try:
         conn = get_db_connection(); cursor = conn.cursor()
-        cursor.execute("update users set status = :status where user_id = :id", status=data.get('status'), id=data.get('user_id'))
+        cursor.execute("""
+            insert into users (username, password_hash, email, role_id, status, full_name) 
+            values (:uname, 'nopassword', :email, :role, 'active', :name)
+        """, uname=data.get('username'), email=data.get('email'), role=data.get('role_id'), name=data.get('full_name'))
         conn.commit(); conn.close()
-        return jsonify({"result": "User status updated."})
+        return jsonify({"result": f"User {data.get('full_name')} created successfully."})
+    except Exception as e: return jsonify({"result": f"Error: {str(e)}"})
+
+@app.route('/api/admin/toggle_user', methods=['POST'])
+def admin_toggle_user():
+    if 'role' not in session or session['role'] != 'system_admin': return jsonify({"result": "Access Denied"})
+    data = request.json
+    user_id = data.get('user_id')
+    action = data.get('action')
+    status = data.get('status')
+    
+    try:
+        conn = get_db_connection(); cursor = conn.cursor()
+        if action == 'delete':
+            if int(user_id) == int(session['user_id']):
+                return jsonify({"result": "You cannot delete your own Admin account."})
+            cursor.execute("delete from users where user_id = :id", id=user_id)
+            msg = "User deleted permanently."
+        else:
+            cursor.execute("update users set status = :status where user_id = :id", status=status, id=user_id)
+            msg = "User status updated."
+            
+        conn.commit(); conn.close()
+        return jsonify({"result": msg})
     except Exception as e: return jsonify({"result": f"Error: {str(e)}"})
 
 @app.route('/api/admin/audit_log', methods=['GET'])
@@ -247,19 +308,40 @@ def get_audit_log():
     try:
         conn = get_db_connection(); cursor = conn.cursor()
         cursor.execute("""
-            select audit_id, table_name, action_type, changed_by, to_char(change_time, 'YYYY-MM-DD HH24:MI') 
-            from audit_history 
-            order by audit_id desc fetch first 50 rows only
+            select a.audit_id, a.table_name, a.action_type, 
+                   nvl(u.full_name, a.changed_by) as changed_by, 
+                   to_char(a.change_time, 'YYYY-MM-DD HH24:MI') 
+            from audit_history a
+            left join users u on lower(u.username) = lower(a.changed_by)
+            order by a.audit_id desc fetch first 50 rows only
         """)
         rows = cursor.fetchall(); conn.close()
         return jsonify([{"id": r[0], "table": r[1], "action": r[2], "user": r[3], "time": r[4]} for r in rows])
     except Exception as e: return jsonify({"error": str(e)})
 
+@app.route('/api/admin/ddl_log', methods=['GET'])
+def get_ddl_log():
+    if 'role' not in session or session['role'] != 'system_admin': return jsonify({"error": "Access Denied"})
+    try:
+        conn = get_db_connection(); cursor = conn.cursor()
+        cursor.execute("""
+            select d.log_id as id, nvl(u.full_name, d.username) as username, 
+                   d.event_type as event, d.object_name as object, 
+                   to_char(d.timestamp, 'YYYY-MM-DD HH24:MI') as time 
+            from ddl_log d
+            left join users u on lower(u.username) = lower(d.username)
+            order by d.log_id desc fetch first 50 rows only
+        """)
+        rows = cursor.fetchall(); conn.close()
+        return jsonify([{"id": r[0], "user": r[1], "event": r[2], "object": r[3], "time": r[4]} for r in rows])
+    except Exception as e: return jsonify({"error": str(e)})
+
+# --- AI CHATBOT ---
 @app.route('/api/ask-ai', methods=['POST'])
 def ask_ai():
     data = request.json
     question = data.get('question')
-    system_prompt = """You are an Oracle SQL expert. Translate the question into a valid SELECT statement.
+    sql_prompt = """You are an Oracle SQL expert. Translate the question into a valid SELECT statement.
     Views:
     1. v_city_averages (city_name, average_pm2_5, average_aqi, total_readings)
     2. v_worst_hours (city_name, hour_of_day, average_aqi)
@@ -267,26 +349,57 @@ def ask_ai():
     Rules:
     - Use EXACT column names.
     - NEVER use LIMIT. Use FETCH FIRST 1 ROWS ONLY instead.
+    - When filtering by city name, ALWAYS use: WHERE lower(city_name) = lower('beijing')
     - If the user asks for the "worst" or "highest" city, use: SELECT city_name FROM v_city_averages ORDER BY average_aqi DESC FETCH FIRST 1 ROWS ONLY
     - If the user asks for the "best" or "lowest" city, use: SELECT city_name FROM v_city_averages ORDER BY average_aqi ASC FETCH FIRST 1 ROWS ONLY
-    - If the user asks for the "worst time", use: SELECT hour_of_day FROM v_worst_hours ORDER BY average_aqi DESC FETCH FIRST 1 ROWS ONLY
+    - If the user asks for the "worst time" for a city, use: SELECT hour_of_day FROM v_worst_hours WHERE lower(city_name) = lower('CITY_NAME_HERE') ORDER BY average_aqi DESC FETCH FIRST 1 ROWS ONLY
     - If the question cannot be answered, reply exactly: I DO NOT KNOW
     - Output ONLY the raw SQL query. No markdown, no explanation."""
     
-    full_prompt = f"{system_prompt}\n\nQuestion: {question}\nSQL:"
+    full_prompt = f"{sql_prompt}\n\nQuestion: {question}\nSQL:"
     
     try:
         ollama_res = requests.post("http://localhost:11434/api/generate", json={"model": "llama3", "prompt": full_prompt, "stream": False})
         raw_response = ollama_res.json()['response'].strip()
-        if "I DO NOT KNOW" in raw_response.upper(): return jsonify({"answer": "I cannot answer that based on the available data."})
+        
+        if "I DO NOT KNOW" in raw_response.upper(): 
+            return jsonify({"answer": "I'm sorry, but I don't have information about that in my database."})
+            
         match = re.search(r'(SELECT.*?)(?:;|$)', raw_response, re.IGNORECASE | re.DOTALL)
-        if not match: return jsonify({"answer": "AI failed to write a SELECT query."})
+        if not match: 
+            return jsonify({"answer": "I understood your question, but I couldn't figure out how to search the database for it."})
+            
         sql_query = match.group(1).strip()
-        conn = get_db_connection(); cursor = conn.cursor()
-        cursor.execute(sql_query); rows = cursor.fetchall(); conn.close()
-        if not rows: return jsonify({"answer": "The query returned no results."})
-        return jsonify({"answer": str(rows[0][0]) if len(rows) == 1 and len(rows[0]) == 1 else " | ".join([str(r[0]) for r in rows[:10]])})
-    except Exception as e: return jsonify({"answer": f"Database Error: {str(e)}"})
+        
+        try:
+            conn = get_db_connection(); cursor = conn.cursor()
+            cursor.execute(sql_query); rows = cursor.fetchall(); conn.close()
+        except Exception:
+            return jsonify({"answer": "I tried to search the database, but I don't have the exact data you are looking for."})
+        
+        if not rows: 
+            return jsonify({"answer": "I searched the database, but I couldn't find any records matching your question."})
+            
+        db_result = str(rows[0][0]) if len(rows) == 1 and len(rows[0]) == 1 else " | ".join([str(r[0]) for r in rows[:5]])
+        
+        explain_prompt = f"""
+        The user asked: "{question}"
+        My database returned this result: "{db_result}".
+        Use these EXACT AQI categories:
+        - 0-50: Good
+        - 51-100: Moderate
+        - 101-150: Unhealthy for Sensitive Groups
+        - 151-200: Unhealthy
+        - 201-300: Very Unhealthy
+        - 301+: Hazardous
+        Write a helpful, 2-sentence response.
+        """
+        
+        explanation_res = requests.post("http://localhost:11434/api/generate", json={"model": "llama3", "prompt": explain_prompt, "stream": False})
+        return jsonify({"answer": explanation_res.json()['response'].strip()})
+        
+    except Exception as e: 
+        return jsonify({"answer": "I'm having trouble connecting to my brain right now. Please make sure Ollama is running."})
 
 if __name__ == '__main__':
     app.run(debug=True)

@@ -1,11 +1,14 @@
+// Chart variables to store the chart instances so we can destroy them before redrawing
 let chart1 = null, chart3 = null, pieChart = null, hoursChart = null, qualityChart = null;
 
+// Run when the page loads
 window.onload = function() {
     if (document.getElementById('load-report')) loadReport();
     if (document.querySelector('.city-dropdown')) populateCities();
     if (document.getElementById('data-quality')) loadDataQuality();
 };
 
+// Fill all dropdowns with city names
 async function populateCities() {
     try {
         const res = await fetch('/api/cities');
@@ -23,6 +26,7 @@ async function populateCities() {
     } catch (e) { console.error("Could not load cities", e); }
 }
 
+// Helper function to get the AQI category and color
 function getAQICategory(aqi) {
     if (aqi <= 50) return { text: "Good", color: "#2ecc71" };
     if (aqi <= 100) return { text: "Moderate", color: "#f1c40f" };
@@ -31,6 +35,7 @@ function getAQICategory(aqi) {
     return { text: "Hazardous", color: "#8e44ad" };
 }
 
+// Load the Data Quality Report numbers and chart
 async function loadDataQuality() {
     try {
         const res = await fetch('/api/data_quality'); const data = await res.json();
@@ -50,6 +55,7 @@ async function loadDataQuality() {
     } catch (e) { console.error("Data quality error:", e); }
 }
 
+// Load the Audit Log for Admin
 async function loadAuditLog() {
     try {
         const res = await fetch('/api/admin/audit_log'); const data = await res.json();
@@ -69,6 +75,28 @@ async function loadAuditLog() {
     } catch (e) { console.error("Audit log error:", e); }
 }
 
+// Load the DDL Log for Admin
+async function loadDdlLog() {
+    try {
+        const res = await fetch('/api/admin/ddl_log'); const data = await res.json();
+        const tbody = document.getElementById('ddl-log-body');
+        if(!tbody) return;
+        tbody.innerHTML = '';
+        data.forEach(log => {
+            let eventColor = log.event === 'CREATE' || log.event === 'INSERT' ? 'green' : 
+                             (log.event === 'ALTER' || log.event === 'UPDATE' ? '#2980b9' : 'red');
+            tbody.innerHTML += `<tr style="border-bottom: 1px solid #eee;">
+                <td style="padding:10px;">${log.id}</td>
+                <td style="padding:10px;">${log.user}</td>
+                <td style="padding:10px; font-weight:bold; color:${eventColor};">${log.event}</td>
+                <td style="padding:10px;">${log.object}</td>
+                <td style="padding:10px;">${log.time}</td>
+            </tr>`;
+        });
+    } catch (e) { console.error("DDL log error:", e); }
+}
+
+// Load the latest data load report
 async function loadReport() {
     const res = await fetch('/api/report'); const data = await res.json();
     const div = document.getElementById('load-report');
@@ -80,6 +108,7 @@ async function loadReport() {
     `;
 }
 
+// Load Alerts
 async function loadAlerts() {
     const city = document.getElementById('alert-city-filter').value;
     const tbody = document.querySelector('#alert-table tbody');
@@ -121,6 +150,7 @@ async function loadAlerts() {
     } catch(e) { tbody.innerHTML = '<tr><td colspan="6" style="color:red;">Network Error</td></tr>'; }
 }
 
+// Handle Alert actions (Approve, Block, Delete)
 async function alertAction(alertId, action) {
     if(action === 'delete' && !confirm("Are you sure you want to delete this alert?")) return;
     const res = await fetch('/api/alert_action', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({alert_id: alertId, action: action}) });
@@ -130,6 +160,7 @@ async function alertAction(alertId, action) {
     if(document.getElementById('audit-log-body')) loadAuditLog(); 
 }
 
+// Load Predictions (Future Only)
 async function loadPredictions() {
     const res = await fetch('/api/predictions'); const data = await res.json();
     const tbody = document.querySelector('#prediction-table tbody');
@@ -151,6 +182,7 @@ async function loadPredictions() {
     });
 }
 
+// Handle Prediction actions (Delete)
 async function predictionAction(predId, action) {
     if(action === 'delete' && !confirm("Are you sure you want to delete this prediction?")) return;
     const res = await fetch('/api/prediction_action', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prediction_id: predId, action: action}) });
@@ -159,6 +191,7 @@ async function predictionAction(predId, action) {
     loadPredictions(); 
 }
 
+// Charts
 async function loadQ1() {
     const res = await fetch('/api/q1'); const data = await res.json();
     if(chart1) chart1.destroy();
@@ -195,6 +228,7 @@ async function loadHoursChart() {
     });
 }
 
+// Action: Run Data Cleaning
 async function runCleaning() {
     const res = await fetch('/api/clean_data', { method: 'POST' });
     const data = await res.json();
@@ -203,20 +237,88 @@ async function runCleaning() {
     loadDataQuality();
 }
 
+// Admin: Load Users (With Delete Button)
 async function loadAdminUsers() {
-    const res = await fetch('/api/admin/users'); const users = await res.json();
-    const tbody = document.getElementById('admin-users-body');
-    if(!tbody) return; tbody.innerHTML = '';
-    users.forEach(user => {
-        const isActive = user.status === 'active';
-        tbody.innerHTML += `<tr>
-            <td style="padding:10px;">${user.id}</td><td>${user.name}</td><td>${user.username}</td><td>${user.role}</td>
-            <td style="color: ${isActive ? 'green' : 'red'}; font-weight:bold;">${user.status}</td>
-            <td><button onclick="toggleUser(${user.id}, '${isActive ? 'inactive' : 'active'}')" style="background:${isActive ? '#e74c3c' : '#27ae60'}; color:white; padding:5px; border:none; border-radius:3px;">${isActive ? 'Deactivate' : 'Activate'}</button></td>
-        </tr>`;
-    });
+    try {
+        const res = await fetch('/api/admin/users'); 
+        const users = await res.json();
+        const tbody = document.getElementById('admin-users-body');
+        
+        if(!tbody) return; 
+        tbody.innerHTML = '';
+        
+        users.forEach(user => {
+            const isActive = user.status === 'active';
+            const btnText = isActive ? 'Deactivate' : 'Activate';
+            const btnColor = isActive ? '#e74c3c' : '#27ae60';
+            
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="padding:10px;">${user.id}</td>
+                <td>${user.name}</td>
+                <td>${user.username}</td>
+                <td>${user.role}</td>
+                <td style="color: ${isActive ? 'green' : 'red'}; font-weight:bold;">${user.status}</td>
+                <td style="display:flex; gap:5px;">
+                    <button class="toggle-btn" style="background:${btnColor}; color:white; padding:5px; border:none; border-radius:3px; cursor:pointer;">
+                        ${btnText}
+                    </button>
+                    <button class="delete-btn" style="background:#555; color:white; padding:5px; border:none; border-radius:3px; cursor:pointer;">
+                        Delete
+                    </button>
+                </td>
+            `;
+            
+            tr.querySelector('.toggle-btn').onclick = function() {
+                toggleUser(user.id, isActive ? 'inactive' : 'active', 'toggle');
+            };
+            
+            tr.querySelector('.delete-btn').onclick = function() {
+                if(confirm("Are you sure you want to permanently delete this user?")) {
+                    toggleUser(user.id, null, 'delete');
+                }
+            };
+            
+            tbody.appendChild(tr);
+        });
+    } catch (e) {
+        console.error("Error loading users:", e);
+    }
 }
 
+// Admin: Add User
+async function addUser() {
+    const full_name = document.getElementById('new-user-name').value;
+    const username = document.getElementById('new-user-username').value;
+    const email = document.getElementById('new-user-email').value;
+    const role_id = document.getElementById('new-user-role').value;
+
+    if(!full_name || !username || !email) {
+        alert("Please fill in all fields.");
+        return;
+    }
+
+    try {
+        const res = await fetch('/api/admin/add_user', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({full_name, username, email, role_id})
+        });
+        const data = await res.json();
+        alert(data.result);
+        
+        document.getElementById('new-user-name').value = '';
+        document.getElementById('new-user-username').value = '';
+        document.getElementById('new-user-email').value = '';
+        
+        loadAdminUsers();
+        loadAdminHealth();
+    } catch(e) {
+        alert("Network Error: Could not add user.");
+    }
+}
+
+// Admin: Load KPIs
 async function loadAdminHealth() {
     const res = await fetch('/api/admin/health'); const data = await res.json();
     if(document.getElementById('kpi-users')) {
@@ -227,9 +329,14 @@ async function loadAdminHealth() {
     }
 }
 
-async function toggleUser(userId, newStatus) {
+// Admin: Toggle User Status or Delete User
+async function toggleUser(userId, newStatus, action) {
     try {
-        const res = await fetch('/api/admin/toggle_user', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({user_id: userId, status: newStatus}) });
+        const res = await fetch('/api/admin/toggle_user', { 
+            method: 'POST', 
+            headers: {'Content-Type': 'application/json'}, 
+            body: JSON.stringify({user_id: userId, status: newStatus, action: action}) 
+        });
         const data = await res.json();
         alert(data.result);
         loadAdminUsers(); 
@@ -239,6 +346,7 @@ async function toggleUser(userId, newStatus) {
     }
 }
 
+// AI Chatbot logic
 async function askAI() {
     const question = document.getElementById('ai-input').value;
     if(!question) return;
