@@ -81,23 +81,24 @@ and a.due_date between v_today and v_today + p_days
     end my_deadlines;
 
 
-    procedure my_progress(p_username in varchar2) is
+procedure my_progress(p_username in varchar2) is
         v_id      number;
         v_today   date := fn_today;
         v_missing number;
         v_verdict varchar2(20);
 
-        cursor c_prog(cp_id number, cp_today date) is
-            select r.code_module || '-' || r.code_presentation as course, count(a.id_assessment) as due_so_far, count(s.submission_id)  as submitted,
-                   sum(case when s.is_late = 'Y' then 1 else 0 end) as late, round(avg(s.score), 1)  as avg_score
-            from registration r
-            join assessments a on a.code_module = r.code_module
-             and a.code_presentation = r.code_presentation and a.weight > 0 and a.due_date < cp_today
-            left join submissions s on s.registration_id = r.registration_id
-                 and s.id_assessment = a.id_assessment and s.submitted_date <= cp_today
-            where r.id_student = cp_id
-            group by r.code_module, r.code_presentation
-            order by r.code_presentation, r.code_module;
+cursor c_prog(cp_id number, cp_today date) is
+select r.code_module || '-' || r.code_presentation as course, count(a.id_assessment) as due_so_far, count(s.submission_id)  as submitted,
+    sum(case when s.is_late = 'Y' then 1 else 0 end) as late, round(avg(s.score), 1)  as avg_score
+from registration r
+join assessments a on a.code_module = r.code_module
+ and a.code_presentation = r.code_presentation and a.weight > 0 and a.assessment_type = 'IMA' and a.due_date < cp_today
+left join submissions s on s.registration_id = r.registration_id
+  and s.id_assessment = a.id_assessment and s.submitted_date <= cp_today
+where r.id_student = cp_id
+group by r.code_module, r.code_presentation
+order by r.code_presentation, r.code_module;
+
     begin
         start_student(p_username, v_id);
 
@@ -533,7 +534,7 @@ create or replace package body lecturer_pkg is
          sum(case when s.is_late = 'Y' then 1 else 0 end) as late, round(avg(s.score), 1) as avg_score
                   from registration r
                   join assessments a on a.code_module = r.code_module and a.code_presentation = r.code_presentation
-                  and a.weight > 0  and a.due_date < v_today
+                  and a.weight > 0  and a.assessment_type = 'TMA' and a.due_date < v_today
         --rule 10
                   left join submissions s on s.registration_id = r.registration_id
                  and s.id_assessment = a.id_assessment and s.submitted_date <= v_today
@@ -587,7 +588,7 @@ create or replace package body lecturer_pkg is
                 where p.registration_id = r.registration_id and p.status in ('OPEN', 'IN_PROGRESS')) as has_case
                   from registration r
                   join submissions s on s.registration_id = r.registration_id and s.submitted_date <= v_today
-                  join assessments a on a.id_assessment = s.id_assessment and a.weight > 0
+                  join assessments a on a.id_assessment = s.id_assessment and a.weight > 0 and a.assessment_type = 'TMA'
                   where r.code_module = upper(trim(p_module)) and r.code_presentation = upper(trim(p_presentation))
                     and (r.date_unregistration is null or r.date_unregistration > v_today)
                     and s.is_late = 'Y'

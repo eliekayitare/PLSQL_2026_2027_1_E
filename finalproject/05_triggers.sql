@@ -213,7 +213,6 @@ end;
 /
 
 --trg_auto_support
-
 create or replace trigger trg_auto_support
 for insert or update of is_late, submitted_date, id_assessment, is_banked on submissions
 compound trigger
@@ -242,7 +241,7 @@ for i in 1 .. g_regs.count loop
 select count(*) into v_late
 from submissions s
 join assessments a on a.id_assessment = s.id_assessment
-where s.registration_id = g_regs(i) and s.is_late = 'Y' and a.weight > 0;
+where s.registration_id = g_regs(i) and s.is_late = 'Y' and a.weight > 0 and a.assessment_type = 'TMA';
 
 if v_late >= 3 then
 -- 2. count OPEN / IN_PROGRESS cases for g_regs(i)
@@ -270,6 +269,7 @@ end after statement;
 end trg_auto_support;
 /
 
+--testing
 set serveroutput on
 declare
     v_reg  registration.registration_id%type;
@@ -281,11 +281,11 @@ select r.registration_id into v_reg
 from registration r
 where r.code_presentation = '2014J' and (select count(*) from submissions s
     join assessments a on a.id_assessment = s.id_assessment
-    where s.registration_id = r.registration_id and s.is_late = 'Y' and a.weight > 0) = 2
+    where s.registration_id = r.registration_id and s.is_late = 'Y' and a.weight > 0 and a.assessment_type = 'TMA') = 2
       and not exists (select 1 from support p
          where p.registration_id = r.registration_id and p.status in ('OPEN', 'IN_PROGRESS'))
       and exists (select 1 from assessments a where a.code_module = r.code_module
-            and a.code_presentation = r.code_presentation and a.weight > 0
+            and a.code_presentation = r.code_presentation and a.weight > 0 and a.assessment_type = 'TMA'
                 and not exists (select 1 from submissions s where s.registration_id = r.registration_id
                      and s.id_assessment = a.id_assessment))  and rownum = 1;
 
@@ -294,8 +294,8 @@ select a.id_assessment, a.due_date into v_ass, v_due
 from assessments a
 join registration r on r.code_module = a.code_module and r.code_presentation = a.code_presentation
                        
-where r.registration_id = v_reg and a.weight > 0 and not exists 
-(select 1 from submissions s
+where r.registration_id = v_reg and a.weight > 0 and a.assessment_type = 'TMA' 
+and not exists (select 1 from submissions s
 where s.registration_id = v_reg and s.id_assessment = a.id_assessment) and rownum = 1;
 
 -- the 3rd late submission -> the trigger should open a case
