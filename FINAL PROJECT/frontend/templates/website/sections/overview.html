@@ -1,0 +1,84 @@
+<section class="welcome">
+                <div>
+                    <h2>Welcome to FindBack </h2>
+                </div>
+                <div class="live-label"><span class="live-dot"></span> Dashboard workspace</div>
+            </section>
+
+            {% if not dashboard.available %}
+            <p class="dashboard-error" role="status">Live Oracle dashboard data is currently unavailable. Check the database connection settings.</p>
+            {% endif %}
+
+            <h3 class="section-title">Overview</h3>
+
+            <section class="stats" aria-label="Summary statistics">
+                <article class="card stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">Lost items</span>
+                        <span class="stat-icon">🔎</span>
+                    </div>
+                    <div class="stat-number">{{ dashboard.stats.lost if dashboard.stats.lost is not none else "—" }}</div>
+                    <div class="stat-note">Lost reports in Oracle</div>
+                </article>
+
+                <article class="card stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">Found items</span>
+                        <span class="stat-icon">📦</span>
+                    </div>
+                    <div class="stat-number">{{ dashboard.stats.found if dashboard.stats.found is not none else "—" }}</div>
+                    <div class="stat-note">Found reports in Oracle</div>
+                </article>
+
+                <article class="card stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">Pending claims</span>
+                        <span class="stat-icon">📋</span>
+                    </div>
+                    <div class="stat-number">{{ dashboard.stats.pending_claims if dashboard.stats.pending_claims is not none else "—" }}</div>
+                    <div class="stat-note">Claims with pending status</div>
+                </article>
+
+                <article class="card stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">Items returned</span>
+                        <span class="stat-icon">✓</span>
+                    </div>
+                    <div class="stat-number">{{ dashboard.stats.returned if dashboard.stats.returned is not none else "—" }}</div>
+                    <div class="stat-note">Found reports with a handover</div>
+                </article>
+            </section>
+
+            <h3 class="section-title">Recent Activity</h3>
+            <section class="panel" id="activity">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Recent Activity</h3>
+                        <p>System and report updates</p>
+                    </div>
+                    <span class="tag">Audit logs</span>
+                </div>
+                {% if dashboard.activity %}
+                <div class="data-scroll">
+                    <table class="table-placeholder">
+                        <thead><tr><th>Action</th><th>Record</th><th>Status</th><th>When</th></tr></thead>
+                        <tbody>
+                            {% for event in dashboard.activity %}
+                            <tr>
+                                <td>{{ event.action }}<br><span class="subtle">{{ event.table }}</span></td>
+                                <td>{{ event.record_id if event.record_id is not none else "—" }}</td>
+                                <td>{{ event.old_status or "—" }} → {{ event.new_status or "—" }}</td>
+                                <td>{{ event.at }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">◷</div>
+                    <strong>{% if dashboard.available %}No recent activity{% else %}Activity unavailable{% endif %}</strong>
+                    <span>Recent actions are read from the existing audit log.</span>
+                </div>
+                {% endif %}
+            </section>

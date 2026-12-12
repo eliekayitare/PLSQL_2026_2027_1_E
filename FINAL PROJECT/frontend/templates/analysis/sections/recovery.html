@@ -1,0 +1,34 @@
+<h3 class="section-title" id="claims">Claims & Handovers</h3>
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Recovery Management</h3>
+                        <p>Claim decisions and recorded handovers</p>
+                    </div>
+                    <span class="tag">Read-only claims</span>
+                </div>
+                {% if dashboard.claims %}
+                <div class="data-scroll">
+                    <table class="table-placeholder">
+                        <thead><tr><th>Claim</th><th>Item</th><th>Status</th><th>Created</th><th>Handover</th></tr></thead>
+                        <tbody>
+                            {% for claim in dashboard.claims %}
+                            <tr>
+                                <td>{{ claim.id }}</td>
+                                <td>{{ claim.item }}</td>
+                                <td>{{ claim.status }}</td>
+                                <td>{{ claim.created_at }}</td>
+                                <td>{{ claim.handover_at or "—" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">☑</div>
+                    <strong>{% if dashboard.available %}No claims or handovers found{% else %}Claims unavailable{% endif %}</strong>
+                    <span>Claim and handover summaries are read from existing records.</span>
+                </div>
+                {% endif %}
+            </section>

@@ -1,0 +1,112 @@
+<h3 class="section-title" id="predictions">Predictions & Possible Matches</h3>
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Lost-Report Volume Forecast</h3>
+                        <p>Three-month moving average compared with linear regression</p>
+                    </div>
+                    {% if dashboard.prediction.available %}<span class="tag">Selected: {{ dashboard.prediction.selected_method }}</span>{% else %}<span class="tag">Forecast</span>{% endif %}
+                </div>
+
+                {% if dashboard.prediction.available %}
+                    {% if dashboard.prediction.warning %}
+                    <p class="forecast-warning" role="status">{{ dashboard.prediction.warning }}</p>
+                    {% endif %}
+
+                    <div class="forecast-grid">
+                        <div>
+                            <h4>Method comparison</h4>
+                            <div class="data-scroll">
+                                <table class="table-placeholder">
+                                    <thead><tr><th>Method</th><th>Test months</th><th>MAE (reports)</th><th>Selected</th></tr></thead>
+                                    <tbody>
+                                        {% for method in dashboard.prediction.methods %}
+                                        <tr>
+                                            <td>{{ method.name }}</td>
+                                            <td>{{ dashboard.prediction.test_months }}</td>
+                                            <td>{{ method.mae }}</td>
+                                            <td>{% if method.selected %}<span class="status-pill">Selected</span>{% else %}—{% endif %}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div>
+                            <h4>Forecast lost reports</h4>
+                            <div class="category-list">
+                                {% for forecast in dashboard.prediction.forecasts %}
+                                <div class="category-row">
+                                    <span class="category-name">{{ forecast.month }}</span>
+                                    <div class="bar-track"><div class="bar-fill" style="width: {{ forecast.width }}%"></div></div>
+                                    <span class="category-count">{{ forecast.count }}</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    <p class="forecast-meta">Both methods are evaluated on the most recent {{ dashboard.prediction.test_months }} complete months. Lower mean absolute error (MAE) selects the method used for the next three monthly estimates.</p>
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">⌁</div>
+                        <strong>{{ dashboard.prediction.history_months }} complete incident month{% if dashboard.prediction.history_months != 1 %}s{% endif %} available; not enough to compare methods yet</strong>
+                        <span>The forecast now counts lost reports by INCIDENT_DATE. At least five complete months are needed to back-test the 3-month moving average against linear regression and select the lower-error method.</span>
+                    </div>
+                    {% if dashboard.prediction.history %}
+                    <h4>Available incident history</h4>
+                    <div class="category-list">
+                        {% for month in dashboard.prediction.history %}
+                        <div class="category-row">
+                            <span class="category-name">{{ month.month }}</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: {{ month.width }}%"></div></div>
+                            <span class="category-count">{{ month.count }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                {% endif %}
+
+                {% if dashboard.plsql_warning.available %}
+                <div class="forecast-meta" role="status">
+                    <strong>Oracle weekly lost-report check</strong>
+                    {% for line in dashboard.plsql_warning.lines %}
+                    <p>{{ line }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </section>
+
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Saved Possible Matches</h3>
+                        <p>Existing Oracle matches and their review status</p>
+                    </div>
+                    <span class="tag">Saved matches</span>
+                </div>
+                {% if dashboard.matches %}
+                <div class="data-scroll">
+                    <table class="table-placeholder">
+                        <thead><tr><th>Match</th><th>Lost item</th><th>Found item</th><th>Status</th><th>Score</th><th>Created</th></tr></thead>
+                        <tbody>
+                            {% for match in dashboard.matches %}
+                            <tr>
+                                <td>{{ match.id }}</td>
+                                <td>{{ match.lost_item }}</td>
+                                <td>{{ match.found_item }}</td>
+                                <td>{{ match.status }}</td>
+                                <td>{{ match.score if match.score is not none else "—" }}</td>
+                                <td>{{ match.created_at }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">⌁</div>
+                    <strong>{% if dashboard.available %}No match records found{% else %}Matches unavailable{% endif %}</strong>
+                    <span>Matches are read from the existing MATCHES and REPORTS tables.</span>
+                </div>
+                {% endif %}
+            </section>

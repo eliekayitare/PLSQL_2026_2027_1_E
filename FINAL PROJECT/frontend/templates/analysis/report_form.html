@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Submit a lost or found report | FindBack</title>
+    <style>
+        :root {
+            --green: #173f35;
+            --green-light: #e8f2ed;
+            --background: #f5f7f8;
+            --text: #202b36;
+            --muted: #748091;
+            --border: #e4e9ed;
+            --white: #ffffff;
+        }
+
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--background); color: var(--text); font-family: Arial, sans-serif; }
+        .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px max(22px, calc((100% - 1080px) / 2)); background: var(--white); border-bottom: 1px solid var(--border); }
+        .topbar h1 { margin: 0 0 5px; font-size: 20px; }
+        .topbar p { margin: 0; color: var(--muted); font-size: 12px; }
+        .link { color: var(--green); font-size: 13px; text-decoration: none; font-weight: bold; }
+        .topbar-actions { display: flex; align-items: center; gap: 16px; }
+        .logout-form { margin: 0; }
+        .logout-button { border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; background: white; color: var(--green); cursor: pointer; font-size: 12px; }
+        .logout-button:hover { background: var(--green-light); }
+        .content { max-width: 1080px; margin: 28px auto; padding: 0 22px 40px; }
+        .card { background: var(--white); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 2px 5px #172b4d05; }
+        .form-card { padding: 24px; }
+        .intro { margin: 0 0 20px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+        .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px 20px; }
+        .field { display: flex; flex-direction: column; gap: 7px; }
+        .field.full { grid-column: 1 / -1; }
+        label { font-size: 12px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 11px 12px; border: 1px solid #cfd7dd; border-radius: 7px; background: white; color: var(--text); font: inherit; font-size: 13px; }
+        textarea { min-height: 90px; resize: vertical; }
+        input:focus, select:focus, textarea:focus { outline: 2px solid #173f3533; border-color: var(--green); }
+        .hint { color: var(--muted); font-size: 11px; line-height: 1.45; }
+        .actions { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
+        .button { border: 0; border-radius: 8px; padding: 12px 18px; background: var(--green); color: white; cursor: pointer; font: inherit; font-size: 13px; font-weight: bold; }
+        .button:hover { background: #0f332b; }
+        .notice { margin: 0 0 17px; border: 1px solid; border-radius: 8px; padding: 13px 15px; font-size: 13px; line-height: 1.5; }
+        .notice.success { border-color: #29845a; color: #216844; background: #e8f5ec; }
+        .notice.error { border-color: #c74735; color: #9d3025; background: #fff0ed; }
+        @media (max-width: 680px) {
+            .topbar { align-items: flex-start; }
+            .form-card { padding: 18px; }
+            .form-grid { grid-template-columns: 1fr; }
+            .field.full { grid-column: auto; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div>
+            <h1>Submit a lost or found report</h1>
+            <p>FindBack Rwanda · Reports are submitted for review with OPEN status.</p>
+        </div>
+        <div class="topbar-actions">
+            <a class="link" href="{{ url_for('dashboard.home') }}">Back to dashboard</a>
+            <form class="logout-form" method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ logout_csrf_token }}">
+                <button class="logout-button" type="submit">Log out</button>
+            </form>
+        </div>
+    </header>
+
+    <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="notice {{ 'success' if category == 'success' else 'error' }}" role="status">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <section class="card form-card">
+            <p class="intro">Enter the item and incident details. FindBack will save the item and report together through the Oracle report procedure. Required fields are marked.</p>
+
+            {% if not categories or not locations %}
+                <div class="notice error" role="status">Categories or locations could not be loaded from Oracle. The report form is unavailable until the database connection is restored.</div>
+            {% else %}
+            <form method="post" action="{{ url_for('reports.new_report') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="report_type">Report type *</label>
+                        <select id="report_type" name="report_type" required>
+                            <option value="">Choose lost or found</option>
+                            <option value="LOST">I lost an item</option>
+                            <option value="FOUND">I found an item</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="category_id">Category *</label>
+                        <select id="category_id" name="category_id" required>
+                            <option value="">Choose a category</option>
+                            {% for category in categories %}
+                                <option value="{{ category.id }}">{{ category.name.replace('_', ' ')|title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="item_name">Item name *</label>
+                        <input id="item_name" name="item_name" type="text" maxlength="120" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="location_id">Location *</label>
+                        <select id="location_id" name="location_id" required>
+                            <option value="">Choose a location</option>
+                            {% for location in locations %}
+                                <option value="{{ location.id }}">{{ location.name }}{% if location.district %} · {{ location.district }}{% endif %}{% if location.sector %}, {{ location.sector }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="brand">Brand</label>
+                        <input id="brand" name="brand" type="text" maxlength="80">
+                    </div>
+
+                    <div class="field">
+                        <label for="color">Color</label>
+                        <input id="color" name="color" type="text" maxlength="40">
+                    </div>
+
+                    <div class="field">
+                        <label for="incident_date">Date and time of incident *</label>
+                        <input id="incident_date" name="incident_date" type="datetime-local" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="item_description">Item description</label>
+                        <textarea id="item_description" name="item_description" maxlength="500"></textarea>
+                        <span class="hint">Up to 500 characters.</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="identifying_details">Identifying details</label>
+                        <textarea id="identifying_details" name="identifying_details" maxlength="500"></textarea>
+                        <span class="hint">Unique marks or details that can help verify ownership. Up to 500 characters.</span>
+                    </div>
+
+                    <div class="field full">
+                        <label for="additional_details">Additional report details</label>
+                        <textarea id="additional_details" name="additional_details" maxlength="1000"></textarea>
+                        <span class="hint">Avoid including passwords or sensitive identity numbers. Up to 1,000 characters.</span>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button class="button" type="submit">Submit report</button>
+                    <span class="hint">Oracle will confirm the saved report ID and status.</span>
+                </div>
+            </form>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>
