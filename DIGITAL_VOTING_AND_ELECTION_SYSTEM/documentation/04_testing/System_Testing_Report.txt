@@ -1,0 +1,218 @@
+SYSTEM TESTING REPORT
+
+Project: DIGITAL VOTING AND ELECTION SYSTEM
+  
+Student: Umuhoza Chanisse  
+
+Student ID: 27769  
+
+Database: Oracle Database XE 
+ 
+Testing Tool: Oracle SQL Developer  
+
+Academic Year: 2026-2027
+
+ 1. Introduction
+
+This report documents the testing and verification performed on the Digital Voting and Election System.
+
+The purpose of testing was to verify database integrity, data loading and cleaning, voter eligibility, voting operations, election reporting, 
+and the PL/SQL menu.
+
+ 2. Database Verification
+
+The following database components were verified:
+
+- 23 tables.
+
+- 22 sequences.
+
+- 48 indexes.
+
+- 34 database objects reported in the latest USER_OBJECTS verification.
+
+- 0 invalid database objects.
+
+The main PL/SQL packages and procedures, including ELECTION_QA_PKG, SECURITY_PKG, VOTING_PKG, RUN_ELECTION_MENU, and SHOW_ELECTION_MENU,
+were verified as valid.
+
+ 3. Data Loading and Cleaning Tests
+
+The historical Rwanda 2024 election data was loaded into the project database using PL/SQL.
+
+The initial historical data-loading process reported:
+
+- Source records: 10.
+
+- Valid records: 10.
+
+- Rejected records: 0.
+
+Additional checks were performed on the loaded historical results, voter turnout information, and data quality records.
+
+ 4. Voting Operations Tests
+
+The following voting-related operations were tested using demonstration records.
+
+ 4.1 Voter Eligibility
+
+A voter eligibility record was verified with the status ELIGIBLE.
+
+The system also rejected an ineligible voter during the voting validation test.
+
+
+ 4.2 Duplicate Voting Prevention
+
+The system was tested to verify that the same voter could not participate more than once in the same election.
+
+The system correctly rejected the duplicate attempt with:
+
+ORA-20016: This voter has already voted in this election.`
+
+
+ 4.3 Ballot Submission
+
+A test ballot was successfully recorded with the status SUBMITTED.
+
+
+ 4.4 Ballot Choices
+
+A ballot choice was verified through its relationship with the contest option table.
+
+
+
+ 4.5 Audit Logging
+
+A VOTE_CAST audit event was recorded for the demonstration ballot.
+
+
+
+ 5. Election Reporting Tests
+
+All six functional menu options were executed successfully.
+
+ Menu option            Test                                      Result
+
+ 1                      Presidential Election Results              PASSED 
+ 2                      Parliamentary Election Results             PASSED 
+ 3                      Voter Turnout                              PASSED 
+ 4                      Invalid Votes                              PASSED 
+ 5                      Main Election Findings                     PASSED 
+ 6                      Election Q&A Assistant                     PASSED 
+ 0                      Exit                                       PASSED 
+
+ 5.1 Option 1: Presidential Election Results
+
+The system displayed:
+
+- Paul Kagame: 8,822,794 votes (99.18%).
+
+- Frank Habineza: 44,479 votes (0.50%).
+
+- Philippe Mpayimana: 28,466 votes (0.32%).
+
+ 5.2 Option 2: Parliamentary Election Results
+
+The system displayed the seven reported options, including:
+
+- FPR-Inkotanyi: 6,126,433 votes (68.83%).
+
+- Liberal Party: 770,896 votes (8.66%).
+
+- PSD: 767,143 votes (8.62%).
+
+The reported seat figures were also displayed.
+
+ 5.3 Option 3: Voter Turnout
+
+The system displayed:
+
+- Registered voters: 9,071,157.
+
+- Votes cast: 8,907,876.
+
+- Calculated turnout: 98.20%.
+
+ 5.4 Option 4: Invalid Votes
+
+The system displayed:
+
+- Parliamentary invalid votes: 6,423.
+
+- Presidential invalid votes: 12,137.
+
+ 5.5 Option 5: Main Election Findings
+
+The system displayed the main presidential result, parliamentary result, and calculated voter turnout.
+
+ 5.6 Option 6: Election Q&A Assistant
+
+The assistant was tested using the question:
+
+What was the total number of valid votes in the presidential election?"
+
+The system returned:
+
+The total presidential valid votes represented 8,895,739 across the six reporting areas in the dataset."
+
+The returned answer matched the expected project result.
+
+ 5.7 Option 0: Exit
+
+The exit option was executed successfully and displayed:
+
+Thank you for using the system.
+
+ 6. Overall Testing Results
+
+The following tests were successfully completed:
+
+1. Database object verification.
+
+2. Historical election data loading and cleaning.
+
+3. Voter eligibility validation.
+
+4. Duplicate voting prevention.
+
+5. Ballot submission and ballot choice verification.
+
+6. Audit logging.
+
+7. Presidential and parliamentary election reporting.
+
+8. Voter turnout calculation.
+
+9. Invalid vote reporting.
+
+10. Main election findings.
+
+11. Election Q&A Assistant.
+
+12. PL/SQL menu exit operation.
+
+The tests demonstrate that the implemented database components and PL/SQL features operate as expected with the tested project data.
+
+ 7. Limitations
+
+- Demonstration voter and ballot records were used for voting-operation verification.
+
+- Historical election analytics use the loaded Rwanda 2024 dataset and its documented coverage.
+
+- The parliamentary dataset represents 37 of the 53 directly elected seats.
+
+- The Q&A Assistant uses programmed PL/SQL logic and stored database information; it is not connected to an external generative AI service.
+
+- Successful testing does not constitute a formal security audit or certification for use in a real national election.
+
+ 8. Conclusion
+
+The testing process verified the main database components, historical data loading, voting-related operations, election reports, and PL/SQL menu.
+
+All six functional menu options and the exit option passed the performed tests. Duplicate voting and ineligible voter validation were also successfully 
+tested.
+
+
+Prepared by: Umuhoza Chanisse 
+ 
+Student ID: 27769
