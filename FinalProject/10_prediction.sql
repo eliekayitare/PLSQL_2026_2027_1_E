@@ -1,7 +1,7 @@
 -- SLLPAS: Step 10 - Monthly claims forecasting
--- Run in SQL Developer as SLLPAS_PROJECT (F5), after 08_analysis.sql.
--- Uses 10 airports with complete 2015 data. No tables are recreated.
 -- AUTHOR: Benitha SINGIZWA || ID: 27908
+-- Install after 08_analysis.sql. Refresh monthly statistics before forecasting.
+-- Uses 10 airports with complete 2015 data. No tables are recreated.
 SET SERVEROUTPUT ON SIZE UNLIMITED
 
 CREATE OR REPLACE PACKAGE pkg_prediction AS
@@ -123,8 +123,7 @@ END pkg_prediction;
 SHOW ERRORS PACKAGE pkg_prediction
 SHOW ERRORS PACKAGE BODY pkg_prediction
 
- -- CREATION OF FORECASTS ALERTS
- CREATE OR REPLACE PROCEDURE pr_forecast_alerts (
+CREATE OR REPLACE PROCEDURE pr_forecast_alerts (
     p_user_id IN NUMBER
 )
 AS
@@ -203,29 +202,19 @@ EXCEPTION
         RAISE;
 END;
 /
--- =====================================================
--- RUN PREDICTIONS AND FORECAST ALERTS
--- =====================================================
+SHOW ERRORS PROCEDURE pr_forecast_alerts
 
-SET SERVEROUTPUT ON;
+-- Compare errors (lower MAE is better):
+-- SELECT method, ROUND(AVG(mae), 2) AS average_airport_mae
+-- FROM prediction_eval
+-- WHERE airport_code IN ('JFK','LAX','MIA','MCO','EWR','ATL','ORD','BOS','SEA','LAS')
+-- GROUP BY method ORDER BY average_airport_mae;
 
-EXEC pkg_prediction.run_forecast(1);
+-- View forecasts:
+-- SELECT airport_code, target_month, method, predicted_count
+-- FROM predictions WHERE target_month = DATE '2016-01-01'
+-- ORDER BY airport_code, method;
 
-EXEC pr_forecast_alerts(1);
-
--- Check prediction evaluations
-SELECT airport_code, method, test_months, mae
-FROM prediction_eval
-ORDER BY airport_code, mae;
-
--- Check January 2016 predictions
-SELECT airport_code, target_month, method, predicted_count
-FROM predictions
-WHERE target_month = DATE '2016-01-01'
-ORDER BY airport_code, method;
-
--- Check forecast alerts
-SELECT alert_id, airport_code, severity, message
-FROM alerts
-WHERE alert_type = 'FORECAST'
-ORDER BY alert_id;
+-- Optional academic demo only. These calls commit data.
+-- EXEC pkg_prediction.run_forecast(1);
+-- EXEC pr_forecast_alerts(1);
