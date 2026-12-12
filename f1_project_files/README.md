@@ -176,6 +176,7 @@ Screenshots are in `screenshots/`, numbered in the order the system was built.
 | Prediction and warnings | `29_prediction_views.png` to `32_predictions_stored.png`, `34_warnings_created.png` to `36_warnings_test_part2.png` |
 | Interface | `37_ui_created.png`, `38a_ui_menu.png`, `38b_ui_circuit_risk.png`, `38c_ui_constructor_reliability.png`, `38d_ui_errors.png`, `38_ui_history_and_load.png` |
 | Website | `44_web_overview.png`, `45_web_actions.png`, `45b_web_actions_report.png`, `46_web_ai_panel.png` |
+| Live rule change | `48_live_change_3_drivers.png` |
 | Ask your system | `40a_ai_views_created.png`, `40b_ai_views_valid.png`, `40c_ai_grants.png`, `41a_ai_collisions.png`, `41b_ai_reliability.png`, `41c_ai_warnings_era.png`, `42_ai_refusals.png`, `43_ai_readonly_proof.png` |
 
 ## 11. Known limits
@@ -187,7 +188,7 @@ Screenshots are in `screenshots/`, numbered in the order the system was built.
 
 ## 12. Demo video
 
-The recorded demo is on Google Drive. It is 52 MB, so it is not in this repository.
+The recorded demo is on Google Drive, and the same file (52 MB) is in this repository at `video/28288_Buregeya_Teta_Samuella_Demo.mp4`.
 
 <https://drive.google.com/file/d/1xoGMRHGpBweCQSbU9SGhd1GZXoEw1udf/view?usp=drive_link>
 

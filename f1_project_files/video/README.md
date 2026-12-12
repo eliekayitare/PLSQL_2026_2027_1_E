@@ -9,7 +9,7 @@ FIA Motorsport Circuit Safety and Vehicle Reliability Auditing System. INSY 8311
 | File name | `28288_Buregeya_Teta_Samuella_Demo.mp4` |
 | Length | 4 minutes 58 seconds (the limit is 5 minutes) |
 | Format | MP4, 1920 x 1080, 60 frames per second, with the voice of the presenter and her camera in the top right corner |
-| Where it is stored | Google Drive. The file is 52 MB, so it is not in this repository. |
+| Where it is stored | Google Drive (link above), and the same file (52 MB) in this folder: `28288_Buregeya_Teta_Samuella_Demo.mp4`. |
 
 The video has 10 parts. A title card of 0.4 seconds shows the name of each part before it starts.
 
