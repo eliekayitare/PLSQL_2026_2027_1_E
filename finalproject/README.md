@@ -276,7 +276,8 @@ How to run it:
 
 1. Install once: python -m pip install streamlit oracledb
 2. In the finalproject folder: python -m streamlit run app.py
-3. Open http://localhost:8501, enter the database password, then a username (STU_24734, LEC_AAA, ADMIN1).
+3. type in powershell cd C:\Users\hp\PLSQL_2026_2027_1_E\finalproject
+python -m streamlit run app.py, you will be redirected to the website in your browser then enter the database password, then a username (STU_24734, LEC_AAA, ADMIN1).
 
 ![Website - lecturer dashboard](screenshots/15_website_1.png)
 
