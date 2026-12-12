@@ -70,7 +70,8 @@ AeroState loads the real US Bureau of Transportation Statistics on-time data for
 | Forecast | DELAY_FORECAST |
 | History | AUDIT_LOG |
 
-![Tables, row counts and constraints](docs/screenshots/01_tables_constraints.png)
+![Tables and row counts](docs/screenshots/01_tables_constraints.png)
+![Keys and constraints per table](docs/screenshots/01b_tables_constraints.png)
 
 ## 5. Data loading and cleaning
 
@@ -102,7 +103,10 @@ The CSV is read by an external table, copied to `STG_FLIGHTS`, then moved by `AE
 
 Rule limits (delay minutes, outlier minutes, default 40% and 20 flights) are constants in `AEROSTATE_RULES`; editing one and recompiling that package changes the behaviour at once (demonstrated in `27_demo_live.sql`).
 
-![Refusals and broken rules with their error messages](docs/screenshots/03_rules_errors.png)
+![Access refusals and broken rules, part 1](docs/screenshots/03a_rules_errors.png)
+![Access refusals and broken rules, part 2](docs/screenshots/03b_rules_errors.png)
+![Access refusals and broken rules, part 3](docs/screenshots/03c_rules_errors.png)
+![Access refusals and broken rules, part 4](docs/screenshots/03d_rules_errors.png)
 
 ## 7. Triggers, API and history
 
@@ -114,7 +118,8 @@ Six packages: `AEROSTATE_RULES`, `_SECURITY`, `_LOADER`, `_AUDIT`, `_API`, `_FOR
 
 `AUDIT_LOG` records who (application user and database user), what (table, action, record key, old and new value) and when.
 
-![Triggers and PL/SQL objects](docs/screenshots/04_triggers_objects.png)
+![Triggers](docs/screenshots/04a_triggers_objects.png)
+![PL/SQL objects, all VALID](docs/screenshots/04b_triggers_objects.png)
 ![History rows in AUDIT_LOG](docs/screenshots/05_audit_history.png)
 
 ## 8. Findings (notebook)
