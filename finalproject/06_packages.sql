@@ -425,6 +425,7 @@ create or replace package lecturer_pkg is
     procedure upcoming_deadlines (p_username in varchar2, p_days in number default 7);
     procedure students_falling_behind (p_username in varchar2, p_module in varchar2, p_presentation in varchar2);
     procedure frequent_late (p_username in varchar2, p_module in varchar2, p_presentation in varchar2, p_min_late in number default 3);
+    procedure at_risk_students (p_username in varchar2, p_module in varchar2, p_presentation in varchar2, p_level in varchar2 default 'HIGH');
     procedure change_deadline (p_username in varchar2, p_id_assessment in number, p_new_date in date);
     procedure my_cases (p_username in varchar2);
     procedure update_case (p_username in varchar2, p_case_id in number,  p_status in varchar2);
@@ -608,6 +609,49 @@ create or replace package body lecturer_pkg is
         
     end frequent_late;
 
+    -- prediction used in the system, warn the lecturer about students whose next TMA is likely to be late
+    procedure at_risk_students(p_username in varchar2, p_module in varchar2,
+                               p_presentation in varchar2, p_level in varchar2 default 'HIGH') is
+        v_level  varchar2(10) := upper(trim(p_level));
+        v_course varchar2(30) := upper(trim(p_module)) || '-' || upper(trim(p_presentation));
+        v_count  number := 0;
+    begin
+        start_lecturer(p_username);
+        check_course(p_module, p_presentation);                -- rule 5
+
+        if v_level is null or v_level not in ('HIGH', 'MEDIUM', 'LOW') then
+            raise_application_error(-20036, 'Invalid risk level "' || p_level || '": use HIGH, MEDIUM or LOW');
+        end if;
+
+        dbms_output.put_line('WARNING: ' || v_level || '-risk students in ' || v_course ||
+                             ' (predicted chance that the next TMA is late)');
+        dbms_output.put_line(rpad('-', 70, '-'));
+        dbms_output.put_line(rpad('STUDENT', 14) || lpad('RISK', 8) || lpad('OPEN CASE', 12) || '   PREDICTED ON');
+
+        for r in (select v.username,
+                         round(100 * v.predicted_value, 1) as risk_pct,
+                         v.predicted_at,
+                         (select case when count(*) > 0 then 'Y' else 'N' end
+                          from support p
+                          where p.registration_id = v.registration_id
+                            and p.status in ('OPEN', 'IN_PROGRESS')) as has_case
+                  from v_risk_predictions v
+                  where v.course = v_course
+                    and v.risk_level = v_level
+                  order by v.predicted_value desc) loop
+            v_count := v_count + 1;
+            dbms_output.put_line(rpad(r.username, 14) || lpad(r.risk_pct || '%', 8) ||
+                                 lpad(r.has_case, 12) || '   ' || to_char(r.predicted_at, 'DD-MON-YYYY'));
+        end loop;
+
+        if v_count = 0 then
+            dbms_output.put_line('No ' || v_level || '-risk students in this course.');
+        else
+            dbms_output.put_line(v_count || ' student(s) at ' || v_level ||
+                                 ' risk: consider a reminder or a support case before the next deadline.');
+        end if;
+    end at_risk_students;
+
     --rule 11 and 12, trigger checks authorisation and moves reminders, the procedure firts give clear messages
     procedure change_deadline(p_username in varchar2, p_id_assessment in number, p_new_date in date) is
         v_old assessments.due_date%type;
@@ -719,3 +763,12 @@ exec lecturer_pkg.my_courses('STU_24734');
 -- expected to FAIL: inactive (rule 3), -20002
 exec lecturer_pkg.my_courses('LEC_GGG');
 
+exec lecturer_pkg.at_risk_students('LEC_CCC', 'CCC', '2014J');
+
+exec lecturer_pkg.at_risk_students('LEC_AAA', 'AAA', '2014J', 'MEDIUM');
+
+-- expected to FAIL: not your course (rule 5), -20031
+exec lecturer_pkg.at_risk_students('LEC_BBB', 'AAA', '2014J');
+
+-- expected to FAIL: invalid risk level, -20036
+exec lecturer_pkg.at_risk_students('LEC_AAA', 'AAA', '2014J', 'EXTREME');
