@@ -1,6 +1,6 @@
 # Rwanda Agricultural Post-Harvest Loss — Entity Relationship Diagram
 
-**Author:** Kavumbagu Kenny David  **ID:** 28373  **Group:** _  **Course:** INSY 8311 Database Development with PL/SQL
+**Author:** Kavumbagu Kenny David  **ID:** 28373  
 
 ---
 
