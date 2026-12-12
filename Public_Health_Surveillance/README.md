@@ -591,3 +591,12 @@ The PHDS database consists of 20 tables connected through
 31 foreign key relationships.
 
 ![PHDS Entity Relationship Diagram](07_Documentation/PHDS_ER_Diagram.png)
+## Project Demonstration Video
+
+The following video demonstrates the Public Health Disease
+Surveillance and Outbreak Tracking System (PHDS), including
+database design, PL/SQL implementation, business rules,
+security, analytics, forecasting and the application.
+
+[Watch the Full Project Demonstration Video](https://www.loom.com/share/d1aa48251d9741ffafa663c110872d80)
+
