@@ -1,4 +1,5 @@
 -- Answers to the proposal questions using the loaded UCDP subset.
+-- Run after 11_reporting_views.sql and 14_regional_reporting.sql.
 -- Fatalities are recorded estimates, not verified individual counts.
 SET PAGESIZE 100
 SET LINESIZE 200
@@ -24,3 +25,8 @@ FROM v_violence_summary GROUP BY violence_type ORDER BY violence_type;
 PROMPT 5. Created country-month alerts
 SELECT country_name, alert_month, event_count, threshold_value, status
 FROM v_alert_summary ORDER BY alert_month, country_name;
+
+PROMPT 5 continued. Regions crossing their configured alert threshold
+SELECT country_name, region_name, alert_month, event_count, baseline_average,
+       minimum_events, baseline_multiplier, status
+FROM v_regional_alert_summary ORDER BY alert_month, country_name, region_name;
