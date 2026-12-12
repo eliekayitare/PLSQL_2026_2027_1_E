@@ -8,6 +8,7 @@
 **Database:** Oracle Database  
 **Application:** Python and Streamlit  
 **Git branch:** `29863_manzi_dickson_finalproject`
+**Demo:** https://docs.google.com/videos/d/14VowSCs_sRo7tESz6nL6xcuB9DDrIrJo75saA8dTt9I/play?usp=sharing
 
 ## 1. Project Overview
 
