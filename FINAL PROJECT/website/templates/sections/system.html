@@ -1,0 +1,46 @@
+<h3 class="section-title">System Information</h3>
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Database Integration</h3>
+                        <p>Current dashboard connection status</p>
+                    </div>
+                </div>
+                <table class="table-placeholder">
+                    <tbody>
+                        <tr>
+                            <td>Website</td>
+                            <td>Flask</td>
+                            <td><span class="live-label">Page loaded</span></td>
+                        </tr>
+                        <tr>
+                            <td>Database</td>
+                            <td>Oracle FINDBACK</td>
+                            <td>{% if dashboard.available %}Connected · dashboard queries are read-only{% else %}Oracle data is unavailable{% endif %}</td>
+                        </tr>
+                        <tr>
+                            <td>AI assistant</td>
+                            <td>FB_AI_PKG.PR_ASK_AI</td>
+                            <td>Uses the existing /ask endpoint</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Oracle Data Quality Report</h3>
+                        <p>Read-only checks from PR_CLEAN_FINDBACK_DATA; no records are modified</p>
+                    </div>
+                    <span class="tag">PL/SQL checks</span>
+                </div>
+                {% if dashboard.data_quality.available %}
+                <pre class="forecast-meta" style="white-space: pre-wrap">{{ dashboard.data_quality.lines | join('\n') }}</pre>
+                {% else %}
+                <div class="empty-state">
+                    <strong>Data quality report unavailable</strong>
+                    <span>The dashboard could not capture the procedure output.</span>
+                </div>
+                {% endif %}
+            </section>

@@ -1,0 +1,27 @@
+<h3 class="section-title" id="assistant">FindBack AI Assistant</h3>
+            <section class="panel chat-panel">
+                <div class="chat-header">
+                    <div class="bot-icon">✳</div>
+                    <div>
+                        <h3>Ask FindBack</h3>
+                        <p>Ask about FindBack data or the lost-report forecast</p>
+                    </div>
+                </div>
+
+                <section id="chat" aria-live="polite" aria-label="AI conversation">
+                </section>
+
+                <form id="question-form" class="chat-form">
+                    <input
+                        id="question"
+                        name="question"
+                        type="text"
+                        maxlength="1000"
+                        placeholder="Ask a question about FindBack data..."
+                        autocomplete="off"
+                        required
+                    >
+                    <button class="btn" id="send" type="submit">Ask AI</button>
+                </form>
+                <p id="status">Answers use the FindBack approved database assistant.</p>
+            </section>

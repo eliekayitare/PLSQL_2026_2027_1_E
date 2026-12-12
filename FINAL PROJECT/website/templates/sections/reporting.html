@@ -1,0 +1,81 @@
+<h3 class="section-title">FindBack Services</h3>
+
+            <section class="quick-links">
+                <a class="quick-link" href="{{ url_for('reports.new_report') }}">
+                    <div class="quick-icon">📝</div>
+                    <strong>Submit a Lost/Found Report</strong>
+                    <span>Record a lost or found item in Oracle for review.</span>
+                </a>
+
+                <a class="quick-link" href="#lost-found">
+                    <div class="quick-icon">🔎</div>
+                    <strong>Lost & Found</strong>
+                    <span>View and manage lost and found reports.</span>
+                </a>
+
+                <a class="quick-link" href="#assistant">
+                    <div class="quick-icon">🤖</div>
+                    <strong>AI Assistant</strong>
+                    <span>Ask questions answered using approved database data.</span>
+                </a>
+
+                <a class="quick-link" href="#predictions">
+                    <div class="quick-icon">🔗</div>
+                    <strong>Predictions & Matches</strong>
+                    <span>Explore potential matches between reports.</span>
+                </a>
+
+                <a class="quick-link" href="#claims">
+                    <div class="quick-icon">📝</div>
+                    <strong>Claims & Handovers</strong>
+                    <span>Review ownership claims and item returns.</span>
+                </a>
+
+                <a class="quick-link" href="#analytics">
+                    <div class="quick-icon">📊</div>
+                    <strong>Analytics & Reports</strong>
+                    <span>Explore recovery rates and report trends.</span>
+                </a>
+
+                <a class="quick-link" href="#activity">
+                    <div class="quick-icon">🛡️</div>
+                    <strong>Audit Activity</strong>
+                    <span>Review recorded system actions.</span>
+                </a>
+            </section>
+
+            <h3 class="section-title" id="lost-found">Lost & Found Reports</h3>
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Report Overview</h3>
+                        <p>Lost and found report records</p>
+                    </div>
+                    <span class="tag">Read-only Oracle data</span>
+                </div>
+                {% if dashboard.reports %}
+                <div class="data-scroll">
+                    <table class="table-placeholder">
+                        <thead><tr><th>Type</th><th>Item</th><th>Category</th><th>Location</th><th>Status</th><th>Reported</th></tr></thead>
+                        <tbody>
+                            {% for report in dashboard.reports %}
+                            <tr>
+                                <td><span class="status-pill">{{ report.type }}</span></td>
+                                <td>{{ report.item }}</td>
+                                <td>{{ report.category }}</td>
+                                <td>{{ report.location }}{% if report.district %}<br><span class="subtle">{{ report.district }}</span>{% endif %}</td>
+                                <td>{{ report.status }}</td>
+                                <td>{{ report.reported_at }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">📦</div>
+                    <strong>{% if dashboard.available %}No report records found{% else %}Reports unavailable{% endif %}</strong>
+                    <span>Reports are read from the existing REPORTS, ITEMS, CATEGORIES, and LOCATIONS tables.</span>
+                </div>
+                {% endif %}
+            </section>

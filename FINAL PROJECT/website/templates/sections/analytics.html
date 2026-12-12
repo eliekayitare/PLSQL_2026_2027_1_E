@@ -1,0 +1,66 @@
+<h3 class="section-title" id="analytics">Analytics & Recovery Charts</h3>
+            <section class="chart-grid">
+                <article class="panel">
+                    <div class="panel-heading"><div><h3>Most Frequently Lost Categories</h3><p>Oracle lost-report category totals</p></div><span class="tag">Lost reports</span></div>
+                    {% if dashboard.categories %}
+                    <div class="category-list">{% for category in dashboard.categories %}<div class="category-row"><span class="category-name">{{ category.name }}</span><div class="bar-track"><div class="bar-fill" style="width: {{ category.width }}%"></div></div><span class="category-count">{{ category.count }}</span></div>{% endfor %}</div>
+                    {% else %}<div class="empty-state"><strong>No lost-category data</strong></div>{% endif %}
+                </article>
+
+                <article class="panel">
+                    <div class="panel-heading"><div><h3>Most Frequently Found Categories</h3><p>Categories in found reports</p></div><span class="tag">Found reports</span></div>
+                    {% if dashboard.found_categories %}
+                    <div class="category-list">{% for category in dashboard.found_categories %}<div class="category-row"><span class="category-name">{{ category.name }}</span><div class="bar-track"><div class="bar-fill" style="width: {{ category.width }}%"></div></div><span class="category-count">{{ category.count }}</span></div>{% endfor %}</div>
+                    {% else %}<div class="empty-state"><strong>No found-category data</strong></div>{% endif %}
+                </article>
+
+                <article class="panel">
+                    <div class="panel-heading"><div><h3>Lost Reports by Location</h3><p>Locations with the highest lost-report counts</p></div><span class="tag">Locations</span></div>
+                    {% if dashboard.locations %}
+                    <div class="category-list">{% for location in dashboard.locations %}<div class="category-row"><span class="category-name">{{ location.name }}</span><div class="bar-track"><div class="bar-fill" style="width: {{ location.width }}%"></div></div><span class="category-count">{{ location.count }}</span></div>{% endfor %}</div>
+                    {% else %}<div class="empty-state"><strong>No location data</strong></div>{% endif %}
+                </article>
+
+                <article class="panel">
+                    <div class="panel-heading"><div><h3>Ownership Claims by Status</h3><p>Current claim queue</p></div><span class="tag">Claims</span></div>
+                    {% if dashboard.claim_statuses %}
+                    <div class="category-list">{% for status in dashboard.claim_statuses %}<div class="category-row"><span class="category-name">{{ status.name }}</span><div class="bar-track"><div class="bar-fill" style="width: {{ status.width }}%"></div></div><span class="category-count">{{ status.count }}</span></div>{% endfor %}</div>
+                    {% else %}<div class="empty-state"><strong>No claim-status data</strong></div>{% endif %}
+                </article>
+
+                <article class="panel">
+                    <div class="panel-heading"><div><h3>Match Records by Status</h3><p>Saved matches awaiting or completing review</p></div><span class="tag">Matches</span></div>
+                    {% if dashboard.match_statuses %}
+                    <div class="category-list">{% for status in dashboard.match_statuses %}<div class="category-row"><span class="category-name">{{ status.name }}</span><div class="bar-track"><div class="bar-fill" style="width: {{ status.width }}%"></div></div><span class="category-count">{{ status.count }}</span></div>{% endfor %}</div>
+                    {% else %}<div class="empty-state"><strong>No match-status data</strong></div>{% endif %}
+                </article>
+
+                <article class="panel">
+                    <div class="panel-heading"><div><h3>Recovery Outcomes</h3><p>Current Oracle recovery statistics</p></div><span class="tag">Recovery</span></div>
+                    {% if dashboard.recovery.returned_percentage is not none or dashboard.recovery.average_days is not none %}
+                    <div class="recovery-stats">
+                        {% if dashboard.recovery.returned_percentage is not none %}<div class="recovery-stat"><p class="recovery-value">{{ dashboard.recovery.returned_percentage }}%</p><p class="recovery-label">Reports returned</p></div>{% endif %}
+                        {% if dashboard.recovery.average_days is not none %}<div class="recovery-stat"><p class="recovery-value">{{ dashboard.recovery.average_days }}</p><p class="recovery-label">Average recovery days</p></div>{% endif %}
+                    </div>
+                    {% else %}<div class="empty-state"><strong>Recovery statistics unavailable</strong></div>{% endif %}
+                </article>
+            </section>
+
+            <h3 class="section-title">Combined Findings</h3>
+            <section class="panel" aria-label="Combined Oracle findings">
+                {% if dashboard.findings %}
+                <ol class="findings-list">
+                    {% for finding in dashboard.findings %}
+                    <li class="finding-item">
+                        <strong>{{ finding.title }}</strong>
+                        <p>{{ finding.text }}</p>
+                    </li>
+                    {% endfor %}
+                </ol>
+                {% else %}
+                <div class="empty-state">
+                    <strong>Findings unavailable</strong>
+                    <span>Combined findings will appear when Oracle analytics data is available.</span>
+                </div>
+                {% endif %}
+            </section>
