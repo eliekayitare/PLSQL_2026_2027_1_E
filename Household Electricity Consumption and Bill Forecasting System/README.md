@@ -122,3 +122,12 @@ re-phrasing that is **accepted only if every number in it exists in the data**.
 2. **EV Charging Drives Extreme Hourly Spikes**: EV-owning households average `2.5090 kWh/hr` vs `1.9414 kWh/hr` without EV (`+29.2%`), and **100% of readings above `6.0 kWh` (26 events, max `9.379 kWh`)** occur during EV charging.
 3. **Seasonal Demand & Daily >40% Anomalies**: Summer has the highest total demand (`10,092.3 kWh`) while Winter has the highest mean hourly demand (`2.104 kWh/hr`). Across the grid, **1,735 daily events** exceeded a household's historical moving average by >40%.
 4. **End-of-Month Forecast (`2025-01` Day-15 Cutoff)**: Against actual EOM `1,571.75 kWh`, **Moving Average** projected `1,579.03 kWh` (`0.46%` error) and **Linear Regression** projected `1,583.24 kWh` (`0.73%` error).
+
+## 🎥 Project Demonstration Video
+
+Watch the full demonstration of the Household Electricity Consumption and Bill Forecasting System.
+
+[▶ WATCH PROJECT DEMONSTRATION](https://drive.google.com/file/d/1aZgwq8Hh2W4C9GPxrhQi_efWWMdWWBNR/view?usp=sharing)
+
+The video demonstrates the system, its database functionality, data loading, validation, and reporting.
+
