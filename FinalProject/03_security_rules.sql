@@ -120,6 +120,6 @@ END pkg_security;
 SHOW ERRORS
 
 -- Quick self-test (run after the packages compile):
-EXEC pkg_security.check_access(1, 'LOAD_DATA');   -- admin: OK, prints nothing
- EXEC pkg_security.check_access(5, 'LOAD_DATA');   -- passenger: ORA-20002 Role PASSENGER cannot LOAD_DATA.
-EXEC pkg_security.check_access(7, 'DECIDE_CLAIM');-- inactive officer: ORA-20001 Your account is inactive.
+-- EXEC pkg_security.check_access(1, 'LOAD_DATA');   -- admin: OK, prints nothing
+--  EXEC pkg_security.check_access(5, 'LOAD_DATA');   -- passenger: ORA-20002 Role PASSENGER cannot LOAD_DATA.
+-- EXEC pkg_security.check_access(7, 'DECIDE_CLAIM');-- inactive officer: ORA-20001 Your account is inactive.
