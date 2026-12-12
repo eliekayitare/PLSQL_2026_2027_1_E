@@ -261,5 +261,6 @@ final_project/
 ├── screenshot/   01_load_report ... 08_ai_assistant
 ├── python/       get_station_capacity.py, ask_bikeflow.py
 ├── notebook/     bikeflow_analysis.ipynb
-└── docs/         ERD/, charts/, ai_session_log.md, report (PDF)
+├── docs/         ERD/, charts/, ai_session_log.md, report (PDF)
+└──demo/          28289_nicolas_kavumbagu_final_demo_project
 ```
