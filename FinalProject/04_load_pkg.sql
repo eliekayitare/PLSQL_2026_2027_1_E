@@ -423,4 +423,4 @@ SHOW ERRORS
 
 -- I runned this load package after the packages were created :
  SET SERVEROUTPUT ON SIZE UNLIMITED
-EXEC pkg_load.run_load(p_user_id => 1);
+-- EXEC pkg_load.run_load(p_user_id => 1);
