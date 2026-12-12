@@ -4,7 +4,8 @@
 **Student:** Hirwa Imanzi Kelly (`29567`)  
 **Instructor:** Elie Kayitare  
 **Priority Host Focus:** Rwanda (`RWA`)  
-**Interface Option:** Option A — Streamlit Web App calling Oracle PL/SQL packages (zero business logic in Python) + Read-Only Gemini AI Assistant (`AI_READER`)
+**Interface Option:** Option A — Streamlit Web App calling Oracle PL/SQL packages (zero business logic in Python) + Read-Only Gemini AI Assistant (`AI_READER`)  
+**Demo Video (4:49):** [Watch Full Live Walkthrough on YouTube](https://youtu.be/Ya6U1S9kf74)
 
 ## 1. Problem Statement
 
