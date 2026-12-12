@@ -611,6 +611,10 @@ It demonstrates the use of database development and data analysis techniques to 
 
 ---
 
+## Project Demonstration Video
+
+[Watch the RECBMS Project Demonstration](https://drive.google.com/file/d/1GE1LHzzxKzwJAg3ScG-DuN0IEVBaQBYT/view?usp=drive_link)
+
 **Project:** Rwanda Elderly Care and Benefits Management System (RECBMS)  
 **Course:** INSY 8311 – Database Development with PL/SQL  
 **Student:** Umwali Keza Kenia  
