@@ -23,6 +23,10 @@ ALERT_VIEW = (
     f"{DATABASE_OWNER}.VW_AI_PRICE_ALERTS"
 )
 
+SUMMARY_VIEW = (
+    f"{DATABASE_OWNER}.VW_AI_SELECTED_MARKET_SUMMARY"
+)
+
 
 # ============================================================
 # ORACLE CONNECTION
@@ -71,6 +75,7 @@ def get_database_status():
                 "historical_prices": PRICE_VIEW,
                 "forecast_results": FORECAST_VIEW,
                 "price_alerts": ALERT_VIEW,
+                "selected_market_summary": SUMMARY_VIEW,
             }
 
             for label, view_name in approved_views.items():
@@ -186,3 +191,54 @@ def search_price_history(
                 results.append(item)
 
     return results
+
+# ============================================================
+# APPROVED READ-ONLY VIEW SEARCH
+# ============================================================
+
+def _read_approved_view(view_name, limit=100):
+    """Read rows from one of the approved summary, forecast or alert views.
+
+    The view name is selected only from constants in this module.
+    No user-provided SQL or identifiers are accepted.
+    """
+
+    allowed_views = {FORECAST_VIEW, ALERT_VIEW, SUMMARY_VIEW}
+    if view_name not in allowed_views:
+        raise ValueError("The requested Oracle view is not approved.")
+
+    limit = int(limit)
+    if limit < 1 or limit > 500:
+        raise ValueError("The result limit must be between 1 and 500.")
+
+    sql = f"SELECT * FROM {view_name} FETCH FIRST {limit} ROWS ONLY"
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(sql)
+            column_names = [column[0] for column in cursor.description]
+            results = []
+
+            for record in cursor.fetchall():
+                item = dict(zip(column_names, record))
+                for key, value in item.items():
+                    if hasattr(value, "isoformat"):
+                        item[key] = value.isoformat()
+                results.append(item)
+
+    return results
+
+
+def search_forecast_results(limit=100):
+    """Return stored forecast rows from the approved read-only Oracle view."""
+    return _read_approved_view(FORECAST_VIEW, limit=limit)
+
+
+def search_price_alerts(limit=100):
+    """Return stored actionable alert rows from the approved Oracle view."""
+    return _read_approved_view(ALERT_VIEW, limit=limit)
+
+
+def search_selected_market_summary(limit=100):
+    """Return selected-market summaries from the approved Oracle read-only view."""
+    return _read_approved_view(SUMMARY_VIEW, limit=limit)

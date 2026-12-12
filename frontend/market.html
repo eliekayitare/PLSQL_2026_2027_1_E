@@ -74,7 +74,17 @@
                         Historical data connected
                     </span>
 
-                    <div class="user-avatar">MK</div>
+                    <span id="userDisplayName" class="data-badge" style="font-weight:650;"></span>
+
+                    <button
+                        id="signOutBtn"
+                        type="button"
+                        style="background:none;border:1px solid #e0e6ef;border-radius:7px;padding:7px 12px;font-size:11px;color:#536176;cursor:pointer;"
+                    >
+                        Sign Out
+                    </button>
+
+                    <div class="user-avatar" id="userAvatar">--</div>
                 </div>
 
             </header>
@@ -315,6 +325,7 @@
     </div>
 
     <script src="/assets/market.js"></script>
+    <script src="/assets/auth.js"></script>
 
 </body>
 </html>

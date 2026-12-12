@@ -84,7 +84,17 @@
                         Historical data connected
                     </span>
 
-                    <div class="user-avatar">MK</div>
+                    <span id="userDisplayName" class="data-badge" style="font-weight:650;"></span>
+
+                    <button
+                        id="signOutBtn"
+                        type="button"
+                        style="background:none;border:1px solid #e0e6ef;border-radius:7px;padding:7px 12px;font-size:11px;color:#536176;cursor:pointer;"
+                    >
+                        Sign Out
+                    </button>
+
+                    <div class="user-avatar" id="userAvatar">--</div>
                 </div>
 
             </header>
@@ -210,11 +220,110 @@
                         </div>
 
                         <div class="alert-note">
-                            Alert classifications are based on projected
-                            changes and historical price thresholds.
+                            Click a classification to filter its records.
+                            Alert thresholds are based on historical price distributions.
                         </div>
 
                     </article>
+
+                </section>
+
+
+                <!-- ALERT DETAIL PANEL -->
+                <section
+                    id="alertDetail"
+                    class="panel alert-detail-panel"
+                    hidden
+                    aria-live="polite"
+                ></section>
+
+
+                <!-- KEY FINDINGS -->
+                <section class="panel findings-panel">
+
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">DATA INSIGHTS</p>
+                            <h2>Key Findings</h2>
+                        </div>
+                        <span class="panel-tag">REAL DATA</span>
+                    </div>
+
+                    <div id="keyFindings" class="findings-grid">
+                        <div class="loading-message">Computing findings...</div>
+                    </div>
+
+                </section>
+
+
+                <!-- ADMIN: ALERT CONFIGURATION -->
+                <section class="panel admin-panel" id="adminPanel">
+
+                    <div class="panel-heading">
+                        <div>
+                            <p class="eyebrow">ADMINISTRATOR</p>
+                            <h2>Create Alert Configuration</h2>
+                        </div>
+                        <span class="panel-tag">PL/SQL ENFORCED</span>
+                    </div>
+
+                    <p class="section-description" style="margin-top:10px;">
+                        Calls <code>price_alert_config_pkg.create_config</code>.
+                        Requires the MANAGE_ALERT_THRESHOLDS permission
+                        (enforced in Oracle PL/SQL, not in JavaScript).
+                    </p>
+
+                    <form id="alertConfigForm" class="admin-form" novalidate>
+
+                        <div class="admin-form-row">
+                            <label for="cfgName">Configuration Name</label>
+                            <input
+                                id="cfgName"
+                                type="text"
+                                maxlength="100"
+                                placeholder="e.g. High-Risk Threshold 2027"
+                                required
+                            />
+                        </div>
+
+                        <div class="admin-form-row">
+                            <label for="cfgSource">Alert Source</label>
+                            <select id="cfgSource" required>
+                                <option value="PREDICTION">PREDICTION</option>
+                                <option value="OBSERVATION">OBSERVATION</option>
+                                <option value="BOTH">BOTH</option>
+                            </select>
+                        </div>
+
+                        <div class="admin-form-row">
+                            <label for="cfgThreshold">Threshold Percent (%)</label>
+                            <input
+                                id="cfgThreshold"
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                placeholder="e.g. 10.00"
+                                required
+                            />
+                        </div>
+
+                        <div class="admin-form-row">
+                            <label for="cfgEffFrom">Effective From</label>
+                            <input id="cfgEffFrom" type="date" required />
+                        </div>
+
+                        <div class="admin-form-row">
+                            <label for="cfgEffTo">Effective To (optional)</label>
+                            <input id="cfgEffTo" type="date" />
+                        </div>
+
+                        <div id="adminFormMsg" class="admin-form-msg" hidden></div>
+
+                        <button type="submit" class="admin-submit-btn">
+                            Create Configuration
+                        </button>
+
+                    </form>
 
                 </section>
 
@@ -285,6 +394,7 @@
 
 
     <script src="/assets/app.js"></script>
+    <script src="/assets/auth.js"></script>
 
 </body>
 </html>

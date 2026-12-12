@@ -595,7 +595,17 @@
                     ● Project data connected
                 </span>
 
-                <div class="avatar">MK</div>
+                <span id="userDisplayName" style="font-size:11px;font-weight:650;color:#536176;"></span>
+
+                <button
+                    id="signOutBtn"
+                    type="button"
+                    style="background:none;border:1px solid #e0e6ef;border-radius:7px;padding:7px 12px;font-size:11px;color:#536176;cursor:pointer;"
+                >
+                    Sign Out
+                </button>
+
+                <div class="avatar" id="userAvatar">--</div>
 
             </div>
 
@@ -891,6 +901,11 @@
 
             typing.remove();
 
+            if (response.status === 401) {
+                window.location.href = "/login";
+                return;
+            }
+
             if (!response.ok || !data.success) {
                 throw new Error(
                     data.error || "The assistant request failed."
@@ -992,6 +1007,8 @@
     });
 
 </script>
+
+<script src="/assets/auth.js"></script>
 
 </body>
 </html>

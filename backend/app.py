@@ -1,4 +1,5 @@
 
+import os
 from pathlib import Path
 from collections import Counter
 import csv
@@ -8,15 +9,20 @@ from flask import (
     Flask,
     jsonify,
     send_from_directory,
-    request
+    request,
+    session,
+    redirect,
+    url_for,
+    make_response,
 )
 
 from backend.oracle_service import (
     get_database_status,
-    search_price_history
+    search_price_history,
 )
 
 from backend.assistant_service import answer_question
+from backend.auth_service import authenticate_user
 
 
 # ============================================================
@@ -31,6 +37,22 @@ FRONTEND_DIR = ROOT_DIR / "frontend"
 
 app = Flask(__name__)
 app.json.sort_keys = False
+
+# Session secret — must be set via environment variable.
+_secret = os.getenv("FLASK_SECRET_KEY")
+if not _secret:
+    raise RuntimeError(
+        "FLASK_SECRET_KEY environment variable is not set. "
+        "Set it before starting the application."
+    )
+app.secret_key = _secret
+
+# Secure cookie settings.
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.getenv("FLASK_HTTPS", "false").lower() == "true",
+)
 
 
 # ============================================================
@@ -53,6 +75,34 @@ FILES = {
 
 
 # ============================================================
+# AUTHENTICATION HELPERS
+# ============================================================
+
+def _is_authenticated() -> bool:
+    return bool(session.get("user_id"))
+
+
+def _login_required_page():
+    """Redirect browser requests to /login."""
+    return redirect(url_for("login_page"))
+
+
+def _login_required_api():
+    """Return 401 JSON for API requests."""
+    return jsonify({
+        "success": False,
+        "error": "Authentication required.",
+    }), 401
+
+
+def _safe_redirect(target: str) -> str:
+    """Allow only relative redirects to prevent open-redirect attacks."""
+    if target and target.startswith("/") and not target.startswith("//"):
+        return target
+    return "/"
+
+
+# ============================================================
 # CSV DATA FUNCTIONS
 # ============================================================
 
@@ -67,11 +117,7 @@ def load_csv(file_key):
             f"Required data file not found: {file_path}"
         )
 
-    with file_path.open(
-        "r",
-        newline="",
-        encoding="utf-8-sig"
-    ) as file:
+    with file_path.open("r", newline="", encoding="utf-8-sig") as file:
         reader = csv.DictReader(file)
 
         if not reader.fieldnames:
@@ -175,7 +221,55 @@ def get_observations():
 
 
 # ============================================================
-# API HEALTH
+# LOGIN / LOGOUT
+# ============================================================
+
+@app.get("/login")
+def login_page():
+    if _is_authenticated():
+        return redirect("/")
+
+    return send_from_directory(FRONTEND_DIR, "login.html")
+
+
+@app.post("/login")
+def login_submit():
+    data = request.get_json(silent=True) or {}
+    username = data.get("username", "").strip()
+    password = data.get("password", "")
+
+    if not username or not password:
+        return jsonify({
+            "success": False,
+            "error": "Username and password are required.",
+        }), 400
+
+    user = authenticate_user(username, password)
+
+    if user is None:
+        return jsonify({
+            "success": False,
+            "error": "Invalid credentials or access not permitted.",
+        }), 401
+
+    # Clear any existing session before writing new identity.
+    session.clear()
+    session["user_id"] = user["user_id"]
+    session["username"] = user["username"]
+    session["full_name"] = user["full_name"]
+
+    return jsonify({"success": True, "redirect": "/"})
+
+
+@app.post("/logout")
+def logout():
+    session.clear()
+    response = make_response(jsonify({"success": True}))
+    return response
+
+
+# ============================================================
+# API HEALTH  (public — no sensitive database data)
 # ============================================================
 
 @app.get("/api/health")
@@ -200,11 +294,14 @@ def api_health():
 
 
 # ============================================================
-# DASHBOARD API
+# DASHBOARD API  (protected)
 # ============================================================
 
 @app.get("/api/dashboard")
 def dashboard_data():
+    if not _is_authenticated():
+        return _login_required_api()
+
     try:
         markets = get_market_summaries()
         forecasts = get_forecasts()
@@ -236,11 +333,9 @@ def dashboard_data():
 
         for market in markets:
             item = dict(market)
-
             item["observed_2026_count"] = (
                 observed_counts.get(market["series_id"], 0)
             )
-
             market_data.append(item)
 
         return jsonify({
@@ -266,16 +361,19 @@ def dashboard_data():
 
         return jsonify({
             "success": False,
-            "error": "Dashboard data is currently unavailable."
+            "error": "Dashboard data is currently unavailable.",
         }), 500
 
 
 # ============================================================
-# ALL MARKETS API
+# ALL MARKETS API  (protected)
 # ============================================================
 
 @app.get("/api/markets")
 def all_markets():
+    if not _is_authenticated():
+        return _login_required_api()
+
     try:
         markets = get_market_summaries()
 
@@ -290,16 +388,19 @@ def all_markets():
 
         return jsonify({
             "success": False,
-            "error": "Market data is currently unavailable."
+            "error": "Market data is currently unavailable.",
         }), 500
 
 
 # ============================================================
-# INDIVIDUAL MARKET API
+# INDIVIDUAL MARKET API  (protected)
 # ============================================================
 
 @app.get("/api/markets/<series_id>")
 def market_details(series_id):
+    if not _is_authenticated():
+        return _login_required_api()
+
     try:
         markets = get_market_summaries()
 
@@ -333,17 +434,9 @@ def market_details(series_id):
             and row["RECORD_STATUS"] == "OBSERVED"
         ]
 
-        forecasts.sort(
-            key=lambda row: row["forecast_month"]
-        )
-
-        alerts.sort(
-            key=lambda row: row["forecast_month"]
-        )
-
-        observations.sort(
-            key=lambda row: row["OBSERVATION_MONTH"]
-        )
+        forecasts.sort(key=lambda row: row["forecast_month"])
+        alerts.sort(key=lambda row: row["forecast_month"])
+        observations.sort(key=lambda row: row["OBSERVATION_MONTH"])
 
         return jsonify({
             "success": True,
@@ -364,35 +457,38 @@ def market_details(series_id):
 
         return jsonify({
             "success": False,
-            "error": "Market details are currently unavailable."
+            "error": "Market details are currently unavailable.",
         }), 500
 
 
 # ============================================================
-# ORACLE READ-ONLY API
+# ORACLE READ-ONLY API  (protected)
 # ============================================================
 
 @app.get("/api/oracle/status")
 def oracle_status():
+    if not _is_authenticated():
+        return _login_required_api()
+
     try:
         status = get_database_status()
 
-        return jsonify({
-            "success": True,
-            **status
-        })
+        return jsonify({"success": True, **status})
 
     except Exception:
         app.logger.exception("Oracle status check failed")
 
         return jsonify({
             "success": False,
-            "error": "Oracle database connection is unavailable."
+            "error": "Oracle database connection is unavailable.",
         }), 503
 
 
 @app.get("/api/oracle/history")
 def oracle_history():
+    if not _is_authenticated():
+        return _login_required_api()
+
     country = request.args.get("country")
     commodity = request.args.get("commodity")
     market = request.args.get("market")
@@ -403,45 +499,145 @@ def oracle_history():
         if limit < 1 or limit > 100:
             return jsonify({
                 "success": False,
-                "error": "Limit must be between 1 and 100."
+                "error": "Limit must be between 1 and 100.",
             }), 400
 
         records = search_price_history(
             country=country,
             commodity=commodity,
             market=market,
-            limit=limit
+            limit=limit,
         )
 
         return jsonify({
             "success": True,
             "source": "Oracle read-only historical database",
             "total": len(records),
-            "records": records
+            "records": records,
         })
 
     except ValueError as error:
-        return jsonify({
-            "success": False,
-            "error": str(error)
-        }), 400
+        return jsonify({"success": False, "error": str(error)}), 400
 
     except Exception:
         app.logger.exception("Historical price search failed")
 
         return jsonify({
             "success": False,
-            "error": "Historical price search is unavailable."
+            "error": "Historical price search is unavailable.",
         }), 503
 
 
 # ============================================================
-# AI QUESTION-ANSWERING API
+# ALERTS API  (protected) — full alert rows for frontend filter
+# ============================================================
+
+@app.get("/api/alerts")
+def all_alerts():
+    if not _is_authenticated():
+        return _login_required_api()
+
+    try:
+        alerts = get_alerts()
+        return jsonify({"success": True, "total": len(alerts), "alerts": alerts})
+    except Exception:
+        app.logger.exception("Alerts loading failed")
+        return jsonify({"success": False, "error": "Alert data is currently unavailable."}), 500
+
+
+# ============================================================
+# ADMIN: CREATE ALERT CONFIGURATION  (protected, PL/SQL)
+# Calls price_alert_config_pkg.create_config via Oracle.
+# Requires MANAGE_ALERT_THRESHOLDS permission (enforced in PL/SQL).
+# ============================================================
+
+@app.post("/api/admin/alert-config")
+def create_alert_config():
+    if not _is_authenticated():
+        return _login_required_api()
+
+    data = request.get_json(silent=True) or {}
+    config_name      = data.get("config_name", "").strip()
+    alert_source     = data.get("alert_source", "").strip().upper()
+    threshold_percent = data.get("threshold_percent")
+    effective_from   = data.get("effective_from", "").strip() or None
+    effective_to     = data.get("effective_to", "").strip() or None
+
+    if not config_name:
+        return jsonify({"success": False, "error": "config_name is required."}), 400
+    if alert_source not in ("OBSERVATION", "PREDICTION", "BOTH"):
+        return jsonify({"success": False, "error": "alert_source must be OBSERVATION, PREDICTION or BOTH."}), 400
+    try:
+        threshold_percent = float(threshold_percent)
+        if threshold_percent < 0:
+            raise ValueError()
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "error": "threshold_percent must be a non-negative number."}), 400
+
+    user_id = session.get("user_id")
+
+    try:
+        import oracledb
+        from backend.auth_service import _get_auth_connection
+
+        with _get_auth_connection() as conn:
+            with conn.cursor() as cur:
+                out_id = cur.var(oracledb.NUMBER)
+
+                eff_from_date = None
+                eff_to_date   = None
+
+                if effective_from:
+                    import datetime
+                    eff_from_date = datetime.datetime.strptime(
+                        effective_from, "%Y-%m-%d"
+                    ).date()
+                if effective_to:
+                    import datetime
+                    eff_to_date = datetime.datetime.strptime(
+                        effective_to, "%Y-%m-%d"
+                    ).date()
+
+                cur.callproc(
+                    "commodity_project.price_alert_config_pkg.create_config",
+                    [
+                        user_id,
+                        config_name,
+                        alert_source,
+                        threshold_percent,
+                        out_id,
+                        eff_from_date,
+                        eff_to_date,
+                    ]
+                )
+                conn.commit()
+                new_id = int(out_id.getvalue())
+
+        return jsonify({
+            "success": True,
+            "alert_config_id": new_id,
+            "message": f"Alert configuration '{config_name}' created successfully.",
+        })
+
+    except Exception as exc:
+        app.logger.exception("Alert config creation failed")
+        msg = str(exc)
+        # Surface Oracle application errors to the client.
+        if hasattr(exc, "args") and exc.args:
+            err_obj = exc.args[0]
+            if hasattr(err_obj, "message"):
+                msg = err_obj.message
+        return jsonify({"success": False, "error": msg}), 400
+
+
+# ============================================================
+# AI QUESTION-ANSWERING API  (protected)
 # ============================================================
 
 @app.post("/api/assistant/ask")
 def assistant_ask():
-    """Answer a question using approved read-only project data."""
+    if not _is_authenticated():
+        return _login_required_api()
 
     data = request.get_json(silent=True) or {}
     question = data.get("question")
@@ -449,7 +645,7 @@ def assistant_ask():
     if not isinstance(question, str) or not question.strip():
         return jsonify({
             "success": False,
-            "error": "Please enter a question."
+            "error": "Please enter a question.",
         }), 400
 
     try:
@@ -457,73 +653,84 @@ def assistant_ask():
         return jsonify(result)
 
     except ValueError as error:
-        return jsonify({
-            "success": False,
-            "error": str(error)
-        }), 400
+        return jsonify({"success": False, "error": str(error)}), 400
 
     except Exception:
         app.logger.exception("Assistant request failed")
 
         return jsonify({
             "success": False,
-            "error": "The assistant could not process this question."
+            "error": "The assistant could not process this question.",
         }), 500
 
 
 # ============================================================
-# INDIVIDUAL MARKET DETAILS PAGE
+# SESSION INFO API  (used by frontend to get user display name)
 # ============================================================
 
-@app.get("/market")
-def market_page():
-    market_file = FRONTEND_DIR / "market.html"
+@app.get("/api/session")
+def session_info():
+    if not _is_authenticated():
+        return jsonify({"authenticated": False}), 401
 
-    if not market_file.exists():
-        return jsonify({
-            "error": "Market details page not found."
-        }), 404
-
-    return send_from_directory(
-        FRONTEND_DIR,
-        "market.html"
-    )
+    return jsonify({
+        "authenticated": True,
+        "username": session.get("username"),
+        "full_name": session.get("full_name"),
+    })
 
 
 # ============================================================
-# FRONTEND HOME PAGE
+# PROTECTED HTML PAGES
 # ============================================================
 
 @app.get("/")
 def home():
+    if not _is_authenticated():
+        return _login_required_page()
+
     index_file = FRONTEND_DIR / "index.html"
 
     if not index_file.exists():
         return jsonify({
             "message": "Flask API is running.",
-            "frontend": "Not created yet."
+            "frontend": "Not created yet.",
         })
 
-    return send_from_directory(
-        FRONTEND_DIR,
-        "index.html"
-    )
+    return send_from_directory(FRONTEND_DIR, "index.html")
+
+
+@app.get("/market")
+def market_page():
+    if not _is_authenticated():
+        return _login_required_page()
+
+    market_file = FRONTEND_DIR / "market.html"
+
+    if not market_file.exists():
+        return jsonify({"error": "Market details page not found."}), 404
+
+    return send_from_directory(FRONTEND_DIR, "market.html")
 
 
 # ============================================================
 # FRONTEND ASSETS
+# Protect HTML pages; allow CSS/JS/images publicly.
 # ============================================================
+
+_PROTECTED_HTML = {"assistant.html"}
+
 
 @app.get("/assets/<path:filename>")
 def frontend_assets(filename):
-    return send_from_directory(
-        FRONTEND_DIR,
-        filename
-    )
+    if filename in _PROTECTED_HTML and not _is_authenticated():
+        return _login_required_page()
+
+    return send_from_directory(FRONTEND_DIR, filename)
 
 
 # ============================================================
-# ERROR HANDLER
+# ERROR HANDLERS
 # ============================================================
 
 @app.errorhandler(404)
@@ -531,13 +738,10 @@ def not_found(error):
     if request.path.startswith("/api/"):
         return jsonify({
             "success": False,
-            "error": "API endpoint not found."
+            "error": "API endpoint not found.",
         }), 404
 
-    return jsonify({
-        "success": False,
-        "error": "Page not found."
-    }), 404
+    return jsonify({"success": False, "error": "Page not found."}), 404
 
 
 # ============================================================
@@ -552,6 +756,7 @@ if __name__ == "__main__":
     print("=" * 65)
 
     print("\nAvailable endpoints:")
+    print("http://127.0.0.1:5000/login")
     print("http://127.0.0.1:5000/api/health")
     print("http://127.0.0.1:5000/api/dashboard")
     print("http://127.0.0.1:5000/api/markets")
@@ -562,5 +767,5 @@ if __name__ == "__main__":
     app.run(
         host="127.0.0.1",
         port=5000,
-        debug=True
+        debug=True,
     )

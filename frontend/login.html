@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sign In | CommodityIQ</title>
+
+    <style>
+        :root {
+            --primary: #2457d6;
+            --primary-dark: #1945b5;
+            --sidebar: #111827;
+            --background: #f5f7fb;
+            --surface: #ffffff;
+            --text: #172033;
+            --muted: #718096;
+            --border: #e7ebf2;
+            --red: #d94848;
+            --radius: 14px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* ---- SIDEBAR BRAND STRIP ---- */
+
+        .brand-strip {
+            width: 255px;
+            min-height: 100vh;
+            background: var(--sidebar);
+            display: flex;
+            flex-direction: column;
+            padding: 36px 24px;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .brand-icon {
+            width: 46px;
+            height: 46px;
+            background: linear-gradient(135deg, #3979ef, #1744af);
+            display: grid;
+            place-items: center;
+            border-radius: 13px;
+            font-size: 24px;
+            font-weight: 800;
+            color: white;
+            box-shadow: 0 5px 15px rgba(36, 87, 214, 0.3);
+            flex-shrink: 0;
+        }
+
+        .brand-text h2 {
+            font-size: 20px;
+            font-weight: 750;
+            letter-spacing: -0.5px;
+            color: white;
+        }
+
+        .brand-text h2 span {
+            color: #6d9cff;
+        }
+
+        .brand-text small {
+            display: block;
+            color: #9ca3af;
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        .brand-strip-footer {
+            margin-top: auto;
+            color: #4b5563;
+            font-size: 10px;
+            line-height: 1.7;
+        }
+
+        /* ---- LOGIN AREA ---- */
+
+        .login-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 24px;
+        }
+
+        .login-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: 0 8px 32px rgba(28, 43, 75, 0.07);
+            padding: 44px 44px 38px;
+            width: 100%;
+            max-width: 420px;
+        }
+
+        .login-eyebrow {
+            color: var(--primary);
+            font-size: 9px;
+            font-weight: 750;
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+        }
+
+        .login-card h1 {
+            font-size: 26px;
+            font-weight: 750;
+            letter-spacing: -0.7px;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        .login-card .subtitle {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.6;
+            margin-bottom: 32px;
+        }
+
+        /* ---- FORM ---- */
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            color: #4b5a6e;
+            margin-bottom: 7px;
+            letter-spacing: 0.3px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            font-size: 13px;
+            color: var(--text);
+            background: #fafbfd;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input[type="text"]:focus,
+        input[type="password"]:focus {
+            border-color: #8aa9f1;
+            box-shadow: 0 0 0 3px rgba(36, 87, 214, 0.08);
+            background: white;
+        }
+
+        input[type="password"] {
+            padding-right: 44px;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--muted);
+            font-size: 14px;
+            padding: 4px;
+            line-height: 1;
+        }
+
+        .toggle-password:hover {
+            color: var(--primary);
+        }
+
+        /* ---- ERROR MESSAGE ---- */
+
+        .error-banner {
+            display: none;
+            background: #fff1f1;
+            border: 1px solid #ffdede;
+            border-radius: 8px;
+            color: var(--red);
+            font-size: 12px;
+            padding: 12px 14px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .error-banner.visible {
+            display: block;
+        }
+
+        /* ---- SUBMIT BUTTON ---- */
+
+        .btn-signin {
+            width: 100%;
+            padding: 13px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 4px;
+        }
+
+        .btn-signin:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-signin:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .login-note {
+            color: #a0aabd;
+            font-size: 10px;
+            text-align: center;
+            margin-top: 18px;
+            line-height: 1.6;
+        }
+
+        /* ---- RESPONSIVE ---- */
+
+        @media (max-width: 680px) {
+            .brand-strip {
+                display: none;
+            }
+
+            .login-card {
+                padding: 32px 24px 28px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- SIDEBAR BRAND STRIP -->
+    <aside class="brand-strip">
+
+        <div class="brand">
+            <div class="brand-icon">C</div>
+
+            <div class="brand-text">
+                <h2>Commodity<span>IQ</span></h2>
+                <small>Market Intelligence</small>
+            </div>
+        </div>
+
+        <div class="brand-strip-footer">
+            <p>Global Commodity Price Prediction and Early Warning System</p>
+            <p style="margin-top:8px;">Academic Project · 2026–2027</p>
+        </div>
+
+    </aside>
+
+
+    <!-- LOGIN AREA -->
+    <div class="login-area">
+
+        <div class="login-card">
+
+            <p class="login-eyebrow">COMMODITYIQ</p>
+
+            <h1>Welcome Back</h1>
+
+            <p class="subtitle">
+                Sign in to access your commodity intelligence dashboard.
+            </p>
+
+            <div class="error-banner" id="errorBanner" role="alert"></div>
+
+            <form id="loginForm" novalidate>
+
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        autocomplete="username"
+                        placeholder="Enter your username"
+                        required
+                        maxlength="80"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+
+                    <div class="input-wrapper">
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            autocomplete="current-password"
+                            placeholder="Enter your password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="toggle-password"
+                            id="togglePassword"
+                            aria-label="Show or hide password"
+                        >
+                            👁
+                        </button>
+                    </div>
+                </div>
+
+                <button
+                    type="submit"
+                    class="btn-signin"
+                    id="signinButton"
+                >
+                    Sign In
+                </button>
+
+            </form>
+
+            <p class="login-note">
+                Access is restricted to authorised accounts.<br>
+                Contact your administrator to request access.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <script>
+        const form        = document.getElementById("loginForm");
+        const errorBanner = document.getElementById("errorBanner");
+        const signinBtn   = document.getElementById("signinButton");
+        const passwordInput = document.getElementById("password");
+        const toggleBtn   = document.getElementById("togglePassword");
+
+        // Show / hide password toggle.
+        toggleBtn.addEventListener("click", () => {
+            const isHidden = passwordInput.type === "password";
+            passwordInput.type = isHidden ? "text" : "password";
+            toggleBtn.textContent = isHidden ? "🙈" : "👁";
+        });
+
+        function showError(message) {
+            errorBanner.textContent = message;
+            errorBanner.classList.add("visible");
+        }
+
+        function clearError() {
+            errorBanner.classList.remove("visible");
+            errorBanner.textContent = "";
+        }
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            clearError();
+
+            const username = document.getElementById("username").value.trim();
+            const password = passwordInput.value;
+
+            if (!username || !password) {
+                showError("Please enter your username and password.");
+                return;
+            }
+
+            signinBtn.disabled = true;
+            signinBtn.textContent = "Signing in…";
+
+            try {
+                const response = await fetch("/login", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                    },
+                    body: JSON.stringify({ username, password }),
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    window.location.href = data.redirect || "/";
+                } else {
+                    showError(
+                        data.error ||
+                        "Invalid credentials or access not permitted."
+                    );
+                }
+
+            } catch {
+                showError(
+                    "Unable to reach the server. Please try again."
+                );
+            } finally {
+                signinBtn.disabled = false;
+                signinBtn.textContent = "Sign In";
+            }
+        });
+    </script>
+
+</body>
+</html>

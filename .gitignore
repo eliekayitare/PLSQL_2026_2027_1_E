@@ -18,3 +18,11 @@ data/processed/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Environment variable files — never commit secrets
+.env
+.env.*
+!.env.example
+
+# Generated SQL files with credentials
+*_LOCAL.sql
