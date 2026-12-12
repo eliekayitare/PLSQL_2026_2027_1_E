@@ -1,0 +1,14 @@
+column,dtype,null_count,blank_count,unique_count
+parcel_id,str,0,0,11760
+province,str,0,0,26
+district,str,0,0,54
+sector,str,0,0,98
+land_right_type,str,0,0,3
+current_status,str,0,0,7
+holder_name,str,189,0,500
+evidence_type,str,0,0,7
+occupation_years,float64,215,0,51
+transaction_date,str,184,0,5731
+application_status,str,4671,0,4
+dispute_status,str,0,0,3
+officer_assigned_district,str,4671,0,35
