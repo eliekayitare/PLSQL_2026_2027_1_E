@@ -1,0 +1,159 @@
+DIGITAL VOTING AND ELECTION SYSTEM
+
+ DATA LOADING AND CLEANING DOCUMENTATION
+
+Student Name: Umuhoza Chanisse 
+ 
+Student ID: 27769  
+
+Project: Digital Voting and Election System
+  
+Database: Oracle Database XE  
+
+Programming Language: PL/SQL  
+
+
+ 1. Introduction
+
+This document explains how Rwanda's 2024 election data was loaded, validated, cleaned, and prepared for analysis in the Digital 
+Voting and Election System.
+
+The project uses Oracle Database and PL/SQL to organize historical election information and support reliable reporting.
+
+ 2. Data Sources
+
+The project uses Rwanda 2024 election information from the following sources:
+
+- Rwanda National Electoral Commission (NEC).
+
+- International IDEA.
+
+- Inter-Parliamentary Union (IPU).
+
+These sources provide information about presidential and parliamentary election results, voter turnout, and related election statistics.
+
+ 3. Data Loading Process
+
+The data loading process involved:
+
+1. Preparing database staging tables.
+
+2. Inspecting the source records.
+
+3. Loading election information into staging tables.
+
+4. Checking required fields.
+
+5. Identifying invalid and duplicate records.
+
+6. Transferring validated information into the appropriate historical election tables.
+
+7. Recording data loading information for tracking.
+
+ 4. Data Cleaning and Validation
+
+PL/SQL validation scripts were used to check the quality of the loaded data.
+
+The checks included:
+
+- Checking required fields for missing values.
+
+- Checking election records for invalid information.
+
+- Checking presidential results for invalid records.
+
+- Checking parliamentary results for invalid records.
+
+- Identifying duplicate presidential records.
+
+- Identifying duplicate parliamentary records.
+
+- Checking data consistency before using the records for analysis.
+
+ 5. Data Loading Results
+
+The historical data loading process produced the following results:
+
+ Validation Item        Result 
+
+ Source records processed  10 
+
+ Valid records             10 
+
+ Rejected records          0 
+
+ Invalid election records  0 
+
+ Duplicate presidential records  0 
+
+ Duplicate parliamentary records  0 
+
+The historical election data was successfully loaded into the database.
+
+ 6. Cleaned Data Tables
+
+The project uses the following cleaned data tables:
+
+-  RW24_CLEAN_RESULTS – stores cleaned election result records.
+
+- RW24_CLEAN_TURNOUT – stores cleaned voter turnout information.
+
+- RW24_DATA_QUALITY_LOG – stores data quality information.
+
+Verified record counts:
+
+ Table                Records 
+
+ RW24_CLEAN_RESULTS    25
+ 
+ RW24_CLEAN_TURNOUT    2 
+
+ RW24_DATA_QUALITY_LOG  2 
+
+ 7. Historical Election Records
+
+The historical election data includes:
+
+- 2024 Presidential Election.
+
+- 2024 Parliamentary Election.
+
+The presidential results include three candidates, while the parliamentary results include seven options represented in the dataset.
+
+ 8. Importance of Data Cleaning
+
+Data cleaning helps improve the reliability of election reporting and analysis.
+
+It helps to:
+
+- Reduce duplicate records.
+
+- Identify incomplete or invalid information.
+
+- Improve data consistency.
+
+- Support accurate calculations.
+
+- Make election reports more reliable.
+ 9. Limitations
+
+The accuracy of the analysis depends on the source data available and the geographical coverage represented in the dataset.
+
+The project is an academic database implementation. Its results should be interpreted according to the records and reporting areas included in the dataset.
+
+ 10. Conclusion
+
+The Rwanda 2024 election data was successfully loaded and validated using Oracle Database and PL/SQL.
+
+The validation process identified 10 valid source records and zero rejected records. The cleaned data is available for historical election 
+reporting, turnout analysis, and findings and predictions.
+
+This process demonstrates how PL/SQL can support structured data loading, validation, cleaning, and preparation for election analysis.
+
+
+
+Prepared by: Umuhoza Chanisse 
+ 
+Student ID: 27769
+ 
+Project: DIGITAL VOTING AND ELECTION SYSTEM
