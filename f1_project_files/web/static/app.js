@@ -217,3 +217,35 @@ function setAsk(open) {
 fab.addEventListener("click", () => setAsk(true));
 document.getElementById("ask-close").addEventListener("click", () => setAsk(false));
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("ask-open")) setAsk(false); });
+
+// Drag the panel's left edge (or focus it and use the arrow keys) to change its width.
+const askPanel = document.getElementById("ask-panel");
+const grip = el("div", { class: "ask-grip", role: "separator", tabindex: "0", "aria-orientation": "vertical",
+  "aria-label": "Resize the panel", title: "Drag to resize, double-click to reset" });
+askPanel.prepend(grip);
+
+function setAskWidth(px) {
+  const max = Math.max(300, window.innerWidth * 0.8);
+  const width = Math.round(Math.min(Math.max(px, 300), max));
+  document.documentElement.style.setProperty("--ask-w", width + "px");
+  localStorage.setItem("askWidth", width);
+}
+
+grip.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  grip.setPointerCapture(e.pointerId);
+  document.body.classList.add("ask-resizing");
+});
+grip.addEventListener("pointermove", (e) => {
+  if (grip.hasPointerCapture(e.pointerId)) setAskWidth(document.documentElement.clientWidth - e.clientX);
+});
+grip.addEventListener("lostpointercapture", () => document.body.classList.remove("ask-resizing"));
+grip.addEventListener("dblclick", () => setAskWidth(390));
+grip.addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  e.preventDefault();
+  setAskWidth(askPanel.offsetWidth + (e.key === "ArrowLeft" ? 20 : -20));
+});
+
+const savedWidth = Number(localStorage.getItem("askWidth"));
+if (savedWidth) setAskWidth(savedWidth);

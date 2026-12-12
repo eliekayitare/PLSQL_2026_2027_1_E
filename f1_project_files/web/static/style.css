@@ -3,7 +3,7 @@
   --panel: #151a22;
   --line: #262d3a;
   --text: #e8eaee;
-  --dim: #98a1b1;
+  --dim: #fff;
   --steel: #6f86a8;
   --flag: #ffd400;
   --ok: #3ecf8e;
@@ -121,14 +121,19 @@ body { background: #0a0c10 url("bg.jpg") center / cover fixed no-repeat; }
 body::before { content: ""; position: fixed; inset: 0; background: linear-gradient(90deg, rgba(8,10,14,.72), rgba(8,10,14,.28) 55%, rgba(8,10,14,.6)); z-index: -1; }
 .bar { background: rgba(14,17,22,.82); backdrop-filter: blur(8px); }
 .tabs { background: rgba(10,12,16,.82); backdrop-filter: blur(8px); }
-main { background: rgba(10,12,16,.3); }
+main { background: rgba(10,12,16,.3); text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+::placeholder { color: #fff; opacity: 1; }
 table, .terminal, .msg-a { background: rgba(10,12,16,.72); }
 .action-list button:hover, .action-list button[aria-current=true] { background: rgba(21,26,34,.85); }
 
 .shell { display: block; height: calc(100% - 56px); }
 main { height: 100%; overflow-y: auto; transition: margin-right .25s ease; }
-body.ask-open main { margin-right: 390px; }
-.ask { position: fixed; top: 56px; right: 0; bottom: 0; width: 390px; z-index: 5; background: rgba(14,17,22,.92); backdrop-filter: blur(10px);
+body.ask-open main { margin-right: min(var(--ask-w, 390px), 80vw); }
+.ask-grip { position: absolute; top: 0; bottom: 0; left: 0; width: 8px; cursor: col-resize; touch-action: none; }
+.ask-grip:hover, .ask-grip:focus-visible, body.ask-resizing .ask-grip { background: var(--flag); }
+body.ask-resizing { cursor: col-resize; user-select: none; }
+body.ask-resizing main { transition: none; }
+.ask { position: fixed; top: 56px; right: 0; bottom: 0; width: var(--ask-w, 390px); max-width: 80vw; z-index: 5; background: rgba(14,17,22,.92); backdrop-filter: blur(10px);
   transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility .25s; }
 body.ask-open .ask { transform: none; visibility: visible; }
 .close { align-self: flex-end; margin-top: 12px; background: none; border: 1px solid var(--line); color: var(--dim); border-radius: 4px; padding: 3px 12px; font: 600 14px var(--ui); cursor: pointer; }
@@ -142,6 +147,7 @@ body.ask-open .fab { display: none; }
   .shell { display: block; height: calc(100% - 56px); }
   main { overflow-y: auto; height: 100%; padding: 0 16px 90px; }
   body.ask-open main { margin-right: 0; }
-  .ask { width: 100%; min-height: 0; border-top: 0; }
+  .ask { width: 100%; max-width: none; min-height: 0; border-top: 0; }
+  .ask-grip { display: none; }
   html, body { height: 100%; }
 }

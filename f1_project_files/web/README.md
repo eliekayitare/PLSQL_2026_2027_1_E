@@ -6,7 +6,7 @@ A small Flask website over the PL/SQL packages.
 |---|---|---|
 | Overview tab | Rankings and tables read from the `v_ai_*` views | `ai_reader` (SELECT on 8 views only) |
 | Actions tab | Calls `pkg_ui.<procedure>`; the package checks role, account and rules, and its DBMS_OUTPUT text is shown as the result | `fia_project` |
-| Ask your system panel | Same fixed-SELECT logic as `notebooks/ask_system.ipynb`; refuses write requests and unknown topics | `ai_reader` |
+| "Questions?" panel | Same fixed-SELECT logic as `notebooks/ask_system.ipynb`; refuses write requests and unknown topics | `ai_reader` |
 
 ## Run
 
